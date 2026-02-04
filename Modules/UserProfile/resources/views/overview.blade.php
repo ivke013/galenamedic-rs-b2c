@@ -30,12 +30,7 @@
 									<i class="ki-duotone ki-profile-circle fs-4 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>{{ $user->getRoleNames()->isNotEmpty() ? $user->getRoleNames()->implode(', ') : '—' }}
 								</a>
 								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
-									<i class="ki-duotone ki-sms fs-4 me-1"><span class="path1"></span><span class="path2"></span></i>{{ $user->email ?? '—' }}
-									@if($user->email_verified_at)
-										<span class="badge badge-light-success ms-2">Verifikovan</span>
-									@else
-										<span class="badge badge-light-warning ms-2">Nije verifikovan</span>
-									@endif
+									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i>{{ $user->email ?? '—' }}
 								</a>
 							</div>
 						</div>
@@ -124,15 +119,49 @@
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Kontakt telefon</label>
-				<div class="col-lg-8 d-flex align-items-center">
-					<span class="fw-bold fs-6 text-gray-800 me-2">—</span>
+				<label class="col-lg-4 fw-semibold text-muted">Adresa</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->address ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Mesto</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->city ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Poštanski broj</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->zip_code ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Kontakt 1</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->contact_1 ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Kontakt 2</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->contact_2 ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Website</label>
+				<div class="col-lg-8">
+					@if($user->website)
+						<a href="{{ \Illuminate\Support\Str::startsWith($user->website, 'http') ? $user->website : 'https://' . $user->website }}" target="_blank" rel="noopener" class="fw-bold fs-6 text-gray-800 text-hover-primary">{{ $user->website }}</a>
+					@else
+						<span class="fw-bold fs-6 text-gray-800">—</span>
+					@endif
 				</div>
 			</div>
 			<div class="row mb-10">
-				<label class="col-lg-4 fw-semibold text-muted">Država</label>
+				<label class="col-lg-4 fw-semibold text-muted">JMBG</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">—</span>
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->jmbg ?? '—' }}</span>
 				</div>
 			</div>
 		</div>

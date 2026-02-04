@@ -25,6 +25,13 @@ class User extends Authenticatable
         'email',
         'password',
         'activity_log_read_at',
+        'address',
+        'city',
+        'zip_code',
+        'contact_1',
+        'contact_2',
+        'website',
+        'jmbg',
     ];
 
     /**
