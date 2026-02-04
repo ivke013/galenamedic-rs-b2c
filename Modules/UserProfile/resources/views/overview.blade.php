@@ -22,7 +22,7 @@
 					<div class="d-flex justify-content-between align-items-start flex-wrap mb-2">
 						<div class="d-flex flex-column">
 							<div class="d-flex align-items-center mb-2">
-								<a href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">Korisnik</a>
+								<a href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{ $user->name ?? 'Korisnik' }}</a>
 								<a href="#"><i class="ki-duotone ki-verify fs-1 text-primary"><span class="path1"></span><span class="path2"></span></i></a>
 							</div>
 							<div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
@@ -30,7 +30,7 @@
 									<i class="ki-duotone ki-profile-circle fs-4 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>Admin
 								</a>
 								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
-									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i>email@example.com
+									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i>{{ $user->email ?? '—' }}
 								</a>
 							</div>
 						</div>
@@ -97,13 +97,13 @@
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Ime i prezime</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">—</span>
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->name ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Email</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">—</span>
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->email ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
