@@ -215,6 +215,22 @@
 							<div class="form-text text-muted mt-2">Izabrani jezik važi za celokupan admin panel.</div>
 						</div>
 					</div>
+					<div class="row mb-7">
+						<label class="col-lg-4 fw-semibold text-muted">Tema</label>
+						<div class="col-lg-8">
+							<div class="d-flex flex-wrap gap-2" id="profile-theme-buttons">
+								<button type="button" class="btn btn-sm btn-light-primary profile-theme-btn" data-theme="light">
+									<i class="ki-duotone ki-night-day fs-4 me-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span><span class="path6"></span><span class="path7"></span><span class="path8"></span><span class="path9"></span><span class="path10"></span></i>
+									Light
+								</button>
+								<button type="button" class="btn btn-sm btn-light-primary profile-theme-btn" data-theme="dark">
+									<i class="ki-duotone ki-moon fs-4 me-2"><span class="path1"></span><span class="path2"></span></i>
+									Dark
+								</button>
+							</div>
+							<div class="form-text text-muted mt-2">Ista opcija kao u toolbaru.</div>
+						</div>
+					</div>
 					<!--begin::Email notifikacije-->
 					<div class="separator separator-dashed my-7"></div>
 					<h5 class="fw-bold mb-4">Email notifikacije</h5>
@@ -332,6 +348,20 @@ document.addEventListener('DOMContentLoaded', function() {
 		});
 	}
 	@endif
+	// Light/Dark theme buttons in Podešavanja
+	var themeBtns = document.querySelectorAll('.profile-theme-btn');
+	var currentTheme = document.documentElement.getAttribute('data-bs-theme') || (localStorage.getItem('data-bs-theme') || 'light');
+	themeBtns.forEach(function(btn) {
+		if (btn.getAttribute('data-theme') === currentTheme) btn.classList.add('active');
+		btn.addEventListener('click', function() {
+			var theme = this.getAttribute('data-theme');
+			localStorage.setItem('data-bs-theme', theme);
+			localStorage.setItem('data-bs-theme-mode', theme);
+			document.documentElement.setAttribute('data-bs-theme', theme);
+			themeBtns.forEach(function(b) { b.classList.remove('active'); });
+			this.classList.add('active');
+		});
+	});
 });
 </script>
 @endpush
