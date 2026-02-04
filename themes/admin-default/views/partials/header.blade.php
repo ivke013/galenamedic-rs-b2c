@@ -1,4 +1,4 @@
-﻿					<div id="kt_header" style="" class="header align-items-stretch">
+					<div id="kt_header" style="" class="header align-items-stretch">
 						<!--begin::Brand-->
 						<div class="header-brand" style="display: flex !important; align-items: center !important; height: 100% !important;">
 							<!--begin::Logo-->
@@ -156,16 +156,70 @@
 										<!--end::Menu-->
 									</div>
 									<!--end::Language-->
-									<!--begin::Activity Logs-->
+									<!--begin::Activity Logs dropdown-->
 									<div class="d-flex align-items-center">
-										<a href="#" class="btn btn-icon btn-custom btn-icon-muted btn-active-light btn-active-color-primary w-30px h-30px w-md-40px h-md-40px" id="kt_activities_toggle">
-											<i class="ki-duotone ki-abstract-26 fs-2 fs-md-1">
-												<span class="path1"></span>
-												<span class="path2"></span>
-											</i>
-										</a>
+										<div class="dropdown">
+											<a href="#" class="btn btn-icon btn-custom btn-icon-muted btn-active-light btn-active-color-primary w-30px h-30px w-md-40px h-md-40px" data-kt-menu-trigger="{default:'click', lg: 'hover'}" data-kt-menu-attach="parent" data-kt-menu-placement="bottom-end" id="kt_activities_dropdown_toggle">
+												<i class="ki-duotone ki-abstract-26 fs-2 fs-md-1">
+													<span class="path1"></span>
+													<span class="path2"></span>
+												</i>
+												@if(isset($activities) && $activities->count() > 0)
+													<span class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-danger badge-sm">{{ $activities->count() > 9 ? '9+' : $activities->count() }}</span>
+												@endif
+											</a>
+											<div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-title-gray-700 menu-icon-gray-500 menu-active-bg menu-state-color fw-semibold py-4 fs-base w-350px" data-kt-menu="true">
+												<div class="menu-item px-3">
+													<div class="menu-content d-flex align-items-center px-3">
+														<h4 class="fw-bold mb-0 fs-6">Activity Log</h4>
+													</div>
+												</div>
+												<div class="separator my-2"></div>
+												@if(isset($activities) && $activities->count() > 0)
+													@foreach($activities->take(5) as $act)
+													@php
+														$desc = strtolower($act->description);
+														$actIcon = 'ki-abstract-26';
+														$actClass = 'text-gray-500';
+														if (stripos($desc, 'failed') !== false) { $actIcon = 'ki-information-5'; $actClass = 'text-danger'; }
+														elseif (stripos($desc, 'registered') !== false) { $actIcon = 'ki-user-tick'; $actClass = 'text-info'; }
+														elseif (stripos($desc, 'login') !== false || stripos($desc, 'logged') !== false) { $actIcon = 'ki-abstract-26'; $actClass = 'text-success'; }
+													@endphp
+													<div class="menu-item px-3 py-2">
+														<div class="d-flex align-items-center">
+															<span class="symbol symbol-25px me-3">
+																<i class="ki-duotone {{ $actIcon }} fs-4 {{ $actClass }}"><span class="path1"></span><span class="path2"></span></i>
+															</span>
+															<div class="flex-grow-1 min-w-0">
+																<span class="text-gray-800 text-hover-primary fw-semibold d-block truncate">{{ $act->description }}</span>
+																<span class="text-muted fw-semibold fs-7">{{ $act->created_at->diffForHumans() }}@if($act->causer) · {{ $act->causer->name }}@endif</span>
+															</div>
+														</div>
+													</div>
+													@endforeach
+													<div class="separator my-2"></div>
+													<div class="menu-item px-3">
+														<a href="#" class="menu-link px-3 py-2" id="kt_activities_toggle">
+															<span class="menu-icon"><i class="ki-duotone ki-abstract-26 fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+															<span class="menu-title">View all activities</span>
+														</a>
+													</div>
+												@else
+													<div class="menu-item px-3 py-2">
+														<span class="text-muted fs-7">No activity yet.</span>
+													</div>
+													<div class="separator my-2"></div>
+													<div class="menu-item px-3">
+														<a href="#" class="menu-link px-3 py-2" id="kt_activities_toggle">
+															<span class="menu-icon"><i class="ki-duotone ki-abstract-26 fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+															<span class="menu-title">Open Activity Log</span>
+														</a>
+													</div>
+												@endif
+											</div>
+										</div>
 									</div>
-									<!--end::Activity Logs-->
+									<!--end::Activity Logs dropdown-->
 									<!--begin::User menu-->
 									<div class="d-flex align-items-center" id="kt_header_user_menu_toggle">
 										<!--begin::Menu wrapper-->
