@@ -36,6 +36,9 @@ class User extends Authenticatable
         'notify_on_login',
         'notify_on_failed_login',
         'notify_on_password_change',
+        'visibility_name',
+        'hide_email',
+        'analytics_cookies_consent',
     ];
 
     /**
@@ -71,5 +74,7 @@ class User extends Authenticatable
         'notify_on_login' => 'boolean',
         'notify_on_failed_login' => 'boolean',
         'notify_on_password_change' => 'boolean',
+        'hide_email' => 'boolean',
+        'analytics_cookies_consent' => 'boolean',
     ];
 }

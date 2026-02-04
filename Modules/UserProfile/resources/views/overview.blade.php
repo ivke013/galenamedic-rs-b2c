@@ -256,6 +256,37 @@
 						<button type="submit" class="btn btn-primary">Sačuvaj</button>
 					</form>
 					<!--end::Email notifikacije-->
+					<!--begin::Privatnost i prikaz-->
+					<div class="separator separator-dashed my-7"></div>
+					<h5 class="fw-bold mb-4">Privatnost i prikaz</h5>
+					<form action="{{ route('admin.user-profile.privacy-settings.update') }}" method="POST">
+						@csrf
+						<div class="row mb-5">
+							<label class="col-lg-4 fw-semibold text-muted">Ko vidi moje ime (ako ima javni deo)</label>
+							<div class="col-lg-8">
+								<select name="visibility_name" class="form-select form-select-solid">
+									<option value="public" {{ ($user->visibility_name ?? 'public') === 'public' ? 'selected' : '' }}>Svi</option>
+									<option value="logged_in" {{ ($user->visibility_name ?? '') === 'logged_in' ? 'selected' : '' }}>Samo ulogovani</option>
+									<option value="nobody" {{ ($user->visibility_name ?? '') === 'nobody' ? 'selected' : '' }}>Niko</option>
+								</select>
+								<div class="form-text text-muted mt-1">Ko može da vidi vaše ime na javnom delu sajta.</div>
+							</div>
+						</div>
+						<div class="row mb-5">
+							<div class="col-lg-8 offset-lg-4">
+								<label class="form-check form-check-custom form-check-solid mb-4">
+									<input class="form-check-input" type="checkbox" name="hide_email" value="1" {{ $user->hide_email ? 'checked' : '' }} />
+									<span class="form-check-label fw-semibold text-gray-700">Sakrij email u prikazu</span>
+								</label>
+								<label class="form-check form-check-custom form-check-solid mb-4">
+									<input class="form-check-input" type="checkbox" name="analytics_cookies_consent" value="1" {{ $user->analytics_cookies_consent ? 'checked' : '' }} />
+									<span class="form-check-label fw-semibold text-gray-700">Pristanak na analitiku / kolačiće</span>
+								</label>
+							</div>
+						</div>
+						<button type="submit" class="btn btn-primary">Sačuvaj</button>
+					</form>
+					<!--end::Privatnost i prikaz-->
 				</div>
 			</div>
 		</div>
@@ -297,6 +328,12 @@
 									</div>
 								@elseif(str_starts_with($activity->description, 'changed theme to') && !empty($activity->properties['theme']))
 									<div class="mt-2 fs-7 text-gray-600">Tema: {{ $activity->properties['theme'] }}</div>
+								@elseif($activity->description === 'updated privacy settings' && !empty($activity->properties['changes']))
+									<div class="mt-2 fs-7 text-gray-600">
+										@foreach($activity->properties['changes'] as $change)
+											<div>{{ $change['label'] }}: {{ $change['from'] }} → {{ $change['to'] }}</div>
+										@endforeach
+									</div>
 								@endif
 								<div class="text-muted fs-7">{{ $activity->created_at->format('d.m.Y H:i') }}</div>
 								@if($activity->log_name)

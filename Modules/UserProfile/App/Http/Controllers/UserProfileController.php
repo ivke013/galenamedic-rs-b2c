@@ -117,4 +117,72 @@ class UserProfileController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    /**
+     * Cuva privatnost i prikaz (ko vidi ime, sakrij email, pristanak na analitiku).
+     */
+    public function updatePrivacySettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'visibility_name' => ['nullable', 'in:public,logged_in,nobody'],
+            'hide_email' => ['boolean'],
+            'analytics_cookies_consent' => ['boolean'],
+        ]);
+
+        $user = Auth::user();
+
+        $old = [
+            'visibility_name' => $user->visibility_name,
+            'hide_email' => $user->hide_email,
+            'analytics_cookies_consent' => $user->analytics_cookies_consent,
+        ];
+        $newVisibility = $validated['visibility_name'] ?? null;
+        $newHideEmail = $request->boolean('hide_email');
+        $newAnalytics = $request->boolean('analytics_cookies_consent');
+
+        $user->update([
+            'visibility_name' => $newVisibility,
+            'hide_email' => $newHideEmail,
+            'analytics_cookies_consent' => $newAnalytics,
+        ]);
+
+        $visibilityLabels = [
+            'public' => 'Svi',
+            'logged_in' => 'Samo ulogovani',
+            'nobody' => 'Niko',
+        ];
+        $changes = [];
+        if ($old['visibility_name'] !== $newVisibility) {
+            $changes['visibility_name'] = [
+                'label' => 'Ko vidi moje ime',
+                'from' => $visibilityLabels[$old['visibility_name']] ?? '—',
+                'to' => $visibilityLabels[$newVisibility] ?? '—',
+            ];
+        }
+        if ($old['hide_email'] !== $newHideEmail) {
+            $changes['hide_email'] = [
+                'label' => 'Sakrij email u prikazu',
+                'from' => $old['hide_email'] ? 'da' : 'ne',
+                'to' => $newHideEmail ? 'da' : 'ne',
+            ];
+        }
+        if ($old['analytics_cookies_consent'] !== $newAnalytics) {
+            $changes['analytics_cookies_consent'] = [
+                'label' => 'Pristanak na analitiku / kolačiće',
+                'from' => $old['analytics_cookies_consent'] ? 'da' : 'ne',
+                'to' => $newAnalytics ? 'da' : 'ne',
+            ];
+        }
+        if (! empty($changes)) {
+            activity()
+                ->causedBy($user)
+                ->performedOn($user)
+                ->useLog('userprofile')
+                ->withProperties(['changes' => $changes])
+                ->log('updated privacy settings');
+        }
+
+        return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
+            ->with('success', __('Privatnost i prikaz su sačuvani.'));
+    }
 }
