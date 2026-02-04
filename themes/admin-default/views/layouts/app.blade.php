@@ -83,9 +83,15 @@
 								} elseif (stripos($desc, 'deleted') !== false || stripos($desc, 'removed') !== false) {
 									$icon = 'ki-trash';
 									$iconClass = 'text-danger';
+								} elseif (stripos($desc, 'failed') !== false) {
+									$icon = 'ki-information-5';
+									$iconClass = 'text-danger';
 								} elseif (stripos($desc, 'login') !== false || stripos($desc, 'logged') !== false) {
 									$icon = 'ki-abstract-26';
 									$iconClass = 'text-success';
+								} elseif (stripos($desc, 'registered') !== false) {
+									$icon = 'ki-user-tick';
+									$iconClass = 'text-info';
 								}
 							@endphp
 							<!--begin::Timeline item-->
