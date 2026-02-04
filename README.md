@@ -652,7 +652,12 @@ $storeName = $storeSettings->store_name;
 
 **Laravel lang files** za admin panel jezik (zasebno od content translations):
 - `SetAdminLanguage` middleware - Postavljanje admin UI jezika
+- `LanguageController` - Controller za promenu admin UI jezika
 - Admin može menjati UI jezik admin panela nezavisno od storefront locale-a
+- Language preference se čuva u session i cookies
+- Language dropdown u header toolbar-u i user menu-u
+- Podržani jezici: English (en), Serbian (sr)
+- Konfiguracija kroz `LocalizationSettings` (admin_default_language, admin_enabled_languages)
 
 ### Storefront Localization
 
@@ -733,20 +738,24 @@ Projektat koristi **igaster/laravel-theme** za theme sistem.
 ### admin-default
 
 **Struktura:**
-- `themes/admin-default/views/layouts/admin.blade.php` - Admin layout
+- `themes/admin-default/views/layouts/app.blade.php` - Main admin layout
+- `themes/admin-default/views/partials/` - Blade partials (header, aside, footer, head, scripts, menu)
 - `themes/admin-default/views/dashboard.blade.php` - Admin dashboard
 - `themes/admin-default/views/orders/index.blade.php` - Orders list
 - `themes/admin-default/views/products/index.blade.php` - Products list
 - `themes/admin-default/views/categories/index.blade.php` - Categories list
 - `themes/admin-default/views/plugins/index.blade.php` - Plugins list
 - `themes/admin-default/views/settings/` - Settings views po tabovima
-- `themes/admin-default/assets/css/app.css` - Admin styles
-- `themes/admin-default/assets/js/app.js` - Admin JavaScript
+- `public/admin-default/assets/` - Public assets (CSS, JS, images, fonts, plugins)
 
 **Odgovornosti:**
 - Admin interface za sve module
 - Settings forms sa tabovima
 - Translatable content forms (tabovi po jeziku)
+- **Admin UI Localization**: Language switching for admin panel (English/Serbian)
+- **Activity Logs**: Real-time activity logs drawer with timeline display
+- **Theme Customization**: Custom logo, theme mode toggle (light/dark)
+- **User Menu**: User profile menu with sign out functionality
 
 ## 🔌 Extension Points
 
@@ -875,6 +884,22 @@ B2C/
 ├── package.json
 └── README.md
 ```
+
+## 📊 Activity Logs
+
+Admin panel includes a real-time Activity Logs drawer that displays system activities:
+
+- **Activity Logs Drawer**: Side drawer accessible from header toolbar
+- **Real-time Data**: Displays activities from `activity_log` table (last 20 activities)
+- **Timeline Display**: Visual timeline with icons based on activity type
+- **Activity Types**: 
+  - Created (green icon)
+  - Updated (blue icon)
+  - Deleted (red icon)
+  - Login (green icon)
+- **Activity Information**: Shows description, user, timestamp, log name, and subject details
+- **Controller**: `ActivityLogController` for fetching activity logs
+- **Route**: `/admin/activity-logs` (API endpoint)
 
 ## 🛠️ Razvoj
 
