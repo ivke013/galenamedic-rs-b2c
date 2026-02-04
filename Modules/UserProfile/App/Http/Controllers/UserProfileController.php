@@ -4,6 +4,7 @@ namespace Modules\UserProfile\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Localization\LocaleService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Activity;
@@ -32,11 +33,17 @@ class UserProfileController extends Controller
         $filledCount = collect($profileFields)->filter(fn ($key) => ! empty($user->$key))->count();
         $profileCompletionPercent = (int) round(($filledCount / count($profileFields)) * 100);
 
+        $localeService = app(LocaleService::class);
+        $adminEnabledLanguages = $localeService->getAdminEnabledLanguages();
+        $currentAdminLanguage = app()->getLocale();
+
         return view('userprofile::overview', [
             'user' => $user,
             'userActivities' => $userActivities,
             'activityCountLast7Days' => $activityCountLast7Days,
             'profileCompletionPercent' => $profileCompletionPercent,
+            'adminEnabledLanguages' => $adminEnabledLanguages,
+            'currentAdminLanguage' => $currentAdminLanguage,
         ]);
     }
 }

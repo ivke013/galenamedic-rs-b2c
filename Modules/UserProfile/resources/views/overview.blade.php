@@ -189,8 +189,32 @@
 		<!--begin::Tab Podešavanja-->
 		<div class="tab-pane fade" id="tab-podesavanja" role="tabpanel">
 			<div class="card mb-5 mb-xl-10">
+				<div class="card-header">
+					<h3 class="card-title fw-bold m-0">Podešavanja</h3>
+				</div>
 				<div class="card-body p-9">
-					<p class="text-muted fs-6 mb-0">Podešavanja profila — uskoro.</p>
+					@php
+						$adminLanguageLabels = [
+							'en' => ['name' => 'English', 'flag' => 'united-states.svg'],
+							'sr' => ['name' => 'Srpski', 'flag' => 'serbia.svg'],
+						];
+					@endphp
+					<div class="row mb-7">
+						<label class="col-lg-4 fw-semibold text-muted">Jezik admin panela</label>
+						<div class="col-lg-8">
+							<div class="d-flex flex-wrap gap-2">
+								@foreach($adminEnabledLanguages as $lang)
+									@if(isset($adminLanguageLabels[$lang]))
+										<a href="{{ route('admin.language.switch', $lang) }}" class="btn btn-sm {{ $currentAdminLanguage === $lang ? 'btn-primary' : 'btn-light-primary' }}">
+											<img class="w-15px h-15px rounded-1 me-2" src="{{ asset('admin-default/assets/media/flags/' . $adminLanguageLabels[$lang]['flag']) }}" alt="">
+											{{ $adminLanguageLabels[$lang]['name'] }}
+										</a>
+									@endif
+								@endforeach
+							</div>
+							<div class="form-text text-muted mt-2">Izabrani jezik važi za celokupan admin panel.</div>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>
