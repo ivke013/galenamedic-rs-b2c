@@ -13,6 +13,18 @@ class UserProfileServiceProvider extends ServiceProvider
     {
         $this->registerConfig();
         $this->registerViews();
+        $this->publishAssets();
+    }
+
+    /**
+     * Publish module JS to public/modules/userprofile/js (npr. overview.js).
+     * Pokretanje: php artisan vendor:publish --tag=userprofile-js
+     */
+    protected function publishAssets(): void
+    {
+        $this->publishes([
+            module_path($this->moduleName, 'resources/js') => public_path('modules/' . $this->moduleNameLower . '/js'),
+        ], 'userprofile-js');
     }
 
     public function register(): void
