@@ -29,6 +29,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        activity()
+            ->causedBy(Auth::user())
+            ->useLog('auth')
+            ->log('logged in');
+
         return redirect()->intended(RouteServiceProvider::HOME);
     }
 

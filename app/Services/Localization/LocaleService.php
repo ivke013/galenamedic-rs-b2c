@@ -3,6 +3,7 @@
 namespace App\Services\Localization;
 
 use App\Settings\LocalizationSettings;
+use Spatie\LaravelSettings\Exceptions\MissingSettings;
 
 /**
  * LocaleService - Locale management
@@ -17,14 +18,26 @@ use App\Settings\LocalizationSettings;
 class LocaleService
 {
     /**
+     * Učitaj LocalizationSettings ili vrati null ako nisu postavljeni (MissingSettings).
+     */
+    protected function getLocalizationSettings(): ?LocalizationSettings
+    {
+        try {
+            return app(LocalizationSettings::class);
+        } catch (MissingSettings $e) {
+            return null;
+        }
+    }
+
+    /**
      * Get default locale (for storefront)
      * 
      * @return string
      */
     public function getDefaultLocale(): string
     {
-        $settings = app(LocalizationSettings::class);
-        return $settings->default_language ?? config('app.locale', 'en');
+        $settings = $this->getLocalizationSettings();
+        return $settings?->default_language ?? config('app.locale', 'en');
     }
 
     /**
@@ -34,8 +47,8 @@ class LocaleService
      */
     public function getEnabledLocales(): array
     {
-        $settings = app(LocalizationSettings::class);
-        return $settings->enabled_languages ?? [config('app.locale', 'en')];
+        $settings = $this->getLocalizationSettings();
+        return $settings?->enabled_languages ?? [config('app.locale', 'en')];
     }
 
     /**
@@ -45,8 +58,8 @@ class LocaleService
      */
     public function getFallbackLocale(): string
     {
-        $settings = app(LocalizationSettings::class);
-        return $settings->fallback_language ?? config('app.fallback_locale', 'en');
+        $settings = $this->getLocalizationSettings();
+        return $settings?->fallback_language ?? config('app.fallback_locale', 'en');
     }
 
     /**
@@ -71,8 +84,8 @@ class LocaleService
      */
     public function getAdminDefaultLanguage(): string
     {
-        $settings = app(LocalizationSettings::class);
-        return $settings->admin_default_language ?? config('app.locale', 'en');
+        $settings = $this->getLocalizationSettings();
+        return $settings?->admin_default_language ?? config('app.locale', 'en');
     }
 
     /**
@@ -82,8 +95,8 @@ class LocaleService
      */
     public function getAdminEnabledLanguages(): array
     {
-        $settings = app(LocalizationSettings::class);
-        return $settings->admin_enabled_languages ?? [config('app.locale', 'en')];
+        $settings = $this->getLocalizationSettings();
+        return $settings?->admin_enabled_languages ?? [config('app.locale', 'en')];
     }
 
     /**

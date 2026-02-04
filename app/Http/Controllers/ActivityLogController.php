@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Activity;
 
 /**
@@ -47,5 +49,15 @@ class ActivityLogController extends Controller
             'success' => true,
             'data' => $activities,
         ]);
+    }
+
+    /**
+     * Označi sve activity logove kao pročitane (skida badge).
+     */
+    public function markAllAsRead(): RedirectResponse
+    {
+        Auth::user()?->update(['activity_log_read_at' => now()]);
+
+        return back();
     }
 }

@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function () {
 // Activity logs
 Route::middleware('auth')->group(function () {
     Route::get('/admin/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs.index');
+    Route::post('/admin/activity-logs/mark-read', [ActivityLogController::class, 'markAllAsRead'])->name('admin.activity-logs.mark-read');
 });
 
 require __DIR__.'/auth.php';
