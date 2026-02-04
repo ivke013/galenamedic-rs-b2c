@@ -46,6 +46,11 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
+        activity()
+            ->causedBy($user)
+            ->useLog('auth')
+            ->log('registered');
+
         return redirect(RouteServiceProvider::HOME);
     }
 }
