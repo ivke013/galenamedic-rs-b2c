@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Activity;
+use Carbon\Carbon;
 
 class UserProfileController extends Controller
 {
@@ -22,9 +23,15 @@ class UserProfileController extends Controller
             ->limit(50)
             ->get();
 
+        $activityCountLast7Days = Activity::where('causer_id', $user->id)
+            ->where('causer_type', User::class)
+            ->where('created_at', '>=', Carbon::now()->subDays(7))
+            ->count();
+
         return view('userprofile::overview', [
             'user' => $user,
             'userActivities' => $userActivities,
+            'activityCountLast7Days' => $activityCountLast7Days,
         ]);
     }
 }

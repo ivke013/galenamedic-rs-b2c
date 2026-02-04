@@ -41,10 +41,10 @@
 					<div class="d-flex flex-wrap flex-stack">
 						<div class="d-flex flex-column flex-grow-1 pe-8">
 							<div class="d-flex flex-wrap">
-								<div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
+								<div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-boundary="window" title="{{ $activityCountLast7Days === 1 ? '1 aktivnost u poslednjih 7 dana' : $activityCountLast7Days . ' aktivnosti u poslednjih 7 dana' }}">
 									<div class="d-flex align-items-center">
 										<i class="ki-duotone ki-arrow-up fs-3 text-success me-2"><span class="path1"></span><span class="path2"></span></i>
-										<div class="fs-2 fw-bold">—</div>
+										<div class="fs-2 fw-bold">{{ $activityCountLast7Days }}</div>
 									</div>
 									<div class="fw-semibold fs-6 text-gray-400">Aktivnost</div>
 								</div>
