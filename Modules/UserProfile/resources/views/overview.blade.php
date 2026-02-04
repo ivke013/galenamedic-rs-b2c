@@ -23,7 +23,7 @@
 						<div class="d-flex flex-column">
 							<div class="d-flex align-items-center mb-2">
 								<a href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{ $user->full_name ?: 'Korisnik' }}</a>
-								<a href="#"><i class="ki-duotone ki-verify fs-1 text-primary"><span class="path1"></span><span class="path2"></span></i></a>
+								<a href="#" title="{{ $user->email_verified_at ? 'Email verifikovan' : 'Email nije verifikovan' }}"><i class="ki-duotone ki-verify fs-1 {{ $user->email_verified_at ? 'text-success' : 'text-warning' }}"><span class="path1"></span><span class="path2"></span></i></a>
 							</div>
 							<div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
 								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2">
@@ -158,10 +158,28 @@
 					@endif
 				</div>
 			</div>
-			<div class="row mb-10">
+			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">JMBG</label>
 				<div class="col-lg-8">
 					<span class="fw-bold fs-6 text-gray-800">{{ $user->jmbg ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Email verifikovan</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->email_verified_at ? $user->email_verified_at->format('d.m.Y. H:i') : '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Poslednji put ažuriran</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->updated_at->format('d.m.Y. H:i') }}</span>
+				</div>
+			</div>
+			<div class="row mb-10">
+				<label class="col-lg-4 fw-semibold text-muted">Kreiran</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->created_at->format('d.m.Y. H:i') }}</span>
 				</div>
 			</div>
 		</div>
