@@ -17,6 +17,8 @@ class AdminUserSeeder extends Seeder
             ['email' => 'admin@admin.com'],
             [
                 'name' => 'Admin',
+                'first_name' => 'Admin',
+                'last_name' => 'Sistema',
                 'password' => Hash::make('qwe123'),
             ]
         );

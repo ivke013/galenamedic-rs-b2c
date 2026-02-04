@@ -22,7 +22,7 @@
 					<div class="d-flex justify-content-between align-items-start flex-wrap mb-2">
 						<div class="d-flex flex-column">
 							<div class="d-flex align-items-center mb-2">
-								<a href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{ $user->name ?? 'Korisnik' }}</a>
+								<a href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{ $user->full_name ?: 'Korisnik' }}</a>
 								<a href="#"><i class="ki-duotone ki-verify fs-1 text-primary"><span class="path1"></span><span class="path2"></span></i></a>
 							</div>
 							<div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
@@ -102,9 +102,21 @@
 		</div>
 		<div class="card-body p-9">
 			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Ime</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->first_name ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Prezime</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->last_name ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Ime i prezime</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->name ?? '—' }}</span>
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->full_name ?: '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">

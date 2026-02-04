@@ -20,10 +20,23 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'first_name',
+        'last_name',
         'email',
         'password',
         'activity_log_read_at',
     ];
+
+    /**
+     * Ime i prezime (first_name + last_name, ili name ako nisu popunjeni).
+     */
+    public function getFullNameAttribute(): string
+    {
+        if ($this->first_name || $this->last_name) {
+            return trim($this->first_name . ' ' . $this->last_name) ?: $this->name;
+        }
+        return $this->name ?? '';
+    }
 
     /**
      * The attributes that should be hidden for serialization.
