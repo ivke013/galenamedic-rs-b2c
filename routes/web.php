@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\LanguageController;
+use App\Http\Controllers\ActivityLogController;
 use Illuminate\Support\Facades\Route;
+use Igaster\LaravelTheme\Facades\Theme;
 
 /*
 |--------------------------------------------------------------------------
@@ -19,6 +22,8 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
+    // Use theme view finder - Theme package automatically looks in active theme
+    // The Theme package will automatically look in the active theme's views directory
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -26,6 +31,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// Admin language switching
+Route::middleware('auth')->group(function () {
+    Route::get('/admin/language/{language}', [LanguageController::class, 'switch'])->name('admin.language.switch');
+});
+
+// Activity logs
+Route::middleware('auth')->group(function () {
+    Route::get('/admin/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs.index');
 });
 
 require __DIR__.'/auth.php';
