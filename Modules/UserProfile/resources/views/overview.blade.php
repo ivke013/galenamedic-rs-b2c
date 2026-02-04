@@ -188,6 +188,12 @@
 		<!--end::Tab Pregled-->
 		<!--begin::Tab Podešavanja-->
 		<div class="tab-pane fade" id="tab-podesavanja" role="tabpanel">
+			@if(session('success'))
+				<div class="alert alert-success d-flex align-items-center mb-5">
+					<i class="ki-duotone ki-check-circle fs-2hx text-success me-4"><span class="path1"></span><span class="path2"></span></i>
+					<div class="d-flex flex-column">{{ session('success') }}</div>
+				</div>
+			@endif
 			<div class="card mb-5 mb-xl-10">
 				<div class="card-header">
 					<h3 class="card-title fw-bold m-0">Podešavanja</h3>
@@ -215,6 +221,31 @@
 							<div class="form-text text-muted mt-2">Izabrani jezik važi za celokupan admin panel.</div>
 						</div>
 					</div>
+					<!--begin::Email notifikacije-->
+					<div class="separator separator-dashed my-7"></div>
+					<h5 class="fw-bold mb-4">Email notifikacije</h5>
+					<p class="text-muted fs-6 mb-5">Izaberite kada želite da primate email obaveštenja.</p>
+					<form action="{{ route('admin.user-profile.notification-settings.update') }}" method="POST">
+						@csrf
+						<div class="row mb-5">
+							<div class="col-lg-8">
+								<label class="form-check form-check-custom form-check-solid mb-4">
+									<input class="form-check-input" type="checkbox" name="notify_on_login" value="1" {{ $user->notify_on_login ? 'checked' : '' }} />
+									<span class="form-check-label fw-semibold text-gray-700">Prijava na nalog</span>
+								</label>
+								<label class="form-check form-check-custom form-check-solid mb-4">
+									<input class="form-check-input" type="checkbox" name="notify_on_failed_login" value="1" {{ $user->notify_on_failed_login ? 'checked' : '' }} />
+									<span class="form-check-label fw-semibold text-gray-700">Neuspešan login</span>
+								</label>
+								<label class="form-check form-check-custom form-check-solid mb-4">
+									<input class="form-check-input" type="checkbox" name="notify_on_password_change" value="1" {{ $user->notify_on_password_change ? 'checked' : '' }} />
+									<span class="form-check-label fw-semibold text-gray-700">Promena lozinke</span>
+								</label>
+							</div>
+						</div>
+						<button type="submit" class="btn btn-primary">Sačuvaj</button>
+					</form>
+					<!--end::Email notifikacije-->
 				</div>
 			</div>
 		</div>
@@ -248,6 +279,13 @@
 							</div>
 							<div class="timeline-content mb-10 mt-n1">
 								<div class="fs-5 fw-semibold mb-2">{{ $activity->description }}</div>
+								@if($activity->description === 'updated notification settings' && !empty($activity->properties['changes']))
+									<div class="mt-2 fs-7 text-gray-600">
+										@foreach($activity->properties['changes'] as $change)
+											<div>{{ $change['label'] }}: {{ $change['from'] ? 'da' : 'ne' }} → {{ $change['to'] ? 'da' : 'ne' }}</div>
+										@endforeach
+									</div>
+								@endif
 								<div class="text-muted fs-7">{{ $activity->created_at->format('d.m.Y H:i') }}</div>
 								@if($activity->log_name)
 									<span class="badge badge-light text-muted mt-2">{{ $activity->log_name }}</span>
@@ -276,4 +314,18 @@
 	</div>
 	<!--end::Tab content-->
 </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+	var hash = window.location.hash;
+	if (hash && hash === '#tab-podesavanja') {
+		var tabEl = document.querySelector('a[href="' + hash + '"]');
+		if (tabEl && typeof bootstrap !== 'undefined') {
+			var tab = new bootstrap.Tab(tabEl);
+			tab.show();
+		}
+	}
+});
+</script>
+@endpush
 @endsection

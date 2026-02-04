@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Localization\LocaleService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Activity;
 use Carbon\Carbon;
@@ -45,5 +47,53 @@ class UserProfileController extends Controller
             'adminEnabledLanguages' => $adminEnabledLanguages,
             'currentAdminLanguage' => $currentAdminLanguage,
         ]);
+    }
+
+    /**
+     * Čuva podešavanja email notifikacija za ulogovanog korisnika.
+     */
+    public function updateNotificationSettings(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+
+        $old = [
+            'notify_on_login' => $user->notify_on_login,
+            'notify_on_failed_login' => $user->notify_on_failed_login,
+            'notify_on_password_change' => $user->notify_on_password_change,
+        ];
+        $new = [
+            'notify_on_login' => $request->boolean('notify_on_login'),
+            'notify_on_failed_login' => $request->boolean('notify_on_failed_login'),
+            'notify_on_password_change' => $request->boolean('notify_on_password_change'),
+        ];
+
+        $user->update($new);
+
+        $labels = [
+            'notify_on_login' => 'Prijava na nalog',
+            'notify_on_failed_login' => 'Neuspešan login',
+            'notify_on_password_change' => 'Promena lozinke',
+        ];
+        $changes = [];
+        foreach (['notify_on_login', 'notify_on_failed_login', 'notify_on_password_change'] as $key) {
+            if ($old[$key] !== $new[$key]) {
+                $changes[$key] = [
+                    'label' => $labels[$key],
+                    'from' => $old[$key],
+                    'to' => $new[$key],
+                ];
+            }
+        }
+        if (! empty($changes)) {
+            activity()
+                ->causedBy($user)
+                ->performedOn($user)
+                ->useLog('userprofile')
+                ->withProperties(['changes' => $changes])
+                ->log('updated notification settings');
+        }
+
+        return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
+            ->with('success', __('Podešavanja notifikacija su sačuvana.'));
     }
 }

@@ -33,6 +33,9 @@ class User extends Authenticatable
         'contact_2',
         'website',
         'jmbg',
+        'notify_on_login',
+        'notify_on_failed_login',
+        'notify_on_password_change',
     ];
 
     /**
@@ -65,5 +68,8 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'activity_log_read_at' => 'datetime',
+        'notify_on_login' => 'boolean',
+        'notify_on_failed_login' => 'boolean',
+        'notify_on_password_change' => 'boolean',
     ];
 }

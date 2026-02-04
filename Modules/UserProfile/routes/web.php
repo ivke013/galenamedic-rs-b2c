@@ -11,4 +11,5 @@ use Modules\UserProfile\App\Http\Controllers\UserProfileController;
 
 Route::middleware(['web', 'auth'])->prefix('admin')->name('admin.user-profile.')->group(function () {
     Route::get('/user-profile', [UserProfileController::class, 'overview'])->name('overview');
+    Route::post('/user-profile/notification-settings', [UserProfileController::class, 'updateNotificationSettings'])->name('notification-settings.update');
 });
