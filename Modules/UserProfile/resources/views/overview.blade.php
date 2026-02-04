@@ -71,20 +71,27 @@
 			</div>
 			<!--end::Details-->
 			<!--begin::Navs-->
-			<ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-5 fw-bold">
-				<li class="nav-item mt-2">
-					<a class="nav-link text-active-primary ms-0 me-10 py-5 active" href="#">Pregled</a>
+			<ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-5 fw-bold" role="tablist">
+				<li class="nav-item mt-2" role="presentation">
+					<a class="nav-link text-active-primary ms-0 me-10 py-5 active" data-bs-toggle="tab" href="#tab-pregled" role="tab">Pregled</a>
 				</li>
-				<li class="nav-item mt-2">
-					<a class="nav-link text-active-primary ms-0 me-10 py-5" href="#">Podešavanja</a>
+				<li class="nav-item mt-2" role="presentation">
+					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-podesavanja" role="tab">Podešavanja</a>
 				</li>
-				<li class="nav-item mt-2">
-					<a class="nav-link text-active-primary ms-0 me-10 py-5" href="#">Bezbednost</a>
+				<li class="nav-item mt-2" role="presentation">
+					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-aktivnost" role="tab">Aktivnost</a>
+				</li>
+				<li class="nav-item mt-2" role="presentation">
+					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-bezbednost" role="tab">Bezbednost</a>
 				</li>
 			</ul>
 		</div>
 	</div>
 	<!--end::Navbar-->
+	<!--begin::Tab content-->
+	<div class="tab-content">
+		<!--begin::Tab Pregled-->
+		<div class="tab-pane fade show active" id="tab-pregled" role="tabpanel">
 	<!--begin::Profile Details-->
 	<div class="card mb-5 mb-xl-10" id="kt_profile_details_view">
 		<div class="card-header cursor-pointer">
@@ -121,5 +128,72 @@
 		</div>
 	</div>
 	<!--end::Profile Details-->
+		</div>
+		<!--end::Tab Pregled-->
+		<!--begin::Tab Podešavanja-->
+		<div class="tab-pane fade" id="tab-podesavanja" role="tabpanel">
+			<div class="card mb-5 mb-xl-10">
+				<div class="card-body p-9">
+					<p class="text-muted fs-6 mb-0">Podešavanja profila — uskoro.</p>
+				</div>
+			</div>
+		</div>
+		<!--end::Tab Podešavanja-->
+		<!--begin::Tab Aktivnost-->
+		<div class="tab-pane fade" id="tab-aktivnost" role="tabpanel">
+			<div class="card mb-5 mb-xl-10">
+				<div class="card-header">
+					<h3 class="card-title fw-bold m-0">Moja aktivnost</h3>
+				</div>
+				<div class="card-body">
+					<div class="timeline">
+						@forelse($userActivities as $activity)
+						@php
+							$icon = 'ki-abstract-26';
+							$iconClass = 'text-gray-500';
+							$desc = strtolower($activity->description);
+							if (stripos($desc, 'created') !== false) { $icon = 'ki-pencil'; $iconClass = 'text-success'; }
+							elseif (stripos($desc, 'updated') !== false || stripos($desc, 'changed') !== false) { $icon = 'ki-notepad-edit'; $iconClass = 'text-primary'; }
+							elseif (stripos($desc, 'deleted') !== false || stripos($desc, 'removed') !== false) { $icon = 'ki-trash'; $iconClass = 'text-danger'; }
+							elseif (stripos($desc, 'failed') !== false) { $icon = 'ki-information-5'; $iconClass = 'text-danger'; }
+							elseif (stripos($desc, 'login') !== false || stripos($desc, 'logged') !== false) { $icon = 'ki-abstract-26'; $iconClass = 'text-success'; }
+							elseif (stripos($desc, 'registered') !== false) { $icon = 'ki-user-tick'; $iconClass = 'text-info'; }
+						@endphp
+						<div class="timeline-item">
+							<div class="timeline-line w-40px"></div>
+							<div class="timeline-icon symbol symbol-circle symbol-40px me-4">
+								<div class="symbol-label bg-light">
+									<i class="ki-duotone {{ $icon }} fs-2 {{ $iconClass }}"><span class="path1"></span><span class="path2"></span></i>
+								</div>
+							</div>
+							<div class="timeline-content mb-10 mt-n1">
+								<div class="fs-5 fw-semibold mb-2">{{ $activity->description }}</div>
+								<div class="text-muted fs-7">{{ $activity->created_at->format('d.m.Y H:i') }}</div>
+								@if($activity->log_name)
+									<span class="badge badge-light text-muted mt-2">{{ $activity->log_name }}</span>
+								@endif
+							</div>
+						</div>
+						@empty
+						<div class="text-center py-10">
+							<div class="text-muted fs-6">Nema zabeležene aktivnosti.</div>
+						</div>
+						@endforelse
+					</div>
+				</div>
+			</div>
+		</div>
+		<!--end::Tab Aktivnost-->
+		<!--begin::Tab Bezbednost-->
+		<div class="tab-pane fade" id="tab-bezbednost" role="tabpanel">
+			<div class="card mb-5 mb-xl-10">
+				<div class="card-body p-9">
+					<p class="text-muted fs-6 mb-0">Bezbednost i lozinka — uskoro.</p>
+				</div>
+			</div>
+		</div>
+		<!--end::Tab Bezbednost-->
+	</div>
+	<!--end::Tab content-->
 </div>
 @endsection
