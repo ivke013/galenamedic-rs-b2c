@@ -295,6 +295,8 @@
 											<div>{{ $change['label'] }}: {{ $change['from'] ? 'da' : 'ne' }} → {{ $change['to'] ? 'da' : 'ne' }}</div>
 										@endforeach
 									</div>
+								@elseif(str_starts_with($activity->description, 'changed theme to') && !empty($activity->properties['theme']))
+									<div class="mt-2 fs-7 text-gray-600">Tema: {{ $activity->properties['theme'] }}</div>
 								@endif
 								<div class="text-muted fs-7">{{ $activity->created_at->format('d.m.Y H:i') }}</div>
 								@if($activity->log_name)
@@ -326,43 +328,12 @@
 </div>
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-	var hash = window.location.hash;
-	if (hash && hash === '#tab-podesavanja') {
-		var tabEl = document.querySelector('a[href="' + hash + '"]');
-		if (tabEl && typeof bootstrap !== 'undefined') {
-			var tab = new bootstrap.Tab(tabEl);
-			tab.show();
-		}
-	}
-	@if(session('success'))
-	if (typeof Swal !== 'undefined') {
-		Swal.fire({
-			toast: true,
-			position: 'top-end',
-			icon: 'success',
-			title: {!! json_encode(session('success')) !!},
-			showConfirmButton: false,
-			timer: 3000,
-			timerProgressBar: true
-		});
-	}
-	@endif
-	// Light/Dark theme buttons in Podešavanja
-	var themeBtns = document.querySelectorAll('.profile-theme-btn');
-	var currentTheme = document.documentElement.getAttribute('data-bs-theme') || (localStorage.getItem('data-bs-theme') || 'light');
-	themeBtns.forEach(function(btn) {
-		if (btn.getAttribute('data-theme') === currentTheme) btn.classList.add('active');
-		btn.addEventListener('click', function() {
-			var theme = this.getAttribute('data-theme');
-			localStorage.setItem('data-bs-theme', theme);
-			localStorage.setItem('data-bs-theme-mode', theme);
-			document.documentElement.setAttribute('data-bs-theme', theme);
-			themeBtns.forEach(function(b) { b.classList.remove('active'); });
-			this.classList.add('active');
-		});
-	});
-});
+window.UserProfileOverview = {
+	themeUpdateUrl: @json(route('admin.user-profile.theme.update')),
+	csrfToken: document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').getAttribute('content') : '',
+	successMessage: @json(session('success'))
+};
 </script>
+<script src="{{ asset('modules/userprofile/js/overview.js') }}"></script>
 @endpush
 @endsection
