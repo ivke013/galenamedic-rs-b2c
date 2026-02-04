@@ -48,13 +48,6 @@
 									</div>
 									<div class="fw-semibold fs-6 text-gray-400">Aktivnost</div>
 								</div>
-								<div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
-									<div class="d-flex align-items-center">
-										<i class="ki-duotone ki-profile-circle fs-3 text-primary me-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
-										<div class="fs-2 fw-bold">Profil</div>
-									</div>
-									<div class="fw-semibold fs-6 text-gray-400">Pregled</div>
-								</div>
 							</div>
 						</div>
 						<div class="d-flex align-items-center w-200px w-sm-300px flex-column mt-3">
