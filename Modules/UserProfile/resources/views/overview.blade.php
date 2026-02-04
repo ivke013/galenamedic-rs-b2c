@@ -30,7 +30,12 @@
 									<i class="ki-duotone ki-profile-circle fs-4 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>{{ $user->getRoleNames()->isNotEmpty() ? $user->getRoleNames()->implode(', ') : '—' }}
 								</a>
 								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
-									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i>{{ $user->email ?? '—' }}
+									<i class="ki-duotone ki-sms fs-4 me-1"><span class="path1"></span><span class="path2"></span></i>{{ $user->email ?? '—' }}
+									@if($user->email_verified_at)
+										<span class="badge badge-light-success ms-2">Verifikovan</span>
+									@else
+										<span class="badge badge-light-warning ms-2">Nije verifikovan</span>
+									@endif
 								</a>
 							</div>
 						</div>
@@ -109,8 +114,13 @@
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Email</label>
-				<div class="col-lg-8">
+				<div class="col-lg-8 d-flex align-items-center flex-wrap gap-2">
 					<span class="fw-bold fs-6 text-gray-800">{{ $user->email ?? '—' }}</span>
+					@if($user->email_verified_at)
+						<span class="badge badge-light-success">Verifikovan</span>
+					@else
+						<span class="badge badge-light-warning">Nije verifikovan</span>
+					@endif
 				</div>
 			</div>
 			<div class="row mb-7">
