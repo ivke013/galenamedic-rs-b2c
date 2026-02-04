@@ -79,26 +79,24 @@ class RolesAndPermissionsSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission]);
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
 
-        // Create roles
-        $admin = Role::create(['name' => 'admin']);
-        $manager = Role::create(['name' => 'manager']);
-        $customer = Role::create(['name' => 'customer']);
+        // Create roles (admin, manager, customer)
+        $admin = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $manager = Role::firstOrCreate(['name' => 'manager', 'guard_name' => 'web']);
+        $customer = Role::firstOrCreate(['name' => 'customer', 'guard_name' => 'web']);
 
-        // Assign permissions to roles
-        $admin->givePermissionTo(Permission::all());
-        
-        $manager->givePermissionTo([
-            'catalog.*',
-            'orders.*',
-            'cms.*',
-            'media.*',
-            'reviews.*',
-            'blog.*',
-        ]);
-        
-        // Note: plugins.* permissions are only for admin role
+        // Admin: sve permisije
+        $admin->syncPermissions(Permission::all());
+
+        // Manager: catalog, orders, cms, media, reviews, blog (bez settings i plugins)
+        $managerPermissions = array_filter($permissions, function ($name) {
+            return preg_match('/^(catalog|orders|cms|media|reviews|blog)\./', $name);
+        });
+        $manager->syncPermissions($managerPermissions);
+
+        // Customer: bez admin permisija (samo za front/storefront ako zatreba)
+        // $customer->syncPermissions([]);
     }
 }

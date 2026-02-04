@@ -21,6 +21,8 @@ class DatabaseSeeder extends Seeder
         
         $this->call([
             LocalizationSettingsSeeder::class,
+            RolesAndPermissionsSeeder::class,
+            AdminUserSeeder::class,
         ]);
     }
 }
