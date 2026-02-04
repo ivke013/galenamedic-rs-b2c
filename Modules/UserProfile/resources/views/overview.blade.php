@@ -130,6 +130,12 @@
 				</div>
 			</div>
 			<div class="row mb-7">
+				<label class="col-lg-4 fw-semibold text-muted">Država</label>
+				<div class="col-lg-8">
+					<span class="fw-bold fs-6 text-gray-800">{{ $user->country ?? '—' }}</span>
+				</div>
+			</div>
+			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Kontakt 1</label>
 				<div class="col-lg-8">
 					<span class="fw-bold fs-6 text-gray-800">{{ $user->contact_1 ?? '—' }}</span>

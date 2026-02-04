@@ -28,6 +28,7 @@ class User extends Authenticatable
         'address',
         'city',
         'zip_code',
+        'country',
         'contact_1',
         'contact_2',
         'website',
