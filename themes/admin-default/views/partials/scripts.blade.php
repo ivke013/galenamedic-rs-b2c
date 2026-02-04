@@ -1,9 +1,12 @@
-﻿		<!--begin::Javascript-->
+		<!--begin::Javascript-->
 		<script>var hostUrl = "{{ asset('admin-default/assets/') }}/";</script>
 		<!--begin::Global Javascript Bundle(mandatory for all pages)-->
 		<script src="{{ asset('admin-default/assets/plugins/global/plugins.bundle.js') }}"></script>
 		<script src="{{ asset('admin-default/assets/js/scripts.bundle.js') }}"></script>
 		<!--end::Global Javascript Bundle-->
+		<!--begin::SweetAlert2 (toast poruke)-->
+		<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+		<!--end::SweetAlert2-->
 		<!--begin::Vendors Javascript(used for this page only)-->
 		<script src="{{ asset('admin-default/assets/plugins/custom/fullcalendar/fullcalendar.bundle.js') }}"></script>
 		<script src="https://cdn.amcharts.com/lib/5/index.js"></script>

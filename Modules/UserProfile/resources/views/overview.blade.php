@@ -188,12 +188,6 @@
 		<!--end::Tab Pregled-->
 		<!--begin::Tab Podešavanja-->
 		<div class="tab-pane fade" id="tab-podesavanja" role="tabpanel">
-			@if(session('success'))
-				<div class="alert alert-success d-flex align-items-center mb-5">
-					<i class="ki-duotone ki-check-circle fs-2hx text-success me-4"><span class="path1"></span><span class="path2"></span></i>
-					<div class="d-flex flex-column">{{ session('success') }}</div>
-				</div>
-			@endif
 			<div class="card mb-5 mb-xl-10">
 				<div class="card-header">
 					<h3 class="card-title fw-bold m-0">Podešavanja</h3>
@@ -325,6 +319,19 @@ document.addEventListener('DOMContentLoaded', function() {
 			tab.show();
 		}
 	}
+	@if(session('success'))
+	if (typeof Swal !== 'undefined') {
+		Swal.fire({
+			toast: true,
+			position: 'top-end',
+			icon: 'success',
+			title: {!! json_encode(session('success')) !!},
+			showConfirmButton: false,
+			timer: 3000,
+			timerProgressBar: true
+		});
+	}
+	@endif
 });
 </script>
 @endpush
