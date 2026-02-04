@@ -10,5 +10,6 @@
     "Media": true,
     "Reviews": true,
     "Blog": true,
-    "Promotions": true
+    "Promotions": true,
+    "UserProfile": true
 }

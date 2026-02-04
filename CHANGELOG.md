@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **UserProfile modul** – kostur modula za pregled korisničkog profila u admin panelu (Blade, rute, kontroleri).
+
 ## [1.0.0] - 2024-02-XX
 
 ### Added

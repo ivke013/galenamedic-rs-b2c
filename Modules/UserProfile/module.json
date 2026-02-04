@@ -1,0 +1,11 @@
+{
+    "name": "UserProfile",
+    "alias": "userprofile",
+    "description": "User profile overview and account management in admin",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\UserProfile\\App\\Providers\\UserProfileServiceProvider"
+    ],
+    "files": []
+}
