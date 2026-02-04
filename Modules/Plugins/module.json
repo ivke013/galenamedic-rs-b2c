@@ -1,0 +1,11 @@
+{
+    "name": "Plugins",
+    "alias": "plugins",
+    "description": "Plugin management module for installing, enabling, disabling, and updating plugins",
+    "keywords": ["plugins", "extensions", "modules"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Plugins\\App\\Providers\\PluginsServiceProvider"
+    ],
+    "files": []
+}

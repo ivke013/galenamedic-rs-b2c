@@ -1,0 +1,31 @@
+{
+    "name": "nwidart/reviews",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Reviews\\": "",
+            "Modules\\Reviews\\App\\": "app/",
+            "Modules\\Reviews\\Database\\Factories\\": "database/factories/",
+            "Modules\\Reviews\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Reviews\\Tests\\": "tests/"
+        }
+    }
+}
