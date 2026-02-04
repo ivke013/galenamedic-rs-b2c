@@ -164,8 +164,8 @@
 													<span class="path1"></span>
 													<span class="path2"></span>
 												</i>
-												@if(isset($activities) && $activities->count() > 0)
-													<span class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-danger badge-sm">{{ $activities->count() > 9 ? '9+' : $activities->count() }}</span>
+												@if(isset($unread_count) && $unread_count > 0)
+													<span class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-danger badge-sm" id="kt_activities_badge">{{ $unread_count > 9 ? '9+' : $unread_count }}</span>
 												@endif
 											</a>
 											<div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-title-gray-700 menu-icon-gray-500 menu-active-bg menu-state-color fw-semibold py-4 fs-base w-350px" data-kt-menu="true">
@@ -198,6 +198,15 @@
 													</div>
 													@endforeach
 													<div class="separator my-2"></div>
+													<div class="menu-item px-3">
+														<form method="POST" action="{{ route('admin.activity-logs.mark-read') }}" class="d-inline">
+															@csrf
+															<button type="submit" class="menu-link px-3 py-2 border-0 bg-transparent w-100 text-start">
+																<span class="menu-icon"><i class="ki-duotone ki-check-circle fs-2 text-success"><span class="path1"></span><span class="path2"></span></i></span>
+																<span class="menu-title">Mark all as read</span>
+															</button>
+														</form>
+													</div>
 													<div class="menu-item px-3">
 														<a href="#" class="menu-link px-3 py-2" id="kt_activities_toggle">
 															<span class="menu-icon"><i class="ki-duotone ki-abstract-26 fs-2"><span class="path1"></span><span class="path2"></span></i></span>

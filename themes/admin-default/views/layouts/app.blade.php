@@ -10,8 +10,13 @@
 					->latest()
 					->limit(20)
 					->get();
+				$activityLogReadAt = auth()->user()?->activity_log_read_at;
+				$unread_count = $activityLogReadAt
+					? $activities->where('created_at', '>', $activityLogReadAt)->count()
+					: $activities->count();
 			} catch (\Exception $e) {
 				$activities = collect([]);
+				$unread_count = 0;
 			}
 		@endphp
 		<!--begin::Theme mode setup on page load-->
