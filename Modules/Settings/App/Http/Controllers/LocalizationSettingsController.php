@@ -3,47 +3,26 @@
 namespace Modules\Settings\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Settings\LocalizationSettings;
-use App\Events\Settings\SettingsUpdated;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Modules\Settings\App\Http\Requests\UpdateLocalizationSettingsRequest;
+use Modules\Settings\App\Services\LocalizationSettingsService;
 
-/**
- * LocalizationSettingsController - Localization tab
- * 
- * @package Modules\Settings\App\Http\Controllers
- */
 class LocalizationSettingsController extends Controller
 {
-    /**
-     * Display localization settings form
-     * 
-     * @return \Illuminate\View\View
-     */
-    public function index()
+    public function __construct(
+        protected LocalizationSettingsService $service
+    ) {}
+
+    public function index(): View
     {
-        $settings = app(LocalizationSettings::class);
+        $settings = $this->service->getSettings();
         return view('settings::localization.index', compact('settings'));
     }
 
-    /**
-     * Update localization settings
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function update(Request $request)
+    public function update(UpdateLocalizationSettingsRequest $request): RedirectResponse
     {
-        $settings = app(LocalizationSettings::class);
-        
-        // TODO: Add validation
-        foreach ($request->except(['_token', '_method']) as $key => $value) {
-            $settings->$key = $value;
-        }
-        
-        $settings->save();
-
-        event(new SettingsUpdated('localization', $request->except(['_token', '_method'])));
-
-        return redirect()->back()->with('success', 'Localization settings updated');
+        $this->service->update($request->validated());
+        return redirect()->back()->with('success', __('settings::settings.updated'));
     }
 }

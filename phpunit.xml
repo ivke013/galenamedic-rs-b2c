@@ -14,6 +14,9 @@
         <testsuite name="UserProfile">
             <directory>Modules/UserProfile/Tests</directory>
         </testsuite>
+        <testsuite name="Settings">
+            <directory>Modules/Settings/Tests</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

@@ -3,47 +3,26 @@
 namespace Modules\Settings\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Settings\ShippingSettings;
-use App\Events\Settings\SettingsUpdated;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Modules\Settings\App\Http\Requests\UpdateShippingSettingsRequest;
+use Modules\Settings\App\Services\ShippingSettingsService;
 
-/**
- * ShippingSettingsController - Shipping tab
- * 
- * @package Modules\Settings\App\Http\Controllers
- */
 class ShippingSettingsController extends Controller
 {
-    /**
-     * Display shipping settings form
-     * 
-     * @return \Illuminate\View\View
-     */
-    public function index()
+    public function __construct(
+        protected ShippingSettingsService $service
+    ) {}
+
+    public function index(): View
     {
-        $settings = app(ShippingSettings::class);
+        $settings = $this->service->getSettings();
         return view('settings::shipping.index', compact('settings'));
     }
 
-    /**
-     * Update shipping settings
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function update(Request $request)
+    public function update(UpdateShippingSettingsRequest $request): RedirectResponse
     {
-        $settings = app(ShippingSettings::class);
-        
-        // TODO: Add validation
-        foreach ($request->except(['_token', '_method']) as $key => $value) {
-            $settings->$key = $value;
-        }
-        
-        $settings->save();
-
-        event(new SettingsUpdated('shipping', $request->except(['_token', '_method'])));
-
-        return redirect()->back()->with('success', 'Shipping settings updated');
+        $this->service->update($request->validated());
+        return redirect()->back()->with('success', __('settings::settings.updated'));
     }
 }

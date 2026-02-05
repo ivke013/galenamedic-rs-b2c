@@ -1,40 +1,51 @@
 # Settings Module
 
-## Arhitektonski principi
+Modul za centralizovano upravljanje podešavanjima u admin panelu.
 
-### Odgovornosti
-- Svaki tab ima svoj controller
-- Svaki tab ima svoj permission scope (settings.store.*, settings.payments.*, itd.)
-- spatie/laravel-settings se koristi kao storage sloj
-- Emituje: SettingsUpdated event sa tab informacijom
+## Arhitektura
 
-### Struktura
-- `App/Http/Controllers/StoreSettingsController.php` - Store tab
-- `App/Http/Controllers/PaymentSettingsController.php` - Payments tab
-- `App/Http/Controllers/ShippingSettingsController.php` - Shipping tab
-- `App/Http/Controllers/ThemeSettingsController.php` - Theme tab
-- `App/Http/Controllers/SEOSettingsController.php` - SEO tab
-- `App/Http/Controllers/NotificationSettingsController.php` - Notifications tab
-- `App/Http/Controllers/LocalizationSettingsController.php` - Localization tab
-- `App/Http/Middleware/CheckSettingsPermission.php` - Permission middleware po tabu
+- **Kontroleri** – tanki, delegiraju na servise i Form Request validaciju
+- **Servisi** – po jedan po tabu (StoreSettingsService, LocalizationSettingsService, itd.) – čitaju/čuvaju Spatie Laravel Settings i emituju `SettingsUpdated`
+- **Request klase** – validacija i `authorize` (can: settings.{tab}.*) po tabu
+- **Rute** – `/admin/settings`, middleware `web`, `auth`, i `can:settings.{tab}.*`
 
-### Permission Scopes
-- `settings.store.*` - Store settings
-- `settings.payments.*` - Payment settings
-- `settings.shipping.*` - Shipping settings
-- `settings.theme.*` - Theme settings
-- `settings.seo.*` - SEO settings
-- `settings.notifications.*` - Notification settings
-- `settings.localization.*` - Localization settings
+## Struktura
 
-### Eventi
-Modul emituje sledeće evente:
-- `SettingsUpdated` - kada se settings ažuriraju (sa tab informacijom)
+- `App/Http/Controllers/` – SettingsController (index), StoreSettingsController, LocalizationSettingsController, ThemeSettingsController, NotificationSettingsController, PaymentSettingsController, SEOSettingsController, ShippingSettingsController
+- `App/Http/Requests/` – UpdateStoreSettingsRequest, UpdateLocalizationSettingsRequest, itd.
+- `App/Services/` – StoreSettingsService, LocalizationSettingsService, ThemeSettingsService, NotificationSettingsService, PaymentSettingsService, SEOSettingsService, ShippingSettingsService
+- `App/Http/Middleware/CheckSettingsPermission.php` – opciono za granularnu proveru po tabu
+- `resources/views/` – index, store/index, localization/index, theme/index, notifications/index, payments/index, seo/index, shipping/index (svi nasleđuju `layouts.app` admin teme)
+- `lang/en.php`, `lang/sr.php` – prevodi (namespace `settings`)
+- `Tests/Unit/`, `Tests/Feature/` – unit i feature testovi
+- `docs/SETTINGS_MODULE.md` – dokumentacija modula
+- `CHANGELOG.md` – istorija izmena
 
-### Integracije
-- **spatie/laravel-settings**: Storage sloj za sve settings
-- **Settings Classes**: Svaki tab koristi svoju Settings klasu (app/Settings/)
+## Permission scopes
 
-### Extension Points
-- Novi settings tabovi se dodaju kreiranjem novog kontrolera i Settings klase
-- CheckSettingsPermission middleware može biti proširen
+- `settings.store.*` – Store settings
+- `settings.localization.*` – Localization settings
+- `settings.theme.*` – Theme settings
+- `settings.notifications.*` – Notification settings
+- `settings.payments.*` – Payment settings
+- `settings.seo.*` – SEO settings
+- `settings.shipping.*` – Shipping settings
+
+## Eventi
+
+- `App\Events\Settings\SettingsUpdated` – kada se settings ažuriraju (argumenti: group, settings array)
+
+## Integracije
+
+- **spatie/laravel-settings** – storage (Settings klase u `app/Settings/`)
+- **Admin tema** – meni stavka Settings sa pod-stavkama u `themes/admin-default/views/partials/menu.blade.php`
+
+## Testovi
+
+```bash
+php artisan test --testsuite=Settings
+```
+
+## Changelog
+
+Vidi [CHANGELOG.md](CHANGELOG.md).

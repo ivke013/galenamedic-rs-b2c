@@ -3,47 +3,26 @@
 namespace Modules\Settings\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Settings\NotificationSettings;
-use App\Events\Settings\SettingsUpdated;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Modules\Settings\App\Http\Requests\UpdateNotificationSettingsRequest;
+use Modules\Settings\App\Services\NotificationSettingsService;
 
-/**
- * NotificationSettingsController - Notifications tab
- * 
- * @package Modules\Settings\App\Http\Controllers
- */
 class NotificationSettingsController extends Controller
 {
-    /**
-     * Display notification settings form
-     * 
-     * @return \Illuminate\View\View
-     */
-    public function index()
+    public function __construct(
+        protected NotificationSettingsService $service
+    ) {}
+
+    public function index(): View
     {
-        $settings = app(NotificationSettings::class);
+        $settings = $this->service->getSettings();
         return view('settings::notifications.index', compact('settings'));
     }
 
-    /**
-     * Update notification settings
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function update(Request $request)
+    public function update(UpdateNotificationSettingsRequest $request): RedirectResponse
     {
-        $settings = app(NotificationSettings::class);
-        
-        // TODO: Add validation
-        foreach ($request->except(['_token', '_method']) as $key => $value) {
-            $settings->$key = $value;
-        }
-        
-        $settings->save();
-
-        event(new SettingsUpdated('notifications', $request->except(['_token', '_method'])));
-
-        return redirect()->back()->with('success', 'Notification settings updated');
+        $this->service->update($request->validated());
+        return redirect()->back()->with('success', __('settings::settings.updated'));
     }
 }

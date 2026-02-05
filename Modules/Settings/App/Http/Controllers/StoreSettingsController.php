@@ -3,47 +3,26 @@
 namespace Modules\Settings\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Settings\StoreSettings;
-use App\Events\Settings\SettingsUpdated;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Modules\Settings\App\Http\Requests\UpdateStoreSettingsRequest;
+use Modules\Settings\App\Services\StoreSettingsService;
 
-/**
- * StoreSettingsController - Store tab
- * 
- * @package Modules\Settings\App\Http\Controllers
- */
 class StoreSettingsController extends Controller
 {
-    /**
-     * Display store settings form
-     * 
-     * @return \Illuminate\View\View
-     */
-    public function index()
+    public function __construct(
+        protected StoreSettingsService $service
+    ) {}
+
+    public function index(): View
     {
-        $settings = app(StoreSettings::class);
+        $settings = $this->service->getSettings();
         return view('settings::store.index', compact('settings'));
     }
 
-    /**
-     * Update store settings
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function update(Request $request)
+    public function update(UpdateStoreSettingsRequest $request): RedirectResponse
     {
-        $settings = app(StoreSettings::class);
-        
-        // TODO: Add validation
-        foreach ($request->except(['_token', '_method']) as $key => $value) {
-            $settings->$key = $value;
-        }
-        
-        $settings->save();
-
-        event(new SettingsUpdated('store', $request->except(['_token', '_method'])));
-
-        return redirect()->back()->with('success', 'Store settings updated');
+        $this->service->update($request->validated());
+        return redirect()->back()->with('success', __('settings::settings.updated'));
     }
 }

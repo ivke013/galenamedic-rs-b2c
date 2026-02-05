@@ -3,47 +3,26 @@
 namespace Modules\Settings\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Settings\SEOSettings;
-use App\Events\Settings\SettingsUpdated;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Modules\Settings\App\Http\Requests\UpdateSEOSettingsRequest;
+use Modules\Settings\App\Services\SEOSettingsService;
 
-/**
- * SEOSettingsController - SEO tab
- * 
- * @package Modules\Settings\App\Http\Controllers
- */
 class SEOSettingsController extends Controller
 {
-    /**
-     * Display SEO settings form
-     * 
-     * @return \Illuminate\View\View
-     */
-    public function index()
+    public function __construct(
+        protected SEOSettingsService $service
+    ) {}
+
+    public function index(): View
     {
-        $settings = app(SEOSettings::class);
+        $settings = $this->service->getSettings();
         return view('settings::seo.index', compact('settings'));
     }
 
-    /**
-     * Update SEO settings
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function update(Request $request)
+    public function update(UpdateSEOSettingsRequest $request): RedirectResponse
     {
-        $settings = app(SEOSettings::class);
-        
-        // TODO: Add validation
-        foreach ($request->except(['_token', '_method']) as $key => $value) {
-            $settings->$key = $value;
-        }
-        
-        $settings->save();
-
-        event(new SettingsUpdated('seo', $request->except(['_token', '_method'])));
-
-        return redirect()->back()->with('success', 'SEO settings updated');
+        $this->service->update($request->validated());
+        return redirect()->back()->with('success', __('settings::settings.updated'));
     }
 }

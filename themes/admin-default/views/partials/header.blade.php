@@ -33,27 +33,43 @@
 						<!--begin::Toolbar-->
 						<div class="toolbar d-flex align-items-stretch">
 							<!--begin::Toolbar container-->
-							<div class="container-fluid py-6 py-lg-0 d-flex flex-column flex-lg-row align-items-center">
-								<!--begin::Search (leva strana) - globalna pretraga sa dropdownom-->
-								<div class="d-flex align-items-center w-200px w-lg-250px me-4 position-relative" id="kt_global_search_wrapper">
-									<div class="w-100 position-relative">
-										<i class="ki-duotone ki-magnifier fs-2 position-absolute top-50 translate-middle-y ms-3 text-gray-500 z-index-1">
-											<span class="path1"></span>
-											<span class="path2"></span>
-										</i>
-										<input type="text" class="form-control form-control-solid form-control-sm ps-10 pe-10 h-40px" id="kt_global_search_input" name="q" value="{{ request('q') }}" placeholder="{{ __('admin.search_placeholder') }}" maxlength="100" autocomplete="off" />
-										<span class="position-absolute top-50 end-0 translate-middle-y me-2 d-none" id="kt_global_search_spinner">
-											<span class="spinner-border spinner-border-sm text-gray-500"></span>
-										</span>
-									</div>
-									<div id="kt_global_search_dropdown" class="dropdown-menu w-100 min-w-300px p-0 mt-2 d-none shadow show" style="position: absolute; left: 0; top: 100%; z-index: 1050;">
-										<div id="kt_global_search_results" style="max-height: 320px; overflow-y: auto;"></div>
-										<div id="kt_global_search_empty" class="text-muted px-4 py-3 fs-7 d-none">{{ __('admin.search_no_results') }}</div>
-									</div>
+							<div class="container-fluid py-6 py-lg-0 d-flex flex-column flex-lg-row align-items-center justify-content-between">
+								<!--begin::Page title + breadcrumb (leva strana)-->
+								@hasSection('toolbar')
+								<div class="page-title d-flex justify-content-center flex-column me-5">
+									@yield('toolbar')
 								</div>
-								<!--end::Search-->
-								<!--begin::Action group (desna strana)-->
-								<div class="d-flex align-items-center gap-2 gap-lg-3 ms-auto pe-0">
+								@else
+								<div class="page-title d-flex justify-content-center flex-column me-5">
+									<h1 class="d-flex flex-column text-dark fw-bold fs-3 mb-0">{{ $pageTitle ?? __('admin.dashboard') }}</h1>
+									<ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 pt-1">
+										<li class="breadcrumb-item text-muted">
+											<a href="{{ route('dashboard') }}" class="text-muted text-hover-primary">{{ __('admin.dashboard') }}</a>
+										</li>
+									</ul>
+								</div>
+								@endif
+								<!--end::Page title + breadcrumb-->
+								<!--begin::Action group (desna strana) - search, theme, language, itd. -->
+								<div class="d-flex align-items-center gap-2 gap-lg-3 pe-0">
+									<!--begin::Search - prebacen na desnu stranu-->
+									<div class="d-flex align-items-center w-200px w-lg-250px position-relative" id="kt_global_search_wrapper">
+										<div class="w-100 position-relative">
+											<i class="ki-duotone ki-magnifier fs-2 position-absolute top-50 translate-middle-y ms-3 text-gray-500 z-index-1">
+												<span class="path1"></span>
+												<span class="path2"></span>
+											</i>
+											<input type="text" class="form-control form-control-solid form-control-sm ps-10 pe-10 h-40px" id="kt_global_search_input" name="q" value="{{ request('q') }}" placeholder="{{ __('admin.search_placeholder') }}" maxlength="100" autocomplete="off" />
+											<span class="position-absolute top-50 end-0 translate-middle-y me-2 d-none" id="kt_global_search_spinner">
+												<span class="spinner-border spinner-border-sm text-gray-500"></span>
+											</span>
+										</div>
+										<div id="kt_global_search_dropdown" class="dropdown-menu w-100 min-w-300px p-0 mt-2 d-none shadow show" style="position: absolute; left: 0; top: 100%; z-index: 1050;">
+											<div id="kt_global_search_results" style="max-height: 320px; overflow-y: auto;"></div>
+											<div id="kt_global_search_empty" class="text-muted px-4 py-3 fs-7 d-none">{{ __('admin.search_no_results') }}</div>
+										</div>
+									</div>
+									<!--end::Search-->
 									<!--begin::Theme mode-->
 									<div class="d-flex align-items-center">
 										<!--begin::Menu toggle-->
