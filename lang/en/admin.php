@@ -10,4 +10,5 @@ return [
     'language' => 'Language',
     'theme' => 'Theme',
     'activity_logs' => 'Activity Logs',
+    'search_placeholder' => 'Search…',
 ];

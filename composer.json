@@ -61,6 +61,12 @@
             "dont-discover": []
         }
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/pancode/laravel-admin-userprofile"
+        }
+    ],
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",

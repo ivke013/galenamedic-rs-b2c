@@ -1,6 +1,6 @@
 				<!--begin::Aside-->
 				<div id="kt_aside" class="aside" data-kt-drawer="true" data-kt-drawer-name="aside" data-kt-drawer-activate="{default: true, lg: false}" data-kt-drawer-overlay="true" data-kt-drawer-width="{default:'200px', '300px': '250px'}" data-kt-drawer-direction="start" data-kt-drawer-toggle="#kt_aside_mobile_toggle">
-					<!--begin::Aside Toolbarl-->
+					<!--begin::Aside Toolbar-->
 					<div class="aside-toolbar flex-column-auto" id="kt_aside_toolbar">
 						<!--begin::Aside user-->
 						<!--begin::User-->
@@ -88,53 +88,6 @@
 							<!--end::Wrapper-->
 						</div>
 						<!--end::User-->
-						<!--begin::Aside search-->
-						<div class="aside-search py-5">
-							<!--begin::Search-->
-							<div id="kt_header_search" class="header-search d-flex align-items-center w-100" data-kt-search-keypress="true" data-kt-search-min-length="2" data-kt-search-enter="enter" data-kt-search-layout="menu" data-kt-search-responsive="false" data-kt-menu-trigger="auto" data-kt-menu-permanent="true" data-kt-menu-placement="bottom-start">
-								<!--begin::Tablet and mobile search toggle-->
-								<div data-kt-search-element="toggle" class="search-toggle-mobile d-flex d-lg-none align-items-center">
-									<div class="d-flex">
-										<i class="ki-duotone ki-magnifier fs-1">
-											<span class="path1"></span>
-											<span class="path2"></span>
-										</i>
-									</div>
-								</div>
-								<!--end::Tablet and mobile search toggle-->
-								<!--begin::Form-->
-								<form data-kt-search-element="form" class="w-100 position-relative" autocomplete="off">
-									<!--begin::Hidden input(Added to disable form autocomplete)-->
-									<input type="hidden" />
-									<!--end::Hidden input-->
-									<!--begin::Icon-->
-									<i class="ki-duotone ki-magnifier fs-2 search-icon position-absolute top-50 translate-middle-y ms-4">
-										<span class="path1"></span>
-										<span class="path2"></span>
-									</i>
-									<!--end::Icon-->
-									<!--begin::Input-->
-									<input type="text" class="search-input form-control ps-13 fs-7 h-40px" name="search" value="" placeholder="Quick Search" data-kt-search-element="input" />
-									<!--end::Input-->
-									<!--begin::Spinner-->
-									<span class="position-absolute top-50 end-0 translate-middle-y lh-0 d-none me-5" data-kt-search-element="spinner">
-										<span class="spinner-border h-15px w-15px align-middle text-gray-400"></span>
-									</span>
-									<!--end::Spinner-->
-									<!--begin::Reset-->
-									<span class="btn btn-flush btn-active-color-primary position-absolute top-50 end-0 translate-middle-y lh-0 d-none me-4" data-kt-search-element="clear">
-										<i class="ki-duotone ki-cross fs-2 fs-lg-1 me-0">
-											<span class="path1"></span>
-											<span class="path2"></span>
-										</i>
-									</span>
-									<!--end::Reset-->
-								</form>
-								<!--end::Form-->
-							</div>
-							<!--end::Search-->
-						</div>
-						<!--end::Aside search-->
 						<!--end::Aside user-->
 					</div>
 					<!--end::Aside Toolbarl-->
