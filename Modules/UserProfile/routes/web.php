@@ -17,4 +17,8 @@ Route::middleware(['web', 'auth'])->prefix('admin')->name('admin.user-profile.')
     Route::post('/user-profile/password', [UserProfileController::class, 'updatePassword'])->name('password.update');
     Route::delete('/user-profile/sessions/{id}', [UserProfileController::class, 'revokeSession'])->name('sessions.revoke')->whereNumber('id');
     Route::post('/user-profile/sessions/revoke-all', [UserProfileController::class, 'revokeAllSessions'])->name('sessions.revoke-all');
+    Route::post('/user-profile/two-factor/enable', [UserProfileController::class, 'enableTwoFactor'])->name('two-factor.enable');
+    Route::post('/user-profile/two-factor/disable', [UserProfileController::class, 'disableTwoFactor'])->name('two-factor.disable');
+    Route::post('/user-profile/two-factor/regenerate-backup-codes', [UserProfileController::class, 'regenerateBackupCodes'])->name('two-factor.regenerate-backup-codes');
+    Route::get('/user-profile/two-factor/download-backup-codes', [UserProfileController::class, 'downloadBackupCodes'])->name('two-factor.download-backup-codes');
 });

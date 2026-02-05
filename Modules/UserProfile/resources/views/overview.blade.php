@@ -328,6 +328,12 @@
 										{{ __('userprofile.activity.revoked_session') }}
 									@elseif($activity->description === 'revoked all sessions')
 										{{ __('userprofile.activity.revoked_all_sessions') }}
+									@elseif($activity->description === 'enabled two factor authentication')
+										{{ __('userprofile.activity.two_factor_enabled') }}
+									@elseif($activity->description === 'disabled two factor authentication')
+										{{ __('userprofile.activity.two_factor_disabled') }}
+									@elseif($activity->description === 'regenerated two factor backup codes')
+										{{ __('userprofile.activity.two_factor_backup_codes_regenerated') }}
 									@else
 										{{ $activity->description }}
 									@endif
@@ -503,6 +509,72 @@
 					</form>
 				</div>
 			</div>
+			<!--begin::Dvofaktorska autentifikacija (2FA)-->
+			<div class="card mb-5 mb-xl-10">
+				<div class="card-header">
+					<h3 class="card-title fw-bold m-0">{{ __('userprofile.two_factor.title') }}</h3>
+					<div class="card-toolbar">
+						<span class="badge badge-light-info fs-8 me-2">{{ __('userprofile.two_factor.in_development') }}</span>
+						@if($user->hasTwoFactorEnabled())
+							<span class="badge badge-light-success fs-7">{{ __('userprofile.two_factor.status_enabled') }}</span>
+						@else
+							<span class="badge badge-light-warning fs-7">{{ __('userprofile.two_factor.status_disabled') }}</span>
+						@endif
+					</div>
+				</div>
+				<div class="card-body p-5 p-lg-9">
+					<div class="alert alert-info d-flex align-items-center mb-5 py-3">
+						<i class="ki-duotone ki-information-5 fs-2 text-info me-3"><span class="path1"></span><span class="path2"></span></i>
+						<span class="fs-7">{{ __('userprofile.two_factor.in_development') }}</span>
+					</div>
+					@if(session('two_factor_recovery_codes'))
+						<div class="alert alert-success d-flex flex-column mb-5">
+							<span class="fw-bold mb-2">{{ __('userprofile.two_factor.backup_codes_hint') }}</span>
+							<code class="mb-3 fs-7" style="word-break: break-all;">
+								@foreach(session('two_factor_recovery_codes') as $code)
+									{{ $code }}<br />
+								@endforeach
+							</code>
+							<a href="{{ route('admin.user-profile.two-factor.download-backup-codes') }}" class="btn btn-sm btn-light-success align-self-start">{{ __('userprofile.two_factor.download') }}</a>
+						</div>
+					@endif
+					@if($user->hasTwoFactorEnabled())
+						<div class="mb-5">
+							<div class="fw-semibold text-gray-700 mb-2">{{ __('userprofile.two_factor.authenticator_app') }}</div>
+							<p class="text-muted fs-7 mb-0">{{ __('userprofile.two_factor.authenticator_app_hint') }}</p>
+						</div>
+						<div class="mb-5">
+							<div class="fw-semibold text-gray-700 mb-2">{{ __('userprofile.two_factor.backup_codes') }}</div>
+							<p class="text-muted fs-7 mb-2">{{ __('userprofile.two_factor.backup_codes_hint') }}</p>
+							<div class="d-flex flex-wrap gap-2">
+								<a href="{{ route('admin.user-profile.two-factor.download-backup-codes') }}" class="btn btn-sm btn-light-primary">{{ __('userprofile.two_factor.download') }}</a>
+								<form action="{{ route('admin.user-profile.two-factor.regenerate-backup-codes') }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('userprofile.two_factor.regenerate_confirm') }}');">
+									@csrf
+									<input type="password" name="current_password" class="form-control form-control-solid form-control-sm d-inline-block w-auto me-2" placeholder="{{ __('userprofile.security.current_password') }}" required />
+									<button type="submit" class="btn btn-sm btn-light-warning">{{ __('userprofile.two_factor.regenerate') }}</button>
+								</form>
+							</div>
+						</div>
+						<form action="{{ route('admin.user-profile.two-factor.disable') }}" method="POST" class="mt-5" onsubmit="return confirm('{{ __('userprofile.two_factor.disable_confirm') }}');">
+							@csrf
+							<div class="d-flex flex-wrap align-items-center gap-2">
+								<input type="password" name="current_password" class="form-control form-control-solid w-auto" style="min-width: 200px;" placeholder="{{ __('userprofile.security.current_password') }}" required />
+								<button type="submit" class="btn btn-light-danger">{{ __('userprofile.two_factor.disable') }}</button>
+							</div>
+						</form>
+					@else
+						<p class="text-muted mb-4">{{ __('userprofile.two_factor.authenticator_app_hint') }}</p>
+						<form action="{{ route('admin.user-profile.two-factor.enable') }}" method="POST" onsubmit="return confirm('{{ __('userprofile.two_factor.enable_confirm') }}');">
+							@csrf
+							<div class="d-flex flex-wrap align-items-center gap-2">
+								<input type="password" name="current_password" class="form-control form-control-solid w-auto" style="min-width: 200px;" placeholder="{{ __('userprofile.security.current_password') }}" required />
+								<button type="submit" class="btn btn-success">{{ __('userprofile.two_factor.enable') }}</button>
+							</div>
+						</form>
+					@endif
+				</div>
+			</div>
+			<!--end::Dvofaktorska autentifikacija (2FA)-->
 			<!--begin::Poslednje bezbednosne aktivnosti-->
 			<div class="card mb-5 mb-xl-10">
 				<div class="card-header">
@@ -529,6 +601,9 @@
 												'changed password' => __('userprofile.security_activities.password_changed'),
 												'failed password change' => __('userprofile.security_activities.password_change_failed'),
 												'changed email' => __('userprofile.security_activities.email_changed'),
+												'enabled two factor authentication' => __('userprofile.security_activities.two_factor_enabled'),
+												'disabled two factor authentication' => __('userprofile.security_activities.two_factor_disabled'),
+												'regenerated two factor backup codes' => __('userprofile.security_activities.two_factor_backup_codes_regenerated'),
 												default => $act->description,
 											};
 											$isWarning = in_array($act->description, ['failed login attempt', 'failed password change'], true);
