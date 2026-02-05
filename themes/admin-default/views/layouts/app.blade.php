@@ -6,11 +6,16 @@
 		@php
 			use Spatie\Activitylog\Models\Activity;
 			try {
-				$activities = Activity::with(['causer'])
-					->latest()
-					->limit(20)
-					->get();
-				$activityLogReadAt = auth()->user()?->activity_log_read_at;
+				$user = auth()->user();
+				$activities = $user
+					? Activity::with(['causer'])
+						->where('causer_id', $user->getKey())
+						->where('causer_type', get_class($user))
+						->latest()
+						->limit(20)
+						->get()
+					: collect([]);
+				$activityLogReadAt = $user?->activity_log_read_at;
 				$unread_count = $activityLogReadAt
 					? $activities->where('created_at', '>', $activityLogReadAt)->count()
 					: $activities->count();
