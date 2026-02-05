@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Activitylog\Models\Activity;
 use Carbon\Carbon;
@@ -142,7 +141,7 @@ class UserProfileController extends Controller
             $securityDescriptions = [
                 'changed password', 'failed password change', 'revoked session', 'revoked all sessions',
                 'enabled two factor authentication', 'disabled two factor authentication',
-                'regenerated two factor backup codes', 'requested password reset link',
+                'requested password reset link',
                 'requested email verification resend', 'email verified',
             ];
             if (in_array($desc, $securityDescriptions, true)) {
@@ -216,7 +215,7 @@ class UserProfileController extends Controller
         $userprofile = Activity::where('log_name', 'userprofile')
             ->where('causer_id', $user->id)
             ->where('causer_type', User::class)
-            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes', 'requested email verification resend', 'email verified', 'requested password reset link', 'revoked session', 'revoked all sessions'])
+            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'requested email verification resend', 'email verified', 'requested password reset link', 'revoked session', 'revoked all sessions'])
             ->latest()
             ->limit(30)
             ->get();
@@ -235,7 +234,7 @@ class UserProfileController extends Controller
         $securityDescriptions = [
             'changed password', 'failed password change', 'changed email',
             'enabled two factor authentication', 'disabled two factor authentication',
-            'regenerated two factor backup codes', 'requested email verification resend',
+            'requested email verification resend',
             'email verified', 'requested password reset link', 'revoked session', 'revoked all sessions',
         ];
 
@@ -832,7 +831,7 @@ class UserProfileController extends Controller
     }
 
     /**
-     * Uključi 2FA: generiše secret i backup kodove, beleži u activity log.
+     * Uključi 2FA (Email OTP): postavlja two_factor_confirmed_at, beleži u activity log.
      */
     public function enableTwoFactor(Request $request): RedirectResponse|JsonResponse
     {
@@ -841,10 +840,7 @@ class UserProfileController extends Controller
         ], [], ['current_password' => __('userprofile.security.current_password')]);
 
         $user = Auth::user();
-        $codes = $this->generateRecoveryCodes();
-        $user->two_factor_secret = encrypt(Str::random(32));
         $user->two_factor_confirmed_at = now();
-        $user->setRecoveryCodes($codes);
         $user->save();
 
         activity()
@@ -856,15 +852,14 @@ class UserProfileController extends Controller
 
         $message = __('userprofile.two_factor.enabled');
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $message, 'recovery_codes' => $codes, 'refresh' => true]);
+            return response()->json(['message' => $message, 'refresh' => true]);
         }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', $message)
-            ->with('two_factor_recovery_codes', $codes);
+            ->with('success', $message);
     }
 
     /**
-     * Isključi 2FA: briše secret i backup kodove, beleži u activity log.
+     * Isključi 2FA: briše two_factor_confirmed_at, beleži u activity log.
      */
     public function disableTwoFactor(Request $request): RedirectResponse|JsonResponse
     {
@@ -873,8 +868,6 @@ class UserProfileController extends Controller
         ], [], ['current_password' => __('userprofile.security.current_password')]);
 
         $user = Auth::user();
-        $user->two_factor_secret = null;
-        $user->two_factor_recovery_codes = null;
         $user->two_factor_confirmed_at = null;
         $user->save();
 
@@ -891,73 +884,6 @@ class UserProfileController extends Controller
         }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
             ->with('success', $message);
-    }
-
-    /**
-     * Regeneriši backup kodove; beleži u activity log.
-     */
-    public function regenerateBackupCodes(Request $request): RedirectResponse|JsonResponse
-    {
-        $user = Auth::user();
-        if (! $user->hasTwoFactorEnabled()) {
-            $msg = __('userprofile.two_factor.not_enabled');
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['message' => $msg], 422);
-            }
-            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('error', $msg);
-        }
-        $request->validate([
-            'current_password' => ['required', 'current_password'],
-        ], [], ['current_password' => __('userprofile.security.current_password')]);
-
-        $codes = $this->generateRecoveryCodes();
-        $user->setRecoveryCodes($codes);
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties(['ip' => $request->ip()])
-            ->log('regenerated two factor backup codes');
-
-        $message = __('userprofile.two_factor.backup_codes_regenerated');
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $message, 'recovery_codes' => $codes, 'refresh' => true]);
-        }
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', $message)
-            ->with('two_factor_recovery_codes', $codes);
-    }
-
-    /**
-     * Preuzmi backup kodove kao .txt fajl.
-     */
-    public function downloadBackupCodes(Request $request): StreamedResponse
-    {
-        $user = Auth::user();
-        if (! $user->hasTwoFactorEnabled()) {
-            abort(403);
-        }
-        $codes = $user->getRecoveryCodes();
-        $filename = 'backup-codes-' . date('Y-m-d') . '.txt';
-        $content = __('userprofile.two_factor.backup_codes_file_intro') . "\n\n" . implode("\n", $codes);
-
-        return response()->streamDownload(function () use ($content) {
-            echo $content;
-        }, $filename, ['Content-Type' => 'text/plain']);
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function generateRecoveryCodes(): array
-    {
-        $codes = [];
-        for ($i = 0; $i < 8; $i++) {
-            $codes[] = Str::upper(Str::random(4)) . '-' . Str::upper(Str::random(4));
-        }
-        return $codes;
     }
 
     /**

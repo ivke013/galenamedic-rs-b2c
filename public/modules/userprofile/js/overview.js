@@ -409,7 +409,7 @@
 
 	/**
 	 * Tab Bezbednost: sve forme sa klasom security-ajax-form šalju se preko AJAX-a (osim revoke-all koja ostaje puni submit).
-	 * data-confirm: prikazuje confirm() pre slanja. Uspeh: toast; data.refresh → reload sa #tab-bezbednost; data.session_id → ukloni red iz tabele; data.recovery_codes → prikaži u Swal.
+	 * data-confirm: prikazuje confirm() pre slanja. Uspeh: toast; data.refresh → reload sa #tab-bezbednost; data.session_id → ukloni red iz tabele.
 	 */
 	function initSecurityForms() {
 		var tab = document.getElementById('tab-bezbednost');
@@ -463,17 +463,6 @@
 					if (data && data.session_id) {
 						var row = document.querySelector('tr[data-session-id="' + data.session_id + '"]');
 						if (row) row.remove();
-					}
-					if (data && data.recovery_codes && data.recovery_codes.length) {
-						var codesText = data.recovery_codes.join('\n');
-						if (typeof Swal !== 'undefined') {
-							Swal.fire({
-								title: msg || config.backupCodesTitle || '',
-								html: '<pre class="text-start fs-7" style="white-space: pre-wrap;">' + codesText.replace(/</g, '&lt;') + '</pre>',
-								icon: 'success',
-								width: 400
-							});
-						} else { alert(msg + '\n\n' + codesText); }
 					}
 					if (data && data.refresh) {
 						window.location.href = window.location.pathname + window.location.search + '#tab-bezbednost';

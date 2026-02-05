@@ -40,8 +40,6 @@ class User extends Authenticatable
         'visibility_name',
         'hide_email',
         'analytics_cookies_consent',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
         'two_factor_confirmed_at',
     ];
 
@@ -84,8 +82,6 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
     ];
 
     /**
@@ -118,27 +114,5 @@ class User extends Authenticatable
     public function hasTwoFactorEnabled(): bool
     {
         return $this->two_factor_confirmed_at !== null;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function getRecoveryCodes(): array
-    {
-        if (empty($this->two_factor_recovery_codes)) {
-            return [];
-        }
-        try {
-            $decrypted = \Illuminate\Support\Facades\Crypt::decryptString($this->two_factor_recovery_codes);
-            return json_decode($decrypted, true) ?: [];
-        } catch (\Throwable $e) {
-            return [];
-        }
-    }
-
-    public function setRecoveryCodes(array $codes): void
-    {
-        $this->two_factor_recovery_codes = \Illuminate\Support\Facades\Crypt::encryptString(json_encode($codes));
-        $this->save();
     }
 }

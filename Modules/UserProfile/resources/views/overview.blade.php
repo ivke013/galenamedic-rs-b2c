@@ -482,7 +482,7 @@
 				</div>
 			</div>
 			<!--end::Email verifikacija-->
-			<!--begin::Dvofaktorska autentifikacija (2FA)-->
+			<!--begin::Dvofaktorska autentifikacija (2FA) - Email OTP-->
 			<div class="card mb-5 mb-xl-10">
 				<div class="card-header">
 					<h3 class="card-title fw-bold m-0">{{ __('userprofile.two_factor.title') }}</h3>
@@ -495,35 +495,9 @@
 					</div>
 				</div>
 				<div class="card-body p-5 p-lg-9">
-					@if(session('two_factor_recovery_codes'))
-						<div class="alert alert-success d-flex flex-column mb-5">
-							<span class="fw-bold mb-2">{{ __('userprofile.two_factor.backup_codes_hint') }}</span>
-							<code class="mb-3 fs-7" style="word-break: break-all;">
-								@foreach(session('two_factor_recovery_codes') as $code)
-									{{ $code }}<br />
-								@endforeach
-							</code>
-							<a href="{{ route('admin.user-profile.two-factor.download-backup-codes') }}" class="btn btn-sm btn-light-success align-self-start">{{ __('userprofile.two_factor.download') }}</a>
-						</div>
-					@endif
+					<p class="text-muted fs-7 mb-4">{{ __('userprofile.two_factor.otp_hint') }}</p>
 					@if($user->hasTwoFactorEnabled())
-						<div class="mb-5">
-							<div class="fw-semibold text-gray-700 mb-2">{{ __('userprofile.two_factor.authenticator_app') }}</div>
-							<p class="text-muted fs-7 mb-0">{{ __('userprofile.two_factor.authenticator_app_hint') }}</p>
-						</div>
-						<div class="mb-5">
-							<div class="fw-semibold text-gray-700 mb-2">{{ __('userprofile.two_factor.backup_codes') }}</div>
-							<p class="text-muted fs-7 mb-2">{{ __('userprofile.two_factor.backup_codes_hint') }}</p>
-							<div class="d-flex flex-wrap gap-2">
-								<a href="{{ route('admin.user-profile.two-factor.download-backup-codes') }}" class="btn btn-sm btn-light-primary">{{ __('userprofile.two_factor.download') }}</a>
-								<form action="{{ route('admin.user-profile.two-factor.regenerate-backup-codes') }}" method="POST" class="d-inline security-ajax-form" data-confirm="{{ __('userprofile.two_factor.regenerate_confirm') }}">
-									@csrf
-									<input type="password" name="current_password" class="form-control form-control-solid form-control-sm d-inline-block w-auto me-2" placeholder="{{ __('userprofile.security.current_password') }}" required />
-									<button type="submit" class="btn btn-sm btn-light-warning">{{ __('userprofile.two_factor.regenerate') }}</button>
-								</form>
-							</div>
-						</div>
-						<form action="{{ route('admin.user-profile.two-factor.disable') }}" method="POST" class="mt-5 security-ajax-form" data-confirm="{{ __('userprofile.two_factor.disable_confirm') }}">
+						<form action="{{ route('admin.user-profile.two-factor.disable') }}" method="POST" class="security-ajax-form" data-confirm="{{ __('userprofile.two_factor.disable_confirm') }}">
 							@csrf
 							<div class="d-flex flex-wrap align-items-center gap-2">
 								<input type="password" name="current_password" class="form-control form-control-solid w-auto" style="min-width: 200px;" placeholder="{{ __('userprofile.security.current_password') }}" required />
@@ -531,7 +505,6 @@
 							</div>
 						</form>
 					@else
-						<p class="text-muted mb-4">{{ __('userprofile.two_factor.authenticator_app_hint') }}</p>
 						<form action="{{ route('admin.user-profile.two-factor.enable') }}" method="POST" class="security-ajax-form" data-confirm="{{ __('userprofile.two_factor.enable_confirm') }}">
 							@csrf
 							<div class="d-flex flex-wrap align-items-center gap-2">
@@ -784,7 +757,6 @@
 	'settingsSavingMessage' => __('userprofile.settings.saving'),
 	'settingsSaveError' => __('userprofile.js.settings_save_error'),
 	'securityLoadingText' => __('userprofile.js.loading'),
-	'backupCodesTitle' => __('userprofile.js.backup_codes_title'),
 	'errorGeneric' => __('userprofile.js.error'),
 	'profileSavedMessage' => __('userprofile.profile.saved'),
 	'csrfToken' => request()->session()->token(),
