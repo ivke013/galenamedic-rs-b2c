@@ -14,7 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Password as PasswordBroker;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -95,7 +97,7 @@ class UserProfileController extends Controller
         $userprofile = Activity::where('log_name', 'userprofile')
             ->where('causer_id', $user->id)
             ->where('causer_type', User::class)
-            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes', 'requested email verification resend', 'email verified', 'requested password reset link'])
+            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes', 'requested email verification resend', 'email verified', 'requested password reset link', 'updated profile details'])
             ->latest()
             ->limit(30)
             ->get();
@@ -152,6 +154,137 @@ class UserProfileController extends Controller
 
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
             ->with('success', __('userprofile.notifications.saved'));
+    }
+
+    /**
+     * Ažurira detalje profila (ime, prezime, email, adresa, kontakt, avatar).
+     */
+    public function updateProfileDetails(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+
+        $validator = Validator::make($request->all(), [
+            'first_name' => ['nullable', 'string', 'max:255'],
+            'last_name' => ['nullable', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'address' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'zip_code' => ['nullable', 'string', 'max:50'],
+            'country' => ['nullable', 'string', 'max:255'],
+            'contact_1' => ['nullable', 'string', 'max:100'],
+            'contact_2' => ['nullable', 'string', 'max:100'],
+            'website' => ['nullable', 'string', 'max:255'],
+            'jmbg' => ['nullable', 'string', 'size:13', 'regex:/^[0-9]{13}$/'],
+            'avatar' => ['nullable', 'image', 'mimes:jpeg,jpg,png', 'max:2048'],
+        ], [], [
+            'first_name' => 'Ime',
+            'last_name' => 'Prezime',
+            'email' => 'Email',
+            'jmbg' => 'JMBG',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->route('admin.user-profile.overview')
+                ->withErrors($validator)
+                ->withInput()
+                ->with('open_edit_profile_modal', true);
+        }
+
+        $data = [
+            'first_name' => $request->input('first_name'),
+            'last_name' => $request->input('last_name'),
+            'email' => $request->email,
+            'address' => $request->input('address'),
+            'city' => $request->input('city'),
+            'zip_code' => $request->input('zip_code'),
+            'country' => $request->input('country'),
+            'contact_1' => $request->input('contact_1'),
+            'contact_2' => $request->input('contact_2'),
+            'website' => $request->input('website'),
+            'jmbg' => $request->input('jmbg'),
+        ];
+
+        if ($request->hasFile('avatar')) {
+            $dir = public_path('avatars');
+            File::ensureDirectoryExists($dir);
+            $oldPath = $user->avatar;
+            $file = $request->file('avatar');
+            $name = Str::random(40) . '.' . $file->getClientOriginalExtension();
+            $path = $dir . DIRECTORY_SEPARATOR . $name;
+            $file->move($dir, $name);
+            $data['avatar'] = 'avatars/' . $name;
+            if ($oldPath) {
+                if (str_starts_with($oldPath, 'avatars/') && File::exists(public_path($oldPath))) {
+                    File::delete(public_path($oldPath));
+                } elseif (Storage::disk('public')->exists($oldPath)) {
+                    Storage::disk('public')->delete($oldPath);
+                }
+            }
+        } elseif ($request->filled('avatar_remove')) {
+            if ($user->avatar) {
+                if (str_starts_with($user->avatar, 'avatars/') && File::exists(public_path($user->avatar))) {
+                    File::delete(public_path($user->avatar));
+                } elseif (Storage::disk('public')->exists($user->avatar)) {
+                    Storage::disk('public')->delete($user->avatar);
+                }
+            }
+            $data['avatar'] = null;
+        }
+
+        $profileFieldLabels = [
+            'first_name' => 'userprofile.profile.fields.first_name',
+            'last_name' => 'userprofile.profile.fields.last_name',
+            'email' => 'userprofile.profile.fields.email',
+            'address' => 'userprofile.profile.fields.address',
+            'city' => 'userprofile.profile.fields.city',
+            'zip_code' => 'userprofile.profile.fields.zip_code',
+            'country' => 'userprofile.profile.fields.country',
+            'contact_1' => 'userprofile.profile.fields.contact_1',
+            'contact_2' => 'userprofile.profile.fields.contact_2',
+            'website' => 'userprofile.profile.fields.website',
+            'jmbg' => 'userprofile.profile.fields.jmbg',
+            'avatar' => 'userprofile.profile.fields.avatar',
+        ];
+        $changes = [];
+        foreach ($data as $key => $newValue) {
+            $oldValue = $user->getRawOriginal($key) ?? $user->$key;
+            if ($key === 'avatar') {
+                $oldStr = $oldValue ? __('userprofile.profile.avatar_image') : '—';
+                $newStr = $newValue ? __('userprofile.profile.avatar_image') : '—';
+                $avatarChanged = (string) $oldValue !== (string) $newValue;
+                if ($avatarChanged && isset($profileFieldLabels[$key])) {
+                    $changes[] = [
+                        'field' => $key,
+                        'label' => $profileFieldLabels[$key],
+                        'from' => $oldStr,
+                        'to' => $newStr,
+                    ];
+                }
+            } else {
+                $oldStr = $oldValue === null || $oldValue === '' ? null : (string) $oldValue;
+                $newStr = $newValue === null || $newValue === '' ? null : (string) $newValue;
+                if ($oldStr !== $newStr && isset($profileFieldLabels[$key])) {
+                    $changes[] = [
+                        'field' => $key,
+                        'label' => $profileFieldLabels[$key],
+                        'from' => $oldStr,
+                        'to' => $newStr,
+                    ];
+                }
+            }
+        }
+
+        $user->update($data);
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->withProperties(['ip' => $request->ip(), 'changes' => $changes])
+            ->log('updated profile details');
+
+        return redirect()->route('admin.user-profile.overview')
+            ->with('success', __('userprofile.profile.saved'));
     }
 
     /**

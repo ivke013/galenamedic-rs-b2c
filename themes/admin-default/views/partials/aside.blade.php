@@ -1,4 +1,4 @@
-﻿				<!--begin::Aside-->
+				<!--begin::Aside-->
 				<div id="kt_aside" class="aside" data-kt-drawer="true" data-kt-drawer-name="aside" data-kt-drawer-activate="{default: true, lg: false}" data-kt-drawer-overlay="true" data-kt-drawer-width="{default:'200px', '300px': '250px'}" data-kt-drawer-direction="start" data-kt-drawer-toggle="#kt_aside_mobile_toggle">
 					<!--begin::Aside Toolbarl-->
 					<div class="aside-toolbar flex-column-auto" id="kt_aside_toolbar">
@@ -7,7 +7,11 @@
 						<div class="aside-user d-flex align-items-sm-center justify-content-center py-5">
 							<!--begin::Symbol-->
 							<div class="symbol symbol-50px">
-								<img src="{{ asset('admin-default/assets/media/avatars/300-1.jpg') }}" alt="" />
+								@if(Auth::user()->avatar)
+									<img src="{{ asset(Auth::user()->avatar) }}" alt="" />
+								@else
+									<span class="symbol-label bg-light-primary text-primary fs-2 fw-bold">{{ Auth::user()->initials }}</span>
+								@endif
 							</div>
 							<!--end::Symbol-->
 							<!--begin::Wrapper-->
@@ -44,7 +48,11 @@
 												<div class="menu-content d-flex align-items-center px-3">
 													<!--begin::Avatar-->
 													<div class="symbol symbol-50px me-5">
-														<img alt="Logo" src="{{ asset('admin-default/assets/media/avatars/300-1.jpg') }}" />
+														@if(Auth::user()->avatar)
+															<img alt="Logo" src="{{ asset(Auth::user()->avatar) }}" />
+														@else
+															<span class="symbol-label bg-light-primary text-primary fs-2 fw-bold">{{ Auth::user()->initials }}</span>
+														@endif
 													</div>
 													<!--end::Avatar-->
 													<!--begin::Username-->

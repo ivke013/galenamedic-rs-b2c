@@ -29,6 +29,7 @@
 		openTabFromHash();
 		syncTabHashToUrl();
 		showSuccessToast();
+		openEditProfileModalIfRequested();
 		initThemeButtons();
 		initPasswordStrength();
 	}
@@ -63,6 +64,17 @@
 				}
 			});
 		});
+	}
+
+	/**
+	 * Ako je redirect sa greškom validacije forme "Izmeni profil", otvori modal.
+	 */
+	function openEditProfileModalIfRequested() {
+		if (!config.openEditProfileModal) return;
+		var modalEl = document.getElementById('kt_modal_edit_profile');
+		if (!modalEl || typeof bootstrap === 'undefined') return;
+		var modal = new bootstrap.Modal(modalEl);
+		modal.show();
 	}
 
 	/**

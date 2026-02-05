@@ -1,11 +1,10 @@
 /**
  * UserProfile Overview – stranica pregleda profila (admin)
  *
- * 1. Otvaranje taba iz URL hash-a (#tab-pregled, #tab-bezbednost, itd.)
- * 2. Pri promeni taba ažurira se URL hash
- * 3. Success toast (SweetAlert2)
- * 4. Tema (Light/Dark) i activity log
- * 5. Indikator jačine lozinke (Bezbednost tab)
+ * 1. Otvaranje taba (#tab-podesavanja ili #tab-bezbednost) iz URL hash-a
+ * 2. Success toast (SweetAlert2)
+ * 3. Tema (Light/Dark) i activity log
+ * 4. Indikator jačine lozinke (Bezbednost tab)
  *
  * Konfiguracija: čita se iz <script type="application/json" id="user-profile-config"> (Blade šalje JSON).
  */
@@ -30,6 +29,7 @@
 		openTabFromHash();
 		syncTabHashToUrl();
 		showSuccessToast();
+		openEditProfileModalIfRequested();
 		initThemeButtons();
 		initPasswordStrength();
 	}
@@ -38,6 +38,7 @@
 
 	/**
 	 * Ako je u URL-u hash taba, aktivira taj tab (Bootstrap Tab).
+	 * Koristi se posle redirect-a da korisnik ostane na tom tabu.
 	 */
 	function openTabFromHash() {
 		var hash = window.location.hash;
@@ -65,6 +66,20 @@
 		});
 	}
 
+	/**
+	 * Ako je redirect sa greškom validacije forme "Izmeni profil", otvori modal.
+	 */
+	function openEditProfileModalIfRequested() {
+		if (!config.openEditProfileModal) return;
+		var modalEl = document.getElementById('kt_modal_edit_profile');
+		if (!modalEl || typeof bootstrap === 'undefined') return;
+		var modal = new bootstrap.Modal(modalEl);
+		modal.show();
+	}
+
+	/**
+	 * Prikazuje flash success poruku kao SweetAlert2 toast (gore desno, 3 s).
+	 */
 	function showSuccessToast() {
 		if (!config.successMessage) return;
 		if (typeof Swal === 'undefined') return;
@@ -79,6 +94,12 @@
 		});
 	}
 
+	/**
+	 * Inicijalizuje dugmad Light/Dark u tabu Podešavanja:
+	 * - Označava aktivno dugme prema trenutnoj temi (localStorage / data-bs-theme)
+	 * - Na klik: menja temu (localStorage + document.documentElement), ažurira active klasu,
+	 *   šalje POST na themeUpdateUrl da se promena zabeleži u activity logu
+	 */
 	function initThemeButtons() {
 		var themeBtns = document.querySelectorAll('.profile-theme-btn');
 		if (!themeBtns.length) return;
@@ -92,11 +113,13 @@
 			}
 			btn.addEventListener('click', function () {
 				var theme = this.getAttribute('data-theme');
+				// Primeni temu odmah u UI
 				localStorage.setItem('data-bs-theme', theme);
 				localStorage.setItem('data-bs-theme-mode', theme);
 				document.documentElement.setAttribute('data-bs-theme', theme);
 				themeBtns.forEach(function (b) { b.classList.remove('active'); });
 				this.classList.add('active');
+				// Zabeleži promenu na backend (activity log)
 				if (config.themeUpdateUrl && config.csrfToken) {
 					fetch(config.themeUpdateUrl, {
 						method: 'POST',
@@ -112,19 +135,9 @@
 		});
 	}
 
-	function scorePassword(pwd) {
-		var score = 0;
-		if (!pwd) return { score: 0, level: 'weak' };
-		if (pwd.length >= 8) score += 25;
-		if (pwd.length >= 12) score += 15;
-		if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score += 20;
-		if (/\d/.test(pwd)) score += 20;
-		if (/[^a-zA-Z0-9]/.test(pwd)) score += 20;
-		var level = score < 40 ? 'weak' : score < 70 ? 'medium' : 'strong';
-		var percent = Math.min(100, score);
-		return { score: percent, level: level };
-	}
-
+	/**
+	 * Indikator jačine lozinke: event delegation na document, ažurira bar i text kad se unosi u #password-new.
+	 */
 	function initPasswordStrength() {
 		var labels = {
 			weak: config.strengthWeak || 'Weak',
@@ -132,6 +145,19 @@
 			strong: config.strengthStrong || 'Strong'
 		};
 		var barColors = { weak: '#f1416c', medium: '#ffc107', strong: '#50cd89' };
+
+		function scorePassword(pwd) {
+			var score = 0;
+			if (!pwd) return { score: 0, level: 'weak' };
+			if (pwd.length >= 8) score += 25;
+			if (pwd.length >= 12) score += 15;
+			if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score += 20;
+			if (/\d/.test(pwd)) score += 20;
+			if (/[^a-zA-Z0-9]/.test(pwd)) score += 20;
+			var level = score < 40 ? 'weak' : score < 70 ? 'medium' : 'strong';
+			var percent = Math.min(100, score);
+			return { score: percent, level: level };
+		}
 
 		function updateStrength(inputEl) {
 			var bar = document.getElementById('password-strength-bar');

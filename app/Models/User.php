@@ -33,6 +33,7 @@ class User extends Authenticatable
         'contact_2',
         'website',
         'jmbg',
+        'avatar',
         'notify_on_login',
         'notify_on_failed_login',
         'notify_on_password_change',
@@ -53,6 +54,26 @@ class User extends Authenticatable
             return trim($this->first_name . ' ' . $this->last_name) ?: $this->name;
         }
         return $this->name ?? '';
+    }
+
+    /**
+     * Inicijali za prikaz kada korisnik nema avatar (prvo slovo imena + prezimenа, ili prva dva slova name).
+     */
+    public function getInitialsAttribute(): string
+    {
+        if ($this->first_name || $this->last_name) {
+            $a = mb_substr(trim($this->first_name ?? ''), 0, 1);
+            $b = mb_substr(trim($this->last_name ?? ''), 0, 1);
+            $initials = $a . $b;
+            if ($initials !== '') {
+                return mb_strtoupper($initials);
+            }
+        }
+        $name = trim($this->name ?? '');
+        if ($name === '') {
+            return '?';
+        }
+        return mb_strtoupper(mb_substr($name, 0, 2));
     }
 
     /**

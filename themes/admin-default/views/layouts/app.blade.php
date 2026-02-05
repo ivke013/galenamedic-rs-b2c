@@ -129,7 +129,11 @@
 											<!--begin::User-->
 											@if($activity->causer)
 											<div class="symbol symbol-circle symbol-25px" data-bs-toggle="tooltip" data-bs-boundary="window" data-bs-placement="top" aria-label="{{ $activity->causer->name }}" data-bs-original-title="{{ $activity->causer->name }}">
-												<img src="{{ asset('admin-default/assets/media/avatars/300-1.jpg') }}" alt="{{ $activity->causer->name }}">
+												@if($activity->causer->avatar)
+													<img src="{{ asset($activity->causer->avatar) }}" alt="{{ $activity->causer->name }}">
+												@else
+													<span class="symbol-label bg-light-primary text-primary fs-8 fw-bold">{{ $activity->causer->initials ?? '?' }}</span>
+												@endif
 											</div>
 											@else
 											<div class="symbol symbol-circle symbol-25px" data-bs-toggle="tooltip" data-bs-boundary="window" data-bs-placement="top" aria-label="System" data-bs-original-title="System">

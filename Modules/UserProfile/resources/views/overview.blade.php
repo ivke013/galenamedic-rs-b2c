@@ -12,7 +12,11 @@
 				<!--begin: Pic-->
 				<div class="me-7 mb-4">
 					<div class="symbol symbol-100px symbol-lg-160px symbol-fixed position-relative">
-						<img src="{{ asset('admin-default/assets/media/avatars/300-1.jpg') }}" alt="avatar" />
+						@if($user->avatar)
+							<img src="{{ asset($user->avatar) }}" alt="avatar" />
+						@else
+							<span class="symbol-label bg-light-primary text-primary fs-2hx fw-bold">{{ $user->initials }}</span>
+						@endif
 						<div class="position-absolute translate-middle bottom-0 start-100 mb-6 bg-success rounded-circle border border-4 border-body h-20px w-20px"></div>
 					</div>
 				</div>
@@ -35,7 +39,7 @@
 							</div>
 						</div>
 						<div class="d-flex my-4">
-							<a href="#" class="btn btn-sm btn-primary">Izmeni profil</a>
+							<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_edit_profile">Izmeni profil</button>
 						</div>
 					</div>
 					<div class="d-flex flex-wrap flex-stack">
@@ -87,11 +91,10 @@
 		<div class="tab-pane fade show active" id="tab-pregled" role="tabpanel">
 	<!--begin::Profile Details-->
 	<div class="card mb-5 mb-xl-10" id="kt_profile_details_view">
-		<div class="card-header cursor-pointer">
+		<div class="card-header">
 			<div class="card-title m-0">
 				<h3 class="fw-bold m-0">Detalji profila</h3>
 			</div>
-			<a href="#" class="btn btn-sm btn-primary align-self-center">Izmeni profil</a>
 		</div>
 		<div class="card-body p-9">
 			<div class="row mb-7">
@@ -338,6 +341,10 @@
 										{{ __('userprofile.activity.email_verification_resend_requested') }}
 									@elseif($activity->description === 'email verified')
 										{{ __('userprofile.activity.email_verified') }}
+									@elseif($activity->description === 'updated profile details')
+										{{ __('userprofile.activity.profile_details_updated') }}
+									@elseif($activity->description === 'requested password reset link')
+										{{ __('userprofile.activity.password_reset_link_requested') }}
 									@else
 										{{ $activity->description }}
 									@endif
@@ -354,6 +361,12 @@
 									<div class="mt-2 fs-7 text-gray-600">
 										@foreach($activity->properties['changes'] as $change)
 											<div>{{ $change['label'] }}: {{ $change['from'] }} → {{ $change['to'] }}</div>
+										@endforeach
+									</div>
+								@elseif($activity->description === 'updated profile details' && !empty($activity->properties['changes']))
+									<div class="mt-2 fs-7 text-gray-600">
+										@foreach($activity->properties['changes'] as $change)
+											<div>{{ __($change['label']) }}: {{ $change['from'] ?? '—' }} → {{ $change['to'] ?? '—' }}</div>
 										@endforeach
 									</div>
 								@elseif($activity->description === 'changed password')
@@ -697,6 +710,7 @@
 												'requested email verification resend' => __('userprofile.security_activities.email_verification_sent'),
 												'email verified' => __('userprofile.security_activities.email_verified'),
 												'requested password reset link' => __('userprofile.security_activities.password_reset_link_requested'),
+												'updated profile details' => __('userprofile.security_activities.profile_details_updated'),
 												default => $act->description,
 											};
 											$isWarning = in_array($act->description, ['failed login attempt', 'failed password change'], true);
@@ -729,12 +743,155 @@
 	</div>
 	<!--end::Tab content-->
 </div>
+
+<!--begin::Modal - Edit Profile (template: settings.html)-->
+<div class="modal fade" id="kt_modal_edit_profile" tabindex="-1" aria-labelledby="kt_modal_edit_profile_label" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="true">
+	<div class="modal-dialog modal-dialog-centered modal-lg">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="fw-bold" id="kt_modal_edit_profile_label">Izmeni profil</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<form action="{{ route('admin.user-profile.profile-details.update') }}" method="POST" id="kt_modal_edit_profile_form" enctype="multipart/form-data">
+				@csrf
+				<div class="modal-body py-5">
+					@if($errors->any())
+						<div class="alert alert-danger d-flex align-items-center mb-5">
+							<i class="ki-duotone ki-information-5 fs-2hx text-danger me-3"><span class="path1"></span><span class="path2"></span></i>
+							<div class="d-flex flex-column">
+								<span class="fw-bold">Ispravite greške u formi:</span>
+								<ul class="mb-0 mt-1 ps-3">
+									@foreach($errors->all() as $err)
+										<li>{{ $err }}</li>
+									@endforeach
+								</ul>
+							</div>
+						</div>
+					@endif
+					<!--begin::Tabs-->
+					<ul class="nav nav-tabs nav-line-tabs nav-line-tabs-2x mb-5 fs-6" role="tablist">
+						<li class="nav-item" role="presentation">
+							<a class="nav-link active" data-bs-toggle="tab" href="#kt_modal_edit_profile_tab_profil" role="tab">Profil</a>
+						</li>
+						<li class="nav-item" role="presentation">
+							<a class="nav-link" data-bs-toggle="tab" href="#kt_modal_edit_profile_tab_adresa" role="tab">Adresa i kontakt</a>
+						</li>
+					</ul>
+					<div class="tab-content" id="kt_modal_edit_profile_tab_content">
+						<!--begin::Tab Profil-->
+						<div class="tab-pane fade show active" id="kt_modal_edit_profile_tab_profil" role="tabpanel">
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">Avatar</label>
+								<div class="col-lg-8">
+									<div class="image-input image-input-outline" data-kt-image-input="true" style="background-image: url('{{ asset('admin-default/assets/media/svg/avatars/blank.svg') }}')">
+										<div class="image-input-wrapper w-125px h-125px {{ $user->avatar ? '' : 'd-flex align-items-center justify-content-center bg-light-primary' }}" style="{{ $user->avatar ? "background-image: url('" . asset($user->avatar) . "')" : '' }}">
+														@if(!$user->avatar)
+															<span class="text-primary fs-2hx fw-bold">{{ $user->initials }}</span>
+														@endif
+													</div>
+										<label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="Promeni avatar">
+											<i class="ki-duotone ki-pencil fs-7"><span class="path1"></span><span class="path2"></span></i>
+											<input type="file" name="avatar" accept=".png, .jpg, .jpeg" />
+											<input type="hidden" name="avatar_remove" />
+										</label>
+										<span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="Otkaži"><i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+										<span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="Ukloni avatar"><i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+									</div>
+									<div class="form-text">Dozvoljeni formati: png, jpg, jpeg.</div>
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label required fw-semibold fs-6">Ime i prezime</label>
+								<div class="col-lg-8">
+									<div class="row">
+										<div class="col-lg-6 fv-row">
+											<input type="text" name="first_name" class="form-control form-control-lg form-control-solid mb-3 mb-lg-0" placeholder="Ime" value="{{ old('first_name', $user->first_name) }}" />
+										</div>
+										<div class="col-lg-6 fv-row">
+											<input type="text" name="last_name" class="form-control form-control-lg form-control-solid" placeholder="Prezime" value="{{ old('last_name', $user->last_name) }}" />
+										</div>
+									</div>
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label required fw-semibold fs-6">Email</label>
+								<div class="col-lg-8 fv-row">
+									<input type="email" name="email" class="form-control form-control-lg form-control-solid" placeholder="Email" value="{{ old('email', $user->email) }}" required />
+								</div>
+							</div>
+						</div>
+						<!--end::Tab Profil-->
+						<!--begin::Tab Adresa i kontakt-->
+						<div class="tab-pane fade" id="kt_modal_edit_profile_tab_adresa" role="tabpanel">
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">Adresa</label>
+								<div class="col-lg-8 fv-row">
+									<input type="text" name="address" class="form-control form-control-lg form-control-solid" placeholder="Adresa" value="{{ old('address', $user->address) }}" />
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">Mesto</label>
+								<div class="col-lg-8 fv-row">
+									<input type="text" name="city" class="form-control form-control-lg form-control-solid" placeholder="Mesto" value="{{ old('city', $user->city) }}" />
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">Poštanski broj</label>
+								<div class="col-lg-8 fv-row">
+									<input type="text" name="zip_code" class="form-control form-control-lg form-control-solid" placeholder="Poštanski broj" value="{{ old('zip_code', $user->zip_code) }}" />
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">Država</label>
+								<div class="col-lg-8 fv-row">
+									<input type="text" name="country" class="form-control form-control-lg form-control-solid" placeholder="Država" value="{{ old('country', $user->country) }}" />
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">Kontakt 1</label>
+								<div class="col-lg-8 fv-row">
+									<input type="text" name="contact_1" class="form-control form-control-lg form-control-solid" placeholder="Kontakt 1" value="{{ old('contact_1', $user->contact_1) }}" />
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">Kontakt 2</label>
+								<div class="col-lg-8 fv-row">
+									<input type="text" name="contact_2" class="form-control form-control-lg form-control-solid" placeholder="Kontakt 2" value="{{ old('contact_2', $user->contact_2) }}" />
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">Website</label>
+								<div class="col-lg-8 fv-row">
+									<input type="text" name="website" class="form-control form-control-lg form-control-solid" placeholder="Website" value="{{ old('website', $user->website) }}" />
+								</div>
+							</div>
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">JMBG</label>
+								<div class="col-lg-8 fv-row">
+									<input type="text" name="jmbg" class="form-control form-control-lg form-control-solid" placeholder="JMBG" maxlength="13" value="{{ old('jmbg', $user->jmbg) }}" />
+								</div>
+							</div>
+						</div>
+						<!--end::Tab Adresa i kontakt-->
+					</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-light" data-bs-dismiss="modal">Otkaži</button>
+					<button type="submit" class="btn btn-primary">Sačuvaj</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+<!--end::Modal - Edit Profile-->
+
 @push('scripts')
 <script type="application/json" id="user-profile-config">
 {!! json_encode([
 	'themeUpdateUrl' => route('admin.user-profile.theme.update'),
 	'csrfToken' => request()->session()->token(),
 	'successMessage' => session('success'),
+	'openEditProfileModal' => session('open_edit_profile_modal', false),
 	'strengthWeak' => __('userprofile.security.strength_weak'),
 	'strengthMedium' => __('userprofile.security.strength_medium'),
 	'strengthStrong' => __('userprofile.security.strength_strong'),
