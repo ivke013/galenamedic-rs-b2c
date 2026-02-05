@@ -33,14 +33,14 @@
 						<!--begin::Toolbar-->
 						<div class="toolbar d-flex align-items-stretch">
 							<!--begin::Toolbar container-->
-							<div class="container-fluid py-6 py-lg-0 d-flex flex-column flex-lg-row align-items-center justify-content-between">
+							<div class="container-xxl py-6 py-lg-0 d-flex flex-column flex-lg-row align-items-center">
 								<!--begin::Page title + breadcrumb (leva strana)-->
 								@hasSection('toolbar')
-								<div class="page-title d-flex justify-content-center flex-column me-5">
+								<div class="page-title d-flex justify-content-center flex-column me-5 flex-shrink-0">
 									@yield('toolbar')
 								</div>
 								@else
-								<div class="page-title d-flex justify-content-center flex-column me-5">
+								<div class="page-title d-flex justify-content-center flex-column me-5 flex-shrink-0">
 									<h1 class="d-flex flex-column text-dark fw-bold fs-3 mb-0">{{ $pageTitle ?? __('admin.dashboard') }}</h1>
 									<ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 pt-1">
 										<li class="breadcrumb-item text-muted">
@@ -50,9 +50,8 @@
 								</div>
 								@endif
 								<!--end::Page title + breadcrumb-->
-								<!--begin::Action group (desna strana) - search, theme, language, itd. -->
-								<div class="d-flex align-items-center gap-2 gap-lg-3 pe-0">
-									<!--begin::Search - prebacen na desnu stranu-->
+								<!--begin::Search (centar)-->
+								<div class="d-flex align-items-center justify-content-center flex-grow-1 px-3">
 									<div class="d-flex align-items-center w-200px w-lg-250px position-relative" id="kt_global_search_wrapper">
 										<div class="w-100 position-relative">
 											<i class="ki-duotone ki-magnifier fs-2 position-absolute top-50 translate-middle-y ms-3 text-gray-500 z-index-1">
@@ -69,7 +68,10 @@
 											<div id="kt_global_search_empty" class="text-muted px-4 py-3 fs-7 d-none">{{ __('admin.search_no_results') }}</div>
 										</div>
 									</div>
-									<!--end::Search-->
+								</div>
+								<!--end::Search-->
+								<!--begin::Action group (desna strana) - theme, language, itd. -->
+								<div class="d-flex align-items-center gap-2 gap-lg-3 pe-0 flex-shrink-0">
 									<!--begin::Theme mode-->
 									<div class="d-flex align-items-center">
 										<!--begin::Menu toggle-->
