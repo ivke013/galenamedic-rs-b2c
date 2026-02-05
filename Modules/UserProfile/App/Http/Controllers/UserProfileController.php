@@ -58,10 +58,13 @@ class UserProfileController extends Controller
         $currentSessionId = request()->session()->getId();
         $sessionService = app(UserSessionService::class);
 
+        $userIsOnline = $userSessions->contains(fn (UserSession $s) => $s->last_activity && $s->last_activity->gte(Carbon::now()->subMinutes(5)));
+
         $securityActivities = $this->getSecurityActivities($user);
 
         return view('userprofile::overview', [
             'user' => $user,
+            'userIsOnline' => $userIsOnline,
             'userActivities' => $userActivities,
             'activityCountLast7Days' => $activityCountLast7Days,
             'profileCompletionPercent' => $profileCompletionPercent,

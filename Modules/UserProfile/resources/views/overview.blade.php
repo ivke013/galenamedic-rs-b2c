@@ -17,7 +17,7 @@
 						@else
 							<span class="symbol-label bg-light-primary text-primary fs-2hx fw-bold">{{ $user->initials }}</span>
 						@endif
-						<div class="position-absolute translate-middle bottom-0 start-100 mb-6 bg-success rounded-circle border border-4 border-body h-20px w-20px"></div>
+						<div class="position-absolute translate-middle bottom-0 start-100 mb-6 rounded-circle border border-4 border-body h-20px w-20px {{ $userIsOnline ? 'bg-success' : 'bg-secondary' }}" title="{{ $userIsOnline ? 'Online' : 'Offline' }}"></div>
 					</div>
 				</div>
 				<!--end::Pic-->
@@ -36,6 +36,9 @@
 								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
 									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i>{{ $user->email ?? '—' }}
 								</a>
+								<div class="d-flex align-items-center fs-9 {{ $userIsOnline ? 'text-success' : 'text-gray-500' }} ms-3 mt-1">
+									<span class="bullet bullet-dot {{ $userIsOnline ? 'bg-success' : 'bg-secondary' }} me-1"></span>{{ $userIsOnline ? 'Online' : 'Offline' }}
+								</div>
 							</div>
 						</div>
 						<div class="d-flex my-4">

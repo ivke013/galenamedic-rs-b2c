@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\UserSession;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use Igaster\LaravelTheme\Facades\Theme;
@@ -60,6 +63,17 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         
+        // Aside: online/offline status za trenutnog korisnika (poslednja aktivnost u 5 min)
+        View::composer(['theme::partials.aside', 'partials.aside'], function ($view) {
+            $userIsOnline = false;
+            if (Auth::check()) {
+                $userIsOnline = UserSession::where('user_id', Auth::id())
+                    ->where('last_activity', '>=', Carbon::now()->subMinutes(5))
+                    ->exists();
+            }
+            $view->with('userIsOnline', $userIsOnline);
+        });
+
         // Locale detection (handled by SetLocale middleware)
         // Additional locale setup can be added here if needed
     }

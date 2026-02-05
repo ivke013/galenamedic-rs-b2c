@@ -27,8 +27,9 @@
 										<span class="text-gray-600 fw-semibold d-block fs-8 mb-1">{{ Auth::user()->email ?? '' }}</span>
 										<!--end::Description-->
 										<!--begin::Label-->
-										<div class="d-flex align-items-center text-success fs-9">
-										<span class="bullet bullet-dot bg-success me-1"></span>online</div>
+										<div class="d-flex align-items-center fs-9 {{ isset($userIsOnline) && $userIsOnline ? 'text-success' : 'text-gray-500' }}">
+											<span class="bullet bullet-dot me-1 {{ isset($userIsOnline) && $userIsOnline ? 'bg-success' : 'bg-secondary' }}"></span>{{ isset($userIsOnline) && $userIsOnline ? 'Online' : 'Offline' }}
+										</div>
 										<!--end::Label-->
 									</div>
 									<!--end::Info-->
