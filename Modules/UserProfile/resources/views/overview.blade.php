@@ -546,12 +546,16 @@
 					</div>
 
 					<!-- Backup email -->
-					<div class="d-flex flex-wrap align-items-center gap-2">
-						<div class="flex-grow-1">
+					<div class="d-flex flex-wrap align-items-start gap-2">
+						<div class="flex-grow-1 min-w-200px">
 							<div class="fw-semibold text-gray-800 mb-1">{{ __('userprofile.recovery.backup_email') }}</div>
-							<p class="text-muted fs-7 mb-0">{{ __('userprofile.recovery.backup_email_hint') }}</p>
+							<p class="text-muted fs-7 mb-2">{{ __('userprofile.recovery.backup_email_hint') }}</p>
+							<form action="{{ route('admin.user-profile.recovery.backup-email.update') }}" method="POST" class="security-ajax-form d-flex flex-wrap align-items-center gap-2">
+								@csrf
+								<input type="email" name="backup_email" class="form-control form-control-solid form-control-sm w-100 w-sm-auto" style="min-width: 220px;" placeholder="{{ __('userprofile.recovery.backup_email_placeholder') }}" value="{{ old('backup_email', $user->backup_email) }}" />
+								<button type="submit" class="btn btn-sm btn-light-primary">{{ __('userprofile.recovery.save_backup_email') }}</button>
+							</form>
 						</div>
-						<span class="badge badge-light-warning fs-8">{{ __('userprofile.recovery.future') }}</span>
 					</div>
 				</div>
 			</div>

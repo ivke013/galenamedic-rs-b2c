@@ -25,4 +25,5 @@ Route::middleware(['web', 'auth'])->prefix('admin')->name('admin.user-profile.')
     Route::post('/user-profile/two-factor/disable', [UserProfileController::class, 'disableTwoFactor'])->name('two-factor.disable');
     Route::post('/user-profile/email-verification/resend', [UserProfileController::class, 'resendVerificationEmail'])->name('email-verification.resend');
     Route::post('/user-profile/recovery/send-password-reset', [UserProfileController::class, 'sendPasswordResetLink'])->name('recovery.send-password-reset');
+    Route::post('/user-profile/recovery/backup-email', [UserProfileController::class, 'updateBackupEmail'])->name('recovery.backup-email.update');
 });

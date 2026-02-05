@@ -23,6 +23,7 @@ class User extends Authenticatable
         'first_name',
         'last_name',
         'email',
+        'backup_email',
         'password',
         'activity_log_read_at',
         'address',
@@ -114,5 +115,17 @@ class User extends Authenticatable
     public function hasTwoFactorEnabled(): bool
     {
         return $this->two_factor_confirmed_at !== null;
+    }
+
+    /**
+     * When a password reset was requested with primary or backup email, send the notification to the requested address.
+     */
+    public function routeNotificationForMail(): string
+    {
+        if (app()->bound('password_reset.send_to')) {
+            return app('password_reset.send_to');
+        }
+
+        return $this->email;
     }
 }

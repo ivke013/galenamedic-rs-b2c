@@ -991,6 +991,46 @@ class UserProfileController extends Controller
             return response()->json(['message' => $errMsg], 422);
         }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('recovery_error', $errMsg);
+                ->with('recovery_error', $errMsg);
+    }
+
+    /**
+     * Ažurira rezervni (sekundarni) email za oporavak naloga.
+     */
+    public function updateBackupEmail(Request $request): JsonResponse|RedirectResponse
+    {
+        $user = Auth::user();
+        $request->validate([
+            'backup_email' => [
+                'nullable',
+                'string',
+                'email',
+                'max:255',
+                function ($attribute, $value, $fail) use ($user) {
+                    if ($value && strcasecmp($value, $user->email ?? '') === 0) {
+                        $fail(__('userprofile.recovery.backup_email_same_as_primary'));
+                    }
+                },
+            ],
+        ], [], [
+            'backup_email' => __('userprofile.recovery.backup_email'),
+        ]);
+
+        $user->backup_email = $request->input('backup_email') ? trim($request->input('backup_email')) : null;
+        $user->save();
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->withProperties(['ip' => $request->ip()])
+            ->log('updated backup email');
+
+        $message = __('userprofile.recovery.backup_email_saved');
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $message]);
+        }
+        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+            ->with('success', $message);
     }
 }
