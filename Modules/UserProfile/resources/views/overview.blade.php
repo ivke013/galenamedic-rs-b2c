@@ -163,7 +163,11 @@
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Email verifikovan</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->email_verified_at ? $user->email_verified_at->format('d.m.Y. H:i') : '—' }}</span>
+					@if($user->email_verified_at)
+						<span class="fw-bold fs-6 text-gray-800">{{ $user->email_verified_at->format('d.m.Y. H:i') }}</span>
+					@else
+						<span class="fw-bold fs-6 text-gray-600">Nije verifikovan</span>
+					@endif
 				</div>
 			</div>
 			<div class="row mb-7">
