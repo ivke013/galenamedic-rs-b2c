@@ -84,7 +84,7 @@ class UserSessionService
     }
 
     /**
-     * Mask IP for display (e.g. 192.168.1.xxx).
+     * Mask IP for display. Localhost 127.0.0.xxx is OK; for production last octet is masked (e.g. 192.168.1.xxx).
      */
     public function maskIp(?string $ip): string
     {

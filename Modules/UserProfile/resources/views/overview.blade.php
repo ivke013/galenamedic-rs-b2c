@@ -348,7 +348,7 @@
 										<th class="min-w-100px">{{ __('userprofile.sessions.location') }}</th>
 										<th class="min-w-80px">{{ __('userprofile.sessions.ip_address') }}</th>
 										<th class="min-w-120px">{{ __('userprofile.sessions.last_activity') }}</th>
-										<th class="min-w-80px"></th>
+										<th class="min-w-80px">{{ __('userprofile.sessions.status') }}</th>
 										<th class="text-end min-w-100px">{{ __('userprofile.sessions.revoke_device') }}</th>
 									</tr>
 								</thead>
@@ -363,7 +363,7 @@
 												@if($us->location_city || $us->location_country)
 													{{ trim(($us->location_city ?? '') . ', ' . ($us->location_country ?? ''), ', ') }}
 												@else
-													—
+													<span class="text-muted">{{ __('userprofile.sessions.location_unknown') }}</span>
 												@endif
 											</td>
 											<td><span class="text-muted fs-7">{{ $sessionService->maskIp($us->ip_address) }}</span></td>
@@ -381,7 +381,7 @@
 														<button type="submit" class="btn btn-sm btn-light-danger">{{ __('userprofile.sessions.revoke_device') }}</button>
 													</form>
 												@else
-													<span class="text-muted fs-8">—</span>
+													<span class="text-muted fs-8">{{ __('userprofile.sessions.current_session_label') }}</span>
 												@endif
 											</td>
 										</tr>
