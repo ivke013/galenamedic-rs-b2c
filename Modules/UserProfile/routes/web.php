@@ -13,6 +13,7 @@ Route::middleware(['web', 'auth'])->prefix('admin')->name('admin.user-profile.')
     Route::get('/user-profile', [UserProfileController::class, 'overview'])->name('overview');
     Route::post('/user-profile/profile-details', [UserProfileController::class, 'updateProfileDetails'])->name('profile-details.update');
     Route::post('/user-profile/notification-settings', [UserProfileController::class, 'updateNotificationSettings'])->name('notification-settings.update');
+    Route::post('/user-profile/settings', [UserProfileController::class, 'updateSettings'])->name('settings.update');
     Route::post('/user-profile/theme', [UserProfileController::class, 'updateTheme'])->name('theme.update');
     Route::post('/user-profile/privacy-settings', [UserProfileController::class, 'updatePrivacySettings'])->name('privacy-settings.update');
     Route::post('/user-profile/password', [UserProfileController::class, 'updatePassword'])->name('password.update');

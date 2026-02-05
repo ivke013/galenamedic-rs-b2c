@@ -160,6 +160,86 @@ class UserProfileController extends Controller
     }
 
     /**
+     * Čuva oba bloka iz taba Podešavanja: email notifikacije + privatnost i prikaz.
+     */
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'visibility_name' => ['nullable', 'in:public,logged_in,nobody'],
+            'hide_email' => ['boolean'],
+            'analytics_cookies_consent' => ['boolean'],
+        ]);
+
+        $user = Auth::user();
+
+        $oldNotif = [
+            'notify_on_login' => $user->notify_on_login,
+            'notify_on_failed_login' => $user->notify_on_failed_login,
+            'notify_on_password_change' => $user->notify_on_password_change,
+        ];
+        $newNotif = [
+            'notify_on_login' => $request->boolean('notify_on_login'),
+            'notify_on_failed_login' => $request->boolean('notify_on_failed_login'),
+            'notify_on_password_change' => $request->boolean('notify_on_password_change'),
+        ];
+
+        $oldPrivacy = [
+            'visibility_name' => $user->visibility_name,
+            'hide_email' => $user->hide_email,
+            'analytics_cookies_consent' => $user->analytics_cookies_consent,
+        ];
+        $newVisibility = $request->input('visibility_name');
+        $newHideEmail = $request->boolean('hide_email');
+        $newAnalytics = $request->boolean('analytics_cookies_consent');
+        $newPrivacy = [
+            'visibility_name' => $newVisibility,
+            'hide_email' => $newHideEmail,
+            'analytics_cookies_consent' => $newAnalytics,
+        ];
+
+        $user->update(array_merge($newNotif, $newPrivacy));
+
+        $notifLabels = [
+            'notify_on_login' => 'Prijava na nalog',
+            'notify_on_failed_login' => 'Neuspešan login',
+            'notify_on_password_change' => 'Promena lozinke',
+        ];
+        $notifChanges = [];
+        foreach (['notify_on_login', 'notify_on_failed_login', 'notify_on_password_change'] as $key) {
+            if ($oldNotif[$key] !== $newNotif[$key]) {
+                $notifChanges[$key] = ['label' => $notifLabels[$key], 'from' => $oldNotif[$key], 'to' => $newNotif[$key]];
+            }
+        }
+        if (! empty($notifChanges)) {
+            activity()->causedBy($user)->performedOn($user)->useLog('userprofile')
+                ->withProperties(['changes' => $notifChanges])->log('updated notification settings');
+        }
+
+        $visibilityLabels = ['public' => 'Svi', 'logged_in' => 'Samo ulogovani', 'nobody' => 'Niko'];
+        $privacyChanges = [];
+        if (($oldPrivacy['visibility_name'] ?? null) !== $newVisibility) {
+            $privacyChanges['visibility_name'] = [
+                'label' => 'Ko vidi moje ime',
+                'from' => $visibilityLabels[$oldPrivacy['visibility_name'] ?? ''] ?? '—',
+                'to' => $visibilityLabels[$newVisibility ?? ''] ?? '—',
+            ];
+        }
+        if ($oldPrivacy['hide_email'] !== $newHideEmail) {
+            $privacyChanges['hide_email'] = ['label' => 'Sakrij email u prikazu', 'from' => $oldPrivacy['hide_email'] ? 'da' : 'ne', 'to' => $newHideEmail ? 'da' : 'ne'];
+        }
+        if ($oldPrivacy['analytics_cookies_consent'] !== $newAnalytics) {
+            $privacyChanges['analytics_cookies_consent'] = ['label' => 'Pristanak na analitiku / kolačiće', 'from' => $oldPrivacy['analytics_cookies_consent'] ? 'da' : 'ne', 'to' => $newAnalytics ? 'da' : 'ne'];
+        }
+        if (! empty($privacyChanges)) {
+            activity()->causedBy($user)->performedOn($user)->useLog('userprofile')
+                ->withProperties(['changes' => $privacyChanges])->log('updated privacy settings');
+        }
+
+        return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
+            ->with('success', __('userprofile.settings.saved'));
+    }
+
+    /**
      * Ažurira detalje profila (ime, prezime, email, adresa, kontakt, avatar).
      */
     public function updateProfileDetails(Request $request): RedirectResponse

@@ -43,6 +43,9 @@ return [
     'notifications' => [
         'saved' => 'Notification settings have been saved.',
     ],
+    'settings' => [
+        'saved' => 'Settings have been saved.',
+    ],
     'sessions' => [
         'title' => 'Active sessions / devices',
         'no' => 'No.',

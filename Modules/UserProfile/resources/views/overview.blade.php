@@ -235,12 +235,12 @@
 							<div class="form-text text-muted mt-2">Ista opcija kao u toolbaru.</div>
 						</div>
 					</div>
-					<!--begin::Email notifikacije-->
-					<div class="separator separator-dashed my-7"></div>
-					<h5 class="fw-bold mb-4">Email notifikacije</h5>
-					<p class="text-muted fs-6 mb-5">Izaberite kada želite da primate email obaveštenja.</p>
-					<form action="{{ route('admin.user-profile.notification-settings.update') }}" method="POST">
+					<!--begin::Email notifikacije + Privatnost i prikaz (jedna forma)-->
+					<form action="{{ route('admin.user-profile.settings.update') }}" method="POST" id="form-podesavanja">
 						@csrf
+						<div class="separator separator-dashed my-7"></div>
+						<h5 class="fw-bold mb-4">Email notifikacije</h5>
+						<p class="text-muted fs-6 mb-5">Izaberite kada želite da primate email obaveštenja.</p>
 						<div class="row mb-5">
 							<div class="col-lg-8">
 								<label class="form-check form-check-custom form-check-solid mb-4">
@@ -257,14 +257,9 @@
 								</label>
 							</div>
 						</div>
-						<button type="submit" class="btn btn-primary">Sačuvaj</button>
-					</form>
-					<!--end::Email notifikacije-->
-					<!--begin::Privatnost i prikaz-->
-					<div class="separator separator-dashed my-7"></div>
-					<h5 class="fw-bold mb-4">Privatnost i prikaz</h5>
-					<form action="{{ route('admin.user-profile.privacy-settings.update') }}" method="POST">
-						@csrf
+						<!--begin::Privatnost i prikaz-->
+						<div class="separator separator-dashed my-7"></div>
+						<h5 class="fw-bold mb-4">Privatnost i prikaz</h5>
 						<div class="row mb-5">
 							<label class="col-lg-4 fw-semibold text-muted">Ko vidi moje ime (ako ima javni deo)</label>
 							<div class="col-lg-8">
@@ -288,9 +283,10 @@
 								</label>
 							</div>
 						</div>
-						<button type="submit" class="btn btn-primary">Sačuvaj</button>
+						<div class="separator separator-dashed my-7"></div>
+						<button type="submit" class="btn btn-primary">Sačuvaj promene</button>
 					</form>
-					<!--end::Privatnost i prikaz-->
+					<!--end::Email notifikacije + Privatnost i prikaz-->
 				</div>
 			</div>
 		</div>

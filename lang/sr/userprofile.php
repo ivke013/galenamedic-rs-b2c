@@ -43,6 +43,9 @@ return [
     'notifications' => [
         'saved' => 'Podešavanja notifikacija su sačuvana.',
     ],
+    'settings' => [
+        'saved' => 'Podešavanja su sačuvana.',
+    ],
     'sessions' => [
         'title' => 'Aktivne sesije / uređaji',
         'no' => 'Rb.',
