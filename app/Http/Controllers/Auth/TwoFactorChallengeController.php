@@ -34,7 +34,7 @@ class TwoFactorChallengeController extends Controller
     {
         $userId = $request->session()->get('2fa:user_id');
         if (! $userId) {
-            return redirect()->route('login')->with('status', __('userprofile.two_factor.session_expired'));
+            return redirect()->route('login')->with('status', __('userprofile::userprofile.two_factor.session_expired'));
         }
         $user = User::find($userId);
         if (! $user) {
@@ -53,19 +53,19 @@ class TwoFactorChallengeController extends Controller
     {
         $userId = $request->session()->get('2fa:user_id');
         if (! $userId) {
-            throw ValidationException::withMessages(['code' => [__('userprofile.two_factor.session_expired')]]);
+            throw ValidationException::withMessages(['code' => [__('userprofile::userprofile.two_factor.session_expired')]]);
         }
 
         $key = '2fa_attempt:' . $request->ip();
         if (RateLimiter::tooManyAttempts($key, self::RATE_LIMIT_ATTEMPTS)) {
             throw ValidationException::withMessages([
-                'code' => [__('userprofile.two_factor.too_many_attempts')],
+                'code' => [__('userprofile::userprofile.two_factor.too_many_attempts')],
             ]);
         }
 
         $request->validate([
             'code' => ['required', 'string', 'size:' . self::OTP_LENGTH],
-        ], [], ['code' => __('userprofile.two_factor.code')]);
+        ], [], ['code' => __('userprofile::userprofile.two_factor.code')]);
 
         $user = User::find($userId);
         if (! $user) {
@@ -78,7 +78,7 @@ class TwoFactorChallengeController extends Controller
         if (! $expectedCode || ! hash_equals($expectedCode, $request->input('code'))) {
             RateLimiter::hit($key, self::RATE_LIMIT_MINUTES * 60);
             throw ValidationException::withMessages([
-                'code' => [__('userprofile.two_factor.invalid_code')],
+                'code' => [__('userprofile::userprofile.two_factor.invalid_code')],
             ]);
         }
 
@@ -105,13 +105,13 @@ class TwoFactorChallengeController extends Controller
     {
         $userId = $request->session()->get('2fa:user_id');
         if (! $userId) {
-            return redirect()->route('login')->with('status', __('userprofile.two_factor.session_expired'));
+            return redirect()->route('login')->with('status', __('userprofile::userprofile.two_factor.session_expired'));
         }
 
         $throttleKey = '2fa_resend:' . $userId;
         if (RateLimiter::tooManyAttempts($throttleKey, 1)) {
             $seconds = RateLimiter::availableIn($throttleKey);
-            return back()->with('status', __('userprofile.two_factor.resend_throttle', ['seconds' => $seconds]));
+            return back()->with('status', __('userprofile::userprofile.two_factor.resend_throttle', ['seconds' => $seconds]));
         }
         RateLimiter::hit($throttleKey, self::RESEND_DECAY_SECONDS);
 
@@ -125,7 +125,7 @@ class TwoFactorChallengeController extends Controller
         Cache::put(self::cacheKey($user->id), $code, self::OTP_TTL_MINUTES * 60);
         $user->notify(new TwoFactorCodeNotification($code, self::OTP_TTL_MINUTES));
 
-        return back()->with('status', __('userprofile.two_factor.code_resent'));
+        return back()->with('status', __('userprofile::userprofile.two_factor.code_resent'));
     }
 
     private function generateCode(): string

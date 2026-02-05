@@ -23,10 +23,10 @@ class PasswordChangedNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $locale = app()->getLocale();
-        $subject = __('userprofile.security.email_subject');
-        $intro = __('userprofile.security.email_intro');
-        $timeLabel = __('userprofile.security.email_time');
-        $action = __('userprofile.security.email_action');
+        $subject = __('userprofile::userprofile.security.email_subject');
+        $intro = __('userprofile::userprofile.security.email_intro');
+        $timeLabel = __('userprofile::userprofile.security.email_time');
+        $action = __('userprofile::userprofile.security.email_action');
 
         return (new MailMessage)
             ->subject($subject)

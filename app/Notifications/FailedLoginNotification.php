@@ -27,9 +27,9 @@ class FailedLoginNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $subject = __('userprofile.security.email_failed_login_subject');
-        $intro = __('userprofile.security.email_failed_login_intro');
-        $timeLabel = __('userprofile.security.email_time');
+        $subject = __('userprofile::userprofile.security.email_failed_login_subject');
+        $intro = __('userprofile::userprofile.security.email_failed_login_intro');
+        $timeLabel = __('userprofile::userprofile.security.email_time');
 
         $mail = (new MailMessage)
             ->subject($subject)
@@ -37,7 +37,7 @@ class FailedLoginNotification extends Notification implements ShouldQueue
             ->line($timeLabel . ': ' . $this->time);
 
         if ($this->ip !== '') {
-            $mail->line(__('userprofile.security.email_ip') . ': ' . $this->ip);
+            $mail->line(__('userprofile::userprofile.security.email_ip') . ': ' . $this->ip);
         }
 
         return $mail;

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Modules\UserProfile\Tests\Feature;
 
 use App\Models\User;
 use App\Models\UserSession;

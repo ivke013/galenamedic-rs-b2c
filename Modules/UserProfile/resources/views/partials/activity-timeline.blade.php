@@ -24,31 +24,31 @@
 			<div class="timeline-content mb-10 mt-n1">
 				<div class="fs-5 fw-semibold mb-2">
 					@if($activity->description === 'changed password')
-						{{ __('userprofile.activity.changed_password') }}
+						{{ __('userprofile::userprofile.activity.changed_password') }}
 					@elseif($activity->description === 'failed password change')
-						{{ __('userprofile.activity.failed_password_change') }}
+						{{ __('userprofile::userprofile.activity.failed_password_change') }}
 					@elseif($activity->description === 'revoked session')
-						{{ __('userprofile.activity.revoked_session') }}
+						{{ __('userprofile::userprofile.activity.revoked_session') }}
 					@elseif($activity->description === 'revoked all sessions')
-						{{ __('userprofile.activity.revoked_all_sessions') }}
+						{{ __('userprofile::userprofile.activity.revoked_all_sessions') }}
 					@elseif($activity->description === 'enabled two factor authentication')
-						{{ __('userprofile.activity.two_factor_enabled') }}
+						{{ __('userprofile::userprofile.activity.two_factor_enabled') }}
 					@elseif($activity->description === 'disabled two factor authentication')
-						{{ __('userprofile.activity.two_factor_disabled') }}
+						{{ __('userprofile::userprofile.activity.two_factor_disabled') }}
 					@elseif($activity->description === 'regenerated two factor backup codes')
-						{{ __('userprofile.activity.two_factor_backup_codes_regenerated') }}
+						{{ __('userprofile::userprofile.activity.two_factor_backup_codes_regenerated') }}
 					@elseif($activity->description === 'requested email verification resend')
-						{{ __('userprofile.activity.email_verification_resend_requested') }}
+						{{ __('userprofile::userprofile.activity.email_verification_resend_requested') }}
 					@elseif($activity->description === 'email verified')
-						{{ __('userprofile.activity.email_verified') }}
+						{{ __('userprofile::userprofile.activity.email_verified') }}
 					@elseif($activity->description === 'updated profile details')
-						{{ __('userprofile.activity.profile_details_updated') }}
+						{{ __('userprofile::userprofile.activity.profile_details_updated') }}
 					@elseif($activity->description === 'requested password reset link')
-						{{ __('userprofile.activity.password_reset_link_requested') }}
+						{{ __('userprofile::userprofile.activity.password_reset_link_requested') }}
 					@elseif($activity->description === 'logged in')
-						{{ __('userprofile.security_activities.login_success') }}
+						{{ __('userprofile::userprofile.security_activities.login_success') }}
 					@elseif($activity->description === 'failed login attempt')
-						{{ __('userprofile.security_activities.login_failed') }}
+						{{ __('userprofile::userprofile.security_activities.login_failed') }}
 					@else
 						{{ $activity->description }}
 					@endif
@@ -56,11 +56,11 @@
 				@if($activity->description === 'updated notification settings' && !empty($activity->properties['changes']))
 					<div class="mt-2 fs-7 text-gray-600">
 						@foreach($activity->properties['changes'] as $change)
-							<div>{{ $change['label'] }}: {{ $change['from'] ? __('userprofile.activity.yes') : __('userprofile.activity.no') }} → {{ $change['to'] ? __('userprofile.activity.yes') : __('userprofile.activity.no') }}</div>
+							<div>{{ $change['label'] }}: {{ $change['from'] ? __('userprofile::userprofile.activity.yes') : __('userprofile::userprofile.activity.no') }} → {{ $change['to'] ? __('userprofile::userprofile.activity.yes') : __('userprofile::userprofile.activity.no') }}</div>
 						@endforeach
 					</div>
 				@elseif(str_starts_with($activity->description ?? '', 'changed theme to') && !empty($activity->properties['theme']))
-					<div class="mt-2 fs-7 text-gray-600">{{ __('userprofile.settings.theme') }}: {{ $activity->properties['theme'] }}</div>
+					<div class="mt-2 fs-7 text-gray-600">{{ __('userprofile::userprofile.settings.theme') }}: {{ $activity->properties['theme'] }}</div>
 				@elseif($activity->description === 'updated privacy settings' && !empty($activity->properties['changes']))
 					<div class="mt-2 fs-7 text-gray-600">
 						@foreach($activity->properties['changes'] as $change)
@@ -75,7 +75,7 @@
 					</div>
 				@elseif($activity->description === 'changed password')
 					<div class="mt-2 fs-7 text-gray-600">
-						{{ __('userprofile.activity.logout_other_sessions') }}: {{ !empty($activity->properties['logout_other_sessions']) ? __('userprofile.activity.yes') : __('userprofile.activity.no') }}
+						{{ __('userprofile::userprofile.activity.logout_other_sessions') }}: {{ !empty($activity->properties['logout_other_sessions']) ? __('userprofile::userprofile.activity.yes') : __('userprofile::userprofile.activity.no') }}
 					</div>
 				@elseif($activity->description === 'failed password change' && !empty($activity->properties['errors']))
 					<div class="mt-2 fs-7 text-gray-600">
@@ -85,11 +85,11 @@
 					</div>
 				@elseif($activity->description === 'revoked session' && !empty($activity->properties))
 					<div class="mt-2 fs-7 text-gray-600">
-						@if(!empty($activity->properties['device_info']))<div>{{ __('userprofile.sessions.device') }}: {{ $activity->properties['device_info'] }}</div>@endif
-						@if(!empty($activity->properties['ip_address']))<div>{{ __('userprofile.sessions.ip_address') }}: {{ $activity->properties['ip_address'] }}</div>@endif
+						@if(!empty($activity->properties['device_info']))<div>{{ __('userprofile::userprofile.sessions.device') }}: {{ $activity->properties['device_info'] }}</div>@endif
+						@if(!empty($activity->properties['ip_address']))<div>{{ __('userprofile::userprofile.sessions.ip_address') }}: {{ $activity->properties['ip_address'] }}</div>@endif
 					</div>
 				@elseif($activity->description === 'revoked all sessions' && isset($activity->properties['count']))
-					<div class="mt-2 fs-7 text-gray-600">{{ $activity->properties['count'] }} {{ __('userprofile.sessions.title') }}</div>
+					<div class="mt-2 fs-7 text-gray-600">{{ $activity->properties['count'] }} {{ __('userprofile::userprofile.sessions.title') }}</div>
 				@endif
 				<div class="text-muted fs-7">{{ $activity->created_at->format('d.m.Y H:i') }}</div>
 				@if($activity->log_name)
@@ -101,7 +101,7 @@
 	</div>
 	@empty
 	<div class="text-center py-10">
-		<div class="text-muted fs-6">{{ __('userprofile.activity_filter.no_activities') }}</div>
+		<div class="text-muted fs-6">{{ __('userprofile::userprofile.activity_filter.no_activities') }}</div>
 	</div>
 	@endforelse
 </div>

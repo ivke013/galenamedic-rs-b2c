@@ -36,8 +36,24 @@ Stranica je dostupna na **`/admin/user-profile`** (samo za ulogovane korisnike).
 
 ## Testiranje
 
-Feature testovi u `tests/Feature/UserProfileOverviewTest.php` pokrivaju pristup, sve AJAX/forme (podešavanja, aktivnost, sesije, lozinka, 2FA, security activities, izmena profila, rezervni email) i validacije. Pokretanje: `php artisan test tests/Feature/UserProfileOverviewTest.php`.
+Feature testovi u `Tests/Feature/UserProfileOverviewTest.php` unutar modula pokrivaju pristup, sve AJAX/forme (podešavanja, aktivnost, sesije, lozinka, 2FA, security activities, izmena profila, rezervni email) i validacije.
+
+Pokretanje:
+
+```bash
+php artisan test Modules/UserProfile/Tests/Feature/UserProfileOverviewTest.php
+```
+
+ili samo UserProfile testsuite:
+
+```bash
+./vendor/bin/phpunit --testsuite=UserProfile
+```
+
+## Jezici
+
+Prevodi modula nalaze se u `resources/lang/` (en, sr). Namespace: `userprofile` (npr. `__('userprofile::userprofile.page_title')`).
 
 ## Changelog
 
-Promene modula beleže se u glavni [CHANGELOG.md](../CHANGELOG.md) u projektu.
+Promene modula beleže se u glavni [CHANGELOG.md](../../../CHANGELOG.md) u projektu.

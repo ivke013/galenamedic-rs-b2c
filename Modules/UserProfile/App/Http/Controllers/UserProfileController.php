@@ -180,9 +180,9 @@ class UserProfileController extends Controller
         foreach ($byDate as $dateStr => $items) {
             $date = Carbon::parse($dateStr);
             if ($date->isSameDay($today)) {
-                $label = __('userprofile.activity_filter.today');
+                $label = __('userprofile::userprofile.activity_filter.today');
             } elseif ($date->isSameDay($yesterday)) {
-                $label = __('userprofile.activity_filter.yesterday');
+                $label = __('userprofile::userprofile.activity_filter.yesterday');
             } else {
                 $label = $date->locale(app()->getLocale())->translatedFormat('j. F Y.');
             }
@@ -347,7 +347,7 @@ class UserProfileController extends Controller
         }
 
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
-            ->with('success', __('userprofile.notifications.saved'));
+            ->with('success', __('userprofile::userprofile.notifications.saved'));
     }
 
     /**
@@ -428,7 +428,7 @@ class UserProfileController extends Controller
                 ->withProperties(['changes' => $privacyChanges])->log('updated privacy settings');
         }
 
-        $message = __('userprofile.settings.saved');
+        $message = __('userprofile::userprofile.settings.saved');
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['message' => $message]);
         }
@@ -458,18 +458,18 @@ class UserProfileController extends Controller
             'jmbg' => ['nullable', 'string', 'size:13', 'regex:/^[0-9]{13}$/'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,jpg,png', 'max:2048'],
         ], [], [
-            'first_name' => __('userprofile.profile.fields.first_name'),
-            'last_name' => __('userprofile.profile.fields.last_name'),
-            'email' => __('userprofile.profile.fields.email'),
-            'address' => __('userprofile.profile.fields.address'),
-            'city' => __('userprofile.profile.fields.city'),
-            'zip_code' => __('userprofile.profile.fields.zip_code'),
-            'country' => __('userprofile.profile.fields.country'),
-            'contact_1' => __('userprofile.profile.fields.contact_1'),
-            'contact_2' => __('userprofile.profile.fields.contact_2'),
-            'website' => __('userprofile.profile.fields.website'),
-            'jmbg' => __('userprofile.profile.fields.jmbg'),
-            'avatar' => __('userprofile.profile.fields.avatar'),
+            'first_name' => __('userprofile::userprofile.profile.fields.first_name'),
+            'last_name' => __('userprofile::userprofile.profile.fields.last_name'),
+            'email' => __('userprofile::userprofile.profile.fields.email'),
+            'address' => __('userprofile::userprofile.profile.fields.address'),
+            'city' => __('userprofile::userprofile.profile.fields.city'),
+            'zip_code' => __('userprofile::userprofile.profile.fields.zip_code'),
+            'country' => __('userprofile::userprofile.profile.fields.country'),
+            'contact_1' => __('userprofile::userprofile.profile.fields.contact_1'),
+            'contact_2' => __('userprofile::userprofile.profile.fields.contact_2'),
+            'website' => __('userprofile::userprofile.profile.fields.website'),
+            'jmbg' => __('userprofile::userprofile.profile.fields.jmbg'),
+            'avatar' => __('userprofile::userprofile.profile.fields.avatar'),
         ]);
 
         if ($validator->fails()) {
@@ -544,8 +544,8 @@ class UserProfileController extends Controller
         foreach ($data as $key => $newValue) {
             $oldValue = $user->getRawOriginal($key) ?? $user->$key;
             if ($key === 'avatar') {
-                $oldStr = $oldValue ? __('userprofile.profile.avatar_image') : '—';
-                $newStr = $newValue ? __('userprofile.profile.avatar_image') : '—';
+                $oldStr = $oldValue ? __('userprofile::userprofile.profile.avatar_image') : '—';
+                $newStr = $newValue ? __('userprofile::userprofile.profile.avatar_image') : '—';
                 $avatarChanged = (string) $oldValue !== (string) $newValue;
                 if ($avatarChanged && isset($profileFieldLabels[$key])) {
                     $changes[] = [
@@ -581,9 +581,9 @@ class UserProfileController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             $user->refresh();
             return response()->json([
-                'message' => __('userprofile.profile.saved'),
+                'message' => __('userprofile::userprofile.profile.saved'),
                 'user' => [
-                    'full_name' => $user->full_name ?: __('userprofile.general.default_name'),
+                    'full_name' => $user->full_name ?: __('userprofile::userprofile.general.default_name'),
                     'email' => $user->email ?? '',
                     'avatar_url' => $user->avatar ? asset($user->avatar) : null,
                     'initials' => $user->initials ?? '',
@@ -599,7 +599,7 @@ class UserProfileController extends Controller
         }
 
         return redirect()->route('admin.user-profile.overview')
-            ->with('success', __('userprofile.profile.saved'));
+            ->with('success', __('userprofile::userprofile.profile.saved'));
     }
 
     /**
@@ -687,7 +687,7 @@ class UserProfileController extends Controller
         }
 
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
-            ->with('success', __('userprofile.privacy.saved'));
+            ->with('success', __('userprofile::userprofile.privacy.saved'));
     }
 
     /**
@@ -701,8 +701,8 @@ class UserProfileController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
             'logout_other_sessions' => ['boolean'],
         ], [], [
-            'current_password' => __('userprofile.security.current_password'),
-            'password' => __('userprofile.security.new_password'),
+            'current_password' => __('userprofile::userprofile.security.current_password'),
+            'password' => __('userprofile::userprofile.security.new_password'),
         ]);
 
         $user = Auth::user();
@@ -794,7 +794,7 @@ class UserProfileController extends Controller
 
         $userSession->delete();
 
-        $message = __('userprofile.sessions.revoked_one');
+        $message = __('userprofile::userprofile.sessions.revoked_one');
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['message' => $message, 'session_id' => $id]);
         }
@@ -827,7 +827,7 @@ class UserProfileController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('status', __('userprofile.sessions.revoked_all'));
+        return redirect()->route('login')->with('status', __('userprofile::userprofile.sessions.revoked_all'));
     }
 
     /**
@@ -837,7 +837,7 @@ class UserProfileController extends Controller
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
-        ], [], ['current_password' => __('userprofile.security.current_password')]);
+        ], [], ['current_password' => __('userprofile::userprofile.security.current_password')]);
 
         $user = Auth::user();
         $user->two_factor_confirmed_at = now();
@@ -850,7 +850,7 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('enabled two factor authentication');
 
-        $message = __('userprofile.two_factor.enabled');
+        $message = __('userprofile::userprofile.two_factor.enabled');
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['message' => $message, 'refresh' => true]);
         }
@@ -865,7 +865,7 @@ class UserProfileController extends Controller
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
-        ], [], ['current_password' => __('userprofile.security.current_password')]);
+        ], [], ['current_password' => __('userprofile::userprofile.security.current_password')]);
 
         $user = Auth::user();
         $user->two_factor_confirmed_at = null;
@@ -878,7 +878,7 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('disabled two factor authentication');
 
-        $message = __('userprofile.two_factor.disabled');
+        $message = __('userprofile::userprofile.two_factor.disabled');
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['message' => $message, 'refresh' => true]);
         }
@@ -893,7 +893,7 @@ class UserProfileController extends Controller
     {
         $user = Auth::user();
         if ($user->hasVerifiedEmail()) {
-            $msg = __('userprofile.email_verification.already_verified');
+            $msg = __('userprofile::userprofile.email_verification.already_verified');
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['message' => $msg]);
             }
@@ -915,7 +915,7 @@ class UserProfileController extends Controller
                 ->withProperties(['ip' => $request->ip()])
                 ->log('requested email verification resend');
 
-            $errMsg = __('userprofile.email_verification.send_failed');
+            $errMsg = __('userprofile::userprofile.email_verification.send_failed');
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['message' => $errMsg], 422);
             }
@@ -930,7 +930,7 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('requested email verification resend');
 
-        $msg = __('userprofile.email_verification.sent');
+        $msg = __('userprofile::userprofile.email_verification.sent');
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['message' => $msg]);
         }
@@ -961,7 +961,7 @@ class UserProfileController extends Controller
                 ->withProperties(['ip' => $request->ip(), 'error' => $e->getMessage()])
                 ->log('requested password reset link');
 
-            $errMsg = __('userprofile.recovery.send_failed');
+            $errMsg = __('userprofile::userprofile.recovery.send_failed');
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['message' => $errMsg], 422);
             }
@@ -977,7 +977,7 @@ class UserProfileController extends Controller
             ->log('requested password reset link');
 
         if ($status === PasswordBroker::RESET_LINK_SENT) {
-            $msg = __('userprofile.recovery.reset_link_sent');
+            $msg = __('userprofile::userprofile.recovery.reset_link_sent');
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['message' => $msg]);
             }
@@ -1008,12 +1008,12 @@ class UserProfileController extends Controller
                 'max:255',
                 function ($attribute, $value, $fail) use ($user) {
                     if ($value && strcasecmp($value, $user->email ?? '') === 0) {
-                        $fail(__('userprofile.recovery.backup_email_same_as_primary'));
+                        $fail(__('userprofile::userprofile.recovery.backup_email_same_as_primary'));
                     }
                 },
             ],
         ], [], [
-            'backup_email' => __('userprofile.recovery.backup_email'),
+            'backup_email' => __('userprofile::userprofile.recovery.backup_email'),
         ]);
 
         $user->backup_email = $request->input('backup_email') ? trim($request->input('backup_email')) : null;
@@ -1026,7 +1026,7 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('updated backup email');
 
-        $message = __('userprofile.recovery.backup_email_saved');
+        $message = __('userprofile::userprofile.recovery.backup_email_saved');
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['message' => $message]);
         }

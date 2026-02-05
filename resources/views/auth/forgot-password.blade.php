@@ -2,8 +2,8 @@
     <div class="mb-4 text-sm text-gray-600">
         {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
     </div>
-    @if(__('userprofile.recovery.forgot_password_email_hint') !== 'userprofile.recovery.forgot_password_email_hint')
-        <p class="mb-4 text-xs text-gray-500">{{ __('userprofile.recovery.forgot_password_email_hint') }}</p>
+    @if(__('userprofile::userprofile.recovery.forgot_password_email_hint') !== 'userprofile::userprofile.recovery.forgot_password_email_hint')
+        <p class="mb-4 text-xs text-gray-500">{{ __('userprofile::userprofile.recovery.forgot_password_email_hint') }}</p>
     @endif
 
     <!-- Session Status -->

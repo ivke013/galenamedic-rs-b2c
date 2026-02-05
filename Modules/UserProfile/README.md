@@ -41,12 +41,13 @@ Modul za prikaz i upravljanje korisničkim profilom u admin panelu.
 - **resources/js/overview.js** – tab hash, tema, activity filter i učitavanje, security activity filter i paginacija, AJAX forme (podešavanja, bezbednost), modal izmene profila
 - **routes/web.php** – sve rute za `/admin/user-profile/*`
 - **config/config.php** – konfiguracija modula
-- **lang/sr/userprofile.php**, **lang/en/userprofile.php** – prevodi
+- **resources/lang/** – prevodi (en, sr), namespace `userprofile`
+- **docs/USER_PROFILE.md** – detaljna dokumentacija modula
 
 ## Testiranje
 
-- **Feature testovi:** `tests/Feature/UserProfileOverviewTest.php`
-- Pokretanje: `php artisan test tests/Feature/UserProfileOverviewTest.php`
+- **Feature testovi:** `Tests/Feature/UserProfileOverviewTest.php` (unutar modula)
+- Pokretanje: `php artisan test Modules/UserProfile/Tests/Feature/UserProfileOverviewTest.php` ili `./vendor/bin/phpunit --testsuite=UserProfile`
 - Testiraju se: pristup (guest redirect), podešavanja (tema, notifikacije, privatnost), aktivnost (filter, datumi), bezbednost (sesije, lozinka, 2FA, security activities), izmena profila i validacije, rezervni email. Neki testovi koji učitavaju ceo overview GET preskaču se ako u test okruženju stranica vraća 500 (admin theme/layout).
 
 ## Zavisnosti

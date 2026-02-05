@@ -23,16 +23,16 @@ class TwoFactorCodeNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $subject = __('userprofile.two_factor.otp_email_subject');
-        $intro = __('userprofile.two_factor.otp_email_intro');
-        $codeLabel = __('userprofile.two_factor.otp_email_code');
-        $expiry = __('userprofile.two_factor.otp_email_expiry', ['minutes' => $this->minutes]);
+        $subject = __('userprofile::userprofile.two_factor.otp_email_subject');
+        $intro = __('userprofile::userprofile.two_factor.otp_email_intro');
+        $codeLabel = __('userprofile::userprofile.two_factor.otp_email_code');
+        $expiry = __('userprofile::userprofile.two_factor.otp_email_expiry', ['minutes' => $this->minutes]);
 
         return (new MailMessage)
             ->subject($subject)
             ->line($intro)
             ->line($codeLabel . ': **' . $this->code . '**')
             ->line($expiry)
-            ->line(__('userprofile.two_factor.otp_email_ignore'));
+            ->line(__('userprofile::userprofile.two_factor.otp_email_ignore'));
     }
 }

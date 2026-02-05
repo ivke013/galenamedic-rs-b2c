@@ -13,7 +13,14 @@ class UserProfileServiceProvider extends ServiceProvider
     {
         $this->registerConfig();
         $this->registerViews();
+        $this->registerTranslations();
         $this->publishAssets();
+    }
+
+    protected function registerTranslations(): void
+    {
+        $langPath = realpath(module_path($this->moduleName, 'resources/lang')) ?: module_path($this->moduleName, 'resources/lang');
+        $this->loadTranslationsFrom($langPath, $this->moduleNameLower);
     }
 
     /**
