@@ -32,6 +32,7 @@ class AuthenticatedSessionController extends Controller
         activity()
             ->causedBy(Auth::user())
             ->useLog('auth')
+            ->withProperties(['ip' => $request->ip()])
             ->log('logged in');
 
         return redirect()->intended(RouteServiceProvider::HOME);

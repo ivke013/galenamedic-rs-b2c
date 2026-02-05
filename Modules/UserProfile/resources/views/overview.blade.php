@@ -503,6 +503,59 @@
 					</form>
 				</div>
 			</div>
+			<!--begin::Poslednje bezbednosne aktivnosti-->
+			<div class="card mb-5 mb-xl-10">
+				<div class="card-header">
+					<h3 class="card-title fw-bold m-0">{{ __('userprofile.security_activities.title') }}</h3>
+				</div>
+				<div class="card-body p-5 p-lg-9">
+					@if($securityActivities->count() > 0)
+						<div class="table-responsive">
+							<table class="table table-row-bordered table-row-gray-200 align-middle gs-0 gy-3">
+								<thead>
+									<tr class="fw-bold text-muted">
+										<th class="min-w-180px">{{ __('userprofile.security_activities.date_time') }}</th>
+										<th class="min-w-120px">{{ __('userprofile.security_activities.location_ip') }}</th>
+										<th class="min-w-80px text-center">{{ __('userprofile.security_activities.status') }}</th>
+										<th class="min-w-0">{{ __('userprofile.security_activities.event') }}</th>
+									</tr>
+								</thead>
+								<tbody>
+									@foreach($securityActivities as $act)
+										@php
+											$label = match($act->description) {
+												'logged in' => __('userprofile.security_activities.login_success'),
+												'failed login attempt' => __('userprofile.security_activities.login_failed'),
+												'changed password' => __('userprofile.security_activities.password_changed'),
+												'failed password change' => __('userprofile.security_activities.password_change_failed'),
+												'changed email' => __('userprofile.security_activities.email_changed'),
+												default => $act->description,
+											};
+											$isWarning = in_array($act->description, ['failed login attempt', 'failed password change'], true);
+											$ip = $act->properties['ip'] ?? null;
+										@endphp
+										<tr>
+											<td><span class="text-gray-800">{{ $act->created_at->format('d.m.Y H:i') }}</span></td>
+											<td><span class="text-muted fs-7">{{ $ip ? $sessionService->maskIp($ip) : '—' }}</span></td>
+											<td class="text-center">
+												@if($isWarning)
+													<span class="badge badge-light-warning">{{ __('userprofile.security_activities.status_warning') }}</span>
+												@else
+													<span class="badge badge-light-success">{{ __('userprofile.security_activities.status_ok') }}</span>
+												@endif
+											</td>
+											<td><span class="text-gray-700">{{ $label }}</span></td>
+										</tr>
+									@endforeach
+								</tbody>
+							</table>
+						</div>
+					@else
+						<div class="text-center text-muted py-5">{{ __('userprofile.security_activities.empty') }}</div>
+					@endif
+				</div>
+			</div>
+			<!--end::Poslednje bezbednosne aktivnosti-->
 		</div>
 		<!--end::Tab Bezbednost-->
 	</div>

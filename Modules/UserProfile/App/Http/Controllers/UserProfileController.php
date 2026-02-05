@@ -53,6 +53,8 @@ class UserProfileController extends Controller
         $currentSessionId = request()->session()->getId();
         $sessionService = app(UserSessionService::class);
 
+        $securityActivities = $this->getSecurityActivities($user);
+
         return view('userprofile::overview', [
             'user' => $user,
             'userActivities' => $userActivities,
@@ -63,7 +65,42 @@ class UserProfileController extends Controller
             'userSessions' => $userSessions,
             'currentSessionId' => $currentSessionId,
             'sessionService' => $sessionService,
+            'securityActivities' => $securityActivities,
         ]);
+    }
+
+    /**
+     * Bezbednosni događaji za prikaz u tabu Bezbednost: prijava, neuspešan login, promena lozinke, itd.
+     */
+    protected function getSecurityActivities(User $user): \Illuminate\Support\Collection
+    {
+        $auth = Activity::where('log_name', 'auth')
+            ->where(function ($q) use ($user) {
+                $q->where(function ($q2) use ($user) {
+                    $q2->where('causer_id', $user->id)
+                        ->where('causer_type', User::class)
+                        ->where('description', 'logged in');
+                })->orWhere(function ($q2) use ($user) {
+                    $q2->where('description', 'failed login attempt')
+                        ->where('properties->email', $user->email);
+                });
+            })
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        $userprofile = Activity::where('log_name', 'userprofile')
+            ->where('causer_id', $user->id)
+            ->where('causer_type', User::class)
+            ->whereIn('description', ['changed password', 'failed password change', 'changed email'])
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        return $auth->concat($userprofile)
+            ->sortByDesc('created_at')
+            ->take(20)
+            ->values();
     }
 
     /**
@@ -227,6 +264,7 @@ class UserProfileController extends Controller
                 ->withProperties([
                     'reason' => 'validation_failed',
                     'errors' => $validator->errors()->toArray(),
+                    'ip' => $request->ip(),
                 ])
                 ->log('failed password change');
 
@@ -251,6 +289,7 @@ class UserProfileController extends Controller
             ->useLog('userprofile')
             ->withProperties([
                 'logout_other_sessions' => $request->boolean('logout_other_sessions'),
+                'ip' => $request->ip(),
             ])
             ->log('changed password');
 
