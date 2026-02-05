@@ -585,62 +585,43 @@
 			<!--end::Recovery / sigurnosne opcije-->
 			<!--begin::Poslednje bezbednosne aktivnosti-->
 			<div class="card mb-5 mb-xl-10">
-				<div class="card-header">
+				<div class="card-header border-0 pt-6 d-flex flex-wrap align-items-center flex-stack gap-2">
 					<h3 class="card-title fw-bold m-0">{{ __('userprofile.security_activities.title') }}</h3>
+					<div class="card-toolbar d-flex align-items-center flex-nowrap gap-1">
+						<label class="d-flex align-items-center gap-1 text-muted fs-8 mb-0">
+							<span class="text-nowrap">{{ __('userprofile.activity_filter.date_from') }}</span>
+							<input type="date" class="form-control form-control-sm form-control-solid" style="width: 115px;" id="security-activity-date-from" max="{{ date('Y-m-d') }}" />
+						</label>
+						<label class="d-flex align-items-center gap-1 text-muted fs-8 mb-0">
+							<span class="text-nowrap">{{ __('userprofile.activity_filter.date_to') }}</span>
+							<input type="date" class="form-control form-control-sm form-control-solid" style="width: 115px;" id="security-activity-date-to" max="{{ date('Y-m-d') }}" />
+						</label>
+						<select class="form-select form-select-sm form-select-solid" style="width: 140px; max-width: 140px;" id="security-activity-event-type" title="{{ __('userprofile.security_activities.filter') }}">
+							<option value="">{{ __('userprofile.security_activities.event_type_all') }}</option>
+							<option value="logged in">{{ __('userprofile.security_activities.login_success') }}</option>
+							<option value="failed login attempt">{{ __('userprofile.security_activities.login_failed') }}</option>
+							<option value="changed password">{{ __('userprofile.security_activities.password_changed') }}</option>
+							<option value="failed password change">{{ __('userprofile.security_activities.password_change_failed') }}</option>
+							<option value="enabled two factor authentication">{{ __('userprofile.security_activities.two_factor_enabled') }}</option>
+							<option value="disabled two factor authentication">{{ __('userprofile.security_activities.two_factor_disabled') }}</option>
+							<option value="revoked session">{{ __('userprofile.security_activities.revoked_session') }}</option>
+							<option value="revoked all sessions">{{ __('userprofile.security_activities.revoked_all_sessions') }}</option>
+							<option value="requested email verification resend">{{ __('userprofile.security_activities.email_verification_sent') }}</option>
+							<option value="email verified">{{ __('userprofile.security_activities.email_verified') }}</option>
+							<option value="requested password reset link">{{ __('userprofile.security_activities.password_reset_link_requested') }}</option>
+						</select>
+						<button type="button" class="btn btn-sm btn-light-primary py-2" id="security-activity-apply">{{ __('userprofile.activity_filter.filter_by') }}</button>
+						<button type="button" class="btn btn-sm btn-light py-2" id="security-activity-reset">{{ __('userprofile.activity_filter.reset') }}</button>
+					</div>
 				</div>
 				<div class="card-body p-5 p-lg-9">
-					@if($securityActivities->count() > 0)
-						<div class="table-responsive">
-							<table class="table table-row-bordered table-row-gray-200 align-middle gs-0 gy-3">
-								<thead>
-									<tr class="fw-bold text-muted">
-										<th class="min-w-180px">{{ __('userprofile.security_activities.date_time') }}</th>
-										<th class="min-w-120px">{{ __('userprofile.security_activities.location_ip') }}</th>
-										<th class="min-w-80px text-center">{{ __('userprofile.security_activities.status') }}</th>
-										<th class="min-w-0">{{ __('userprofile.security_activities.event') }}</th>
-									</tr>
-								</thead>
-								<tbody>
-									@foreach($securityActivities as $act)
-										@php
-											$label = match($act->description) {
-												'logged in' => __('userprofile.security_activities.login_success'),
-												'failed login attempt' => __('userprofile.security_activities.login_failed'),
-												'changed password' => __('userprofile.security_activities.password_changed'),
-												'failed password change' => __('userprofile.security_activities.password_change_failed'),
-												'changed email' => __('userprofile.security_activities.email_changed'),
-												'enabled two factor authentication' => __('userprofile.security_activities.two_factor_enabled'),
-												'disabled two factor authentication' => __('userprofile.security_activities.two_factor_disabled'),
-												'regenerated two factor backup codes' => __('userprofile.security_activities.two_factor_backup_codes_regenerated'),
-												'requested email verification resend' => __('userprofile.security_activities.email_verification_sent'),
-												'email verified' => __('userprofile.security_activities.email_verified'),
-												'requested password reset link' => __('userprofile.security_activities.password_reset_link_requested'),
-												'revoked session' => __('userprofile.security_activities.revoked_session'),
-												'revoked all sessions' => __('userprofile.security_activities.revoked_all_sessions'),
-												default => $act->description,
-											};
-											$isWarning = in_array($act->description, ['failed login attempt', 'failed password change'], true);
-											$ip = $act->properties['ip'] ?? null;
-										@endphp
-										<tr>
-											<td><span class="text-gray-800">{{ $act->created_at->format('d.m.Y H:i') }}</span></td>
-											<td><span class="text-muted fs-7">{{ $ip ? $sessionService->maskIp($ip) : '—' }}</span></td>
-											<td class="text-center">
-												@if($isWarning)
-													<span class="badge badge-light-warning">{{ __('userprofile.security_activities.status_warning') }}</span>
-												@else
-													<span class="badge badge-light-success">{{ __('userprofile.security_activities.status_ok') }}</span>
-												@endif
-											</td>
-											<td><span class="text-gray-700">{{ $label }}</span></td>
-										</tr>
-									@endforeach
-								</tbody>
-							</table>
-						</div>
-					@else
-						<div class="text-center text-muted py-5">{{ __('userprofile.security_activities.empty') }}</div>
-					@endif
+					<div id="security-activities-container">
+						@include('userprofile::partials.security-activities-table', [
+							'securityActivities' => $securityActivityPaginator->getCollection(),
+							'sessionService' => $sessionService,
+							'paginator' => $securityActivityPaginator,
+						])
+					</div>
 				</div>
 			</div>
 			<!--end::Poslednje bezbednosne aktivnosti-->
@@ -797,6 +778,7 @@
 {!! json_encode([
 	'themeUpdateUrl' => route('admin.user-profile.theme.update'),
 	'activityDataUrl' => $activityDataUrl ?? route('admin.user-profile.activity.data'),
+	'securityActivityDataUrl' => route('admin.user-profile.security-activity.data'),
 	'activityLoadError' => __('userprofile.activity_filter.load_error'),
 	'settingsSavedMessage' => __('userprofile.settings.saved'),
 	'settingsSavingMessage' => __('userprofile.settings.saving'),

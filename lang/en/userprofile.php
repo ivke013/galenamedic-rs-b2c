@@ -197,6 +197,11 @@ return [
         'profile_details_updated' => 'Profile details updated',
         'revoked_session' => 'Session revoked',
         'revoked_all_sessions' => 'All sessions revoked',
+        'showing' => 'Showing',
+        'of' => 'of',
+        'filter' => 'Filter',
+        'event_type' => 'Event type',
+        'event_type_all' => 'All events',
     ],
     'activity_filter' => [
         'all' => 'All',

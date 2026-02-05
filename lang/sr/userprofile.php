@@ -197,6 +197,11 @@ return [
         'profile_details_updated' => 'Detalji profila ažurirani',
         'revoked_session' => 'Sesija opozvana',
         'revoked_all_sessions' => 'Sve sesije opozvane',
+        'showing' => 'Prikaz',
+        'of' => 'od',
+        'filter' => 'Filter',
+        'event_type' => 'Tip događaja',
+        'event_type_all' => 'Svi događaji',
     ],
     'activity_filter' => [
         'all' => 'Sve',

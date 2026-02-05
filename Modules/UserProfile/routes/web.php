@@ -12,6 +12,7 @@ use Modules\UserProfile\App\Http\Controllers\UserProfileController;
 Route::middleware(['web', 'auth'])->prefix('admin')->name('admin.user-profile.')->group(function () {
     Route::get('/user-profile', [UserProfileController::class, 'overview'])->name('overview');
     Route::get('/user-profile/activity', [UserProfileController::class, 'activityData'])->name('activity.data');
+    Route::get('/user-profile/security-activity', [UserProfileController::class, 'securityActivityData'])->name('security-activity.data');
     Route::post('/user-profile/profile-details', [UserProfileController::class, 'updateProfileDetails'])->name('profile-details.update');
     Route::post('/user-profile/notification-settings', [UserProfileController::class, 'updateNotificationSettings'])->name('notification-settings.update');
     Route::post('/user-profile/settings', [UserProfileController::class, 'updateSettings'])->name('settings.update');

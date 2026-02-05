@@ -64,7 +64,8 @@ class UserProfileController extends Controller
 
         $userIsOnline = $userSessions->contains(fn (UserSession $s) => $s->last_activity && $s->last_activity->gte(Carbon::now()->subMinutes(5)));
 
-        $securityActivities = $this->getSecurityActivities($user);
+        $securityActivityRequest = new Request(['page' => 1, 'per_page' => 10]);
+        $securityActivityPaginator = $this->getSecurityActivitiesPaginated($user, $securityActivityRequest);
 
         return view('userprofile::overview', [
             'user' => $user,
@@ -80,7 +81,8 @@ class UserProfileController extends Controller
             'userSessions' => $userSessions,
             'currentSessionId' => $currentSessionId,
             'sessionService' => $sessionService,
-            'securityActivities' => $securityActivities,
+            'securityActivities' => $securityActivityPaginator->getCollection(),
+            'securityActivityPaginator' => $securityActivityPaginator,
         ]);
     }
 
@@ -223,6 +225,82 @@ class UserProfileController extends Controller
             ->sortByDesc('created_at')
             ->take(20)
             ->values();
+    }
+
+    /**
+     * Bezbednosne aktivnosti sa filterom i paginacijom (za AJAX).
+     */
+    protected function getSecurityActivitiesPaginated(User $user, Request $request): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        $securityDescriptions = [
+            'changed password', 'failed password change', 'changed email',
+            'enabled two factor authentication', 'disabled two factor authentication',
+            'regenerated two factor backup codes', 'requested email verification resend',
+            'email verified', 'requested password reset link', 'revoked session', 'revoked all sessions',
+        ];
+
+        $query = Activity::where(function ($q) use ($user, $securityDescriptions) {
+            $q->where(function ($q2) use ($user) {
+                $q2->where('log_name', 'auth')
+                    ->where(function ($q3) use ($user) {
+                        $q3->where(function ($q4) use ($user) {
+                            $q4->where('causer_id', $user->id)
+                                ->where('causer_type', User::class)
+                                ->where('description', 'logged in');
+                        })->orWhere(function ($q4) use ($user) {
+                            $q4->where('description', 'failed login attempt')
+                                ->where('properties->email', $user->email);
+                        });
+                    });
+            })->orWhere(function ($q2) use ($user, $securityDescriptions) {
+                $q2->where('log_name', 'userprofile')
+                    ->where('causer_id', $user->id)
+                    ->where('causer_type', User::class)
+                    ->whereIn('description', $securityDescriptions);
+            });
+        });
+
+        $today = Carbon::today()->format('Y-m-d');
+        $dateFrom = $request->filled('date_from') ? $request->date_from : null;
+        $dateTo = $request->filled('date_to') ? $request->date_to : null;
+        if ($dateFrom && $dateFrom > $today) {
+            $dateFrom = $today;
+        }
+        if ($dateTo && $dateTo > $today) {
+            $dateTo = $today;
+        }
+        if ($dateFrom) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $query->whereDate('created_at', '<=', $dateTo);
+        }
+        if ($request->filled('event_type')) {
+            $query->where('description', $request->event_type);
+        }
+
+        $perPage = (int) $request->get('per_page', 10);
+        $perPage = max(5, min(50, $perPage));
+
+        return $query->latest()->paginate($perPage);
+    }
+
+    /**
+     * Vraća HTML tabele bezbednosnih aktivnosti za AJAX (filter + paginacija).
+     */
+    public function securityActivityData(Request $request): \Illuminate\Http\Response
+    {
+        $user = Auth::user();
+        $sessionService = app(UserSessionService::class);
+        $paginator = $this->getSecurityActivitiesPaginated($user, $request);
+
+        $html = view('userprofile::partials.security-activities-table', [
+            'securityActivities' => $paginator->getCollection(),
+            'sessionService' => $sessionService,
+            'paginator' => $paginator,
+        ])->render();
+
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     /**

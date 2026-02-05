@@ -33,6 +33,7 @@
 		initThemeButtons();
 		initPasswordStrength();
 		initActivityFilters();
+		initSecurityActivityFilters();
 		initSettingsForm();
 		initSecurityForms();
 		initEditProfileForm();
@@ -285,6 +286,98 @@
 				loadActivity();
 			});
 		}
+	}
+
+	/**
+	 * Bezbednost tab: filter (datum Od/Do, tip događaja) i paginacija za listu bezbednosnih aktivnosti.
+	 * Učitava sadržaj preko AJAX-a u #security-activities-container.
+	 */
+	function initSecurityActivityFilters() {
+		var container = document.getElementById('security-activities-container');
+		var dateFrom = document.getElementById('security-activity-date-from');
+		var dateTo = document.getElementById('security-activity-date-to');
+		var eventTypeSelect = document.getElementById('security-activity-event-type');
+		var applyBtn = document.getElementById('security-activity-apply');
+		var resetBtn = document.getElementById('security-activity-reset');
+		if (!container || !config.securityActivityDataUrl) return;
+
+		var currentPage = 1;
+
+		function setMaxToToday() {
+			var today = new Date().toISOString().split('T')[0];
+			if (dateFrom) dateFrom.setAttribute('max', today);
+			if (dateTo) dateTo.setAttribute('max', today);
+		}
+		function syncDateBounds() {
+			setMaxToToday();
+			var fromVal = dateFrom && dateFrom.value;
+			var toVal = dateTo && dateTo.value;
+			if (dateTo) dateTo.setAttribute('min', fromVal || '');
+			if (dateFrom) dateFrom.setAttribute('max', toVal || (new Date().toISOString().split('T')[0]));
+			if (fromVal && toVal && toVal < fromVal) {
+				if (dateTo) dateTo.value = fromVal;
+			}
+			if (toVal && fromVal && fromVal > toVal) {
+				if (dateFrom) dateFrom.value = toVal;
+			}
+		}
+		if (dateFrom) {
+			dateFrom.addEventListener('change', syncDateBounds);
+			dateFrom.addEventListener('input', syncDateBounds);
+		}
+		if (dateTo) {
+			dateTo.addEventListener('change', syncDateBounds);
+			dateTo.addEventListener('input', syncDateBounds);
+		}
+		syncDateBounds();
+
+		function loadSecurityActivities(page) {
+			currentPage = page || 1;
+			var params = new URLSearchParams();
+			params.set('page', String(currentPage));
+			if (dateFrom && dateFrom.value) params.set('date_from', dateFrom.value);
+			if (dateTo && dateTo.value) params.set('date_to', dateTo.value);
+			if (eventTypeSelect && eventTypeSelect.value) params.set('event_type', eventTypeSelect.value);
+			var url = config.securityActivityDataUrl + '?' + params.toString();
+			container.style.opacity = '0.6';
+			container.style.pointerEvents = 'none';
+			fetch(url, { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' } })
+				.then(function (r) { return r.text(); })
+				.then(function (html) {
+					container.innerHTML = html;
+					container.style.opacity = '';
+					container.style.pointerEvents = '';
+				})
+				.catch(function () {
+					container.innerHTML = '<div class="text-center py-10 text-danger">' + (config.activityLoadError || '') + '</div>';
+					container.style.opacity = '';
+					container.style.pointerEvents = '';
+				});
+		}
+
+		if (applyBtn) {
+			applyBtn.addEventListener('click', function () {
+				currentPage = 1;
+				loadSecurityActivities(1);
+			});
+		}
+		if (resetBtn) {
+			resetBtn.addEventListener('click', function () {
+				if (dateFrom) dateFrom.value = '';
+				if (dateTo) dateTo.value = '';
+				if (eventTypeSelect) eventTypeSelect.value = '';
+				syncDateBounds();
+				loadSecurityActivities(1);
+			});
+		}
+
+		container.addEventListener('click', function (e) {
+			var link = e.target && e.target.closest && e.target.closest('.security-activity-page-link');
+			if (!link || link.hasAttribute('aria-disabled')) return;
+			e.preventDefault();
+			var page = link.getAttribute('data-page');
+			if (page) loadSecurityActivities(parseInt(page, 10));
+		});
 	}
 
 	/**
