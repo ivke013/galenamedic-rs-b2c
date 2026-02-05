@@ -1,0 +1,1 @@
+{"name":"UserManager","alias":"usermanager","description":"User management module - users, roles, permissions","keywords":["users","roles","permissions","admin"],"priority":0,"providers":["Modules\\UserManager\\App\\Providers\\UserManagerServiceProvider"],"files":[]}

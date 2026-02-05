@@ -2,8 +2,8 @@
 
 namespace Modules\UserProfile\Tests\Feature;
 
-use App\Models\User;
-use App\Models\UserSession;
+use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Models\UserSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;

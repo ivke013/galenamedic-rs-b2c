@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Models;
+namespace Modules\UserManager\App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -13,11 +12,6 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, HasRoles;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'name',
         'first_name',
@@ -44,9 +38,6 @@ class User extends Authenticatable
         'two_factor_confirmed_at',
     ];
 
-    /**
-     * Ime i prezime (first_name + last_name, ili name ako nisu popunjeni).
-     */
     public function getFullNameAttribute(): string
     {
         if ($this->first_name || $this->last_name) {
@@ -55,9 +46,6 @@ class User extends Authenticatable
         return $this->name ?? '';
     }
 
-    /**
-     * Inicijali za prikaz kada korisnik nema avatar (prvo slovo imena + prezimenа, ili prva dva slova name).
-     */
     public function getInitialsAttribute(): string
     {
         if ($this->first_name || $this->last_name) {
@@ -75,21 +63,11 @@ class User extends Authenticatable
         return mb_strtoupper(mb_substr($name, 0, 2));
     }
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
@@ -117,15 +95,16 @@ class User extends Authenticatable
         return $this->two_factor_confirmed_at !== null;
     }
 
-    /**
-     * When a password reset was requested with primary or backup email, send the notification to the requested address.
-     */
     public function routeNotificationForMail(): string
     {
         if (app()->bound('password_reset.send_to')) {
             return app('password_reset.send_to');
         }
-
         return $this->email;
+    }
+
+    public function sessions()
+    {
+        return $this->hasMany(UserSession::class);
     }
 }

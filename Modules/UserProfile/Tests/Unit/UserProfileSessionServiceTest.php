@@ -2,8 +2,8 @@
 
 namespace Modules\UserProfile\Tests\Unit;
 
-use App\Models\User;
-use App\Models\UserSession;
+use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Models\UserSession;
 use App\Services\UserSessionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\UserProfile\App\Services\UserProfileSessionService;

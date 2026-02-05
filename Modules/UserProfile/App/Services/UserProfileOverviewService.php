@@ -2,8 +2,8 @@
 
 namespace Modules\UserProfile\App\Services;
 
-use App\Models\User;
-use App\Models\UserSession;
+use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Models\UserSession;
 use App\Services\Localization\LocaleService;
 use App\Services\UserSessionService;
 use Carbon\Carbon;

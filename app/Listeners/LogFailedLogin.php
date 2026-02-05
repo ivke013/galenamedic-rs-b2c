@@ -2,7 +2,7 @@
 
 namespace App\Listeners;
 
-use App\Models\User;
+use Modules\UserManager\App\Models\User;
 use App\Notifications\FailedLoginNotification;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Support\Facades\Log;

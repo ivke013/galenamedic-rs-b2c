@@ -2,7 +2,7 @@
 
 namespace App\Listeners;
 
-use App\Models\UserSession;
+use Modules\UserManager\App\Models\UserSession;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Request;
 

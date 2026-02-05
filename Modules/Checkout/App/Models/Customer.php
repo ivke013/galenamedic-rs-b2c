@@ -37,7 +37,7 @@ class Customer
     /**
      * Create customer from authenticated user
      * 
-     * @param \App\Models\User $user
+     * @param \Modules\UserManager\App\Models\User $user
      * @return self
      */
     public static function fromUser($user): self

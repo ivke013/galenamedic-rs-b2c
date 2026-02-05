@@ -2,7 +2,7 @@
 
 namespace Modules\Settings\Tests\Feature;
 
-use App\Models\User;
+use Modules\UserManager\App\Models\User;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Settings\Database\Seeders\SettingsDefaultsSeeder;

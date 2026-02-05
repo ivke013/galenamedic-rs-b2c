@@ -1,15 +1,1 @@
-{
-    "Catalog": true,
-    "Cart": true,
-    "Checkout": true,
-    "Orders": true,
-    "Payments": true,
-    "Shipping": true,
-    "Cms": true,
-    "Settings": true,
-    "Media": true,
-    "Reviews": true,
-    "Blog": true,
-    "Promotions": true,
-    "UserProfile": true
-}
+{"Catalog":true,"Cart":true,"Checkout":true,"Orders":true,"Payments":true,"Shipping":true,"Cms":true,"Settings":true,"Media":true,"Reviews":true,"Blog":true,"Promotions":true,"UserProfile":true,"UserManager":true}

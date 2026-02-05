@@ -3,7 +3,7 @@
 namespace Modules\Customer\App\Services;
 
 use Modules\Customer\App\Models\Customer;
-use App\Models\User;
+use Modules\UserManager\App\Models\User;
 use App\Events\Customer\CustomerCreated;
 use App\Events\Customer\CustomerUpdated;
 use App\Events\Customer\CustomerDeleted;

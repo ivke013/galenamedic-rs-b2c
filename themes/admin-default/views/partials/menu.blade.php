@@ -55,7 +55,7 @@
 		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? 'show' : '' }}">
 			<!--begin:Menu item - Users-->
 			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/users*') ? 'active' : '' }}" href="{{ url('/admin/users') }}">
+				<a class="menu-link {{ request()->is('admin/users*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('admin.users') }}</span>
 				</a>

@@ -5,7 +5,7 @@ namespace Modules\Customer\App\Models;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
-use App\Models\User;
+use Modules\UserManager\App\Models\User;
 
 /**
  * Customer Model

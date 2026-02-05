@@ -2,7 +2,7 @@
 
 namespace Modules\UserProfile\App\Services;
 
-use App\Models\User;
+use Modules\UserManager\App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 

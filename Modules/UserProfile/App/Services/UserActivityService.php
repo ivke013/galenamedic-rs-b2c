@@ -2,7 +2,7 @@
 
 namespace Modules\UserProfile\App\Services;
 
-use App\Models\User;
+use Modules\UserManager\App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;

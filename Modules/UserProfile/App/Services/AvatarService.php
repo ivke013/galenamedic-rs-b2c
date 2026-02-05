@@ -2,7 +2,7 @@
 
 namespace Modules\UserProfile\App\Services;
 
-use App\Models\User;
+use Modules\UserManager\App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;

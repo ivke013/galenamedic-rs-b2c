@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\UserSession;
+use Modules\UserManager\App\Models\UserSession;
 use App\Services\UserSessionService;
 use Closure;
 use Illuminate\Http\Request;

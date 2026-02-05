@@ -1,0 +1,15 @@
+{
+    "name": "nwidart/usermanager",
+    "description": "User management module - users, roles, permissions",
+    "authors": [{"name": "Nicolas Widart", "email": "n.widart@gmail.com"}],
+    "extra": {"laravel": {"providers": [], "aliases": {}}},
+    "autoload": {
+        "psr-4": {
+            "Modules\\UserManager\\": "",
+            "Modules\\UserManager\\App\\": "app/",
+            "Modules\\UserManager\\Database\\Factories\\": "database/factories/",
+            "Modules\\UserManager\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {"psr-4": {"Modules\\UserManager\\Tests\\": "tests/"}}
+}

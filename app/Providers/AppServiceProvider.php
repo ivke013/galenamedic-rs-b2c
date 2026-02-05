@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
-use App\Models\UserSession;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use Igaster\LaravelTheme\Facades\Theme;
+use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Models\UserSession;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Morph map za Spatie Permission: model_has_roles/model_has_permissions sadrže model_type "App\Models\User"
+        Relation::enforceMorphMap([
+            'App\Models\User' => User::class,
+        ]);
+
         // Set default theme based on route prefix
         if (request()->is('admin*') || request()->is('dashboard*')) {
             Theme::set('admin-default');

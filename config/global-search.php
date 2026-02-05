@@ -30,7 +30,7 @@ return [
     'entities' => [
         'users' => [
             'label' => 'Korisnici',
-            'model' => \App\Models\User::class,
+            'model' => \Modules\UserManager\App\Models\User::class,
             'search_columns' => ['name', 'email', 'first_name', 'last_name'],
             'title' => 'full_name', // accessor
             'url' => null, // optional: closure; null = dashboard sa ?q=

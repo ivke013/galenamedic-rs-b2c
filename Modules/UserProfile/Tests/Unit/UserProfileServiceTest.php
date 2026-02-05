@@ -2,7 +2,7 @@
 
 namespace Modules\UserProfile\Tests\Unit;
 
-use App\Models\User;
+use Modules\UserManager\App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\UserProfile\App\Services\AvatarService;
 use Modules\UserProfile\App\Services\UserProfileService;
