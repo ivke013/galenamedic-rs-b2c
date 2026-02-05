@@ -17,12 +17,18 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Spatie\Activitylog\Models\Activity;
 use Carbon\Carbon;
 use App\Notifications\PasswordChangedNotification;
+use Modules\UserProfile\App\Http\Requests\UpdateBackupEmailRequest;
+use Modules\UserProfile\App\Http\Requests\UpdatePasswordRequest;
+use Modules\UserProfile\App\Http\Requests\UpdatePrivacySettingsRequest;
+use Modules\UserProfile\App\Http\Requests\UpdateProfileDetailsRequest;
+use Modules\UserProfile\App\Http\Requests\UpdateSettingsRequest;
+use Modules\UserProfile\App\Http\Requests\UpdateThemeRequest;
+use Modules\UserProfile\App\Http\Requests\TwoFactorRequest;
+use Modules\UserProfile\App\Support\UserProfileActivity;
 
 class UserProfileController extends Controller
 {
@@ -138,13 +144,7 @@ class UserProfileController extends Controller
         }
 
         if ($logName === 'userprofile') {
-            $securityDescriptions = [
-                'changed password', 'failed password change', 'revoked session', 'revoked all sessions',
-                'enabled two factor authentication', 'disabled two factor authentication',
-                'requested password reset link',
-                'requested email verification resend', 'email verified',
-            ];
-            if (in_array($desc, $securityDescriptions, true)) {
+            if (in_array($desc, UserProfileActivity::SECURITY_DESCRIPTIONS, true)) {
                 return 'security';
             }
             $profileDescriptions = ['updated profile details', 'updated notification settings', 'updated privacy settings'];
@@ -193,50 +193,11 @@ class UserProfileController extends Controller
     }
 
     /**
-     * Bezbednosni događaji za prikaz u tabu Bezbednost: prijava, neuspešan login, promena lozinke, itd.
-     */
-    protected function getSecurityActivities(User $user): \Illuminate\Support\Collection
-    {
-        $auth = Activity::where('log_name', 'auth')
-            ->where(function ($q) use ($user) {
-                $q->where(function ($q2) use ($user) {
-                    $q2->where('causer_id', $user->id)
-                        ->where('causer_type', User::class)
-                        ->where('description', 'logged in');
-                })->orWhere(function ($q2) use ($user) {
-                    $q2->where('description', 'failed login attempt')
-                        ->where('properties->email', $user->email);
-                });
-            })
-            ->latest()
-            ->limit(30)
-            ->get();
-
-        $userprofile = Activity::where('log_name', 'userprofile')
-            ->where('causer_id', $user->id)
-            ->where('causer_type', User::class)
-            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'requested email verification resend', 'email verified', 'requested password reset link', 'revoked session', 'revoked all sessions'])
-            ->latest()
-            ->limit(30)
-            ->get();
-
-        return $auth->concat($userprofile)
-            ->sortByDesc('created_at')
-            ->take(20)
-            ->values();
-    }
-
-    /**
      * Bezbednosne aktivnosti sa filterom i paginacijom (za AJAX).
      */
     protected function getSecurityActivitiesPaginated(User $user, Request $request): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
-        $securityDescriptions = [
-            'changed password', 'failed password change', 'changed email',
-            'enabled two factor authentication', 'disabled two factor authentication',
-            'requested email verification resend',
-            'email verified', 'requested password reset link', 'revoked session', 'revoked all sessions',
-        ];
+        $securityDescriptions = UserProfileActivity::securityDescriptions();
 
         $query = Activity::where(function ($q) use ($user, $securityDescriptions) {
             $q->where(function ($q2) use ($user) {
@@ -322,11 +283,7 @@ class UserProfileController extends Controller
 
         $user->update($new);
 
-        $labels = [
-            'notify_on_login' => 'Prijava na nalog',
-            'notify_on_failed_login' => 'Neuspešan login',
-            'notify_on_password_change' => 'Promena lozinke',
-        ];
+        $labels = UserProfileActivity::notificationLabels();
         $changes = [];
         foreach (['notify_on_login', 'notify_on_failed_login', 'notify_on_password_change'] as $key) {
             if ($old[$key] !== $new[$key]) {
@@ -353,14 +310,8 @@ class UserProfileController extends Controller
     /**
      * Čuva oba bloka iz taba Podešavanja: email notifikacije + privatnost i prikaz.
      */
-    public function updateSettings(Request $request): RedirectResponse|JsonResponse
+    public function updateSettings(UpdateSettingsRequest $request): RedirectResponse|JsonResponse
     {
-        $request->validate([
-            'visibility_name' => ['nullable', 'in:public,logged_in,nobody'],
-            'hide_email' => ['boolean'],
-            'analytics_cookies_consent' => ['boolean'],
-        ]);
-
         $user = Auth::user();
 
         $oldNotif = [
@@ -390,11 +341,7 @@ class UserProfileController extends Controller
 
         $user->update(array_merge($newNotif, $newPrivacy));
 
-        $notifLabels = [
-            'notify_on_login' => 'Prijava na nalog',
-            'notify_on_failed_login' => 'Neuspešan login',
-            'notify_on_password_change' => 'Promena lozinke',
-        ];
+        $notifLabels = UserProfileActivity::notificationLabels();
         // Jedan activity zapis za sve promene notifikacija (svako polje u properties['changes']).
         $notifChanges = [];
         foreach (['notify_on_login', 'notify_on_failed_login', 'notify_on_password_change'] as $key) {
@@ -408,82 +355,36 @@ class UserProfileController extends Controller
         }
 
         // Jedan activity zapis za sve promene privatnosti (svako polje u properties['changes']).
-        $visibilityLabels = ['public' => 'Svi', 'logged_in' => 'Samo ulogovani', 'nobody' => 'Niko'];
+        $visibilityLabels = UserProfileActivity::visibilityLabels();
+        $privacyLabels = UserProfileActivity::privacyChangeLabels();
         $privacyChanges = [];
         if (($oldPrivacy['visibility_name'] ?? null) !== $newVisibility) {
             $privacyChanges['visibility_name'] = [
-                'label' => 'Ko vidi moje ime',
+                'label' => $privacyLabels['visibility_name'] ?? 'Ko vidi moje ime',
                 'from' => $visibilityLabels[$oldPrivacy['visibility_name'] ?? ''] ?? '—',
                 'to' => $visibilityLabels[$newVisibility ?? ''] ?? '—',
             ];
         }
         if ($oldPrivacy['hide_email'] !== $newHideEmail) {
-            $privacyChanges['hide_email'] = ['label' => 'Sakrij email u prikazu', 'from' => $oldPrivacy['hide_email'] ? 'da' : 'ne', 'to' => $newHideEmail ? 'da' : 'ne'];
+            $privacyChanges['hide_email'] = ['label' => $privacyLabels['hide_email'] ?? 'Sakrij email', 'from' => $oldPrivacy['hide_email'] ? 'da' : 'ne', 'to' => $newHideEmail ? 'da' : 'ne'];
         }
         if ($oldPrivacy['analytics_cookies_consent'] !== $newAnalytics) {
-            $privacyChanges['analytics_cookies_consent'] = ['label' => 'Pristanak na analitiku / kolačiće', 'from' => $oldPrivacy['analytics_cookies_consent'] ? 'da' : 'ne', 'to' => $newAnalytics ? 'da' : 'ne'];
+            $privacyChanges['analytics_cookies_consent'] = ['label' => $privacyLabels['analytics_cookies_consent'] ?? 'Analitika', 'from' => $oldPrivacy['analytics_cookies_consent'] ? 'da' : 'ne', 'to' => $newAnalytics ? 'da' : 'ne'];
         }
         if (! empty($privacyChanges)) {
             activity()->causedBy($user)->performedOn($user)->useLog('userprofile')
                 ->withProperties(['changes' => $privacyChanges])->log('updated privacy settings');
         }
 
-        $message = __('userprofile::userprofile.settings.saved');
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $message]);
-        }
-
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
-            ->with('success', $message);
+        return $this->respondToProfileRequest($request, __('userprofile::userprofile.settings.saved'), 'tab-podesavanja');
     }
 
     /**
      * Ažurira detalje profila (ime, prezime, email, adresa, kontakt, avatar).
      */
-    public function updateProfileDetails(Request $request): RedirectResponse|JsonResponse
+    public function updateProfileDetails(UpdateProfileDetailsRequest $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
-
-        $validator = Validator::make($request->all(), [
-            'first_name' => ['nullable', 'string', 'max:255'],
-            'last_name' => ['nullable', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
-            'address' => ['nullable', 'string', 'max:255'],
-            'city' => ['nullable', 'string', 'max:255'],
-            'zip_code' => ['nullable', 'string', 'max:50'],
-            'country' => ['nullable', 'string', 'max:255'],
-            'contact_1' => ['nullable', 'string', 'max:100'],
-            'contact_2' => ['nullable', 'string', 'max:100'],
-            'website' => ['nullable', 'string', 'max:255'],
-            'jmbg' => ['nullable', 'string', 'size:13', 'regex:/^[0-9]{13}$/'],
-            'avatar' => ['nullable', 'image', 'mimes:jpeg,jpg,png', 'max:2048'],
-        ], [], [
-            'first_name' => __('userprofile::userprofile.profile.fields.first_name'),
-            'last_name' => __('userprofile::userprofile.profile.fields.last_name'),
-            'email' => __('userprofile::userprofile.profile.fields.email'),
-            'address' => __('userprofile::userprofile.profile.fields.address'),
-            'city' => __('userprofile::userprofile.profile.fields.city'),
-            'zip_code' => __('userprofile::userprofile.profile.fields.zip_code'),
-            'country' => __('userprofile::userprofile.profile.fields.country'),
-            'contact_1' => __('userprofile::userprofile.profile.fields.contact_1'),
-            'contact_2' => __('userprofile::userprofile.profile.fields.contact_2'),
-            'website' => __('userprofile::userprofile.profile.fields.website'),
-            'jmbg' => __('userprofile::userprofile.profile.fields.jmbg'),
-            'avatar' => __('userprofile::userprofile.profile.fields.avatar'),
-        ]);
-
-        if ($validator->fails()) {
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json([
-                    'message' => $validator->errors()->first(),
-                    'errors' => $validator->errors()->toArray(),
-                ], 422);
-            }
-            return redirect()->route('admin.user-profile.overview')
-                ->withErrors($validator)
-                ->withInput()
-                ->with('open_edit_profile_modal', true);
-        }
 
         $data = [
             'first_name' => $request->input('first_name'),
@@ -605,14 +506,10 @@ class UserProfileController extends Controller
     /**
      * Belezi promenu teme (light/dark) u activity log.
      */
-    public function updateTheme(Request $request): JsonResponse
+    public function updateTheme(UpdateThemeRequest $request): JsonResponse
     {
-        $theme = $request->input('theme');
-        if (! in_array($theme, ['light', 'dark'], true)) {
-            return response()->json(['ok' => false], 422);
-        }
-
         $user = Auth::user();
+        $theme = $request->validated('theme');
         activity()
             ->causedBy($user)
             ->useLog('userprofile')
@@ -625,15 +522,10 @@ class UserProfileController extends Controller
     /**
      * Cuva privatnost i prikaz (ko vidi ime, sakrij email, pristanak na analitiku).
      */
-    public function updatePrivacySettings(Request $request): RedirectResponse
+    public function updatePrivacySettings(UpdatePrivacySettingsRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'visibility_name' => ['nullable', 'in:public,logged_in,nobody'],
-            'hide_email' => ['boolean'],
-            'analytics_cookies_consent' => ['boolean'],
-        ]);
-
         $user = Auth::user();
+        $validated = $request->validated();
 
         $old = [
             'visibility_name' => $user->visibility_name,
@@ -694,40 +586,9 @@ class UserProfileController extends Controller
      * Promena lozinke: validacija, opciono logout ostalih sesija, email notifikacija, activity log.
      * Pri neuspehu: redirect na tab Bezbednost + upis u activity log.
      */
-    public function updatePassword(Request $request): RedirectResponse|JsonResponse
+    public function updatePassword(UpdatePasswordRequest $request): RedirectResponse|JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', Password::defaults()],
-            'logout_other_sessions' => ['boolean'],
-        ], [], [
-            'current_password' => __('userprofile::userprofile.security.current_password'),
-            'password' => __('userprofile::userprofile.security.new_password'),
-        ]);
-
         $user = Auth::user();
-
-        if ($validator->fails()) {
-            activity()
-                ->causedBy($user)
-                ->performedOn($user)
-                ->useLog('userprofile')
-                ->withProperties([
-                    'reason' => 'validation_failed',
-                    'errors' => $validator->errors()->toArray(),
-                    'ip' => $request->ip(),
-                ])
-                ->log('failed password change');
-
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['message' => $validator->errors()->first(), 'errors' => $validator->errors()->toArray()], 422);
-            }
-            return redirect()
-                ->route('admin.user-profile.overview')
-                ->withFragment('tab-bezbednost')
-                ->withErrors($validator)
-                ->withInput($request->except(['password', 'password_confirmation', 'current_password']));
-        }
 
         if ($request->boolean('logout_other_sessions')) {
             Auth::logoutOtherDevices($request->current_password);
@@ -758,16 +619,13 @@ class UserProfileController extends Controller
             }
         }
 
-        $successKey = $request->boolean('logout_other_sessions')
-            ? 'userprofile.security.success_logout'
-            : 'userprofile.security.success';
-        $message = __($successKey);
+        $message = $request->boolean('logout_other_sessions')
+            ? __('userprofile::userprofile.security.success_logout')
+            : __('userprofile::userprofile.security.success');
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $message, 'refresh' => $request->boolean('logout_other_sessions')]);
-        }
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', $message);
+        return $this->respondToProfileRequest($request, $message, 'tab-bezbednost', [
+            'refresh' => $request->boolean('logout_other_sessions'),
+        ]);
     }
 
     /**
@@ -833,12 +691,8 @@ class UserProfileController extends Controller
     /**
      * Uključi 2FA (Email OTP): postavlja two_factor_confirmed_at, beleži u activity log.
      */
-    public function enableTwoFactor(Request $request): RedirectResponse|JsonResponse
+    public function enableTwoFactor(TwoFactorRequest $request): RedirectResponse|JsonResponse
     {
-        $request->validate([
-            'current_password' => ['required', 'current_password'],
-        ], [], ['current_password' => __('userprofile::userprofile.security.current_password')]);
-
         $user = Auth::user();
         $user->two_factor_confirmed_at = now();
         $user->save();
@@ -850,23 +704,14 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('enabled two factor authentication');
 
-        $message = __('userprofile::userprofile.two_factor.enabled');
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $message, 'refresh' => true]);
-        }
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', $message);
+        return $this->respondToProfileRequest($request, __('userprofile::userprofile.two_factor.enabled'), 'tab-bezbednost', ['refresh' => true]);
     }
 
     /**
      * Isključi 2FA: briše two_factor_confirmed_at, beleži u activity log.
      */
-    public function disableTwoFactor(Request $request): RedirectResponse|JsonResponse
+    public function disableTwoFactor(TwoFactorRequest $request): RedirectResponse|JsonResponse
     {
-        $request->validate([
-            'current_password' => ['required', 'current_password'],
-        ], [], ['current_password' => __('userprofile::userprofile.security.current_password')]);
-
         $user = Auth::user();
         $user->two_factor_confirmed_at = null;
         $user->save();
@@ -878,12 +723,7 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('disabled two factor authentication');
 
-        $message = __('userprofile::userprofile.two_factor.disabled');
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $message, 'refresh' => true]);
-        }
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', $message);
+        return $this->respondToProfileRequest($request, __('userprofile::userprofile.two_factor.disabled'), 'tab-bezbednost', ['refresh' => true]);
     }
 
     /**
@@ -997,26 +837,10 @@ class UserProfileController extends Controller
     /**
      * Ažurira rezervni (sekundarni) email za oporavak naloga.
      */
-    public function updateBackupEmail(Request $request): JsonResponse|RedirectResponse
+    public function updateBackupEmail(UpdateBackupEmailRequest $request): JsonResponse|RedirectResponse
     {
         $user = Auth::user();
-        $request->validate([
-            'backup_email' => [
-                'nullable',
-                'string',
-                'email',
-                'max:255',
-                function ($attribute, $value, $fail) use ($user) {
-                    if ($value && strcasecmp($value, $user->email ?? '') === 0) {
-                        $fail(__('userprofile::userprofile.recovery.backup_email_same_as_primary'));
-                    }
-                },
-            ],
-        ], [], [
-            'backup_email' => __('userprofile::userprofile.recovery.backup_email'),
-        ]);
-
-        $user->backup_email = $request->input('backup_email') ? trim($request->input('backup_email')) : null;
+        $user->backup_email = $request->filled('backup_email') ? trim($request->input('backup_email')) : null;
         $user->save();
 
         activity()
@@ -1026,11 +850,19 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('updated backup email');
 
-        $message = __('userprofile::userprofile.recovery.backup_email_saved');
+        return $this->respondToProfileRequest($request, __('userprofile::userprofile.recovery.backup_email_saved'), 'tab-bezbednost');
+    }
+
+    /**
+     * Vraća JSON ili redirect na overview u zavisnosti od zahteva (AJAX / JSON).
+     *
+     * @param  array<string, mixed>  $extraJson  dodatni ključevi u JSON odgovoru (npr. ['refresh' => true])
+     */
+    protected function respondToProfileRequest(Request $request, string $message, string $fragment, array $extraJson = []): JsonResponse|RedirectResponse
+    {
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $message]);
+            return response()->json(array_merge(['message' => $message], $extraJson));
         }
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', $message);
+        return redirect()->route('admin.user-profile.overview')->withFragment($fragment)->with('success', $message);
     }
 }
