@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -94,7 +95,7 @@ class UserProfileController extends Controller
         $userprofile = Activity::where('log_name', 'userprofile')
             ->where('causer_id', $user->id)
             ->where('causer_type', User::class)
-            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes', 'requested email verification resend', 'email verified'])
+            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes', 'requested email verification resend', 'email verified', 'requested password reset link'])
             ->latest()
             ->limit(30)
             ->get();
@@ -522,5 +523,48 @@ class UserProfileController extends Controller
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
             ->with('status', 'verification-link-sent')
             ->with('success', __('userprofile.email_verification.sent'));
+    }
+
+    /**
+     * Pošalji link za reset lozinke na email ulogovanog korisnika; beleži u activity log.
+     * Ako mail server nije dostupan (npr. Mailpit nije pokrenut), prikazuje prijateljsku poruku.
+     */
+    public function sendPasswordResetLink(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+
+        try {
+            $status = PasswordBroker::sendResetLink(['email' => $user->getEmailForPasswordReset()]);
+        } catch (\Throwable $e) {
+            Log::warning('Password reset link could not be sent.', [
+                'user_id' => $user->id,
+                'message' => $e->getMessage(),
+            ]);
+            activity()
+                ->causedBy($user)
+                ->performedOn($user)
+                ->useLog('userprofile')
+                ->withProperties(['ip' => $request->ip(), 'error' => $e->getMessage()])
+                ->log('requested password reset link');
+
+            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+                ->with('recovery_error', __('userprofile.recovery.send_failed'));
+        }
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->withProperties(['ip' => $request->ip(), 'status' => $status])
+            ->log('requested password reset link');
+
+        if ($status === PasswordBroker::RESET_LINK_SENT) {
+            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+                ->with('status', 'password-reset-link-sent')
+                ->with('success', __('userprofile.recovery.reset_link_sent'));
+        }
+
+        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+            ->with('recovery_error', __($status));
     }
 }

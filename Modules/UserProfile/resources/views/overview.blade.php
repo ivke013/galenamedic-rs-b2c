@@ -616,6 +616,55 @@
 				</div>
 			</div>
 			<!--end::Dvofaktorska autentifikacija (2FA)-->
+			<!--begin::Recovery / sigurnosne opcije (napredno)-->
+			<div class="card mb-5 mb-xl-10">
+				<div class="card-header">
+					<h3 class="card-title fw-bold m-0">{{ __('userprofile.recovery.title') }}</h3>
+					<div class="card-toolbar">
+						<span class="badge badge-light-info fs-8">{{ __('userprofile.recovery.advanced') }}</span>
+					</div>
+				</div>
+				<div class="card-body p-5 p-lg-9">
+					@if(session('status') === 'password-reset-link-sent')
+						<div class="alert alert-success py-3 mb-4">{{ __('userprofile.recovery.reset_link_sent') }}</div>
+					@endif
+					@if(session('recovery_error'))
+						<div class="alert alert-warning py-3 mb-4">{{ session('recovery_error') }}</div>
+					@endif
+					<p class="text-muted fs-7 mb-5">{{ __('userprofile.recovery.subtitle') }}</p>
+
+					<!-- Reset lozinke (link) -->
+					<div class="d-flex flex-wrap align-items-center gap-2 mb-5 pb-5 border-bottom border-gray-200">
+						<div class="flex-grow-1">
+							<div class="fw-semibold text-gray-800 mb-1">{{ __('userprofile.recovery.reset_password_link') }}</div>
+							<p class="text-muted fs-7 mb-0">{{ __('userprofile.recovery.reset_password_hint') }}</p>
+						</div>
+						<form action="{{ route('admin.user-profile.recovery.send-password-reset') }}" method="POST" class="d-inline">
+							@csrf
+							<button type="submit" class="btn btn-sm btn-light-primary">{{ __('userprofile.recovery.send_reset_link') }}</button>
+						</form>
+					</div>
+
+					<!-- Sigurnosna pitanja -->
+					<div class="d-flex flex-wrap align-items-center gap-2 mb-5 pb-5 border-bottom border-gray-200">
+						<div class="flex-grow-1">
+							<div class="fw-semibold text-gray-800 mb-1">{{ __('userprofile.recovery.security_questions') }}</div>
+							<p class="text-muted fs-7 mb-0">{{ __('userprofile.recovery.security_questions_hint') }}</p>
+						</div>
+						<span class="badge badge-light-secondary fs-8">{{ __('userprofile.recovery.rarely_used') }}</span>
+					</div>
+
+					<!-- Backup email -->
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<div class="flex-grow-1">
+							<div class="fw-semibold text-gray-800 mb-1">{{ __('userprofile.recovery.backup_email') }}</div>
+							<p class="text-muted fs-7 mb-0">{{ __('userprofile.recovery.backup_email_hint') }}</p>
+						</div>
+						<span class="badge badge-light-warning fs-8">{{ __('userprofile.recovery.future') }}</span>
+					</div>
+				</div>
+			</div>
+			<!--end::Recovery / sigurnosne opcije-->
 			<!--begin::Poslednje bezbednosne aktivnosti-->
 			<div class="card mb-5 mb-xl-10">
 				<div class="card-header">
@@ -647,6 +696,7 @@
 												'regenerated two factor backup codes' => __('userprofile.security_activities.two_factor_backup_codes_regenerated'),
 												'requested email verification resend' => __('userprofile.security_activities.email_verification_sent'),
 												'email verified' => __('userprofile.security_activities.email_verified'),
+												'requested password reset link' => __('userprofile.security_activities.password_reset_link_requested'),
 												default => $act->description,
 											};
 											$isWarning = in_array($act->description, ['failed login attempt', 'failed password change'], true);
