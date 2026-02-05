@@ -34,6 +34,76 @@
 		<!--end:Menu sub-->
 	</div>
 	<!--end:Menu item-->
+	<!--begin:Menu item - User Management-->
+	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? 'here show' : '' }} menu-accordion">
+		<!--begin:Menu link-->
+		<span class="menu-link">
+			<span class="menu-icon">
+				<i class="ki-duotone ki-people fs-2">
+					<span class="path1"></span>
+					<span class="path2"></span>
+					<span class="path3"></span>
+					<span class="path4"></span>
+					<span class="path5"></span>
+				</i>
+			</span>
+			<span class="menu-title">{{ __('admin.user_management') }}</span>
+			<span class="menu-arrow"></span>
+		</span>
+		<!--end:Menu link-->
+		<!--begin:Menu sub-->
+		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? 'show' : '' }}">
+			<!--begin:Menu item - Users-->
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/users*') ? 'active' : '' }}" href="{{ url('/admin/users') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.users') }}</span>
+				</a>
+			</div>
+			<!--end:Menu item-->
+			<!--begin:Menu item - Roles-->
+			<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/roles*') ? 'here' : '' }} menu-accordion">
+				<!--begin:Menu link-->
+				<span class="menu-link">
+					<span class="menu-bullet">
+						<span class="bullet bullet-dot"></span>
+					</span>
+					<span class="menu-title">{{ __('admin.roles') }}</span>
+					<span class="menu-arrow"></span>
+				</span>
+				<!--end:Menu link-->
+				<!--begin:Menu sub-->
+				<div class="menu-sub menu-sub-accordion {{ request()->is('admin/roles*') ? 'show' : '' }}">
+					<div class="menu-item">
+						<a class="menu-link {{ request()->path() === 'admin/roles' ? 'active' : '' }}" href="{{ url('/admin/roles') }}">
+							<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+							<span class="menu-title">{{ __('admin.roles_list') }}</span>
+						</a>
+					</div>
+					<div class="menu-item">
+						<a class="menu-link {{ request()->is('admin/roles/*') ? 'active' : '' }}" href="{{ url('/admin/roles') }}">
+							<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+							<span class="menu-title">{{ __('admin.view_role') }}</span>
+						</a>
+					</div>
+				</div>
+				<!--end:Menu sub-->
+			</div>
+			<!--end:Menu item-->
+			<!--begin:Menu item - Permissions-->
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/permissions*') ? 'active' : '' }}" href="{{ url('/admin/permissions') }}">
+					<span class="menu-bullet">
+						<span class="bullet bullet-dot"></span>
+					</span>
+					<span class="menu-title">{{ __('admin.permissions') }}</span>
+				</a>
+			</div>
+			<!--end:Menu item-->
+		</div>
+		<!--end:Menu sub-->
+	</div>
+	<!--end:Menu item - User Management-->
 	<!--begin:Menu item - Settings-->
 	@canany(['settings.store.*', 'settings.localization.*', 'settings.theme.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->routeIs('admin.settings*') ? 'here show' : '' }} menu-accordion">
