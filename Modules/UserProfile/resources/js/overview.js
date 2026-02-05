@@ -32,6 +32,7 @@
 		openEditProfileModalIfRequested();
 		initThemeButtons();
 		initPasswordStrength();
+		initActivityFilters();
 	}
 
 	var TAB_HASHES = ['#tab-pregled', '#tab-podesavanja', '#tab-aktivnost', '#tab-bezbednost'];
@@ -188,6 +189,99 @@
 
 		var input = document.getElementById('password-new');
 		if (input) updateStrength(input);
+	}
+
+	/**
+	 * Aktivnost tab: filter dugmad + datum (Od/Do). Učitava timeline preko AJAX-a bez osvežavanja stranice.
+	 */
+	function initActivityFilters() {
+		var container = document.getElementById('activity-timeline-container');
+		var filterBtns = document.querySelectorAll('.activity-filter-btn');
+		var dateFrom = document.getElementById('activity-date-from');
+		var dateTo = document.getElementById('activity-date-to');
+		if (!container || !config.activityDataUrl) return;
+
+		var currentFilter = null;
+		filterBtns.forEach(function (btn) {
+			if (btn.classList.contains('btn-primary')) currentFilter = btn.getAttribute('data-activity-filter');
+		});
+		if (!currentFilter) currentFilter = 'all';
+
+		function setActiveFilter(filter) {
+			currentFilter = filter;
+			filterBtns.forEach(function (btn) {
+				var f = btn.getAttribute('data-activity-filter');
+				btn.classList.remove('btn-primary', 'btn-light-primary');
+				btn.classList.add(f === filter ? 'btn-primary' : 'btn-light-primary');
+			});
+		}
+
+		function loadActivity() {
+			var params = new URLSearchParams();
+			params.set('activity_filter', currentFilter);
+			if (dateFrom && dateFrom.value) params.set('date_from', dateFrom.value);
+			if (dateTo && dateTo.value) params.set('date_to', dateTo.value);
+			var url = config.activityDataUrl + '?' + params.toString();
+			container.style.opacity = '0.6';
+			container.style.pointerEvents = 'none';
+			fetch(url, { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' } })
+				.then(function (r) { return r.text(); })
+				.then(function (html) {
+					container.innerHTML = html;
+					container.style.opacity = '';
+					container.style.pointerEvents = '';
+				})
+				.catch(function () {
+					container.innerHTML = '<div class="text-center py-10 text-danger">' + (config.activityLoadError || 'Greška pri učitavanju.') + '</div>';
+					container.style.opacity = '';
+					container.style.pointerEvents = '';
+				});
+		}
+
+		filterBtns.forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var filter = this.getAttribute('data-activity-filter');
+				setActiveFilter(filter);
+				loadActivity();
+			});
+		});
+		function setMaxToToday() {
+			var today = new Date().toISOString().split('T')[0];
+			if (dateFrom) dateFrom.setAttribute('max', today);
+			if (dateTo) dateTo.setAttribute('max', today);
+		}
+		function syncDateBounds() {
+			setMaxToToday();
+			var fromVal = dateFrom && dateFrom.value;
+			var toVal = dateTo && dateTo.value;
+			if (dateTo) dateTo.setAttribute('min', fromVal || '');
+			if (dateFrom) dateFrom.setAttribute('max', toVal || (new Date().toISOString().split('T')[0]));
+			if (fromVal && toVal && toVal < fromVal) {
+				if (dateTo) dateTo.value = fromVal;
+			}
+			if (toVal && fromVal && fromVal > toVal) {
+				if (dateFrom) dateFrom.value = toVal;
+			}
+		}
+		if (dateFrom) {
+			dateFrom.addEventListener('change', function () { syncDateBounds(); loadActivity(); });
+			dateFrom.addEventListener('input', syncDateBounds);
+		}
+		if (dateTo) {
+			dateTo.addEventListener('change', function () { syncDateBounds(); loadActivity(); });
+			dateTo.addEventListener('input', syncDateBounds);
+		}
+		syncDateBounds();
+		var resetBtn = document.getElementById('activity-filter-reset');
+		if (resetBtn) {
+			resetBtn.addEventListener('click', function () {
+				setActiveFilter('all');
+				if (dateFrom) dateFrom.value = '';
+				if (dateTo) dateTo.value = '';
+				syncDateBounds();
+				loadActivity();
+			});
+		}
 	}
 
 	if (document.readyState === 'loading') {

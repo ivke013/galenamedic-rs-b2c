@@ -294,108 +294,30 @@
 		<!--begin::Tab Aktivnost-->
 		<div class="tab-pane fade" id="tab-aktivnost" role="tabpanel">
 			<div class="card mb-5 mb-xl-10">
-				<div class="card-header">
-					<h3 class="card-title fw-bold m-0">Moja aktivnost</h3>
-				</div>
-				<div class="card-body">
-					<div class="timeline">
-						@forelse($userActivities as $activity)
-						@php
-							$icon = 'ki-abstract-26';
-							$iconClass = 'text-gray-500';
-							$desc = strtolower($activity->description);
-							if (stripos($desc, 'created') !== false) { $icon = 'ki-pencil'; $iconClass = 'text-success'; }
-							elseif (stripos($desc, 'updated') !== false || stripos($desc, 'changed') !== false) { $icon = 'ki-notepad-edit'; $iconClass = 'text-primary'; }
-							elseif (stripos($desc, 'deleted') !== false || stripos($desc, 'removed') !== false) { $icon = 'ki-trash'; $iconClass = 'text-danger'; }
-							elseif (stripos($desc, 'failed') !== false) { $icon = 'ki-information-5'; $iconClass = 'text-danger'; }
-							elseif (stripos($desc, 'login') !== false || stripos($desc, 'logged') !== false) { $icon = 'ki-abstract-26'; $iconClass = 'text-success'; }
-							elseif (stripos($desc, 'registered') !== false) { $icon = 'ki-user-tick'; $iconClass = 'text-info'; }
-						@endphp
-						<div class="timeline-item">
-							<div class="timeline-line w-40px"></div>
-							<div class="timeline-icon symbol symbol-circle symbol-40px me-4">
-								<div class="symbol-label bg-light">
-									<i class="ki-duotone {{ $icon }} fs-2 {{ $iconClass }}"><span class="path1"></span><span class="path2"></span></i>
-								</div>
-							</div>
-							<div class="timeline-content mb-10 mt-n1">
-								<div class="fs-5 fw-semibold mb-2">
-									@if($activity->description === 'changed password')
-										{{ __('userprofile.activity.changed_password') }}
-									@elseif($activity->description === 'failed password change')
-										{{ __('userprofile.activity.failed_password_change') }}
-									@elseif($activity->description === 'revoked session')
-										{{ __('userprofile.activity.revoked_session') }}
-									@elseif($activity->description === 'revoked all sessions')
-										{{ __('userprofile.activity.revoked_all_sessions') }}
-									@elseif($activity->description === 'enabled two factor authentication')
-										{{ __('userprofile.activity.two_factor_enabled') }}
-									@elseif($activity->description === 'disabled two factor authentication')
-										{{ __('userprofile.activity.two_factor_disabled') }}
-									@elseif($activity->description === 'regenerated two factor backup codes')
-										{{ __('userprofile.activity.two_factor_backup_codes_regenerated') }}
-									@elseif($activity->description === 'requested email verification resend')
-										{{ __('userprofile.activity.email_verification_resend_requested') }}
-									@elseif($activity->description === 'email verified')
-										{{ __('userprofile.activity.email_verified') }}
-									@elseif($activity->description === 'updated profile details')
-										{{ __('userprofile.activity.profile_details_updated') }}
-									@elseif($activity->description === 'requested password reset link')
-										{{ __('userprofile.activity.password_reset_link_requested') }}
-									@else
-										{{ $activity->description }}
-									@endif
-								</div>
-								@if($activity->description === 'updated notification settings' && !empty($activity->properties['changes']))
-									<div class="mt-2 fs-7 text-gray-600">
-										@foreach($activity->properties['changes'] as $change)
-											<div>{{ $change['label'] }}: {{ $change['from'] ? 'da' : 'ne' }} → {{ $change['to'] ? 'da' : 'ne' }}</div>
-										@endforeach
-									</div>
-								@elseif(str_starts_with($activity->description, 'changed theme to') && !empty($activity->properties['theme']))
-									<div class="mt-2 fs-7 text-gray-600">Tema: {{ $activity->properties['theme'] }}</div>
-								@elseif($activity->description === 'updated privacy settings' && !empty($activity->properties['changes']))
-									<div class="mt-2 fs-7 text-gray-600">
-										@foreach($activity->properties['changes'] as $change)
-											<div>{{ $change['label'] }}: {{ $change['from'] }} → {{ $change['to'] }}</div>
-										@endforeach
-									</div>
-								@elseif($activity->description === 'updated profile details' && !empty($activity->properties['changes']))
-									<div class="mt-2 fs-7 text-gray-600">
-										@foreach($activity->properties['changes'] as $change)
-											<div>{{ __($change['label']) }}: {{ $change['from'] ?? '—' }} → {{ $change['to'] ?? '—' }}</div>
-										@endforeach
-									</div>
-								@elseif($activity->description === 'changed password')
-									<div class="mt-2 fs-7 text-gray-600">
-										{{ __('userprofile.activity.logout_other_sessions') }}: {{ !empty($activity->properties['logout_other_sessions']) ? __('userprofile.activity.yes') : __('userprofile.activity.no') }}
-									</div>
-								@elseif($activity->description === 'failed password change' && !empty($activity->properties['errors']))
-									<div class="mt-2 fs-7 text-gray-600">
-										@foreach($activity->properties['errors'] as $field => $messages)
-											<div>{{ is_array($messages) ? implode(' ', $messages) : $messages }}</div>
-										@endforeach
-									</div>
-								@elseif($activity->description === 'revoked session' && !empty($activity->properties))
-									<div class="mt-2 fs-7 text-gray-600">
-										@if(!empty($activity->properties['device_info']))<div>{{ __('userprofile.sessions.device') }}: {{ $activity->properties['device_info'] }}</div>@endif
-										@if(!empty($activity->properties['ip_address']))<div>{{ __('userprofile.sessions.ip_address') }}: {{ $activity->properties['ip_address'] }}</div>@endif
-									</div>
-								@elseif($activity->description === 'revoked all sessions' && isset($activity->properties['count']))
-									<div class="mt-2 fs-7 text-gray-600">{{ $activity->properties['count'] }} {{ __('userprofile.sessions.title') }}</div>
-								@endif
-								<div class="text-muted fs-7">{{ $activity->created_at->format('d.m.Y H:i') }}</div>
-								@if($activity->log_name)
-									<span class="badge badge-light text-muted mt-2">{{ $activity->log_name }}</span>
-								@endif
-							</div>
+				<div class="card-header border-0 pt-6 d-flex flex-wrap align-items-center flex-stack gap-2">
+					<h3 class="card-title fw-bold m-0">{{ __('userprofile.activity_filter.my_activity') }}</h3>
+					<div class="card-toolbar d-flex align-items-center flex-wrap gap-2">
+						<span class="text-muted fs-7 me-2">{{ __('userprofile.activity_filter.filter_by') }}:</span>
+						<div class="btn-group btn-group-sm" role="group">
+							<button type="button" class="btn btn-sm activity-filter-btn {{ $activityFilter === 'all' ? 'btn-primary' : 'btn-light-primary' }}" data-activity-filter="all">{{ __('userprofile.activity_filter.all') }}</button>
+							<button type="button" class="btn btn-sm activity-filter-btn {{ $activityFilter === 'security' ? 'btn-primary' : 'btn-light-primary' }}" data-activity-filter="security">{{ __('userprofile.activity_filter.security') }}</button>
+							<button type="button" class="btn btn-sm activity-filter-btn {{ $activityFilter === 'profile' ? 'btn-primary' : 'btn-light-primary' }}" data-activity-filter="profile">{{ __('userprofile.activity_filter.profile') }}</button>
+							<button type="button" class="btn btn-sm activity-filter-btn {{ $activityFilter === 'system' ? 'btn-primary' : 'btn-light-primary' }}" data-activity-filter="system">{{ __('userprofile.activity_filter.system') }}</button>
 						</div>
-						@empty
-						<div class="text-center py-10">
-							<div class="text-muted fs-6">Nema zabeležene aktivnosti.</div>
-						</div>
-						@endforelse
+						<span class="bullet bullet-vertical h-25px bg-gray-300 me-2"></span>
+						<label class="d-flex align-items-center gap-1 text-muted fs-8 mb-0">
+							<span>{{ __('userprofile.activity_filter.date_from') }}</span>
+							<input type="date" class="form-control form-control-sm form-control-solid w-150px" id="activity-date-from" max="{{ date('Y-m-d') }}" />
+						</label>
+						<label class="d-flex align-items-center gap-1 text-muted fs-8 mb-0">
+							<span>{{ __('userprofile.activity_filter.date_to') }}</span>
+							<input type="date" class="form-control form-control-sm form-control-solid w-150px" id="activity-date-to" max="{{ date('Y-m-d') }}" />
+						</label>
+						<button type="button" class="btn btn-sm btn-light" id="activity-filter-reset">{{ __('userprofile.activity_filter.reset') }}</button>
 					</div>
+				</div>
+				<div class="card-body" id="activity-timeline-container">
+					@include('userprofile::partials.activity-timeline', ['activitiesGroupedByDay' => $activitiesGroupedByDay])
 				</div>
 			</div>
 		</div>
@@ -886,6 +808,8 @@
 <script type="application/json" id="user-profile-config">
 {!! json_encode([
 	'themeUpdateUrl' => route('admin.user-profile.theme.update'),
+	'activityDataUrl' => $activityDataUrl ?? route('admin.user-profile.activity.data'),
+	'activityLoadError' => __('userprofile.activity_filter.load_error'),
 	'csrfToken' => request()->session()->token(),
 	'successMessage' => session('success'),
 	'openEditProfileModal' => session('open_edit_profile_modal', false),

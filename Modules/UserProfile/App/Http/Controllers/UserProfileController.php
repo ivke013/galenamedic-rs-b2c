@@ -39,6 +39,10 @@ class UserProfileController extends Controller
             ->limit(50)
             ->get();
 
+        $activityFilter = request('activity_filter', 'all');
+        $filteredActivities = $this->filterActivitiesByType($userActivities, $activityFilter);
+        $activitiesGroupedByDay = $this->groupActivitiesByDay($filteredActivities);
+
         $activityCountLast7Days = Activity::where('causer_id', $user->id)
             ->where('causer_type', User::class)
             ->where('created_at', '>=', Carbon::now()->subDays(7))
@@ -66,7 +70,10 @@ class UserProfileController extends Controller
             'user' => $user,
             'userIsOnline' => $userIsOnline,
             'userActivities' => $userActivities,
+            'activityFilter' => $activityFilter,
+            'activitiesGroupedByDay' => $activitiesGroupedByDay,
             'activityCountLast7Days' => $activityCountLast7Days,
+            'activityDataUrl' => route('admin.user-profile.activity.data'),
             'profileCompletionPercent' => $profileCompletionPercent,
             'adminEnabledLanguages' => $adminEnabledLanguages,
             'currentAdminLanguage' => $currentAdminLanguage,
@@ -75,6 +82,113 @@ class UserProfileController extends Controller
             'sessionService' => $sessionService,
             'securityActivities' => $securityActivities,
         ]);
+    }
+
+    /**
+     * Vraća HTML timeline aktivnosti za AJAX (filter + opciono date_from, date_to).
+     */
+    public function activityData(Request $request): \Illuminate\Http\Response
+    {
+        $user = Auth::user();
+        $query = Activity::where('causer_id', $user->id)
+            ->where('causer_type', User::class);
+
+        $today = Carbon::today()->format('Y-m-d');
+        $dateFrom = $request->filled('date_from') ? $request->date_from : null;
+        $dateTo = $request->filled('date_to') ? $request->date_to : null;
+        if ($dateFrom && $dateFrom > $today) {
+            $dateFrom = $today;
+        }
+        if ($dateTo && $dateTo > $today) {
+            $dateTo = $today;
+        }
+        if ($dateFrom && $dateTo && $dateTo < $dateFrom) {
+            $dateTo = $dateFrom;
+        }
+        if ($dateFrom) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $query->whereDate('created_at', '<=', $dateTo);
+        }
+
+        $userActivities = $query->latest()->limit(50)->get();
+        $activityFilter = $request->get('activity_filter', 'all');
+        $filteredActivities = $this->filterActivitiesByType($userActivities, $activityFilter);
+        $activitiesGroupedByDay = $this->groupActivitiesByDay($filteredActivities);
+
+        $html = view('userprofile::partials.activity-timeline', [
+            'activitiesGroupedByDay' => $activitiesGroupedByDay,
+        ])->render();
+
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    /**
+     * Kategorija aktivnosti za filter: security, profile, system (ili null = ostalo, prikazuje se samo u "Sve").
+     */
+    protected function getActivityCategory(Activity $activity): ?string
+    {
+        $logName = $activity->log_name;
+        $desc = $activity->description ?? '';
+
+        if ($logName === 'auth') {
+            return 'system';
+        }
+
+        if ($logName === 'userprofile') {
+            $securityDescriptions = [
+                'changed password', 'failed password change', 'revoked session', 'revoked all sessions',
+                'enabled two factor authentication', 'disabled two factor authentication',
+                'regenerated two factor backup codes', 'requested password reset link',
+                'requested email verification resend', 'email verified',
+            ];
+            if (in_array($desc, $securityDescriptions, true)) {
+                return 'security';
+            }
+            $profileDescriptions = ['updated profile details', 'updated notification settings', 'updated privacy settings'];
+            if (in_array($desc, $profileDescriptions, true) || str_starts_with($desc, 'changed theme to')) {
+                return 'profile';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Filtrira aktivnosti po tipu: all | security | profile | system.
+     */
+    protected function filterActivitiesByType($activities, string $filter): \Illuminate\Support\Collection
+    {
+        if ($filter === 'all') {
+            return $activities;
+        }
+        return $activities->filter(fn (Activity $a) => $this->getActivityCategory($a) === $filter)->values();
+    }
+
+    /**
+     * Grupiše aktivnosti po danu. Vraća niz [ ['label' => 'Danas', 'activities' => [...]], ... ].
+     */
+    protected function groupActivitiesByDay(\Illuminate\Support\Collection $activities): array
+    {
+        $today = Carbon::today();
+        $yesterday = $today->copy()->subDay();
+        $groups = [];
+        $byDate = $activities->groupBy(fn (Activity $a) => $a->created_at->format('Y-m-d'));
+
+        foreach ($byDate as $dateStr => $items) {
+            $date = Carbon::parse($dateStr);
+            if ($date->isSameDay($today)) {
+                $label = __('userprofile.activity_filter.today');
+            } elseif ($date->isSameDay($yesterday)) {
+                $label = __('userprofile.activity_filter.yesterday');
+            } else {
+                $label = $date->locale(app()->getLocale())->translatedFormat('j. F Y.');
+            }
+            $groups[] = ['label' => $label, 'date' => $dateStr, 'activities' => $items->values()];
+        }
+
+        return $groups;
     }
 
     /**
