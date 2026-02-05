@@ -33,6 +33,7 @@
 		initThemeButtons();
 		initPasswordStrength();
 		initActivityFilters();
+		initSettingsForm();
 	}
 
 	var TAB_HASHES = ['#tab-pregled', '#tab-podesavanja', '#tab-aktivnost', '#tab-bezbednost'];
@@ -282,6 +283,102 @@
 				loadActivity();
 			});
 		}
+	}
+
+	/**
+	 * Osvežava timeline u tabu Aktivnost (npr. posle čuvanja podešavanja) bez osvežavanja stranice.
+	 * Koristi trenutni filter i datume iz DOM-a.
+	 */
+	function refreshActivityTimeline() {
+		var container = document.getElementById('activity-timeline-container');
+		if (!container || !config.activityDataUrl) return;
+		var filter = 'all';
+		var filterBtns = document.querySelectorAll('.activity-filter-btn');
+		for (var i = 0; i < filterBtns.length; i++) {
+			if (filterBtns[i].classList.contains('btn-primary')) {
+				filter = filterBtns[i].getAttribute('data-activity-filter');
+				break;
+			}
+		}
+		var dateFromEl = document.getElementById('activity-date-from');
+		var dateToEl = document.getElementById('activity-date-to');
+		var params = new URLSearchParams();
+		params.set('activity_filter', filter);
+		if (dateFromEl && dateFromEl.value) params.set('date_from', dateFromEl.value);
+		if (dateToEl && dateToEl.value) params.set('date_to', dateToEl.value);
+		fetch(config.activityDataUrl + '?' + params.toString(), { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' } })
+			.then(function (r) { return r.text(); })
+			.then(function (html) { container.innerHTML = html; })
+			.catch(function () {});
+	}
+
+	/**
+	 * Tab Podešavanja: forma se šalje preko AJAX-a, bez osvežavanja stranice. Success toast.
+	 */
+	function initSettingsForm() {
+		var form = document.getElementById('form-podesavanja');
+		if (!form || !config.csrfToken) return;
+
+		form.addEventListener('submit', function (e) {
+			e.preventDefault();
+			var submitBtn = form.querySelector('button[type="submit"]');
+			var originalText = submitBtn ? submitBtn.innerHTML : '';
+			if (submitBtn) {
+				submitBtn.disabled = true;
+				submitBtn.innerHTML = submitBtn.dataset.loadingText || 'Čuvanje...';
+			}
+			var body = new FormData(form);
+			var url = form.getAttribute('action');
+			fetch(url, {
+				method: 'POST',
+				body: body,
+				headers: {
+					'X-Requested-With': 'XMLHttpRequest',
+					'Accept': 'application/json',
+					'X-CSRF-TOKEN': config.csrfToken
+				}
+			})
+				.then(function (r) {
+					if (r.ok) return r.json();
+					return r.json().then(function (data) { throw { status: r.status, data: data }; });
+				})
+				.then(function (data) {
+					if (submitBtn) {
+						submitBtn.disabled = false;
+						submitBtn.innerHTML = originalText;
+					}
+					var msg = data && data.message ? data.message : (config.settingsSavedMessage || 'Podešavanja su sačuvana.');
+					if (typeof Swal !== 'undefined') {
+						Swal.fire({
+							toast: true,
+							position: 'top-end',
+							icon: 'success',
+							title: msg,
+							showConfirmButton: false,
+							timer: 3000,
+							timerProgressBar: true
+						});
+					}
+					refreshActivityTimeline();
+				})
+				.catch(function (err) {
+					if (submitBtn) {
+						submitBtn.disabled = false;
+						submitBtn.innerHTML = originalText;
+					}
+					var msg = 'Greška pri čuvanju.';
+					if (err && err.data && err.data.message) msg = err.data.message;
+					else if (err && err.data && err.data.errors) {
+						var first = Object.keys(err.data.errors)[0];
+						if (first) msg = err.data.errors[first][0];
+					}
+					if (typeof Swal !== 'undefined') {
+						Swal.fire({ icon: 'error', title: msg });
+					} else {
+						alert(msg);
+					}
+				});
+		});
 	}
 
 	if (document.readyState === 'loading') {

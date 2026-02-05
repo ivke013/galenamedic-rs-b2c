@@ -284,7 +284,7 @@
 							</div>
 						</div>
 						<div class="separator separator-dashed my-7"></div>
-						<button type="submit" class="btn btn-primary">Sačuvaj promene</button>
+						<button type="submit" class="btn btn-primary" data-loading-text="{{ __('userprofile.settings.saving') }}">Sačuvaj promene</button>
 					</form>
 					<!--end::Email notifikacije + Privatnost i prikaz-->
 				</div>
@@ -810,6 +810,7 @@
 	'themeUpdateUrl' => route('admin.user-profile.theme.update'),
 	'activityDataUrl' => $activityDataUrl ?? route('admin.user-profile.activity.data'),
 	'activityLoadError' => __('userprofile.activity_filter.load_error'),
+	'settingsSavedMessage' => __('userprofile.settings.saved'),
 	'csrfToken' => request()->session()->token(),
 	'successMessage' => session('success'),
 	'openEditProfileModal' => session('open_edit_profile_modal', false),

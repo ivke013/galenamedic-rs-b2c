@@ -45,6 +45,7 @@ return [
     ],
     'settings' => [
         'saved' => 'Podešavanja su sačuvana.',
+        'saving' => 'Čuvanje...',
     ],
     'sessions' => [
         'title' => 'Aktivne sesije / uređaji',

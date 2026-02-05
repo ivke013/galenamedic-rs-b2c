@@ -276,7 +276,7 @@ class UserProfileController extends Controller
     /**
      * Čuva oba bloka iz taba Podešavanja: email notifikacije + privatnost i prikaz.
      */
-    public function updateSettings(Request $request): RedirectResponse
+    public function updateSettings(Request $request): RedirectResponse|JsonResponse
     {
         $request->validate([
             'visibility_name' => ['nullable', 'in:public,logged_in,nobody'],
@@ -318,6 +318,7 @@ class UserProfileController extends Controller
             'notify_on_failed_login' => 'Neuspešan login',
             'notify_on_password_change' => 'Promena lozinke',
         ];
+        // Jedan activity zapis za sve promene notifikacija (svako polje u properties['changes']).
         $notifChanges = [];
         foreach (['notify_on_login', 'notify_on_failed_login', 'notify_on_password_change'] as $key) {
             if ($oldNotif[$key] !== $newNotif[$key]) {
@@ -329,6 +330,7 @@ class UserProfileController extends Controller
                 ->withProperties(['changes' => $notifChanges])->log('updated notification settings');
         }
 
+        // Jedan activity zapis za sve promene privatnosti (svako polje u properties['changes']).
         $visibilityLabels = ['public' => 'Svi', 'logged_in' => 'Samo ulogovani', 'nobody' => 'Niko'];
         $privacyChanges = [];
         if (($oldPrivacy['visibility_name'] ?? null) !== $newVisibility) {
@@ -349,8 +351,13 @@ class UserProfileController extends Controller
                 ->withProperties(['changes' => $privacyChanges])->log('updated privacy settings');
         }
 
+        $message = __('userprofile.settings.saved');
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $message]);
+        }
+
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
-            ->with('success', __('userprofile.settings.saved'));
+            ->with('success', $message);
     }
 
     /**

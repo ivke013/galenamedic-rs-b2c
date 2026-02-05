@@ -45,6 +45,7 @@ return [
     ],
     'settings' => [
         'saved' => 'Settings have been saved.',
+        'saving' => 'Saving...',
     ],
     'sessions' => [
         'title' => 'Active sessions / devices',
