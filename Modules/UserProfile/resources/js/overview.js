@@ -35,6 +35,7 @@
 		initActivityFilters();
 		initSettingsForm();
 		initSecurityForms();
+		initEditProfileForm();
 	}
 
 	var TAB_HASHES = ['#tab-pregled', '#tab-podesavanja', '#tab-aktivnost', '#tab-bezbednost'];
@@ -396,6 +397,106 @@
 						if (k) msg = err.data.errors[k][0];
 					}
 					if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg });
+					else alert(msg);
+				});
+		});
+	}
+
+	/**
+	 * Modal Izmeni profil: forma se šalje preko AJAX-a. Ažurira ime, email i avatar u headeru, osvežava activity log, toast.
+	 */
+	function initEditProfileForm() {
+		var form = document.getElementById('kt_modal_edit_profile_form');
+		var modalEl = document.getElementById('kt_modal_edit_profile');
+		var errorsEl = document.getElementById('kt_modal_edit_profile_errors');
+		if (!form || !config.csrfToken) return;
+
+		form.addEventListener('submit', function (e) {
+			e.preventDefault();
+			if (errorsEl) { errorsEl.classList.add('d-none'); errorsEl.innerHTML = ''; }
+			var submitBtn = form.querySelector('button[type="submit"]');
+			var originalHtml = submitBtn ? submitBtn.innerHTML : '';
+			if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = submitBtn.dataset.loadingText || config.settingsSavingMessage || ''; }
+
+			var body = new FormData(form);
+			var url = form.getAttribute('action');
+			fetch(url, {
+				method: 'POST',
+				body: body,
+				headers: {
+					'X-Requested-With': 'XMLHttpRequest',
+					'Accept': 'application/json',
+					'X-CSRF-TOKEN': config.csrfToken
+				}
+			})
+				.then(function (r) {
+					if (r.ok) return r.json();
+					return r.json().then(function (data) { throw { status: r.status, data: data }; });
+				})
+				.then(function (data) {
+					if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalHtml; }
+					var user = data && data.user;
+					if (user) {
+						var nameEl = document.getElementById('user-profile-full-name');
+						if (nameEl) nameEl.textContent = user.full_name || '';
+						var emailTextEl = document.getElementById('user-profile-email-text');
+						if (emailTextEl) emailTextEl.textContent = user.email || '—';
+						var avatarWrap = document.getElementById('user-profile-avatar-symbol');
+						if (avatarWrap && avatarWrap.firstElementChild) {
+							var newNode = user.avatar_url
+								? (function () { var img = document.createElement('img'); img.src = user.avatar_url; img.alt = 'avatar'; return img; }())
+								: (function () { var span = document.createElement('span'); span.className = 'symbol-label bg-light-primary text-primary fs-2hx fw-bold'; span.textContent = user.initials || ''; return span; }());
+							avatarWrap.replaceChild(newNode, avatarWrap.firstElementChild);
+						}
+						// Tab Pregled – ažuriraj sva polja detalja profila
+						var viewIds = ['full-name', 'email', 'address', 'city', 'zip-code', 'country', 'contact-1', 'contact-2'];
+						var viewKeys = ['full_name', 'email', 'address', 'city', 'zip_code', 'country', 'contact_1', 'contact_2'];
+						var dash = '—';
+						for (var i = 0; i < viewIds.length; i++) {
+							var el = document.getElementById('user-profile-view-' + viewIds[i]);
+							if (el) el.textContent = (user[viewKeys[i]] && String(user[viewKeys[i]]).trim()) ? user[viewKeys[i]] : dash;
+						}
+						var websiteEl = document.getElementById('user-profile-view-website');
+						if (websiteEl) {
+							var w = (user.website && String(user.website).trim()) ? user.website : '';
+							if (w) {
+								var href = (/^https?:\/\//i.test(w)) ? w : ('https://' + w);
+								websiteEl.innerHTML = '<a href="' + href.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" class="fw-bold fs-6 text-gray-800 text-hover-primary">' + String(w).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</a>';
+							} else {
+								websiteEl.innerHTML = '<span class="fw-bold fs-6 text-gray-800">' + dash + '</span>';
+							}
+						}
+					}
+					if (modalEl && typeof bootstrap !== 'undefined') {
+						var modal = bootstrap.Modal.getInstance(modalEl);
+						if (modal) modal.hide();
+					}
+					var msg = (data && data.message) ? data.message : (config.profileSavedMessage || '');
+					if (msg && typeof Swal !== 'undefined') {
+						Swal.fire({
+							toast: true,
+							position: 'top-end',
+							icon: 'success',
+							title: msg,
+							showConfirmButton: false,
+							timer: 3000,
+							timerProgressBar: true
+						});
+					}
+					refreshActivityTimeline();
+				})
+				.catch(function (err) {
+					if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalHtml; }
+					var msg = (err && err.data && err.data.message) ? err.data.message : (config.errorGeneric || '');
+					if (err && err.data && err.data.errors) {
+						var list = [];
+						for (var k in err.data.errors) { if (err.data.errors[k] && err.data.errors[k][0]) list.push(err.data.errors[k][0]); }
+						if (list.length) msg = list.join('<br>');
+					}
+					if (errorsEl) {
+						errorsEl.innerHTML = msg;
+						errorsEl.classList.remove('d-none');
+					} else if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg });
 					else alert(msg);
 				});
 		});

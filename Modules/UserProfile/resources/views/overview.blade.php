@@ -11,7 +11,7 @@
 			<div class="d-flex flex-wrap flex-sm-nowrap">
 				<!--begin: Pic-->
 				<div class="me-7 mb-4">
-					<div class="symbol symbol-100px symbol-lg-160px symbol-fixed position-relative">
+					<div id="user-profile-avatar-symbol" class="symbol symbol-100px symbol-lg-160px symbol-fixed position-relative">
 						@if($user->avatar)
 							<img src="{{ asset($user->avatar) }}" alt="avatar" />
 						@else
@@ -26,15 +26,15 @@
 					<div class="d-flex justify-content-between align-items-start flex-wrap mb-2">
 						<div class="d-flex flex-column">
 							<div class="d-flex align-items-center mb-2">
-								<a href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{ $user->full_name ?: 'Korisnik' }}</a>
+								<a id="user-profile-full-name" href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{ $user->full_name ?: 'Korisnik' }}</a>
 								<a href="#" title="{{ $user->email_verified_at ? 'Email verifikovan' : 'Email nije verifikovan' }}"><i class="ki-duotone ki-verify fs-1 {{ $user->email_verified_at ? 'text-success' : 'text-warning' }}"><span class="path1"></span><span class="path2"></span></i></a>
 							</div>
 							<div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
 								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2">
 									<i class="ki-duotone ki-profile-circle fs-4 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>{{ $user->getRoleNames()->isNotEmpty() ? $user->getRoleNames()->implode(', ') : '—' }}
 								</a>
-								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
-									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i>{{ $user->email ?? '—' }}
+								<a id="user-profile-email" href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
+									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i><span id="user-profile-email-text">{{ $user->email ?? '—' }}</span>
 								</a>
 								<div class="d-flex align-items-center fs-9 {{ $userIsOnline ? 'text-success' : 'text-gray-500' }} ms-3 mt-1">
 									<span class="bullet bullet-dot {{ $userIsOnline ? 'bg-success' : 'bg-secondary' }} me-1"></span>{{ $userIsOnline ? 'Online' : 'Offline' }}
@@ -103,13 +103,13 @@
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Ime i prezime</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->full_name ?: '—' }}</span>
+					<span id="user-profile-view-full-name" class="fw-bold fs-6 text-gray-800">{{ $user->full_name ?: '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Email</label>
 				<div class="col-lg-8 d-flex align-items-center flex-wrap gap-2">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->email ?? '—' }}</span>
+					<span id="user-profile-view-email" class="fw-bold fs-6 text-gray-800">{{ $user->email ?? '—' }}</span>
 					@if($user->email_verified_at)
 						<span class="badge badge-light-success">Verifikovan</span>
 					@else
@@ -120,42 +120,42 @@
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Adresa</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->address ?? '—' }}</span>
+					<span id="user-profile-view-address" class="fw-bold fs-6 text-gray-800">{{ $user->address ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Mesto</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->city ?? '—' }}</span>
+					<span id="user-profile-view-city" class="fw-bold fs-6 text-gray-800">{{ $user->city ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Poštanski broj</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->zip_code ?? '—' }}</span>
+					<span id="user-profile-view-zip-code" class="fw-bold fs-6 text-gray-800">{{ $user->zip_code ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Država</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->country ?? '—' }}</span>
+					<span id="user-profile-view-country" class="fw-bold fs-6 text-gray-800">{{ $user->country ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Kontakt 1</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->contact_1 ?? '—' }}</span>
+					<span id="user-profile-view-contact-1" class="fw-bold fs-6 text-gray-800">{{ $user->contact_1 ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Kontakt 2</label>
 				<div class="col-lg-8">
-					<span class="fw-bold fs-6 text-gray-800">{{ $user->contact_2 ?? '—' }}</span>
+					<span id="user-profile-view-contact-2" class="fw-bold fs-6 text-gray-800">{{ $user->contact_2 ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
 				<label class="col-lg-4 fw-semibold text-muted">Website</label>
-				<div class="col-lg-8">
+				<div class="col-lg-8" id="user-profile-view-website">
 					@if($user->website)
 						<a href="{{ \Illuminate\Support\Str::startsWith($user->website, 'http') ? $user->website : 'https://' . $user->website }}" target="_blank" rel="noopener" class="fw-bold fs-6 text-gray-800 text-hover-primary">{{ $user->website }}</a>
 					@else
@@ -674,6 +674,7 @@
 			<form action="{{ route('admin.user-profile.profile-details.update') }}" method="POST" id="kt_modal_edit_profile_form" enctype="multipart/form-data">
 				@csrf
 				<div class="modal-body py-5">
+					<div id="kt_modal_edit_profile_errors" class="alert alert-danger d-none mb-5" role="alert"></div>
 					@if($errors->any())
 						<div class="alert alert-danger d-flex align-items-center mb-5">
 							<i class="ki-duotone ki-information-5 fs-2hx text-danger me-3"><span class="path1"></span><span class="path2"></span></i>
@@ -796,7 +797,7 @@
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-light" data-bs-dismiss="modal">Otkaži</button>
-					<button type="submit" class="btn btn-primary">Sačuvaj</button>
+					<button type="submit" class="btn btn-primary" data-loading-text="{{ __('userprofile.settings.saving') }}">Sačuvaj</button>
 				</div>
 			</form>
 		</div>
@@ -816,6 +817,7 @@
 	'securityLoadingText' => __('userprofile.js.loading'),
 	'backupCodesTitle' => __('userprofile.js.backup_codes_title'),
 	'errorGeneric' => __('userprofile.js.error'),
+	'profileSavedMessage' => __('userprofile.profile.saved'),
 	'csrfToken' => request()->session()->token(),
 	'successMessage' => session('success'),
 	'openEditProfileModal' => session('open_edit_profile_modal', false),

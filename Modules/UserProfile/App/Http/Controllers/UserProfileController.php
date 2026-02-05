@@ -363,7 +363,7 @@ class UserProfileController extends Controller
     /**
      * Ažurira detalje profila (ime, prezime, email, adresa, kontakt, avatar).
      */
-    public function updateProfileDetails(Request $request): RedirectResponse
+    public function updateProfileDetails(Request $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
 
@@ -388,6 +388,12 @@ class UserProfileController extends Controller
         ]);
 
         if ($validator->fails()) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'message' => $validator->errors()->first(),
+                    'errors' => $validator->errors()->toArray(),
+                ], 422);
+            }
             return redirect()->route('admin.user-profile.overview')
                 ->withErrors($validator)
                 ->withInput()
@@ -486,6 +492,26 @@ class UserProfileController extends Controller
             ->useLog('userprofile')
             ->withProperties(['ip' => $request->ip(), 'changes' => $changes])
             ->log('updated profile details');
+
+        if ($request->wantsJson() || $request->ajax()) {
+            $user->refresh();
+            return response()->json([
+                'message' => __('userprofile.profile.saved'),
+                'user' => [
+                    'full_name' => $user->full_name ?: 'Korisnik',
+                    'email' => $user->email ?? '',
+                    'avatar_url' => $user->avatar ? asset($user->avatar) : null,
+                    'initials' => $user->initials ?? '',
+                    'address' => $user->address ?? '',
+                    'city' => $user->city ?? '',
+                    'zip_code' => $user->zip_code ?? '',
+                    'country' => $user->country ?? '',
+                    'contact_1' => $user->contact_1 ?? '',
+                    'contact_2' => $user->contact_2 ?? '',
+                    'website' => $user->website ?? '',
+                ],
+            ]);
+        }
 
         return redirect()->route('admin.user-profile.overview')
             ->with('success', __('userprofile.profile.saved'));
