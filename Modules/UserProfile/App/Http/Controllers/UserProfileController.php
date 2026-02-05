@@ -10,8 +10,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 use Spatie\Activitylog\Models\Activity;
 use Carbon\Carbon;
+use App\Notifications\PasswordChangedNotification;
 
 class UserProfileController extends Controller
 {
@@ -95,7 +100,7 @@ class UserProfileController extends Controller
         }
 
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
-            ->with('success', __('Podešavanja notifikacija su sačuvana.'));
+            ->with('success', __('userprofile.notifications.saved'));
     }
 
     /**
@@ -183,6 +188,77 @@ class UserProfileController extends Controller
         }
 
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
-            ->with('success', __('Privatnost i prikaz su sačuvani.'));
+            ->with('success', __('userprofile.privacy.saved'));
+    }
+
+    /**
+     * Promena lozinke: validacija, opciono logout ostalih sesija, email notifikacija, activity log.
+     * Pri neuspehu: redirect na tab Bezbednost + upis u activity log.
+     */
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+            'logout_other_sessions' => ['boolean'],
+        ], [], [
+            'current_password' => __('userprofile.security.current_password'),
+            'password' => __('userprofile.security.new_password'),
+        ]);
+
+        $user = Auth::user();
+
+        if ($validator->fails()) {
+            activity()
+                ->causedBy($user)
+                ->performedOn($user)
+                ->useLog('userprofile')
+                ->withProperties([
+                    'reason' => 'validation_failed',
+                    'errors' => $validator->errors()->toArray(),
+                ])
+                ->log('failed password change');
+
+            return redirect()
+                ->route('admin.user-profile.overview')
+                ->withFragment('tab-bezbednost')
+                ->withErrors($validator)
+                ->withInput($request->except(['password', 'password_confirmation', 'current_password']));
+        }
+
+        if ($request->boolean('logout_other_sessions')) {
+            Auth::logoutOtherDevices($request->current_password);
+        }
+
+        $user->update([
+            'password' => Hash::make($request->password),
+        ]);
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->withProperties([
+                'logout_other_sessions' => $request->boolean('logout_other_sessions'),
+            ])
+            ->log('changed password');
+
+        if ($user->notify_on_password_change) {
+            try {
+                $user->notify(new PasswordChangedNotification());
+            } catch (\Throwable $e) {
+                Log::warning('Password change notification could not be sent.', [
+                    'user_id' => $user->id,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        $successKey = $request->boolean('logout_other_sessions')
+            ? 'userprofile.security.success_logout'
+            : 'userprofile.security.success';
+
+        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+            ->with('success', __($successKey));
     }
 }

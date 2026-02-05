@@ -319,7 +319,7 @@
 								</div>
 							</div>
 							<div class="timeline-content mb-10 mt-n1">
-								<div class="fs-5 fw-semibold mb-2">{{ $activity->description }}</div>
+								<div class="fs-5 fw-semibold mb-2">{{ $activity->description === 'changed password' ? __('userprofile.activity.changed_password') : ($activity->description === 'failed password change' ? __('userprofile.activity.failed_password_change') : $activity->description) }}</div>
 								@if($activity->description === 'updated notification settings' && !empty($activity->properties['changes']))
 									<div class="mt-2 fs-7 text-gray-600">
 										@foreach($activity->properties['changes'] as $change)
@@ -332,6 +332,16 @@
 									<div class="mt-2 fs-7 text-gray-600">
 										@foreach($activity->properties['changes'] as $change)
 											<div>{{ $change['label'] }}: {{ $change['from'] }} → {{ $change['to'] }}</div>
+										@endforeach
+									</div>
+								@elseif($activity->description === 'changed password')
+									<div class="mt-2 fs-7 text-gray-600">
+										{{ __('userprofile.activity.logout_other_sessions') }}: {{ !empty($activity->properties['logout_other_sessions']) ? __('userprofile.activity.yes') : __('userprofile.activity.no') }}
+									</div>
+								@elseif($activity->description === 'failed password change' && !empty($activity->properties['errors']))
+									<div class="mt-2 fs-7 text-gray-600">
+										@foreach($activity->properties['errors'] as $field => $messages)
+											<div>{{ is_array($messages) ? implode(' ', $messages) : $messages }}</div>
 										@endforeach
 									</div>
 								@endif
@@ -354,8 +364,53 @@
 		<!--begin::Tab Bezbednost-->
 		<div class="tab-pane fade" id="tab-bezbednost" role="tabpanel">
 			<div class="card mb-5 mb-xl-10">
+				<div class="card-header">
+					<h3 class="card-title fw-bold m-0">{{ __('userprofile.security.title') }}</h3>
+				</div>
 				<div class="card-body p-9">
-					<p class="text-muted fs-6 mb-0">Bezbednost i lozinka — uskoro.</p>
+					<form action="{{ route('admin.user-profile.password.update') }}" method="POST" id="form-password-change">
+						@csrf
+						<div class="row mb-5">
+							<label class="col-lg-4 col-form-label required fw-semibold">{{ __('userprofile.security.current_password') }}</label>
+							<div class="col-lg-8">
+								<input type="password" name="current_password" class="form-control form-control-solid" required autocomplete="current-password" />
+								@error('current_password')
+									<div class="text-danger fs-7 mt-1">{{ $message }}</div>
+								@enderror
+							</div>
+						</div>
+						<div class="row mb-5">
+							<label class="col-lg-4 col-form-label required fw-semibold">{{ __('userprofile.security.new_password') }}</label>
+							<div class="col-lg-8">
+								<input type="password" name="password" id="password-new" class="form-control form-control-solid" required autocomplete="new-password" minlength="8" />
+								<div class="d-flex align-items-center gap-2 mt-2" id="password-strength-wrap">
+									<span class="text-muted fs-7">{{ __('userprofile.security.strength') }}:</span>
+									<div class="flex-grow-1 rounded overflow-hidden bg-light" style="min-width: 80px; height: 6px;">
+										<div id="password-strength-bar" role="progressbar" style="width: 0%; height: 100%; min-width: 0; background-color: #e4e6ef; transition: width 0.2s ease, background-color 0.2s ease;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+									</div>
+									<span id="password-strength-text" class="fs-7 fw-semibold text-muted" style="min-width: 4ch;">—</span>
+								</div>
+								@error('password')
+									<div class="text-danger fs-7 mt-1">{{ $message }}</div>
+								@enderror
+							</div>
+						</div>
+						<div class="row mb-5">
+							<label class="col-lg-4 col-form-label required fw-semibold">{{ __('userprofile.security.confirm_password') }}</label>
+							<div class="col-lg-8">
+								<input type="password" name="password_confirmation" class="form-control form-control-solid" required autocomplete="new-password" minlength="8" />
+							</div>
+						</div>
+						<div class="row mb-5">
+							<div class="col-lg-8 offset-lg-4">
+								<label class="form-check form-check-custom form-check-solid">
+									<input class="form-check-input" type="checkbox" name="logout_other_sessions" value="1" />
+									<span class="form-check-label fw-semibold text-gray-700">{{ __('userprofile.security.logout_other_sessions') }}</span>
+								</label>
+							</div>
+						</div>
+						<button type="submit" class="btn btn-primary">{{ __('userprofile.security.submit') }}</button>
+					</form>
 				</div>
 			</div>
 		</div>
@@ -364,12 +419,15 @@
 	<!--end::Tab content-->
 </div>
 @push('scripts')
-<script>
-window.UserProfileOverview = {
-	themeUpdateUrl: @json(route('admin.user-profile.theme.update')),
-	csrfToken: document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').getAttribute('content') : '',
-	successMessage: @json(session('success'))
-};
+<script type="application/json" id="user-profile-config">
+{!! json_encode([
+	'themeUpdateUrl' => route('admin.user-profile.theme.update'),
+	'csrfToken' => request()->session()->token(),
+	'successMessage' => session('success'),
+	'strengthWeak' => __('userprofile.security.strength_weak'),
+	'strengthMedium' => __('userprofile.security.strength_medium'),
+	'strengthStrong' => __('userprofile.security.strength_strong'),
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}
 </script>
 <script src="{{ asset('modules/userprofile/js/overview.js') }}"></script>
 @endpush

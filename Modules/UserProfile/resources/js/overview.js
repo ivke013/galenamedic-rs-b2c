@@ -1,41 +1,68 @@
 /**
  * UserProfile Overview – stranica pregleda profila (admin)
  *
- * Ovaj fajl obavlja:
- * 1. Otvaranje taba Podešavanja ako je u URL-u hash #tab-podesavanja (npr. posle redirect-a)
- * 2. Prikaz success poruke kao SweetAlert2 toast (gore desno) ako postoji flash poruka
- * 3. Light/Dark izbor teme u Podešavanjima: postavlja localStorage i data-bs-theme, šalje promenu na backend za activity log
+ * 1. Otvaranje taba (#tab-podesavanja ili #tab-bezbednost) iz URL hash-a
+ * 2. Success toast (SweetAlert2)
+ * 3. Tema (Light/Dark) i activity log
+ * 4. Indikator jačine lozinke (Bezbednost tab)
  *
- * Konfiguracija: window.UserProfileOverview (postavlja se iz Blade-a)
- *   - themeUpdateUrl: URL za POST kada korisnik promeni temu (activity log)
- *   - csrfToken: CSRF token za zahteve
- *   - successMessage: opciono – tekst za toast (npr. "Podešavanja notifikacija su sačuvana.")
+ * Konfiguracija: čita se iz <script type="application/json" id="user-profile-config"> (Blade šalje JSON).
  */
 
 (function () {
 	'use strict';
 
-	var config = window.UserProfileOverview || {};
+	var config = {};
 
-	function init() {
-		openPodesavanjaTabFromHash();
-		showSuccessToast();
-		initThemeButtons();
+	function getConfig() {
+		if (Object.keys(config).length) return config;
+		var el = document.getElementById('user-profile-config');
+		if (!el || !el.textContent) return config;
+		try {
+			config = JSON.parse(el.textContent.trim()) || {};
+		} catch (e) {}
+		return config;
 	}
 
+	function init() {
+		getConfig();
+		openTabFromHash();
+		syncTabHashToUrl();
+		showSuccessToast();
+		initThemeButtons();
+		initPasswordStrength();
+	}
+
+	var TAB_HASHES = ['#tab-pregled', '#tab-podesavanja', '#tab-aktivnost', '#tab-bezbednost'];
+
 	/**
-	 * Ako je u URL-u #tab-podesavanja, aktivira taj tab (Bootstrap Tab).
-	 * Koristi se posle redirect-a sa "Sačuvaj" u Podešavanjima da korisnik ostane na tom tabu.
+	 * Ako je u URL-u hash taba, aktivira taj tab (Bootstrap Tab).
+	 * Koristi se posle redirect-a da korisnik ostane na tom tabu.
 	 */
-	function openPodesavanjaTabFromHash() {
+	function openTabFromHash() {
 		var hash = window.location.hash;
-		if (hash && hash === '#tab-podesavanja') {
+		if (hash && TAB_HASHES.indexOf(hash) !== -1) {
 			var tabEl = document.querySelector('a[href="' + hash + '"]');
 			if (tabEl && typeof bootstrap !== 'undefined') {
 				var tab = new bootstrap.Tab(tabEl);
 				tab.show();
 			}
 		}
+	}
+
+	/**
+	 * Na promenu taba (klik) ažurira URL hash (#tab-pregled, #tab-bezbednost, itd.).
+	 */
+	function syncTabHashToUrl() {
+		var tabLinks = document.querySelectorAll('a[data-bs-toggle="tab"][href^="#tab-"]');
+		tabLinks.forEach(function (link) {
+			link.addEventListener('shown.bs.tab', function () {
+				var href = this.getAttribute('href');
+				if (href && window.location.hash !== href) {
+					window.history.replaceState(null, '', window.location.pathname + window.location.search + href);
+				}
+			});
+		});
 	}
 
 	/**
@@ -95,6 +122,61 @@
 				}
 			});
 		});
+	}
+
+	/**
+	 * Indikator jačine lozinke: event delegation na document, ažurira bar i text kad se unosi u #password-new.
+	 */
+	function initPasswordStrength() {
+		var labels = {
+			weak: config.strengthWeak || 'Weak',
+			medium: config.strengthMedium || 'Medium',
+			strong: config.strengthStrong || 'Strong'
+		};
+		var barColors = { weak: '#f1416c', medium: '#ffc107', strong: '#50cd89' };
+
+		function scorePassword(pwd) {
+			var score = 0;
+			if (!pwd) return { score: 0, level: 'weak' };
+			if (pwd.length >= 8) score += 25;
+			if (pwd.length >= 12) score += 15;
+			if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score += 20;
+			if (/\d/.test(pwd)) score += 20;
+			if (/[^a-zA-Z0-9]/.test(pwd)) score += 20;
+			var level = score < 40 ? 'weak' : score < 70 ? 'medium' : 'strong';
+			var percent = Math.min(100, score);
+			return { score: percent, level: level };
+		}
+
+		function updateStrength(inputEl) {
+			var bar = document.getElementById('password-strength-bar');
+			var text = document.getElementById('password-strength-text');
+			if (!bar || !text) return;
+
+			var result = scorePassword(inputEl ? inputEl.value : '');
+			bar.style.width = result.score + '%';
+			bar.setAttribute('aria-valuenow', result.score);
+
+			if (!inputEl || inputEl.value.length === 0) {
+				text.textContent = '—';
+				text.style.color = '';
+				bar.style.backgroundColor = '#e4e6ef';
+			} else {
+				text.textContent = labels[result.level];
+				text.style.color = barColors[result.level];
+				bar.style.backgroundColor = barColors[result.level];
+			}
+		}
+
+		document.addEventListener('input', function (e) {
+			if (e.target.id === 'password-new') updateStrength(e.target);
+		});
+		document.addEventListener('change', function (e) {
+			if (e.target.id === 'password-new') updateStrength(e.target);
+		});
+
+		var input = document.getElementById('password-new');
+		if (input) updateStrength(input);
 	}
 
 	if (document.readyState === 'loading') {

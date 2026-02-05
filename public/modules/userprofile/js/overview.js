@@ -1,35 +1,47 @@
 /**
  * UserProfile Overview – stranica pregleda profila (admin)
  *
- * Ovaj fajl obavlja:
- * 1. Otvaranje taba Podešavanja ako je u URL-u hash #tab-podesavanja (npr. posle redirect-a)
- * 2. Prikaz success poruke kao SweetAlert2 toast (gore desno) ako postoji flash poruka
- * 3. Light/Dark izbor teme u Podešavanjima: postavlja localStorage i data-bs-theme, šalje promenu na backend za activity log
+ * 1. Otvaranje taba iz URL hash-a (#tab-pregled, #tab-bezbednost, itd.)
+ * 2. Pri promeni taba ažurira se URL hash
+ * 3. Success toast (SweetAlert2)
+ * 4. Tema (Light/Dark) i activity log
+ * 5. Indikator jačine lozinke (Bezbednost tab)
  *
- * Konfiguracija: window.UserProfileOverview (postavlja se iz Blade-a)
- *   - themeUpdateUrl: URL za POST kada korisnik promeni temu (activity log)
- *   - csrfToken: CSRF token za zahteve
- *   - successMessage: opciono – tekst za toast (npr. "Podešavanja notifikacija su sačuvana.")
+ * Konfiguracija: čita se iz <script type="application/json" id="user-profile-config"> (Blade šalje JSON).
  */
 
 (function () {
 	'use strict';
 
-	var config = window.UserProfileOverview || {};
+	var config = {};
 
-	function init() {
-		openPodesavanjaTabFromHash();
-		showSuccessToast();
-		initThemeButtons();
+	function getConfig() {
+		if (Object.keys(config).length) return config;
+		var el = document.getElementById('user-profile-config');
+		if (!el || !el.textContent) return config;
+		try {
+			config = JSON.parse(el.textContent.trim()) || {};
+		} catch (e) {}
+		return config;
 	}
 
+	function init() {
+		getConfig();
+		openTabFromHash();
+		syncTabHashToUrl();
+		showSuccessToast();
+		initThemeButtons();
+		initPasswordStrength();
+	}
+
+	var TAB_HASHES = ['#tab-pregled', '#tab-podesavanja', '#tab-aktivnost', '#tab-bezbednost'];
+
 	/**
-	 * Ako je u URL-u #tab-podesavanja, aktivira taj tab (Bootstrap Tab).
-	 * Koristi se posle redirect-a sa "Sačuvaj" u Podešavanjima da korisnik ostane na tom tabu.
+	 * Ako je u URL-u hash taba, aktivira taj tab (Bootstrap Tab).
 	 */
-	function openPodesavanjaTabFromHash() {
+	function openTabFromHash() {
 		var hash = window.location.hash;
-		if (hash && hash === '#tab-podesavanja') {
+		if (hash && TAB_HASHES.indexOf(hash) !== -1) {
 			var tabEl = document.querySelector('a[href="' + hash + '"]');
 			if (tabEl && typeof bootstrap !== 'undefined') {
 				var tab = new bootstrap.Tab(tabEl);
@@ -39,9 +51,20 @@
 	}
 
 	/**
-	 * Prikazuje flash success poruku kao SweetAlert2 toast (gore desno, 3 s).
-	 * Poziva se samo ako je config.successMessage postavljen (Blade ga prosleđuje iz session('success')).
+	 * Na promenu taba (klik) ažurira URL hash (#tab-pregled, #tab-bezbednost, itd.).
 	 */
+	function syncTabHashToUrl() {
+		var tabLinks = document.querySelectorAll('a[data-bs-toggle="tab"][href^="#tab-"]');
+		tabLinks.forEach(function (link) {
+			link.addEventListener('shown.bs.tab', function () {
+				var href = this.getAttribute('href');
+				if (href && window.location.hash !== href) {
+					window.history.replaceState(null, '', window.location.pathname + window.location.search + href);
+				}
+			});
+		});
+	}
+
 	function showSuccessToast() {
 		if (!config.successMessage) return;
 		if (typeof Swal === 'undefined') return;
@@ -56,12 +79,6 @@
 		});
 	}
 
-	/**
-	 * Inicijalizuje dugmad Light/Dark u tabu Podešavanja:
-	 * - Označava aktivno dugme prema trenutnoj temi (localStorage / data-bs-theme)
-	 * - Na klik: menja temu (localStorage + document.documentElement), ažurira active klasu,
-	 *   šalje POST na themeUpdateUrl da se promena zabeleži u activity logu
-	 */
 	function initThemeButtons() {
 		var themeBtns = document.querySelectorAll('.profile-theme-btn');
 		if (!themeBtns.length) return;
@@ -75,13 +92,11 @@
 			}
 			btn.addEventListener('click', function () {
 				var theme = this.getAttribute('data-theme');
-				// Primeni temu odmah u UI
 				localStorage.setItem('data-bs-theme', theme);
 				localStorage.setItem('data-bs-theme-mode', theme);
 				document.documentElement.setAttribute('data-bs-theme', theme);
 				themeBtns.forEach(function (b) { b.classList.remove('active'); });
 				this.classList.add('active');
-				// Zabeleži promenu na backend (activity log)
 				if (config.themeUpdateUrl && config.csrfToken) {
 					fetch(config.themeUpdateUrl, {
 						method: 'POST',
@@ -95,6 +110,58 @@
 				}
 			});
 		});
+	}
+
+	function scorePassword(pwd) {
+		var score = 0;
+		if (!pwd) return { score: 0, level: 'weak' };
+		if (pwd.length >= 8) score += 25;
+		if (pwd.length >= 12) score += 15;
+		if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score += 20;
+		if (/\d/.test(pwd)) score += 20;
+		if (/[^a-zA-Z0-9]/.test(pwd)) score += 20;
+		var level = score < 40 ? 'weak' : score < 70 ? 'medium' : 'strong';
+		var percent = Math.min(100, score);
+		return { score: percent, level: level };
+	}
+
+	function initPasswordStrength() {
+		var labels = {
+			weak: config.strengthWeak || 'Weak',
+			medium: config.strengthMedium || 'Medium',
+			strong: config.strengthStrong || 'Strong'
+		};
+		var barColors = { weak: '#f1416c', medium: '#ffc107', strong: '#50cd89' };
+
+		function updateStrength(inputEl) {
+			var bar = document.getElementById('password-strength-bar');
+			var text = document.getElementById('password-strength-text');
+			if (!bar || !text) return;
+
+			var result = scorePassword(inputEl ? inputEl.value : '');
+			bar.style.width = result.score + '%';
+			bar.setAttribute('aria-valuenow', result.score);
+
+			if (!inputEl || inputEl.value.length === 0) {
+				text.textContent = '—';
+				text.style.color = '';
+				bar.style.backgroundColor = '#e4e6ef';
+			} else {
+				text.textContent = labels[result.level];
+				text.style.color = barColors[result.level];
+				bar.style.backgroundColor = barColors[result.level];
+			}
+		}
+
+		document.addEventListener('input', function (e) {
+			if (e.target.id === 'password-new') updateStrength(e.target);
+		});
+		document.addEventListener('change', function (e) {
+			if (e.target.id === 'password-new') updateStrength(e.target);
+		});
+
+		var input = document.getElementById('password-new');
+		if (input) updateStrength(input);
 	}
 
 	if (document.readyState === 'loading') {
