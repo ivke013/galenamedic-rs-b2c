@@ -28,6 +28,28 @@
 		<script src="{{ asset('admin-default/assets/js/custom/apps/chat/chat.js') }}"></script>
 		<script src="{{ asset('admin-default/assets/js/custom/utilities/modals/users-search.js') }}"></script>
 		<!--end::Custom Javascript-->
+		<!--begin::Activity Logs – Mark all as read (AJAX)-->
+		<script>
+		(function() {
+			var form = document.getElementById('kt_activities_mark_read_form');
+			var badge = document.getElementById('kt_activities_badge');
+			if (!form) return;
+			form.addEventListener('submit', function(e) {
+				e.preventDefault();
+				var token = form.querySelector('input[name="_token"]');
+				var url = form.getAttribute('action');
+				var body = new FormData(form);
+				fetch(url, {
+					method: 'POST',
+					body: body,
+					headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+				}).then(function(res) { return res.json(); }).then(function(data) {
+					if (data && data.success && badge) badge.remove();
+				}).catch(function() {});
+			});
+		})();
+		</script>
+		<!--end::Activity Logs – Mark all as read-->
 		<!--begin::Global search (admin toolbar)-->
 		<script>
 		(function() {

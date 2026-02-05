@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,9 +55,13 @@ class ActivityLogController extends Controller
     /**
      * Označi sve activity logove kao pročitane (skida badge).
      */
-    public function markAllAsRead(): RedirectResponse
+    public function markAllAsRead(Request $request): JsonResponse|RedirectResponse
     {
         Auth::user()?->update(['activity_log_read_at' => now()]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true]);
+        }
 
         return back();
     }

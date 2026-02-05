@@ -217,7 +217,7 @@
 													@endforeach
 													<div class="separator my-2"></div>
 													<div class="menu-item px-3">
-														<form method="POST" action="{{ route('admin.activity-logs.mark-read') }}" class="d-inline">
+														<form method="POST" action="{{ route('admin.activity-logs.mark-read') }}" class="d-inline" id="kt_activities_mark_read_form">
 															@csrf
 															<button type="submit" class="menu-link px-3 py-2 border-0 bg-transparent w-100 text-start">
 																<span class="menu-icon"><i class="ki-duotone ki-check-circle fs-2 text-success"><span class="path1"></span><span class="path2"></span></i></span>
