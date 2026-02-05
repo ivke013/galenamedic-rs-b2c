@@ -8,7 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **UserProfile modul** – kostur modula za pregled korisničkog profila u admin panelu (Blade, rute, kontroleri).
+- **UserProfile modul** – admin stranica profila (`/admin/user-profile`) sa tabovima:
+  - **Pregled**: avatar, ime, email, role, online/offline status, broj aktivnosti (7 dana), popunjenost profila, detalji iz baze; modal za izmenu profila (ime, prezime, email, adresa, JMBG, avatar, validacije).
+  - **Podešavanja**: promena jezika i teme (light/dark), email notifikacije (prijava, neuspešan login, promena lozinke), privatnost i prikaz (vidljivost imena, sakrivanje emaila, analitika).
+  - **Aktivnost**: timeline aktivnosti sa filterom (sve / bezbednost / profil / sistem) i datumima (Od–Do), AJAX učitavanje.
+  - **Bezbednost**: aktivne sesije (lokacija, IP maskiran), opoziv pojedinačne ili svih sesija; promena lozinke (validacija, opcija „Odjavi me sa svih ostalih uređaja”); email verifikacija (status, ponovno slanje); **2FA (Email OTP)** – uključi/isključi, pri prijavi šalje se 6-cifreni kod na email; rezervni (backup) email za oporavak; poslednje bezbednosne aktivnosti sa filterom i paginacijom (AJAX).
+- **Email notifikacije**: LoginNotification, FailedLoginNotification, PasswordChangedNotification – slanje na email u zavisnosti od podešavanja korisnika.
+- **Forgot password po rezervnom emailu**: na stranici „Zaboravljena lozinka” prihvaća glavni ili rezervni email; link za reset šalje se na unetu adresu.
+- **Feature testovi**: `tests/Feature/UserProfileOverviewTest.php` – pristup, podešavanja, aktivnost, bezbednost (sesije, lozinka, 2FA, security activities), izmena profila i validacije, rezervni email.
 
 ## [1.0.0] - 2024-02-XX
 
