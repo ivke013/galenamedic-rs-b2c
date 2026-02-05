@@ -11,4 +11,5 @@ return [
     'theme' => 'Tema',
     'activity_logs' => 'Dnevnik aktivnosti',
     'search_placeholder' => 'Pretraži…',
+    'search_no_results' => 'Nema rezultata.',
 ];

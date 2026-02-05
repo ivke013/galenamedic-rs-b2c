@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Admin\GlobalSearchController;
 use Illuminate\Support\Facades\Route;
 use Igaster\LaravelTheme\Facades\Theme;
 
@@ -42,6 +43,11 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/admin/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs.index');
     Route::post('/admin/activity-logs/mark-read', [ActivityLogController::class, 'markAllAsRead'])->name('admin.activity-logs.mark-read');
+});
+
+// Global search (admin toolbar)
+Route::middleware('auth')->group(function () {
+    Route::get('/admin/search', GlobalSearchController::class)->name('admin.search');
 });
 
 require __DIR__.'/auth.php';

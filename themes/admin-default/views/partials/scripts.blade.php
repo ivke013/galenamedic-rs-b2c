@@ -28,5 +28,85 @@
 		<script src="{{ asset('admin-default/assets/js/custom/apps/chat/chat.js') }}"></script>
 		<script src="{{ asset('admin-default/assets/js/custom/utilities/modals/users-search.js') }}"></script>
 		<!--end::Custom Javascript-->
+		<!--begin::Global search (admin toolbar)-->
+		<script>
+		(function() {
+			var searchUrl = "{{ route('admin.search') }}";
+			var minLength = {{ config('global-search.min_length', 2) }};
+			var wrapper = document.getElementById('kt_global_search_wrapper');
+			var input = document.getElementById('kt_global_search_input');
+			var dropdown = document.getElementById('kt_global_search_dropdown');
+			var resultsEl = document.getElementById('kt_global_search_results');
+			var emptyEl = document.getElementById('kt_global_search_empty');
+			var spinner = document.getElementById('kt_global_search_spinner');
+			var debounceTimer;
+
+			if (!wrapper || !input || !dropdown) return;
+
+			function hideDropdown() {
+				dropdown.classList.add('d-none');
+			}
+			function showDropdown() {
+				dropdown.classList.remove('d-none');
+			}
+
+			function renderResults(data) {
+				resultsEl.innerHTML = '';
+				var results = (data && data.results) ? data.results : [];
+				if (results.length === 0) {
+					emptyEl.classList.remove('d-none');
+					resultsEl.classList.add('d-none');
+				} else {
+					emptyEl.classList.add('d-none');
+					resultsEl.classList.remove('d-none');
+					results.forEach(function(r) {
+						var a = document.createElement('a');
+						a.href = r.url || '#';
+						a.className = 'dropdown-item d-flex align-items-center gap-2 px-4 py-3 border-bottom border-gray-200';
+						a.innerHTML = '<span class="badge badge-light-primary fs-8">' + (r.type || '') + '</span> <span class="text-gray-800">' + (r.title || '') + '</span>';
+						a.addEventListener('click', function(e) {
+							if (r.url) return;
+							e.preventDefault();
+						});
+						resultsEl.appendChild(a);
+					});
+				}
+				showDropdown();
+			}
+
+			function doSearch() {
+				var q = (input.value || '').trim();
+				if (q.length < minLength) {
+					hideDropdown();
+					return;
+				}
+				spinner.classList.remove('d-none');
+				fetch(searchUrl + '?q=' + encodeURIComponent(q), { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+					.then(function(res) { return res.json(); })
+					.then(function(data) {
+						renderResults(data);
+					})
+					.catch(function() { renderResults({ results: [] }); })
+					.finally(function() { spinner.classList.add('d-none'); });
+			}
+
+			input.addEventListener('input', function() {
+				clearTimeout(debounceTimer);
+				debounceTimer = setTimeout(doSearch, 300);
+			});
+			input.addEventListener('focus', function() {
+				if ((input.value || '').trim().length >= minLength) doSearch();
+			});
+			input.addEventListener('keydown', function(e) {
+				if (e.key === 'Escape') hideDropdown();
+			});
+
+			document.addEventListener('click', function(e) {
+				if (wrapper.contains(e.target)) return;
+				hideDropdown();
+			});
+		})();
+		</script>
+		<!--end::Global search-->
 		<!--end::Javascript-->
 	</body>

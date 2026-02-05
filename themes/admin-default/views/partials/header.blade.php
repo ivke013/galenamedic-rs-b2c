@@ -34,15 +34,22 @@
 						<div class="toolbar d-flex align-items-stretch">
 							<!--begin::Toolbar container-->
 							<div class="container-fluid py-6 py-lg-0 d-flex flex-column flex-lg-row align-items-center">
-								<!--begin::Search (leva strana)-->
-								<div class="d-flex align-items-center w-200px w-lg-250px me-4">
-									<form class="w-100 position-relative" autocomplete="off" action="{{ route('dashboard') }}" method="GET" role="search">
-										<i class="ki-duotone ki-magnifier fs-2 position-absolute top-50 translate-middle-y ms-3 text-gray-500">
+								<!--begin::Search (leva strana) - globalna pretraga sa dropdownom-->
+								<div class="d-flex align-items-center w-200px w-lg-250px me-4 position-relative" id="kt_global_search_wrapper">
+									<div class="w-100 position-relative">
+										<i class="ki-duotone ki-magnifier fs-2 position-absolute top-50 translate-middle-y ms-3 text-gray-500 z-index-1">
 											<span class="path1"></span>
 											<span class="path2"></span>
 										</i>
-										<input type="text" class="form-control form-control-solid form-control-sm ps-10 h-40px" name="q" value="{{ request('q') }}" placeholder="{{ __('admin.search_placeholder') }}" maxlength="100" />
-									</form>
+										<input type="text" class="form-control form-control-solid form-control-sm ps-10 pe-10 h-40px" id="kt_global_search_input" name="q" value="{{ request('q') }}" placeholder="{{ __('admin.search_placeholder') }}" maxlength="100" autocomplete="off" />
+										<span class="position-absolute top-50 end-0 translate-middle-y me-2 d-none" id="kt_global_search_spinner">
+											<span class="spinner-border spinner-border-sm text-gray-500"></span>
+										</span>
+									</div>
+									<div id="kt_global_search_dropdown" class="dropdown-menu w-100 min-w-300px p-0 mt-2 d-none shadow show" style="position: absolute; left: 0; top: 100%; z-index: 1050;">
+										<div id="kt_global_search_results" style="max-height: 320px; overflow-y: auto;"></div>
+										<div id="kt_global_search_empty" class="text-muted px-4 py-3 fs-7 d-none">{{ __('admin.search_no_results') }}</div>
+									</div>
 								</div>
 								<!--end::Search-->
 								<!--begin::Action group (desna strana)-->

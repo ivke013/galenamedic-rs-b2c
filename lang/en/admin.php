@@ -11,4 +11,5 @@ return [
     'theme' => 'Theme',
     'activity_logs' => 'Activity Logs',
     'search_placeholder' => 'Search…',
+    'search_no_results' => 'No results.',
 ];
