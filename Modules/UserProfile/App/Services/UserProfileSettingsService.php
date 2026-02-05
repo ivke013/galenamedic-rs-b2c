@@ -3,7 +3,6 @@
 namespace Modules\UserProfile\App\Services;
 
 use App\Models\User;
-use Illuminate\Http\Request;
 use Modules\UserProfile\App\Support\UserProfileActivity;
 
 class UserProfileSettingsService
@@ -97,5 +96,21 @@ class UserProfileSettingsService
             ->useLog('userprofile')
             ->withProperties(['theme' => $theme])
             ->log('changed theme to ' . $theme);
+    }
+
+    /**
+     * Ažurira rezervni (sekundarni) email za oporavak naloga i beleži u activity log.
+     */
+    public function updateBackupEmail(User $user, ?string $email, string $ip): void
+    {
+        $user->backup_email = $email ? trim($email) : null;
+        $user->save();
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->withProperties(['ip' => $ip])
+            ->log('updated backup email');
     }
 }

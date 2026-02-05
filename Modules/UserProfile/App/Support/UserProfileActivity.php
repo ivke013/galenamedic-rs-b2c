@@ -54,4 +54,23 @@ final class UserProfileActivity
             'analytics_cookies_consent' => __('userprofile::userprofile.settings.analytics_consent'),
         ];
     }
+
+    /** Labele polja profila za activity log (changes). */
+    public static function profileFieldLabels(): array
+    {
+        return [
+            'first_name' => 'userprofile.profile.fields.first_name',
+            'last_name' => 'userprofile.profile.fields.last_name',
+            'email' => 'userprofile.profile.fields.email',
+            'address' => 'userprofile.profile.fields.address',
+            'city' => 'userprofile.profile.fields.city',
+            'zip_code' => 'userprofile.profile.fields.zip_code',
+            'country' => 'userprofile.profile.fields.country',
+            'contact_1' => 'userprofile.profile.fields.contact_1',
+            'contact_2' => 'userprofile.profile.fields.contact_2',
+            'website' => 'userprofile.profile.fields.website',
+            'jmbg' => 'userprofile.profile.fields.jmbg',
+            'avatar' => 'userprofile.profile.fields.avatar',
+        ];
+    }
 }

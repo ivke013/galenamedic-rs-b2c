@@ -3,18 +3,12 @@
 namespace Modules\UserProfile\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\UserSession;
 use App\Services\UserSessionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Password as PasswordBroker;
-use App\Notifications\PasswordChangedNotification;
 use Modules\UserProfile\App\Http\Requests\UpdateBackupEmailRequest;
 use Modules\UserProfile\App\Http\Requests\UpdatePasswordRequest;
 use Modules\UserProfile\App\Http\Requests\UpdatePrivacySettingsRequest;
@@ -23,8 +17,13 @@ use Modules\UserProfile\App\Http\Requests\UpdateSettingsRequest;
 use Modules\UserProfile\App\Http\Requests\UpdateThemeRequest;
 use Modules\UserProfile\App\Http\Requests\TwoFactorRequest;
 use Modules\UserProfile\App\Services\AvatarService;
+use Modules\UserProfile\App\Services\EmailVerificationService;
+use Modules\UserProfile\App\Services\RecoveryService;
 use Modules\UserProfile\App\Services\UserActivityService;
 use Modules\UserProfile\App\Services\UserProfileOverviewService;
+use Modules\UserProfile\App\Services\UserProfileSecurityService;
+use Modules\UserProfile\App\Services\UserProfileService;
+use Modules\UserProfile\App\Services\UserProfileSessionService;
 use Modules\UserProfile\App\Services\UserProfileSettingsService;
 
 class UserProfileController extends Controller
@@ -34,7 +33,12 @@ class UserProfileController extends Controller
         protected UserActivityService $activityService,
         protected AvatarService $avatarService,
         protected UserProfileSettingsService $settingsService,
-        protected UserSessionService $sessionService
+        protected UserSessionService $sessionService,
+        protected UserProfileService $profileService,
+        protected UserProfileSecurityService $securityService,
+        protected UserProfileSessionService $profileSessionService,
+        protected EmailVerificationService $emailVerificationService,
+        protected RecoveryService $recoveryService
     ) {}
 
     /**
@@ -124,7 +128,6 @@ class UserProfileController extends Controller
     public function updateProfileDetails(UpdateProfileDetailsRequest $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
-
         $data = [
             'first_name' => $request->input('first_name'),
             'last_name' => $request->input('last_name'),
@@ -139,67 +142,15 @@ class UserProfileController extends Controller
             'jmbg' => $request->input('jmbg'),
         ];
 
-        if ($request->hasFile('avatar')) {
-            $data['avatar'] = $this->avatarService->update($user, $request->file('avatar'));
-        } elseif ($request->filled('avatar_remove')) {
-            $this->avatarService->remove($user);
-            $data['avatar'] = null;
-        }
-
-        $profileFieldLabels = [
-            'first_name' => 'userprofile.profile.fields.first_name',
-            'last_name' => 'userprofile.profile.fields.last_name',
-            'email' => 'userprofile.profile.fields.email',
-            'address' => 'userprofile.profile.fields.address',
-            'city' => 'userprofile.profile.fields.city',
-            'zip_code' => 'userprofile.profile.fields.zip_code',
-            'country' => 'userprofile.profile.fields.country',
-            'contact_1' => 'userprofile.profile.fields.contact_1',
-            'contact_2' => 'userprofile.profile.fields.contact_2',
-            'website' => 'userprofile.profile.fields.website',
-            'jmbg' => 'userprofile.profile.fields.jmbg',
-            'avatar' => 'userprofile.profile.fields.avatar',
-        ];
-        $changes = [];
-        foreach ($data as $key => $newValue) {
-            $oldValue = $user->getRawOriginal($key) ?? $user->$key;
-            if ($key === 'avatar') {
-                $oldStr = $oldValue ? __('userprofile::userprofile.profile.avatar_image') : '—';
-                $newStr = $newValue ? __('userprofile::userprofile.profile.avatar_image') : '—';
-                $avatarChanged = (string) $oldValue !== (string) $newValue;
-                if ($avatarChanged && isset($profileFieldLabels[$key])) {
-                    $changes[] = [
-                        'field' => $key,
-                        'label' => $profileFieldLabels[$key],
-                        'from' => $oldStr,
-                        'to' => $newStr,
-                    ];
-                }
-            } else {
-                $oldStr = $oldValue === null || $oldValue === '' ? null : (string) $oldValue;
-                $newStr = $newValue === null || $newValue === '' ? null : (string) $newValue;
-                if ($oldStr !== $newStr && isset($profileFieldLabels[$key])) {
-                    $changes[] = [
-                        'field' => $key,
-                        'label' => $profileFieldLabels[$key],
-                        'from' => $oldStr,
-                        'to' => $newStr,
-                    ];
-                }
-            }
-        }
-
-        $user->update($data);
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties(['ip' => $request->ip(), 'changes' => $changes])
-            ->log('updated profile details');
+        $user = $this->profileService->updateProfileDetails(
+            $user,
+            $data,
+            $request->file('avatar'),
+            $request->filled('avatar_remove'),
+            $request->ip()
+        );
 
         if ($request->wantsJson() || $request->ajax()) {
-            $user->refresh();
             return response()->json([
                 'message' => __('userprofile::userprofile.profile.saved'),
                 'user' => [
@@ -250,40 +201,17 @@ class UserProfileController extends Controller
 
     /**
      * Promena lozinke: validacija, opciono logout ostalih sesija, email notifikacija, activity log.
-     * Pri neuspehu: redirect na tab Bezbednost + upis u activity log.
      */
     public function updatePassword(UpdatePasswordRequest $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
-
-        if ($request->boolean('logout_other_sessions')) {
-            Auth::logoutOtherDevices($request->current_password);
-        }
-
-        $user->update([
-            'password' => Hash::make($request->password),
-        ]);
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties([
-                'logout_other_sessions' => $request->boolean('logout_other_sessions'),
-                'ip' => $request->ip(),
-            ])
-            ->log('changed password');
-
-        if ($user->notify_on_password_change) {
-            try {
-                $user->notify(new PasswordChangedNotification());
-            } catch (\Throwable $e) {
-                Log::warning('Password change notification could not be sent.', [
-                    'user_id' => $user->id,
-                    'message' => $e->getMessage(),
-                ]);
-            }
-        }
+        $this->securityService->changePassword(
+            $user,
+            $request->password,
+            $request->boolean('logout_other_sessions'),
+            $request->current_password,
+            $request->ip()
+        );
 
         $message = $request->boolean('logout_other_sessions')
             ? __('userprofile::userprofile.security.success_logout')
@@ -300,22 +228,7 @@ class UserProfileController extends Controller
     public function revokeSession(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
-        $userSession = UserSession::where('id', $id)->where('user_id', $user->id)->firstOrFail();
-
-        $this->sessionService->invalidateSessionById($userSession->session_id);
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties([
-                'session_id' => $userSession->session_id,
-                'device_info' => $userSession->device_info,
-                'ip_address' => $userSession->ip_address,
-            ])
-            ->log('revoked session');
-
-        $userSession->delete();
+        $this->profileSessionService->revokeSession($user, $id, $request->ip());
 
         $message = __('userprofile::userprofile.sessions.revoked_one');
         if ($request->wantsJson() || $request->ajax()) {
@@ -331,19 +244,7 @@ class UserProfileController extends Controller
     public function revokeAllSessions(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $userSessions = UserSession::where('user_id', $user->id)->get();
-
-        foreach ($userSessions as $us) {
-            $this->sessionService->invalidateSessionById($us->session_id);
-        }
-        UserSession::where('user_id', $user->id)->delete();
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties(['count' => $userSessions->count()])
-            ->log('revoked all sessions');
+        $this->profileSessionService->revokeAllSessions($user);
 
         Auth::guard('web')->logout();
         $request->session()->invalidate();
@@ -357,17 +258,7 @@ class UserProfileController extends Controller
      */
     public function enableTwoFactor(TwoFactorRequest $request): RedirectResponse|JsonResponse
     {
-        $user = Auth::user();
-        $user->two_factor_confirmed_at = now();
-        $user->save();
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties(['ip' => $request->ip()])
-            ->log('enabled two factor authentication');
-
+        $this->securityService->enableTwoFactor(Auth::user(), $request->ip());
         return $this->respondToProfileRequest($request, __('userprofile::userprofile.two_factor.enabled'), 'tab-bezbednost', ['refresh' => true]);
     }
 
@@ -376,17 +267,7 @@ class UserProfileController extends Controller
      */
     public function disableTwoFactor(TwoFactorRequest $request): RedirectResponse|JsonResponse
     {
-        $user = Auth::user();
-        $user->two_factor_confirmed_at = null;
-        $user->save();
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties(['ip' => $request->ip()])
-            ->log('disabled two factor authentication');
-
+        $this->securityService->disableTwoFactor(Auth::user(), $request->ip());
         return $this->respondToProfileRequest($request, __('userprofile::userprofile.two_factor.disabled'), 'tab-bezbednost', ['refresh' => true]);
     }
 
@@ -395,107 +276,39 @@ class UserProfileController extends Controller
      */
     public function resendVerificationEmail(Request $request): RedirectResponse|JsonResponse
     {
-        $user = Auth::user();
-        if ($user->hasVerifiedEmail()) {
-            $msg = __('userprofile::userprofile.email_verification.already_verified');
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['message' => $msg]);
-            }
-            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('success', $msg);
-        }
+        $result = $this->emailVerificationService->resend(Auth::user(), $request->ip());
+        $msg = $result['message'];
+        $isError = ! $result['success'];
 
-        try {
-            $user->sendEmailVerificationNotification();
-        } catch (\Throwable $e) {
-            Log::warning('Verification email could not be sent.', [
-                'user_id' => $user->id,
-                'message' => $e->getMessage(),
-            ]);
-            activity()
-                ->causedBy($user)
-                ->performedOn($user)
-                ->useLog('userprofile')
-                ->withProperties(['ip' => $request->ip()])
-                ->log('requested email verification resend');
-
-            $errMsg = __('userprofile::userprofile.email_verification.send_failed');
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['message' => $errMsg], 422);
-            }
-            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('error', $errMsg);
-        }
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties(['ip' => $request->ip()])
-            ->log('requested email verification resend');
-
-        $msg = __('userprofile::userprofile.email_verification.sent');
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $msg]);
+            return $isError ? response()->json(['message' => $msg], 422) : response()->json(['message' => $msg]);
+        }
+        if ($isError) {
+            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')->with('error', $msg);
         }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('status', 'verification-link-sent')
+            ->with('status', empty($result['already_verified']) ? 'verification-link-sent' : null)
             ->with('success', $msg);
     }
 
     /**
      * Pošalji link za reset lozinke na email ulogovanog korisnika; beleži u activity log.
-     * Ako mail server nije dostupan (npr. Mailpit nije pokrenut), prikazuje prijateljsku poruku.
      */
     public function sendPasswordResetLink(Request $request): RedirectResponse|JsonResponse
     {
-        $user = Auth::user();
+        $result = $this->recoveryService->sendPasswordResetLink(Auth::user(), $request->ip());
+        $msg = $result['message'];
+        $isError = ! $result['success'];
 
-        try {
-            $status = PasswordBroker::sendResetLink(['email' => $user->getEmailForPasswordReset()]);
-        } catch (\Throwable $e) {
-            Log::warning('Password reset link could not be sent.', [
-                'user_id' => $user->id,
-                'message' => $e->getMessage(),
-            ]);
-            activity()
-                ->causedBy($user)
-                ->performedOn($user)
-                ->useLog('userprofile')
-                ->withProperties(['ip' => $request->ip(), 'error' => $e->getMessage()])
-                ->log('requested password reset link');
-
-            $errMsg = __('userprofile::userprofile.recovery.send_failed');
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['message' => $errMsg], 422);
-            }
-            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('recovery_error', $errMsg);
-        }
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties(['ip' => $request->ip(), 'status' => $status])
-            ->log('requested password reset link');
-
-        if ($status === PasswordBroker::RESET_LINK_SENT) {
-            $msg = __('userprofile::userprofile.recovery.reset_link_sent');
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['message' => $msg]);
-            }
-            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('status', 'password-reset-link-sent')
-                ->with('success', $msg);
-        }
-
-        $errMsg = __($status);
         if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['message' => $errMsg], 422);
+            return $isError ? response()->json(['message' => $msg], 422) : response()->json(['message' => $msg]);
+        }
+        if ($isError) {
+            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')->with('recovery_error', $msg);
         }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('recovery_error', $errMsg);
+            ->with('status', 'password-reset-link-sent')
+            ->with('success', $msg);
     }
 
     /**
@@ -504,16 +317,11 @@ class UserProfileController extends Controller
     public function updateBackupEmail(UpdateBackupEmailRequest $request): JsonResponse|RedirectResponse
     {
         $user = Auth::user();
-        $user->backup_email = $request->filled('backup_email') ? trim($request->input('backup_email')) : null;
-        $user->save();
-
-        activity()
-            ->causedBy($user)
-            ->performedOn($user)
-            ->useLog('userprofile')
-            ->withProperties(['ip' => $request->ip()])
-            ->log('updated backup email');
-
+        $this->settingsService->updateBackupEmail(
+            $user,
+            $request->filled('backup_email') ? $request->input('backup_email') : null,
+            $request->ip()
+        );
         return $this->respondToProfileRequest($request, __('userprofile::userprofile.recovery.backup_email_saved'), 'tab-bezbednost');
     }
 
