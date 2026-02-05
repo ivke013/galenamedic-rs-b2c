@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use App\Services\Localization\LocaleService;
 
 /**
@@ -45,6 +46,15 @@ class LanguageController extends Controller
 
         // Set language in session
         session(['admin_language' => $language]);
+
+        // Log language change for logged-in user
+        if (Auth::check()) {
+            activity()
+                ->causedBy(Auth::user())
+                ->useLog('admin')
+                ->withProperties(['language' => $language])
+                ->log('changed admin language to ' . $language);
+        }
 
         // Set language in cookie (expires in 1 year)
         return redirect()->back()->cookie('admin_language', $language, 525600);
