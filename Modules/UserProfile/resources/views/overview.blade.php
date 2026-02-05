@@ -334,6 +334,10 @@
 										{{ __('userprofile.activity.two_factor_disabled') }}
 									@elseif($activity->description === 'regenerated two factor backup codes')
 										{{ __('userprofile.activity.two_factor_backup_codes_regenerated') }}
+									@elseif($activity->description === 'requested email verification resend')
+										{{ __('userprofile.activity.email_verification_resend_requested') }}
+									@elseif($activity->description === 'email verified')
+										{{ __('userprofile.activity.email_verified') }}
 									@else
 										{{ $activity->description }}
 									@endif
@@ -509,6 +513,43 @@
 					</form>
 				</div>
 			</div>
+			<!--begin::Email verifikacija-->
+			<div class="card mb-5 mb-xl-10">
+				<div class="card-header">
+					<h3 class="card-title fw-bold m-0">{{ __('userprofile.email_verification.title') }}</h3>
+					<div class="card-toolbar">
+						@if($user->hasVerifiedEmail())
+							<span class="badge badge-light-success fs-7">{{ __('userprofile.email_verification.status_verified') }}</span>
+						@else
+							<span class="badge badge-light-warning fs-7">{{ __('userprofile.email_verification.status_not_verified') }}</span>
+						@endif
+					</div>
+				</div>
+				<div class="card-body p-5 p-lg-9">
+					@if($user->hasVerifiedEmail())
+						<p class="text-gray-700 mb-0">
+							<span class="text-success me-2">✔</span>
+							{{ __('userprofile.email_verification.status_verified') }}
+						</p>
+						<p class="text-muted fs-7 mt-2 mb-0">
+							{{ __('userprofile.email_verification.verified_at') }}: {{ $user->email_verified_at->format('d.m.Y H:i') }}
+						</p>
+					@else
+						<p class="text-muted mb-3">{{ __('userprofile.email_verification.status_not_verified') }}</p>
+						@if(session('status') === 'verification-link-sent')
+							<div class="alert alert-success py-3 mb-3">{{ __('userprofile.email_verification.sent') }}</div>
+						@endif
+						@if(session('error'))
+							<div class="alert alert-warning py-3 mb-3">{{ session('error') }}</div>
+						@endif
+						<form action="{{ route('admin.user-profile.email-verification.resend') }}" method="POST">
+							@csrf
+							<button type="submit" class="btn btn-primary">{{ __('userprofile.email_verification.resend') }}</button>
+						</form>
+					@endif
+				</div>
+			</div>
+			<!--end::Email verifikacija-->
 			<!--begin::Dvofaktorska autentifikacija (2FA)-->
 			<div class="card mb-5 mb-xl-10">
 				<div class="card-header">
@@ -604,6 +645,8 @@
 												'enabled two factor authentication' => __('userprofile.security_activities.two_factor_enabled'),
 												'disabled two factor authentication' => __('userprofile.security_activities.two_factor_disabled'),
 												'regenerated two factor backup codes' => __('userprofile.security_activities.two_factor_backup_codes_regenerated'),
+												'requested email verification resend' => __('userprofile.security_activities.email_verification_sent'),
+												'email verified' => __('userprofile.security_activities.email_verified'),
 												default => $act->description,
 											};
 											$isWarning = in_array($act->description, ['failed login attempt', 'failed password change'], true);

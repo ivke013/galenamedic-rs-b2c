@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Listeners\LogEmailVerified;
 use App\Listeners\LogFailedLogin;
 use App\Listeners\RemoveUserSessionOnLogout;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Event;
@@ -27,6 +29,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         Logout::class => [
             RemoveUserSessionOnLogout::class,
+        ],
+        Verified::class => [
+            LogEmailVerified::class,
         ],
     ];
 

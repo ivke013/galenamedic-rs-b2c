@@ -67,7 +67,6 @@
 
 	/**
 	 * Prikazuje flash success poruku kao SweetAlert2 toast (gore desno, 3 s).
-	 * Poziva se samo ako je config.successMessage postavljen (Blade ga prosleđuje iz session('success')).
 	 */
 	function showSuccessToast() {
 		if (!config.successMessage) return;

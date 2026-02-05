@@ -94,7 +94,7 @@ class UserProfileController extends Controller
         $userprofile = Activity::where('log_name', 'userprofile')
             ->where('causer_id', $user->id)
             ->where('causer_type', User::class)
-            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes'])
+            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes', 'requested email verification resend', 'email verified'])
             ->latest()
             ->limit(30)
             ->get();
@@ -481,5 +481,46 @@ class UserProfileController extends Controller
             $codes[] = Str::upper(Str::random(4)) . '-' . Str::upper(Str::random(4));
         }
         return $codes;
+    }
+
+    /**
+     * Pošalji verifikacioni email ponovo; beleži u activity log, redirect na tab Bezbednost.
+     */
+    public function resendVerificationEmail(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+                ->with('success', __('userprofile.email_verification.already_verified'));
+        }
+
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            Log::warning('Verification email could not be sent.', [
+                'user_id' => $user->id,
+                'message' => $e->getMessage(),
+            ]);
+            activity()
+                ->causedBy($user)
+                ->performedOn($user)
+                ->useLog('userprofile')
+                ->withProperties(['ip' => $request->ip()])
+                ->log('requested email verification resend');
+
+            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+                ->with('error', __('userprofile.email_verification.send_failed'));
+        }
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->withProperties(['ip' => $request->ip()])
+            ->log('requested email verification resend');
+
+        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+            ->with('status', 'verification-link-sent')
+            ->with('success', __('userprofile.email_verification.sent'));
     }
 }
