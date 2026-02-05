@@ -38,6 +38,11 @@ return [
         'email_intro' => 'Lozinka vašeg naloga je promenjena.',
         'email_time' => 'Vreme',
         'email_action' => 'Ako niste vi izvršili ovu promenu, odmah kontaktirajte podršku.',
+        'email_ip' => 'IP adresa',
+        'email_login_subject' => 'Prijava na nalog',
+        'email_login_intro' => 'Uspešno ste se prijavili na svoj nalog.',
+        'email_failed_login_subject' => 'Neuspešan pokušaj prijave',
+        'email_failed_login_intro' => 'Detektovan je neuspešan pokušaj prijave na vaš nalog. Ako ste to bili vi, možete zanemariti ovu poruku. Ako niste, preporučujemo da promenite lozinku.',
     ],
     'profile' => [
         'saved' => 'Detalji profila su sačuvani.',

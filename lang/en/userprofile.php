@@ -38,6 +38,11 @@ return [
         'email_intro' => 'Your account password was changed.',
         'email_time' => 'Time',
         'email_action' => 'If you did not make this change, please contact support immediately.',
+        'email_ip' => 'IP address',
+        'email_login_subject' => 'Login to your account',
+        'email_login_intro' => 'You have successfully logged in to your account.',
+        'email_failed_login_subject' => 'Failed login attempt',
+        'email_failed_login_intro' => 'A failed login attempt was detected for your account. If this was you, you can ignore this message. If not, we recommend changing your password.',
     ],
     'profile' => [
         'saved' => 'Profile details have been saved.',

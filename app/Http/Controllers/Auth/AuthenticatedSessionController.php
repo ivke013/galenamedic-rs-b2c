@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Notifications\LoginNotification;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -34,6 +36,18 @@ class AuthenticatedSessionController extends Controller
             ->useLog('auth')
             ->withProperties(['ip' => $request->ip()])
             ->log('logged in');
+
+        $user = Auth::user();
+        if ($user->notify_on_login ?? false) {
+            try {
+                $user->notify(new LoginNotification($request->ip(), now()->format('d.m.Y H:i')));
+            } catch (\Throwable $e) {
+                Log::warning('Login notification could not be sent.', [
+                    'user_id' => $user->id,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
 
         return redirect()->intended(RouteServiceProvider::HOME);
     }
