@@ -319,7 +319,19 @@
 								</div>
 							</div>
 							<div class="timeline-content mb-10 mt-n1">
-								<div class="fs-5 fw-semibold mb-2">{{ $activity->description === 'changed password' ? __('userprofile.activity.changed_password') : ($activity->description === 'failed password change' ? __('userprofile.activity.failed_password_change') : $activity->description) }}</div>
+								<div class="fs-5 fw-semibold mb-2">
+									@if($activity->description === 'changed password')
+										{{ __('userprofile.activity.changed_password') }}
+									@elseif($activity->description === 'failed password change')
+										{{ __('userprofile.activity.failed_password_change') }}
+									@elseif($activity->description === 'revoked session')
+										{{ __('userprofile.activity.revoked_session') }}
+									@elseif($activity->description === 'revoked all sessions')
+										{{ __('userprofile.activity.revoked_all_sessions') }}
+									@else
+										{{ $activity->description }}
+									@endif
+								</div>
 								@if($activity->description === 'updated notification settings' && !empty($activity->properties['changes']))
 									<div class="mt-2 fs-7 text-gray-600">
 										@foreach($activity->properties['changes'] as $change)
@@ -344,6 +356,13 @@
 											<div>{{ is_array($messages) ? implode(' ', $messages) : $messages }}</div>
 										@endforeach
 									</div>
+								@elseif($activity->description === 'revoked session' && !empty($activity->properties))
+									<div class="mt-2 fs-7 text-gray-600">
+										@if(!empty($activity->properties['device_info']))<div>{{ __('userprofile.sessions.device') }}: {{ $activity->properties['device_info'] }}</div>@endif
+										@if(!empty($activity->properties['ip_address']))<div>{{ __('userprofile.sessions.ip_address') }}: {{ $activity->properties['ip_address'] }}</div>@endif
+									</div>
+								@elseif($activity->description === 'revoked all sessions' && isset($activity->properties['count']))
+									<div class="mt-2 fs-7 text-gray-600">{{ $activity->properties['count'] }} {{ __('userprofile.sessions.title') }}</div>
 								@endif
 								<div class="text-muted fs-7">{{ $activity->created_at->format('d.m.Y H:i') }}</div>
 								@if($activity->log_name)
@@ -363,6 +382,77 @@
 		<!--end::Tab Aktivnost-->
 		<!--begin::Tab Bezbednost-->
 		<div class="tab-pane fade" id="tab-bezbednost" role="tabpanel">
+			<!--begin::Aktivne sesije / uređaji-->
+			<div class="card mb-5 mb-xl-10">
+				<div class="card-header flex-wrap">
+					<h3 class="card-title fw-bold m-0">{{ __('userprofile.sessions.title') }}</h3>
+					@if($userSessions->count() > 0)
+						<div class="card-toolbar">
+							<form action="{{ route('admin.user-profile.sessions.revoke-all') }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('userprofile.sessions.revoke_all_confirm') }}');">
+								@csrf
+								<button type="submit" class="btn btn-sm btn-light-danger">{{ __('userprofile.sessions.revoke_all') }}</button>
+							</form>
+						</div>
+					@endif
+				</div>
+				<div class="card-body p-5 p-lg-9">
+					@if($userSessions->count() > 0)
+						<div class="table-responsive">
+							<table class="table table-row-bordered table-row-gray-200 align-middle gs-0 gy-4">
+								<thead>
+									<tr class="fw-bold text-muted">
+										<th class="min-w-50px text-center">{{ __('userprofile.sessions.no') }}</th>
+										<th class="min-w-120px">{{ __('userprofile.sessions.device') }}</th>
+										<th class="min-w-100px">{{ __('userprofile.sessions.location') }}</th>
+										<th class="min-w-80px">{{ __('userprofile.sessions.ip_address') }}</th>
+										<th class="min-w-120px">{{ __('userprofile.sessions.last_activity') }}</th>
+										<th class="min-w-80px"></th>
+										<th class="text-end min-w-100px">{{ __('userprofile.sessions.revoke_device') }}</th>
+									</tr>
+								</thead>
+								<tbody>
+									@foreach($userSessions as $us)
+										<tr>
+											<td class="text-center text-muted">{{ $loop->iteration }}</td>
+											<td>
+												<span class="text-gray-800 fw-semibold d-block">{{ $us->device_info ?? '—' }}</span>
+											</td>
+											<td>
+												@if($us->location_city || $us->location_country)
+													{{ trim(($us->location_city ?? '') . ', ' . ($us->location_country ?? ''), ', ') }}
+												@else
+													—
+												@endif
+											</td>
+											<td><span class="text-muted fs-7">{{ $sessionService->maskIp($us->ip_address) }}</span></td>
+											<td><span class="text-muted fs-7">{{ $us->last_activity ? $us->last_activity->format('d.m.Y H:i') : '—' }}</span></td>
+											<td>
+												@if($us->isCurrentSession($currentSessionId))
+													<span class="badge badge-light-success">{{ __('userprofile.sessions.this_session') }}</span>
+												@endif
+											</td>
+											<td class="text-end">
+												@if(!$us->isCurrentSession($currentSessionId))
+													<form action="{{ route('admin.user-profile.sessions.revoke', $us->id) }}" method="POST" class="d-inline">
+														@csrf
+														@method('DELETE')
+														<button type="submit" class="btn btn-sm btn-light-danger">{{ __('userprofile.sessions.revoke_device') }}</button>
+													</form>
+												@else
+													<span class="text-muted fs-8">—</span>
+												@endif
+											</td>
+										</tr>
+									@endforeach
+								</tbody>
+							</table>
+						</div>
+					@else
+						<div class="p-9 text-center text-muted">{{ __('userprofile.sessions.empty') }}</div>
+					@endif
+				</div>
+			</div>
+			<!--end::Aktivne sesije / uređaji-->
 			<div class="card mb-5 mb-xl-10">
 				<div class="card-header">
 					<h3 class="card-title fw-bold m-0">{{ __('userprofile.security.title') }}</h3>

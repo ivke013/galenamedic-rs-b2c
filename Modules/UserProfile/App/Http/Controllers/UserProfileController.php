@@ -4,7 +4,9 @@ namespace Modules\UserProfile\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\UserSession;
 use App\Services\Localization\LocaleService;
+use App\Services\UserSessionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +47,12 @@ class UserProfileController extends Controller
         $adminEnabledLanguages = $localeService->getAdminEnabledLanguages();
         $currentAdminLanguage = app()->getLocale();
 
+        $userSessions = UserSession::where('user_id', $user->id)
+            ->orderByDesc('last_activity')
+            ->get();
+        $currentSessionId = request()->session()->getId();
+        $sessionService = app(UserSessionService::class);
+
         return view('userprofile::overview', [
             'user' => $user,
             'userActivities' => $userActivities,
@@ -52,6 +60,9 @@ class UserProfileController extends Controller
             'profileCompletionPercent' => $profileCompletionPercent,
             'adminEnabledLanguages' => $adminEnabledLanguages,
             'currentAdminLanguage' => $currentAdminLanguage,
+            'userSessions' => $userSessions,
+            'currentSessionId' => $currentSessionId,
+            'sessionService' => $sessionService,
         ]);
     }
 
@@ -260,5 +271,61 @@ class UserProfileController extends Controller
 
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
             ->with('success', __($successKey));
+    }
+
+    /**
+     * Odjavi sesiju na pojedinačnom uređaju (revoke one session).
+     */
+    public function revokeSession(Request $request, int $id): RedirectResponse
+    {
+        $user = Auth::user();
+        $userSession = UserSession::where('id', $id)->where('user_id', $user->id)->firstOrFail();
+
+        $sessionService = app(UserSessionService::class);
+        $sessionService->invalidateSessionById($userSession->session_id);
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->withProperties([
+                'session_id' => $userSession->session_id,
+                'device_info' => $userSession->device_info,
+                'ip_address' => $userSession->ip_address,
+            ])
+            ->log('revoked session');
+
+        $userSession->delete();
+
+        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
+            ->with('success', __('userprofile.sessions.revoked_one'));
+    }
+
+    /**
+     * Odjavi sa svih uređaja (panic – revoke all sessions, logout).
+     */
+    public function revokeAllSessions(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $userSessions = UserSession::where('user_id', $user->id)->get();
+        $sessionService = app(UserSessionService::class);
+
+        foreach ($userSessions as $us) {
+            $sessionService->invalidateSessionById($us->session_id);
+        }
+        UserSession::where('user_id', $user->id)->delete();
+
+        activity()
+            ->causedBy($user)
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->withProperties(['count' => $userSessions->count()])
+            ->log('revoked all sessions');
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('status', __('userprofile.sessions.revoked_all'));
     }
 }

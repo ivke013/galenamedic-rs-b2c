@@ -15,4 +15,6 @@ Route::middleware(['web', 'auth'])->prefix('admin')->name('admin.user-profile.')
     Route::post('/user-profile/theme', [UserProfileController::class, 'updateTheme'])->name('theme.update');
     Route::post('/user-profile/privacy-settings', [UserProfileController::class, 'updatePrivacySettings'])->name('privacy-settings.update');
     Route::post('/user-profile/password', [UserProfileController::class, 'updatePassword'])->name('password.update');
+    Route::delete('/user-profile/sessions/{id}', [UserProfileController::class, 'revokeSession'])->name('sessions.revoke')->whereNumber('id');
+    Route::post('/user-profile/sessions/revoke-all', [UserProfileController::class, 'revokeAllSessions'])->name('sessions.revoke-all');
 });
