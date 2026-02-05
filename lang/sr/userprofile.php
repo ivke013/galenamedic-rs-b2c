@@ -86,6 +86,7 @@ return [
         'saving' => 'Čuvanje...',
         'save_changes' => 'Sačuvaj promene',
         'admin_language' => 'Jezik admin panela',
+        'language_switched' => 'Jezik je promenjen.',
         'admin_language_hint' => 'Izabrani jezik važi za celokupan admin panel.',
         'theme' => 'Tema',
         'theme_light' => 'Light',

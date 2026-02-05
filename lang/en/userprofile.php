@@ -86,6 +86,7 @@ return [
         'saving' => 'Saving...',
         'save_changes' => 'Save changes',
         'admin_language' => 'Admin panel language',
+        'language_switched' => 'Language has been changed.',
         'admin_language_hint' => 'The selected language applies to the entire admin panel.',
         'theme' => 'Theme',
         'theme_light' => 'Light',

@@ -56,7 +56,11 @@ class LanguageController extends Controller
                 ->log('changed admin language to ' . $language);
         }
 
+        // Poruka za toast u novom jeziku
+        app()->setLocale($language);
+        $message = __('userprofile.settings.language_switched');
+
         // Set language in cookie (expires in 1 year)
-        return redirect()->back()->cookie('admin_language', $language, 525600);
+        return redirect()->back()->with('success', $message)->cookie('admin_language', $language, 525600);
     }
 }
