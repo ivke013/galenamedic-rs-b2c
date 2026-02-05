@@ -12,6 +12,7 @@ return [
         'strength_strong' => 'Jaka',
         'logout_other_sessions' => 'Odjavi me sa svih ostalih uređaja/sesija',
         'submit' => 'Promeni lozinku',
+        'saving' => 'Menjam lozinku...',
         'success' => 'Lozinka je promenjena. Bezbednosna obaveštenja poslata su na vaš email.',
         'success_logout' => 'Lozinka je promenjena. Odjavljeni ste sa ostalih uređaja.',
         'email_subject' => 'Vaša lozinka je promenjena',
@@ -60,6 +61,7 @@ return [
         'revoked_one' => 'Sesija je odjavljena.',
         'revoked_all' => 'Odjavljeni ste sa svih uređaja.',
         'revoke_all_confirm' => 'Da li ste sigurni da želite da se odjavite sa svih uređaja? Bićete odjavljeni i na ovom uređaju.',
+        'revoke_device_confirm' => 'Da li želite da odjavite ovaj uređaj?',
         'empty' => 'Nema zabeleženih sesija.',
     ],
     'email_verification' => [
@@ -146,6 +148,12 @@ return [
         'my_activity' => 'Moja aktivnost',
         'no_activities' => 'Nema zabeležene aktivnosti.',
         'load_error' => 'Greška pri učitavanju.',
+    ],
+    'js' => [
+        'loading' => 'Učitavanje...',
+        'error' => 'Greška.',
+        'settings_save_error' => 'Greška pri čuvanju.',
+        'backup_codes_title' => 'Rezervni kodovi',
     ],
     'activity' => [
         'changed_password' => 'Promena lozinke',

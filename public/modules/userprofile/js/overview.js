@@ -5,7 +5,6 @@
  * 2. Success toast (SweetAlert2)
  * 3. Tema (Light/Dark) i activity log
  * 4. Indikator jačine lozinke (Bezbednost tab)
- * 5. Aktivnost tab: filter + datum, AJAX učitavanje bez osvežavanja
  *
  * Konfiguracija: čita se iz <script type="application/json" id="user-profile-config"> (Blade šalje JSON).
  */
@@ -35,6 +34,7 @@
 		initPasswordStrength();
 		initActivityFilters();
 		initSettingsForm();
+		initSecurityForms();
 	}
 
 	var TAB_HASHES = ['#tab-pregled', '#tab-podesavanja', '#tab-aktivnost', '#tab-bezbednost'];
@@ -234,7 +234,7 @@
 					container.style.pointerEvents = '';
 				})
 				.catch(function () {
-					container.innerHTML = '<div class="text-center py-10 text-danger">' + (config.activityLoadError || 'Greška pri učitavanju.') + '</div>';
+					container.innerHTML = '<div class="text-center py-10 text-danger">' + (config.activityLoadError || '') + '</div>';
 					container.style.opacity = '';
 					container.style.pointerEvents = '';
 				});
@@ -314,6 +314,94 @@
 	}
 
 	/**
+	 * Tab Bezbednost: sve forme sa klasom security-ajax-form šalju se preko AJAX-a (osim revoke-all koja ostaje puni submit).
+	 * data-confirm: prikazuje confirm() pre slanja. Uspeh: toast; data.refresh → reload sa #tab-bezbednost; data.session_id → ukloni red iz tabele; data.recovery_codes → prikaži u Swal.
+	 */
+	function initSecurityForms() {
+		var tab = document.getElementById('tab-bezbednost');
+		if (!tab || !config.csrfToken) return;
+
+		tab.addEventListener('submit', function (e) {
+			var form = e.target;
+			if (!form || form.method.toLowerCase() !== 'post' || !form.classList.contains('security-ajax-form')) return;
+			if (form.getAttribute('action') && form.getAttribute('action').indexOf('revoke-all') !== -1) return;
+
+			e.preventDefault();
+			var confirmMsg = form.getAttribute('data-confirm');
+			if (confirmMsg && !confirm(confirmMsg)) return;
+
+			var submitBtn = form.querySelector('button[type="submit"]');
+			var originalHtml = submitBtn ? submitBtn.innerHTML : '';
+			if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = submitBtn.dataset.loadingText || config.securityLoadingText || ''; }
+
+			var body = new FormData(form);
+			var url = form.getAttribute('action');
+			var method = (form.querySelector('input[name="_method"]') || {}).value || 'POST';
+			if (method.toUpperCase() === 'DELETE') body.append('_method', 'DELETE');
+
+			fetch(url, {
+				method: 'POST',
+				body: body,
+				headers: {
+					'X-Requested-With': 'XMLHttpRequest',
+					'Accept': 'application/json',
+					'X-CSRF-TOKEN': config.csrfToken
+				}
+			})
+				.then(function (r) {
+					if (r.ok) return r.json();
+					return r.json().then(function (data) { throw { status: r.status, data: data }; });
+				})
+				.then(function (data) {
+					if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalHtml; }
+					var msg = (data && data.message) ? data.message : '';
+					if (msg && typeof Swal !== 'undefined') {
+						Swal.fire({
+							toast: true,
+							position: 'top-end',
+							icon: 'success',
+							title: msg,
+							showConfirmButton: false,
+							timer: 3000,
+							timerProgressBar: true
+						});
+					}
+					if (data && data.session_id) {
+						var row = document.querySelector('tr[data-session-id="' + data.session_id + '"]');
+						if (row) row.remove();
+					}
+					if (data && data.recovery_codes && data.recovery_codes.length) {
+						var codesText = data.recovery_codes.join('\n');
+						if (typeof Swal !== 'undefined') {
+							Swal.fire({
+								title: msg || config.backupCodesTitle || '',
+								html: '<pre class="text-start fs-7" style="white-space: pre-wrap;">' + codesText.replace(/</g, '&lt;') + '</pre>',
+								icon: 'success',
+								width: 400
+							});
+						} else { alert(msg + '\n\n' + codesText); }
+					}
+					if (data && data.refresh) {
+						window.location.href = window.location.pathname + window.location.search + '#tab-bezbednost';
+						window.location.reload();
+					} else {
+						refreshActivityTimeline();
+					}
+				})
+				.catch(function (err) {
+					if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalHtml; }
+					var msg = (err && err.data && err.data.message) ? err.data.message : (config.errorGeneric || '');
+					if (err && err.data && err.data.errors) {
+						var k = Object.keys(err.data.errors)[0];
+						if (k) msg = err.data.errors[k][0];
+					}
+					if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg });
+					else alert(msg);
+				});
+		});
+	}
+
+	/**
 	 * Tab Podešavanja: forma se šalje preko AJAX-a, bez osvežavanja stranice. Success toast.
 	 */
 	function initSettingsForm() {
@@ -326,7 +414,7 @@
 			var originalText = submitBtn ? submitBtn.innerHTML : '';
 			if (submitBtn) {
 				submitBtn.disabled = true;
-				submitBtn.innerHTML = submitBtn.dataset.loadingText || 'Čuvanje...';
+				submitBtn.innerHTML = submitBtn.dataset.loadingText || config.settingsSavingMessage || '';
 			}
 			var body = new FormData(form);
 			var url = form.getAttribute('action');
@@ -367,7 +455,7 @@
 						submitBtn.disabled = false;
 						submitBtn.innerHTML = originalText;
 					}
-					var msg = 'Greška pri čuvanju.';
+					var msg = config.settingsSaveError || '';
 					if (err && err.data && err.data.message) msg = err.data.message;
 					else if (err && err.data && err.data.errors) {
 						var first = Object.keys(err.data.errors)[0];

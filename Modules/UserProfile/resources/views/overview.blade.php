@@ -354,7 +354,7 @@
 								</thead>
 								<tbody>
 									@foreach($userSessions as $us)
-										<tr>
+										<tr data-session-id="{{ $us->id }}">
 											<td class="text-center text-muted">{{ $loop->iteration }}</td>
 											<td>
 												<span class="text-gray-800 fw-semibold d-block">{{ $us->device_info ?? '—' }}</span>
@@ -375,7 +375,7 @@
 											</td>
 											<td class="text-end">
 												@if(!$us->isCurrentSession($currentSessionId))
-													<form action="{{ route('admin.user-profile.sessions.revoke', $us->id) }}" method="POST" class="d-inline">
+													<form action="{{ route('admin.user-profile.sessions.revoke', $us->id) }}" method="POST" class="d-inline security-ajax-form" data-confirm="{{ __('userprofile.sessions.revoke_device_confirm') }}">
 														@csrf
 														@method('DELETE')
 														<button type="submit" class="btn btn-sm btn-light-danger">{{ __('userprofile.sessions.revoke_device') }}</button>
@@ -400,7 +400,7 @@
 					<h3 class="card-title fw-bold m-0">{{ __('userprofile.security.title') }}</h3>
 				</div>
 				<div class="card-body p-9">
-					<form action="{{ route('admin.user-profile.password.update') }}" method="POST" id="form-password-change">
+					<form action="{{ route('admin.user-profile.password.update') }}" method="POST" id="form-password-change" class="security-ajax-form">
 						@csrf
 						<div class="row mb-5">
 							<label class="col-lg-4 col-form-label required fw-semibold">{{ __('userprofile.security.current_password') }}</label>
@@ -441,7 +441,7 @@
 								</label>
 							</div>
 						</div>
-						<button type="submit" class="btn btn-primary">{{ __('userprofile.security.submit') }}</button>
+						<button type="submit" class="btn btn-primary" data-loading-text="{{ __('userprofile.security.saving') }}">{{ __('userprofile.security.submit') }}</button>
 					</form>
 				</div>
 			</div>
@@ -474,7 +474,7 @@
 						@if(session('error'))
 							<div class="alert alert-warning py-3 mb-3">{{ session('error') }}</div>
 						@endif
-						<form action="{{ route('admin.user-profile.email-verification.resend') }}" method="POST">
+						<form action="{{ route('admin.user-profile.email-verification.resend') }}" method="POST" class="security-ajax-form">
 							@csrf
 							<button type="submit" class="btn btn-primary">{{ __('userprofile.email_verification.resend') }}</button>
 						</form>
@@ -521,14 +521,14 @@
 							<p class="text-muted fs-7 mb-2">{{ __('userprofile.two_factor.backup_codes_hint') }}</p>
 							<div class="d-flex flex-wrap gap-2">
 								<a href="{{ route('admin.user-profile.two-factor.download-backup-codes') }}" class="btn btn-sm btn-light-primary">{{ __('userprofile.two_factor.download') }}</a>
-								<form action="{{ route('admin.user-profile.two-factor.regenerate-backup-codes') }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('userprofile.two_factor.regenerate_confirm') }}');">
+								<form action="{{ route('admin.user-profile.two-factor.regenerate-backup-codes') }}" method="POST" class="d-inline security-ajax-form" data-confirm="{{ __('userprofile.two_factor.regenerate_confirm') }}">
 									@csrf
 									<input type="password" name="current_password" class="form-control form-control-solid form-control-sm d-inline-block w-auto me-2" placeholder="{{ __('userprofile.security.current_password') }}" required />
 									<button type="submit" class="btn btn-sm btn-light-warning">{{ __('userprofile.two_factor.regenerate') }}</button>
 								</form>
 							</div>
 						</div>
-						<form action="{{ route('admin.user-profile.two-factor.disable') }}" method="POST" class="mt-5" onsubmit="return confirm('{{ __('userprofile.two_factor.disable_confirm') }}');">
+						<form action="{{ route('admin.user-profile.two-factor.disable') }}" method="POST" class="mt-5 security-ajax-form" data-confirm="{{ __('userprofile.two_factor.disable_confirm') }}">
 							@csrf
 							<div class="d-flex flex-wrap align-items-center gap-2">
 								<input type="password" name="current_password" class="form-control form-control-solid w-auto" style="min-width: 200px;" placeholder="{{ __('userprofile.security.current_password') }}" required />
@@ -537,7 +537,7 @@
 						</form>
 					@else
 						<p class="text-muted mb-4">{{ __('userprofile.two_factor.authenticator_app_hint') }}</p>
-						<form action="{{ route('admin.user-profile.two-factor.enable') }}" method="POST" onsubmit="return confirm('{{ __('userprofile.two_factor.enable_confirm') }}');">
+						<form action="{{ route('admin.user-profile.two-factor.enable') }}" method="POST" class="security-ajax-form" data-confirm="{{ __('userprofile.two_factor.enable_confirm') }}">
 							@csrf
 							<div class="d-flex flex-wrap align-items-center gap-2">
 								<input type="password" name="current_password" class="form-control form-control-solid w-auto" style="min-width: 200px;" placeholder="{{ __('userprofile.security.current_password') }}" required />
@@ -571,7 +571,7 @@
 							<div class="fw-semibold text-gray-800 mb-1">{{ __('userprofile.recovery.reset_password_link') }}</div>
 							<p class="text-muted fs-7 mb-0">{{ __('userprofile.recovery.reset_password_hint') }}</p>
 						</div>
-						<form action="{{ route('admin.user-profile.recovery.send-password-reset') }}" method="POST" class="d-inline">
+						<form action="{{ route('admin.user-profile.recovery.send-password-reset') }}" method="POST" class="d-inline security-ajax-form">
 							@csrf
 							<button type="submit" class="btn btn-sm btn-light-primary">{{ __('userprofile.recovery.send_reset_link') }}</button>
 						</form>
@@ -811,6 +811,11 @@
 	'activityDataUrl' => $activityDataUrl ?? route('admin.user-profile.activity.data'),
 	'activityLoadError' => __('userprofile.activity_filter.load_error'),
 	'settingsSavedMessage' => __('userprofile.settings.saved'),
+	'settingsSavingMessage' => __('userprofile.settings.saving'),
+	'settingsSaveError' => __('userprofile.js.settings_save_error'),
+	'securityLoadingText' => __('userprofile.js.loading'),
+	'backupCodesTitle' => __('userprofile.js.backup_codes_title'),
+	'errorGeneric' => __('userprofile.js.error'),
 	'csrfToken' => request()->session()->token(),
 	'successMessage' => session('success'),
 	'openEditProfileModal' => session('open_edit_profile_modal', false),

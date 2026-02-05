@@ -12,6 +12,7 @@ return [
         'strength_strong' => 'Strong',
         'logout_other_sessions' => 'Log out from all other devices/sessions',
         'submit' => 'Change password',
+        'saving' => 'Changing password...',
         'success' => 'Password has been changed. Security notification has been sent to your email.',
         'success_logout' => 'Password has been changed. You have been logged out from other devices.',
         'email_subject' => 'Your password was changed',
@@ -60,6 +61,7 @@ return [
         'revoked_one' => 'Session has been logged out.',
         'revoked_all' => 'You have been logged out from all devices.',
         'revoke_all_confirm' => 'Are you sure you want to log out from all devices? You will be logged out on this device too.',
+        'revoke_device_confirm' => 'Do you want to log out this device?',
         'empty' => 'No sessions recorded.',
     ],
     'email_verification' => [
@@ -146,6 +148,12 @@ return [
         'my_activity' => 'My activity',
         'no_activities' => 'No recorded activity.',
         'load_error' => 'Error loading data.',
+    ],
+    'js' => [
+        'loading' => 'Loading...',
+        'error' => 'Error.',
+        'settings_save_error' => 'Error saving.',
+        'backup_codes_title' => 'Backup codes',
     ],
     'activity' => [
         'changed_password' => 'Password changed',

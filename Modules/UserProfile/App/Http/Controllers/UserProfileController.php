@@ -583,7 +583,7 @@ class UserProfileController extends Controller
      * Promena lozinke: validacija, opciono logout ostalih sesija, email notifikacija, activity log.
      * Pri neuspehu: redirect na tab Bezbednost + upis u activity log.
      */
-    public function updatePassword(Request $request): RedirectResponse
+    public function updatePassword(Request $request): RedirectResponse|JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'current_password' => ['required', 'current_password'],
@@ -608,6 +608,9 @@ class UserProfileController extends Controller
                 ])
                 ->log('failed password change');
 
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => $validator->errors()->first(), 'errors' => $validator->errors()->toArray()], 422);
+            }
             return redirect()
                 ->route('admin.user-profile.overview')
                 ->withFragment('tab-bezbednost')
@@ -647,15 +650,19 @@ class UserProfileController extends Controller
         $successKey = $request->boolean('logout_other_sessions')
             ? 'userprofile.security.success_logout'
             : 'userprofile.security.success';
+        $message = __($successKey);
 
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $message, 'refresh' => $request->boolean('logout_other_sessions')]);
+        }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', __($successKey));
+            ->with('success', $message);
     }
 
     /**
      * Odjavi sesiju na pojedinačnom uređaju (revoke one session).
      */
-    public function revokeSession(Request $request, int $id): RedirectResponse
+    public function revokeSession(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
         $userSession = UserSession::where('id', $id)->where('user_id', $user->id)->firstOrFail();
@@ -676,8 +683,12 @@ class UserProfileController extends Controller
 
         $userSession->delete();
 
+        $message = __('userprofile.sessions.revoked_one');
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $message, 'session_id' => $id]);
+        }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', __('userprofile.sessions.revoked_one'));
+            ->with('success', $message);
     }
 
     /**
@@ -711,7 +722,7 @@ class UserProfileController extends Controller
     /**
      * Uključi 2FA: generiše secret i backup kodove, beleži u activity log.
      */
-    public function enableTwoFactor(Request $request): RedirectResponse
+    public function enableTwoFactor(Request $request): RedirectResponse|JsonResponse
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -731,15 +742,19 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('enabled two factor authentication');
 
+        $message = __('userprofile.two_factor.enabled');
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $message, 'recovery_codes' => $codes, 'refresh' => true]);
+        }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', __('userprofile.two_factor.enabled'))
+            ->with('success', $message)
             ->with('two_factor_recovery_codes', $codes);
     }
 
     /**
      * Isključi 2FA: briše secret i backup kodove, beleži u activity log.
      */
-    public function disableTwoFactor(Request $request): RedirectResponse
+    public function disableTwoFactor(Request $request): RedirectResponse|JsonResponse
     {
         $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -758,19 +773,27 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('disabled two factor authentication');
 
+        $message = __('userprofile.two_factor.disabled');
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $message, 'refresh' => true]);
+        }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', __('userprofile.two_factor.disabled'));
+            ->with('success', $message);
     }
 
     /**
      * Regeneriši backup kodove; beleži u activity log.
      */
-    public function regenerateBackupCodes(Request $request): RedirectResponse
+    public function regenerateBackupCodes(Request $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
         if (! $user->hasTwoFactorEnabled()) {
+            $msg = __('userprofile.two_factor.not_enabled');
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => $msg], 422);
+            }
             return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('error', __('userprofile.two_factor.not_enabled'));
+                ->with('error', $msg);
         }
         $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -786,8 +809,12 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('regenerated two factor backup codes');
 
+        $message = __('userprofile.two_factor.backup_codes_regenerated');
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $message, 'recovery_codes' => $codes, 'refresh' => true]);
+        }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', __('userprofile.two_factor.backup_codes_regenerated'))
+            ->with('success', $message)
             ->with('two_factor_recovery_codes', $codes);
     }
 
@@ -824,12 +851,16 @@ class UserProfileController extends Controller
     /**
      * Pošalji verifikacioni email ponovo; beleži u activity log, redirect na tab Bezbednost.
      */
-    public function resendVerificationEmail(Request $request): RedirectResponse
+    public function resendVerificationEmail(Request $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
         if ($user->hasVerifiedEmail()) {
+            $msg = __('userprofile.email_verification.already_verified');
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => $msg]);
+            }
             return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('success', __('userprofile.email_verification.already_verified'));
+                ->with('success', $msg);
         }
 
         try {
@@ -846,8 +877,12 @@ class UserProfileController extends Controller
                 ->withProperties(['ip' => $request->ip()])
                 ->log('requested email verification resend');
 
+            $errMsg = __('userprofile.email_verification.send_failed');
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => $errMsg], 422);
+            }
             return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('error', __('userprofile.email_verification.send_failed'));
+                ->with('error', $errMsg);
         }
 
         activity()
@@ -857,16 +892,20 @@ class UserProfileController extends Controller
             ->withProperties(['ip' => $request->ip()])
             ->log('requested email verification resend');
 
+        $msg = __('userprofile.email_verification.sent');
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $msg]);
+        }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
             ->with('status', 'verification-link-sent')
-            ->with('success', __('userprofile.email_verification.sent'));
+            ->with('success', $msg);
     }
 
     /**
      * Pošalji link za reset lozinke na email ulogovanog korisnika; beleži u activity log.
      * Ako mail server nije dostupan (npr. Mailpit nije pokrenut), prikazuje prijateljsku poruku.
      */
-    public function sendPasswordResetLink(Request $request): RedirectResponse
+    public function sendPasswordResetLink(Request $request): RedirectResponse|JsonResponse
     {
         $user = Auth::user();
 
@@ -884,8 +923,12 @@ class UserProfileController extends Controller
                 ->withProperties(['ip' => $request->ip(), 'error' => $e->getMessage()])
                 ->log('requested password reset link');
 
+            $errMsg = __('userprofile.recovery.send_failed');
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => $errMsg], 422);
+            }
             return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-                ->with('recovery_error', __('userprofile.recovery.send_failed'));
+                ->with('recovery_error', $errMsg);
         }
 
         activity()
@@ -896,12 +939,20 @@ class UserProfileController extends Controller
             ->log('requested password reset link');
 
         if ($status === PasswordBroker::RESET_LINK_SENT) {
+            $msg = __('userprofile.recovery.reset_link_sent');
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['message' => $msg]);
+            }
             return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
                 ->with('status', 'password-reset-link-sent')
-                ->with('success', __('userprofile.recovery.reset_link_sent'));
+                ->with('success', $msg);
         }
 
+        $errMsg = __($status);
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['message' => $errMsg], 422);
+        }
         return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('recovery_error', __($status));
+            ->with('recovery_error', $errMsg);
     }
 }
