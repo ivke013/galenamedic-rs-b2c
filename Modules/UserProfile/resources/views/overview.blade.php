@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('page-title', 'Profil korisnika')
+@section('page-title', __('userprofile.page_title'))
 
 @section('content')
 <div id="kt_content_container" class="container-xxl">
@@ -17,7 +17,7 @@
 						@else
 							<span class="symbol-label bg-light-primary text-primary fs-2hx fw-bold">{{ $user->initials }}</span>
 						@endif
-						<div class="position-absolute translate-middle bottom-0 start-100 mb-6 rounded-circle border border-4 border-body h-20px w-20px {{ $userIsOnline ? 'bg-success' : 'bg-secondary' }}" title="{{ $userIsOnline ? 'Online' : 'Offline' }}"></div>
+						<div class="position-absolute translate-middle bottom-0 start-100 mb-6 rounded-circle border border-4 border-body h-20px w-20px {{ $userIsOnline ? 'bg-success' : 'bg-secondary' }}" title="{{ $userIsOnline ? __('userprofile.general.online') : __('userprofile.general.offline') }}"></div>
 					</div>
 				</div>
 				<!--end::Pic-->
@@ -26,8 +26,8 @@
 					<div class="d-flex justify-content-between align-items-start flex-wrap mb-2">
 						<div class="d-flex flex-column">
 							<div class="d-flex align-items-center mb-2">
-								<a id="user-profile-full-name" href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{ $user->full_name ?: 'Korisnik' }}</a>
-								<a href="#" title="{{ $user->email_verified_at ? 'Email verifikovan' : 'Email nije verifikovan' }}"><i class="ki-duotone ki-verify fs-1 {{ $user->email_verified_at ? 'text-success' : 'text-warning' }}"><span class="path1"></span><span class="path2"></span></i></a>
+								<a id="user-profile-full-name" href="#" class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{ $user->full_name ?: __('userprofile.general.default_name') }}</a>
+								<a href="#" title="{{ $user->email_verified_at ? __('userprofile.general.verified_title') : __('userprofile.general.not_verified_title') }}"><i class="ki-duotone ki-verify fs-1 {{ $user->email_verified_at ? 'text-success' : 'text-warning' }}"><span class="path1"></span><span class="path2"></span></i></a>
 							</div>
 							<div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
 								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2">
@@ -37,29 +37,29 @@
 									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i><span id="user-profile-email-text">{{ $user->email ?? '—' }}</span>
 								</a>
 								<div class="d-flex align-items-center fs-9 {{ $userIsOnline ? 'text-success' : 'text-gray-500' }} ms-3 mt-1">
-									<span class="bullet bullet-dot {{ $userIsOnline ? 'bg-success' : 'bg-secondary' }} me-1"></span>{{ $userIsOnline ? 'Online' : 'Offline' }}
+									<span class="bullet bullet-dot {{ $userIsOnline ? 'bg-success' : 'bg-secondary' }} me-1"></span>{{ $userIsOnline ? __('userprofile.general.online') : __('userprofile.general.offline') }}
 								</div>
 							</div>
 						</div>
 						<div class="d-flex my-4">
-							<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_edit_profile">Izmeni profil</button>
+							<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_edit_profile">{{ __('userprofile.general.edit_profile') }}</button>
 						</div>
 					</div>
 					<div class="d-flex flex-wrap flex-stack">
 						<div class="d-flex flex-column flex-grow-1 pe-8">
 							<div class="d-flex flex-wrap">
-								<div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-boundary="window" title="{{ $activityCountLast7Days === 1 ? '1 aktivnost u poslednjih 7 dana' : $activityCountLast7Days . ' aktivnosti u poslednjih 7 dana' }}">
+								<div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-boundary="window" title="{{ $activityCountLast7Days === 1 ? __('userprofile.general.activity_count_one') : __('userprofile.general.activity_count_many', ['count' => $activityCountLast7Days]) }}">
 									<div class="d-flex align-items-center">
 										<i class="ki-duotone ki-arrow-up fs-3 text-success me-2"><span class="path1"></span><span class="path2"></span></i>
 										<div class="fs-2 fw-bold">{{ $activityCountLast7Days }}</div>
 									</div>
-									<div class="fw-semibold fs-6 text-gray-400">Aktivnost</div>
+									<div class="fw-semibold fs-6 text-gray-400">{{ __('userprofile.general.activity') }}</div>
 								</div>
 							</div>
 						</div>
 						<div class="d-flex align-items-center w-200px w-sm-300px flex-column mt-3">
 							<div class="d-flex justify-content-between w-100 mt-auto mb-2">
-								<span class="fw-semibold fs-6 text-gray-400">Complecija profila</span>
+								<span class="fw-semibold fs-6 text-gray-400">{{ __('userprofile.general.profile_completion') }}</span>
 								<span class="fw-bold fs-6">{{ $profileCompletionPercent }}%</span>
 							</div>
 							<div class="h-5px mx-3 w-100 bg-light mb-3">
@@ -73,16 +73,16 @@
 			<!--begin::Navs-->
 			<ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-5 fw-bold" role="tablist">
 				<li class="nav-item mt-2" role="presentation">
-					<a class="nav-link text-active-primary ms-0 me-10 py-5 active" data-bs-toggle="tab" href="#tab-pregled" role="tab">Pregled</a>
+					<a class="nav-link text-active-primary ms-0 me-10 py-5 active" data-bs-toggle="tab" href="#tab-pregled" role="tab">{{ __('userprofile.tabs.overview') }}</a>
 				</li>
 				<li class="nav-item mt-2" role="presentation">
-					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-podesavanja" role="tab">Podešavanja</a>
+					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-podesavanja" role="tab">{{ __('userprofile.tabs.settings') }}</a>
 				</li>
 				<li class="nav-item mt-2" role="presentation">
-					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-aktivnost" role="tab">Aktivnost</a>
+					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-aktivnost" role="tab">{{ __('userprofile.tabs.activity') }}</a>
 				</li>
 				<li class="nav-item mt-2" role="presentation">
-					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-bezbednost" role="tab">Bezbednost</a>
+					<a class="nav-link text-active-primary ms-0 me-10 py-5" data-bs-toggle="tab" href="#tab-bezbednost" role="tab">{{ __('userprofile.tabs.security') }}</a>
 				</li>
 			</ul>
 		</div>
@@ -96,65 +96,65 @@
 	<div class="card mb-5 mb-xl-10" id="kt_profile_details_view">
 		<div class="card-header">
 			<div class="card-title m-0">
-				<h3 class="fw-bold m-0">Detalji profila</h3>
+				<h3 class="fw-bold m-0">{{ __('userprofile.profile.details_title') }}</h3>
 			</div>
 		</div>
 		<div class="card-body p-9">
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Ime i prezime</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.full_name_label') }}</label>
 				<div class="col-lg-8">
 					<span id="user-profile-view-full-name" class="fw-bold fs-6 text-gray-800">{{ $user->full_name ?: '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Email</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.fields.email') }}</label>
 				<div class="col-lg-8 d-flex align-items-center flex-wrap gap-2">
 					<span id="user-profile-view-email" class="fw-bold fs-6 text-gray-800">{{ $user->email ?? '—' }}</span>
 					@if($user->email_verified_at)
-						<span class="badge badge-light-success">Verifikovan</span>
+						<span class="badge badge-light-success">{{ __('userprofile.profile.verified_badge') }}</span>
 					@else
-						<span class="badge badge-light-warning">Nije verifikovan</span>
+						<span class="badge badge-light-warning">{{ __('userprofile.profile.not_verified_badge') }}</span>
 					@endif
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Adresa</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.fields.address') }}</label>
 				<div class="col-lg-8">
 					<span id="user-profile-view-address" class="fw-bold fs-6 text-gray-800">{{ $user->address ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Mesto</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.fields.city') }}</label>
 				<div class="col-lg-8">
 					<span id="user-profile-view-city" class="fw-bold fs-6 text-gray-800">{{ $user->city ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Poštanski broj</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.fields.zip_code') }}</label>
 				<div class="col-lg-8">
 					<span id="user-profile-view-zip-code" class="fw-bold fs-6 text-gray-800">{{ $user->zip_code ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Država</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.fields.country') }}</label>
 				<div class="col-lg-8">
 					<span id="user-profile-view-country" class="fw-bold fs-6 text-gray-800">{{ $user->country ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Kontakt 1</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.fields.contact_1') }}</label>
 				<div class="col-lg-8">
 					<span id="user-profile-view-contact-1" class="fw-bold fs-6 text-gray-800">{{ $user->contact_1 ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Kontakt 2</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.fields.contact_2') }}</label>
 				<div class="col-lg-8">
 					<span id="user-profile-view-contact-2" class="fw-bold fs-6 text-gray-800">{{ $user->contact_2 ?? '—' }}</span>
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Website</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.fields.website') }}</label>
 				<div class="col-lg-8" id="user-profile-view-website">
 					@if($user->website)
 						<a href="{{ \Illuminate\Support\Str::startsWith($user->website, 'http') ? $user->website : 'https://' . $user->website }}" target="_blank" rel="noopener" class="fw-bold fs-6 text-gray-800 text-hover-primary">{{ $user->website }}</a>
@@ -164,23 +164,23 @@
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Email verifikovan</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.email_verified_label') }}</label>
 				<div class="col-lg-8">
 					@if($user->email_verified_at)
 						<span class="fw-bold fs-6 text-gray-800">{{ $user->email_verified_at->format('d.m.Y. H:i') }}</span>
 					@else
-						<span class="fw-bold fs-6 text-gray-600">Nije verifikovan</span>
+						<span class="fw-bold fs-6 text-gray-600">{{ __('userprofile.email_verification.status_not_verified') }}</span>
 					@endif
 				</div>
 			</div>
 			<div class="row mb-7">
-				<label class="col-lg-4 fw-semibold text-muted">Poslednji put ažuriran</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.last_updated') }}</label>
 				<div class="col-lg-8">
 					<span class="fw-bold fs-6 text-gray-800">{{ $user->updated_at->format('d.m.Y. H:i') }}</span>
 				</div>
 			</div>
 			<div class="row mb-10">
-				<label class="col-lg-4 fw-semibold text-muted">Kreiran</label>
+				<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.profile.created_at') }}</label>
 				<div class="col-lg-8">
 					<span class="fw-bold fs-6 text-gray-800">{{ $user->created_at->format('d.m.Y. H:i') }}</span>
 				</div>
@@ -194,7 +194,7 @@
 		<div class="tab-pane fade" id="tab-podesavanja" role="tabpanel">
 			<div class="card mb-5 mb-xl-10">
 				<div class="card-header">
-					<h3 class="card-title fw-bold m-0">Podešavanja</h3>
+					<h3 class="card-title fw-bold m-0">{{ __('userprofile.settings.title') }}</h3>
 				</div>
 				<div class="card-body p-9">
 					@php
@@ -204,7 +204,7 @@
 						];
 					@endphp
 					<div class="row mb-7">
-						<label class="col-lg-4 fw-semibold text-muted">Jezik admin panela</label>
+						<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.settings.admin_language') }}</label>
 						<div class="col-lg-8">
 							<div class="d-flex flex-wrap gap-2">
 								@foreach($adminEnabledLanguages as $lang)
@@ -216,75 +216,75 @@
 									@endif
 								@endforeach
 							</div>
-							<div class="form-text text-muted mt-2">Izabrani jezik važi za celokupan admin panel.</div>
+							<div class="form-text text-muted mt-2">{{ __('userprofile.settings.admin_language_hint') }}</div>
 						</div>
 					</div>
 					<div class="row mb-7">
-						<label class="col-lg-4 fw-semibold text-muted">Tema</label>
+						<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.settings.theme') }}</label>
 						<div class="col-lg-8">
 							<div class="d-flex flex-wrap gap-2" id="profile-theme-buttons">
 								<button type="button" class="btn btn-sm btn-light-primary profile-theme-btn" data-theme="light">
 									<i class="ki-duotone ki-night-day fs-4 me-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span><span class="path6"></span><span class="path7"></span><span class="path8"></span><span class="path9"></span><span class="path10"></span></i>
-									Light
+									{{ __('userprofile.settings.theme_light') }}
 								</button>
 								<button type="button" class="btn btn-sm btn-light-primary profile-theme-btn" data-theme="dark">
 									<i class="ki-duotone ki-moon fs-4 me-2"><span class="path1"></span><span class="path2"></span></i>
-									Dark
+									{{ __('userprofile.settings.theme_dark') }}
 								</button>
 							</div>
-							<div class="form-text text-muted mt-2">Ista opcija kao u toolbaru.</div>
+							<div class="form-text text-muted mt-2">{{ __('userprofile.settings.theme_hint') }}</div>
 						</div>
 					</div>
 					<!--begin::Email notifikacije + Privatnost i prikaz (jedna forma)-->
 					<form action="{{ route('admin.user-profile.settings.update') }}" method="POST" id="form-podesavanja">
 						@csrf
 						<div class="separator separator-dashed my-7"></div>
-						<h5 class="fw-bold mb-4">Email notifikacije</h5>
-						<p class="text-muted fs-6 mb-5">Izaberite kada želite da primate email obaveštenja.</p>
+						<h5 class="fw-bold mb-4">{{ __('userprofile.settings.email_notifications') }}</h5>
+						<p class="text-muted fs-6 mb-5">{{ __('userprofile.settings.email_notifications_hint') }}</p>
 						<div class="row mb-5">
 							<div class="col-lg-8">
 								<label class="form-check form-check-custom form-check-solid mb-4">
 									<input class="form-check-input" type="checkbox" name="notify_on_login" value="1" {{ $user->notify_on_login ? 'checked' : '' }} />
-									<span class="form-check-label fw-semibold text-gray-700">Prijava na nalog</span>
+									<span class="form-check-label fw-semibold text-gray-700">{{ __('userprofile.settings.notify_login') }}</span>
 								</label>
 								<label class="form-check form-check-custom form-check-solid mb-4">
 									<input class="form-check-input" type="checkbox" name="notify_on_failed_login" value="1" {{ $user->notify_on_failed_login ? 'checked' : '' }} />
-									<span class="form-check-label fw-semibold text-gray-700">Neuspešan login</span>
+									<span class="form-check-label fw-semibold text-gray-700">{{ __('userprofile.settings.notify_failed_login') }}</span>
 								</label>
 								<label class="form-check form-check-custom form-check-solid mb-4">
 									<input class="form-check-input" type="checkbox" name="notify_on_password_change" value="1" {{ $user->notify_on_password_change ? 'checked' : '' }} />
-									<span class="form-check-label fw-semibold text-gray-700">Promena lozinke</span>
+									<span class="form-check-label fw-semibold text-gray-700">{{ __('userprofile.settings.notify_password_change') }}</span>
 								</label>
 							</div>
 						</div>
 						<!--begin::Privatnost i prikaz-->
 						<div class="separator separator-dashed my-7"></div>
-						<h5 class="fw-bold mb-4">Privatnost i prikaz</h5>
+						<h5 class="fw-bold mb-4">{{ __('userprofile.settings.privacy_display') }}</h5>
 						<div class="row mb-5">
-							<label class="col-lg-4 fw-semibold text-muted">Ko vidi moje ime (ako ima javni deo)</label>
+							<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile.settings.visibility_name_label') }}</label>
 							<div class="col-lg-8">
 								<select name="visibility_name" class="form-select form-select-solid">
-									<option value="public" {{ ($user->visibility_name ?? 'public') === 'public' ? 'selected' : '' }}>Svi</option>
-									<option value="logged_in" {{ ($user->visibility_name ?? '') === 'logged_in' ? 'selected' : '' }}>Samo ulogovani</option>
-									<option value="nobody" {{ ($user->visibility_name ?? '') === 'nobody' ? 'selected' : '' }}>Niko</option>
+									<option value="public" {{ ($user->visibility_name ?? 'public') === 'public' ? 'selected' : '' }}>{{ __('userprofile.settings.visibility_public') }}</option>
+									<option value="logged_in" {{ ($user->visibility_name ?? '') === 'logged_in' ? 'selected' : '' }}>{{ __('userprofile.settings.visibility_logged_in') }}</option>
+									<option value="nobody" {{ ($user->visibility_name ?? '') === 'nobody' ? 'selected' : '' }}>{{ __('userprofile.settings.visibility_nobody') }}</option>
 								</select>
-								<div class="form-text text-muted mt-1">Ko može da vidi vaše ime na javnom delu sajta.</div>
+								<div class="form-text text-muted mt-1">{{ __('userprofile.settings.visibility_name_hint') }}</div>
 							</div>
 						</div>
 						<div class="row mb-5">
 							<div class="col-lg-8 offset-lg-4">
 								<label class="form-check form-check-custom form-check-solid mb-4">
 									<input class="form-check-input" type="checkbox" name="hide_email" value="1" {{ $user->hide_email ? 'checked' : '' }} />
-									<span class="form-check-label fw-semibold text-gray-700">Sakrij email u prikazu</span>
+									<span class="form-check-label fw-semibold text-gray-700">{{ __('userprofile.settings.hide_email') }}</span>
 								</label>
 								<label class="form-check form-check-custom form-check-solid mb-4">
 									<input class="form-check-input" type="checkbox" name="analytics_cookies_consent" value="1" {{ $user->analytics_cookies_consent ? 'checked' : '' }} />
-									<span class="form-check-label fw-semibold text-gray-700">Pristanak na analitiku / kolačiće</span>
+									<span class="form-check-label fw-semibold text-gray-700">{{ __('userprofile.settings.analytics_consent') }}</span>
 								</label>
 							</div>
 						</div>
 						<div class="separator separator-dashed my-7"></div>
-						<button type="submit" class="btn btn-primary" data-loading-text="{{ __('userprofile.settings.saving') }}">Sačuvaj promene</button>
+						<button type="submit" class="btn btn-primary" data-loading-text="{{ __('userprofile.settings.saving') }}">{{ __('userprofile.settings.save_changes') }}</button>
 					</form>
 					<!--end::Email notifikacije + Privatnost i prikaz-->
 				</div>
@@ -668,7 +668,7 @@
 	<div class="modal-dialog modal-dialog-centered modal-lg">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h2 class="fw-bold" id="kt_modal_edit_profile_label">Izmeni profil</h2>
+				<h2 class="fw-bold" id="kt_modal_edit_profile_label">{{ __('userprofile.profile.edit_profile') }}</h2>
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 			</div>
 			<form action="{{ route('admin.user-profile.profile-details.update') }}" method="POST" id="kt_modal_edit_profile_form" enctype="multipart/form-data">
@@ -679,7 +679,7 @@
 						<div class="alert alert-danger d-flex align-items-center mb-5">
 							<i class="ki-duotone ki-information-5 fs-2hx text-danger me-3"><span class="path1"></span><span class="path2"></span></i>
 							<div class="d-flex flex-column">
-								<span class="fw-bold">Ispravite greške u formi:</span>
+								<span class="fw-bold">{{ __('userprofile.profile.fix_errors') }}</span>
 								<ul class="mb-0 mt-1 ps-3">
 									@foreach($errors->all() as $err)
 										<li>{{ $err }}</li>
@@ -691,17 +691,17 @@
 					<!--begin::Tabs-->
 					<ul class="nav nav-tabs nav-line-tabs nav-line-tabs-2x mb-5 fs-6" role="tablist">
 						<li class="nav-item" role="presentation">
-							<a class="nav-link active" data-bs-toggle="tab" href="#kt_modal_edit_profile_tab_profil" role="tab">Profil</a>
+							<a class="nav-link active" data-bs-toggle="tab" href="#kt_modal_edit_profile_tab_profil" role="tab">{{ __('userprofile.profile.tab_profile') }}</a>
 						</li>
 						<li class="nav-item" role="presentation">
-							<a class="nav-link" data-bs-toggle="tab" href="#kt_modal_edit_profile_tab_adresa" role="tab">Adresa i kontakt</a>
+							<a class="nav-link" data-bs-toggle="tab" href="#kt_modal_edit_profile_tab_adresa" role="tab">{{ __('userprofile.profile.tab_address_contact') }}</a>
 						</li>
 					</ul>
 					<div class="tab-content" id="kt_modal_edit_profile_tab_content">
 						<!--begin::Tab Profil-->
 						<div class="tab-pane fade show active" id="kt_modal_edit_profile_tab_profil" role="tabpanel">
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">Avatar</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.avatar') }}</label>
 								<div class="col-lg-8">
 									<div class="image-input image-input-outline" data-kt-image-input="true" style="background-image: url('{{ asset('admin-default/assets/media/svg/avatars/blank.svg') }}')">
 										<div class="image-input-wrapper w-125px h-125px {{ $user->avatar ? '' : 'd-flex align-items-center justify-content-center bg-light-primary' }}" style="{{ $user->avatar ? "background-image: url('" . asset($user->avatar) . "')" : '' }}">
@@ -709,34 +709,34 @@
 															<span class="text-primary fs-2hx fw-bold">{{ $user->initials }}</span>
 														@endif
 													</div>
-										<label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="Promeni avatar">
+										<label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="{{ __('userprofile.profile.change_avatar') }}">
 											<i class="ki-duotone ki-pencil fs-7"><span class="path1"></span><span class="path2"></span></i>
 											<input type="file" name="avatar" accept=".png, .jpg, .jpeg" />
 											<input type="hidden" name="avatar_remove" />
 										</label>
-										<span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="Otkaži"><i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i></span>
-										<span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="Ukloni avatar"><i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+										<span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="{{ __('userprofile.profile.cancel_avatar') }}"><i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+										<span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="{{ __('userprofile.profile.remove_avatar') }}"><i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i></span>
 									</div>
-									<div class="form-text">Dozvoljeni formati: png, jpg, jpeg.</div>
+									<div class="form-text">{{ __('userprofile.profile.avatar_formats') }}</div>
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label required fw-semibold fs-6">Ime i prezime</label>
+								<label class="col-lg-4 col-form-label required fw-semibold fs-6">{{ __('userprofile.profile.full_name_label') }}</label>
 								<div class="col-lg-8">
 									<div class="row">
 										<div class="col-lg-6 fv-row">
-											<input type="text" name="first_name" class="form-control form-control-lg form-control-solid mb-3 mb-lg-0" placeholder="Ime" value="{{ old('first_name', $user->first_name) }}" />
+											<input type="text" name="first_name" class="form-control form-control-lg form-control-solid mb-3 mb-lg-0" placeholder="{{ __('userprofile.profile.fields.first_name') }}" value="{{ old('first_name', $user->first_name) }}" />
 										</div>
 										<div class="col-lg-6 fv-row">
-											<input type="text" name="last_name" class="form-control form-control-lg form-control-solid" placeholder="Prezime" value="{{ old('last_name', $user->last_name) }}" />
+											<input type="text" name="last_name" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.last_name') }}" value="{{ old('last_name', $user->last_name) }}" />
 										</div>
 									</div>
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label required fw-semibold fs-6">Email</label>
+								<label class="col-lg-4 col-form-label required fw-semibold fs-6">{{ __('userprofile.profile.fields.email') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="email" name="email" class="form-control form-control-lg form-control-solid" placeholder="Email" value="{{ old('email', $user->email) }}" required />
+									<input type="email" name="email" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.email') }}" value="{{ old('email', $user->email) }}" required />
 								</div>
 							</div>
 						</div>
@@ -744,51 +744,51 @@
 						<!--begin::Tab Adresa i kontakt-->
 						<div class="tab-pane fade" id="kt_modal_edit_profile_tab_adresa" role="tabpanel">
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">Adresa</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.address') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="address" class="form-control form-control-lg form-control-solid" placeholder="Adresa" value="{{ old('address', $user->address) }}" />
+									<input type="text" name="address" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.address') }}" value="{{ old('address', $user->address) }}" />
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">Mesto</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.city') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="city" class="form-control form-control-lg form-control-solid" placeholder="Mesto" value="{{ old('city', $user->city) }}" />
+									<input type="text" name="city" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.city') }}" value="{{ old('city', $user->city) }}" />
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">Poštanski broj</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.zip_code') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="zip_code" class="form-control form-control-lg form-control-solid" placeholder="Poštanski broj" value="{{ old('zip_code', $user->zip_code) }}" />
+									<input type="text" name="zip_code" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.zip_code') }}" value="{{ old('zip_code', $user->zip_code) }}" />
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">Država</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.country') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="country" class="form-control form-control-lg form-control-solid" placeholder="Država" value="{{ old('country', $user->country) }}" />
+									<input type="text" name="country" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.country') }}" value="{{ old('country', $user->country) }}" />
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">Kontakt 1</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.contact_1') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="contact_1" class="form-control form-control-lg form-control-solid" placeholder="Kontakt 1" value="{{ old('contact_1', $user->contact_1) }}" />
+									<input type="text" name="contact_1" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.contact_1') }}" value="{{ old('contact_1', $user->contact_1) }}" />
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">Kontakt 2</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.contact_2') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="contact_2" class="form-control form-control-lg form-control-solid" placeholder="Kontakt 2" value="{{ old('contact_2', $user->contact_2) }}" />
+									<input type="text" name="contact_2" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.contact_2') }}" value="{{ old('contact_2', $user->contact_2) }}" />
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">Website</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.website') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="website" class="form-control form-control-lg form-control-solid" placeholder="Website" value="{{ old('website', $user->website) }}" />
+									<input type="text" name="website" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.website') }}" value="{{ old('website', $user->website) }}" />
 								</div>
 							</div>
 							<div class="row mb-6">
-								<label class="col-lg-4 col-form-label fw-semibold fs-6">JMBG</label>
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile.profile.fields.jmbg') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="jmbg" class="form-control form-control-lg form-control-solid" placeholder="JMBG" maxlength="13" value="{{ old('jmbg', $user->jmbg) }}" />
+									<input type="text" name="jmbg" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile.profile.fields.jmbg') }}" maxlength="13" value="{{ old('jmbg', $user->jmbg) }}" />
 								</div>
 							</div>
 						</div>
@@ -796,8 +796,8 @@
 					</div>
 				</div>
 				<div class="modal-footer">
-					<button type="button" class="btn btn-light" data-bs-dismiss="modal">Otkaži</button>
-					<button type="submit" class="btn btn-primary" data-loading-text="{{ __('userprofile.settings.saving') }}">Sačuvaj</button>
+					<button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('userprofile.profile.cancel') }}</button>
+					<button type="submit" class="btn btn-primary" data-loading-text="{{ __('userprofile.settings.saving') }}">{{ __('userprofile.profile.save') }}</button>
 				</div>
 			</form>
 		</div>

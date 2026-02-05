@@ -56,11 +56,11 @@
 				@if($activity->description === 'updated notification settings' && !empty($activity->properties['changes']))
 					<div class="mt-2 fs-7 text-gray-600">
 						@foreach($activity->properties['changes'] as $change)
-							<div>{{ $change['label'] }}: {{ $change['from'] ? 'da' : 'ne' }} → {{ $change['to'] ? 'da' : 'ne' }}</div>
+							<div>{{ $change['label'] }}: {{ $change['from'] ? __('userprofile.activity.yes') : __('userprofile.activity.no') }} → {{ $change['to'] ? __('userprofile.activity.yes') : __('userprofile.activity.no') }}</div>
 						@endforeach
 					</div>
 				@elseif(str_starts_with($activity->description ?? '', 'changed theme to') && !empty($activity->properties['theme']))
-					<div class="mt-2 fs-7 text-gray-600">Tema: {{ $activity->properties['theme'] }}</div>
+					<div class="mt-2 fs-7 text-gray-600">{{ __('userprofile.settings.theme') }}: {{ $activity->properties['theme'] }}</div>
 				@elseif($activity->description === 'updated privacy settings' && !empty($activity->properties['changes']))
 					<div class="mt-2 fs-7 text-gray-600">
 						@foreach($activity->properties['changes'] as $change)

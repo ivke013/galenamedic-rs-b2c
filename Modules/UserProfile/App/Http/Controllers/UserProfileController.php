@@ -381,10 +381,18 @@ class UserProfileController extends Controller
             'jmbg' => ['nullable', 'string', 'size:13', 'regex:/^[0-9]{13}$/'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,jpg,png', 'max:2048'],
         ], [], [
-            'first_name' => 'Ime',
-            'last_name' => 'Prezime',
-            'email' => 'Email',
-            'jmbg' => 'JMBG',
+            'first_name' => __('userprofile.profile.fields.first_name'),
+            'last_name' => __('userprofile.profile.fields.last_name'),
+            'email' => __('userprofile.profile.fields.email'),
+            'address' => __('userprofile.profile.fields.address'),
+            'city' => __('userprofile.profile.fields.city'),
+            'zip_code' => __('userprofile.profile.fields.zip_code'),
+            'country' => __('userprofile.profile.fields.country'),
+            'contact_1' => __('userprofile.profile.fields.contact_1'),
+            'contact_2' => __('userprofile.profile.fields.contact_2'),
+            'website' => __('userprofile.profile.fields.website'),
+            'jmbg' => __('userprofile.profile.fields.jmbg'),
+            'avatar' => __('userprofile.profile.fields.avatar'),
         ]);
 
         if ($validator->fails()) {
@@ -498,7 +506,7 @@ class UserProfileController extends Controller
             return response()->json([
                 'message' => __('userprofile.profile.saved'),
                 'user' => [
-                    'full_name' => $user->full_name ?: 'Korisnik',
+                    'full_name' => $user->full_name ?: __('userprofile.general.default_name'),
                     'email' => $user->email ?? '',
                     'avatar_url' => $user->avatar ? asset($user->avatar) : null,
                     'initials' => $user->initials ?? '',
