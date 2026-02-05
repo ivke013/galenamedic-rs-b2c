@@ -214,7 +214,7 @@ class UserProfileController extends Controller
         $userprofile = Activity::where('log_name', 'userprofile')
             ->where('causer_id', $user->id)
             ->where('causer_type', User::class)
-            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes', 'requested email verification resend', 'email verified', 'requested password reset link', 'updated profile details'])
+            ->whereIn('description', ['changed password', 'failed password change', 'changed email', 'enabled two factor authentication', 'disabled two factor authentication', 'regenerated two factor backup codes', 'requested email verification resend', 'email verified', 'requested password reset link', 'revoked session', 'revoked all sessions'])
             ->latest()
             ->limit(30)
             ->get();

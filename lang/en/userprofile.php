@@ -138,6 +138,7 @@ return [
     'two_factor' => [
         'title' => 'Two-factor authentication (2FA)',
         'in_development' => 'This option is in development. TOTP (authenticator app) and login verification will be added later.',
+        'not_available' => 'Not available / Coming soon',
         'status_enabled' => '2FA is enabled',
         'status_disabled' => '2FA is not enabled (recommended to enable)',
         'authenticator_app' => 'Authenticator app (TOTP)',
@@ -194,6 +195,8 @@ return [
         'email_verified' => 'Email verified',
         'password_reset_link_requested' => 'Password reset link requested',
         'profile_details_updated' => 'Profile details updated',
+        'revoked_session' => 'Session revoked',
+        'revoked_all_sessions' => 'All sessions revoked',
     ],
     'activity_filter' => [
         'all' => 'All',

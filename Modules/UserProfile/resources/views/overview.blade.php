@@ -487,19 +487,14 @@
 				<div class="card-header">
 					<h3 class="card-title fw-bold m-0">{{ __('userprofile.two_factor.title') }}</h3>
 					<div class="card-toolbar">
-						<span class="badge badge-light-info fs-8 me-2">{{ __('userprofile.two_factor.in_development') }}</span>
 						@if($user->hasTwoFactorEnabled())
 							<span class="badge badge-light-success fs-7">{{ __('userprofile.two_factor.status_enabled') }}</span>
 						@else
-							<span class="badge badge-light-warning fs-7">{{ __('userprofile.two_factor.status_disabled') }}</span>
+							<span class="badge badge-light-secondary fs-7">{{ __('userprofile.two_factor.not_available') }}</span>
 						@endif
 					</div>
 				</div>
 				<div class="card-body p-5 p-lg-9">
-					<div class="alert alert-info d-flex align-items-center mb-5 py-3">
-						<i class="ki-duotone ki-information-5 fs-2 text-info me-3"><span class="path1"></span><span class="path2"></span></i>
-						<span class="fs-7">{{ __('userprofile.two_factor.in_development') }}</span>
-					</div>
 					@if(session('two_factor_recovery_codes'))
 						<div class="alert alert-success d-flex flex-column mb-5">
 							<span class="fw-bold mb-2">{{ __('userprofile.two_factor.backup_codes_hint') }}</span>
@@ -577,15 +572,6 @@
 						</form>
 					</div>
 
-					<!-- Sigurnosna pitanja -->
-					<div class="d-flex flex-wrap align-items-center gap-2 mb-5 pb-5 border-bottom border-gray-200">
-						<div class="flex-grow-1">
-							<div class="fw-semibold text-gray-800 mb-1">{{ __('userprofile.recovery.security_questions') }}</div>
-							<p class="text-muted fs-7 mb-0">{{ __('userprofile.recovery.security_questions_hint') }}</p>
-						</div>
-						<span class="badge badge-light-secondary fs-8">{{ __('userprofile.recovery.rarely_used') }}</span>
-					</div>
-
 					<!-- Backup email -->
 					<div class="d-flex flex-wrap align-items-center gap-2">
 						<div class="flex-grow-1">
@@ -629,7 +615,8 @@
 												'requested email verification resend' => __('userprofile.security_activities.email_verification_sent'),
 												'email verified' => __('userprofile.security_activities.email_verified'),
 												'requested password reset link' => __('userprofile.security_activities.password_reset_link_requested'),
-												'updated profile details' => __('userprofile.security_activities.profile_details_updated'),
+												'revoked session' => __('userprofile.security_activities.revoked_session'),
+												'revoked all sessions' => __('userprofile.security_activities.revoked_all_sessions'),
 												default => $act->description,
 											};
 											$isWarning = in_array($act->description, ['failed login attempt', 'failed password change'], true);

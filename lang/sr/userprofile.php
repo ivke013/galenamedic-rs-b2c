@@ -138,6 +138,7 @@ return [
     'two_factor' => [
         'title' => 'Dvofaktorska autentifikacija (2FA)',
         'in_development' => 'Ova opcija je u toku. TOTP (authenticator aplikacija) i provera pri prijavi biće dodati kasnije.',
+        'not_available' => 'Nije dostupno / U planu',
         'status_enabled' => '2FA je aktivna',
         'status_disabled' => '2FA nije aktivna (preporučuje se uključivanje)',
         'authenticator_app' => 'Authenticator aplikacija (TOTP)',
@@ -194,6 +195,8 @@ return [
         'email_verified' => 'Email verifikovan',
         'password_reset_link_requested' => 'Zahtevan link za reset lozinke',
         'profile_details_updated' => 'Detalji profila ažurirani',
+        'revoked_session' => 'Sesija opozvana',
+        'revoked_all_sessions' => 'Sve sesije opozvane',
     ],
     'activity_filter' => [
         'all' => 'Sve',
