@@ -3,7 +3,17 @@
 @section('page-title', __('userprofile::userprofile.page_title'))
 
 @section('content')
-<div id="kt_content_container" class="container-xxl">
+<div id="kt_content_container" class="container-xxl" @if(!empty($viewUserMode)) data-user-profile-view-only="true" @endif>
+	@if(!empty($viewUserMode))
+	<div class="alert alert-dismissible bg-light-primary border border-primary border-dashed d-flex flex-column flex-sm-row p-5 mb-5">
+		<i class="ki-duotone ki-information-5 fs-2hx text-primary me-4 mb-2 mb-sm-0"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
+		<div class="d-flex flex-column pe-0 pe-sm-10">
+			<h5 class="mb-1">{{ __('userprofile::userprofile.general.view_only_notice') }}</h5>
+			<span>{{ __('userprofile::userprofile.general.view_only_hint') }}</span>
+		</div>
+		<a href="{{ route('admin.users.show', $user) }}" class="btn btn-primary ms-sm-auto mt-2 mt-sm-0">{{ __('userprofile::userprofile.general.back_to_user') }}</a>
+	</div>
+	@endif
 	<!--begin::Navbar-->
 	<div class="card mb-5 mb-xl-10">
 		<div class="card-body pt-9 pb-0">
@@ -42,7 +52,11 @@
 							</div>
 						</div>
 						<div class="d-flex my-4">
-							<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_edit_profile">{{ __('userprofile::userprofile.general.edit_profile') }}</button>
+							@if(!empty($viewUserMode))
+								<a href="{{ route('admin.users.show', $user) }}" class="btn btn-sm btn-light-primary">{{ __('userprofile::userprofile.general.back_to_user') }}</a>
+							@else
+								<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_edit_profile">{{ __('userprofile::userprofile.general.edit_profile') }}</button>
+							@endif
 						</div>
 					</div>
 					<div class="d-flex flex-wrap flex-stack">
@@ -751,6 +765,22 @@
 <!--end::Modal - Edit Profile-->
 
 @push('scripts')
+@if(!empty($viewUserMode))
+<script>
+(function() {
+	var container = document.querySelector('[data-user-profile-view-only="true"]');
+	if (!container) return;
+	['#tab-podesavanja', '#tab-bezbednost'].forEach(function(sel) {
+		var tab = document.querySelector(sel);
+		if (tab) {
+			tab.querySelectorAll('input, select, textarea, button[type="submit"]').forEach(function(el) {
+				el.disabled = true;
+			});
+		}
+	});
+})();
+</script>
+@endif
 <script type="application/json" id="user-profile-config">
 {!! json_encode([
 	'themeUpdateUrl' => route('admin.user-profile.theme.update'),

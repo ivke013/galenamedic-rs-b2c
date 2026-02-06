@@ -14,6 +14,7 @@ use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Services\UserManagerService;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -195,28 +196,52 @@ class UserController extends Controller
                 'email_verification' => $request->get('email_verification'),
                 'created_from' => $request->get('created_from'),
                 'created_to' => $request->get('created_to'),
+                'sort' => $request->get('sort'),
+                'sort_dir' => $request->get('sort_dir'),
             ]
         );
 
         $roles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $sortColumn = $request->get('sort', 'created_at');
+        $sortDir = $request->get('sort_dir', 'desc');
 
         if ($request->ajax() || $request->wantsJson()) {
             $rowsHtml = view('usermanager::users.partials.table_rows', compact('users'))->render();
-            $paginationHtml = $users->hasPages() ? (string) $users->links() : '';
+            $paginationSummary = __('usermanager::usermanager.pagination_showing', [
+                'first' => $users->firstItem() ?? 0,
+                'last' => $users->lastItem() ?? 0,
+                'total' => $users->total(),
+            ]);
+            $paginationLinksHtml = $users->hasPages()
+                ? (string) $users->links('usermanager::pagination.bootstrap-5-links')
+                : '';
 
             return response()->json([
                 'rows' => $rowsHtml,
-                'pagination' => $paginationHtml,
+                'pagination_summary' => $paginationSummary,
+                'pagination' => $paginationLinksHtml,
             ]);
         }
 
-        return view('usermanager::users.index', compact('users', 'roles'));
+        return view('usermanager::users.index', compact('users', 'roles', 'sortColumn', 'sortDir'));
     }
 
-    public function show(User $user): View
+    public function show(User $user): \Illuminate\Http\RedirectResponse
     {
         $user->load(['roles', 'latestSession']);
-        return view('usermanager::users.show', compact('user'));
+        // Prikaz istog profila sa tabovima (Pregled, Podešavanja, Aktivnost, Bezbednost) kao User Profile
+        return redirect()->route('admin.user-profile.overview.user', $user);
+    }
+
+    public function activity(User $user): View
+    {
+        $activities = Activity::query()
+            ->where('causer_id', $user->getKey())
+            ->where('causer_type', $user->getMorphClass())
+            ->latest()
+            ->paginate(20);
+
+        return view('usermanager::users.activity', compact('user', 'activities'));
     }
 
     public function edit(User $user): View|RedirectResponse

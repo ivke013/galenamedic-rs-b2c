@@ -34,7 +34,34 @@ class UserManagerService
             })
             ->when(!empty($filters['created_from']), fn (Builder $q) => $q->whereDate('created_at', '>=', $filters['created_from']))
             ->when(!empty($filters['created_to']), fn (Builder $q) => $q->whereDate('created_at', '<=', $filters['created_to']))
-            ->orderBy('created_at', 'desc');
+            ->when(!empty($filters['sort']), function (Builder $q) use ($filters) {
+                $column = $filters['sort'];
+                $dir = strtolower($filters['sort_dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+                $allowed = ['name', 'email', 'role', 'status', 'email_verified_at', 'last_login', 'created_at'];
+                if (! in_array($column, $allowed, true)) {
+                    $column = 'created_at';
+                    $dir = 'desc';
+                }
+                if ($column === 'name') {
+                    $q->orderBy('first_name', $dir)->orderBy('last_name', $dir)->orderBy('name', $dir);
+                } elseif ($column === 'role') {
+                    // U bazi je model_type = 'App\Models\User' (morph map u AppServiceProvider)
+                    $q->orderByRaw(
+                        '(SELECT MIN(r.name) FROM model_has_roles mhr INNER JOIN roles r ON r.id = mhr.role_id WHERE mhr.model_id = users.id AND mhr.model_type = ?) ' . $dir,
+                        ['App\Models\User']
+                    );
+                } elseif ($column === 'email_verified_at') {
+                    $q->orderByRaw('email_verified_at IS NULL ' . ($dir === 'asc' ? 'ASC' : 'DESC'))
+                        ->orderBy('email_verified_at', $dir);
+                } elseif ($column === 'last_login') {
+                    // Poslednje logovanje = MAX(last_activity) iz user_sessions; korisnici bez sesije na kraj
+                    $sub = '(SELECT MAX(us.last_activity) FROM user_sessions us WHERE us.user_id = users.id)';
+                    $q->orderByRaw($sub . ' IS NULL ASC')->orderByRaw($sub . ' ' . $dir);
+                } else {
+                    $q->orderBy($column, $dir);
+                }
+            })
+            ->when(empty($filters['sort']), fn (Builder $q) => $q->orderBy('created_at', 'desc'));
     }
 
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator

@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\UserManager\App\Models\User;
 use Modules\UserProfile\App\Http\Requests\UpdateBackupEmailRequest;
 use Modules\UserProfile\App\Http\Requests\UpdatePasswordRequest;
 use Modules\UserProfile\App\Http\Requests\UpdatePrivacySettingsRequest;
@@ -50,11 +51,40 @@ class UserProfileController extends Controller
     }
 
     /**
+     * Prikaz profila drugog korisnika (user panel) – za admine iz liste korisnika.
+     */
+    public function overviewForUser(User $user): View|RedirectResponse
+    {
+        if ($user->id === Auth::id()) {
+            return redirect()->route('admin.user-profile.overview');
+        }
+
+        $data = $this->overviewService->dataFor($user, request());
+        $data['viewUserMode'] = true;
+        $data['activityDataUrl'] = route('admin.user-profile.activity.data', ['view_user_id' => $user->id]);
+        $data['securityActivityDataUrl'] = route('admin.user-profile.security-activity.data', ['view_user_id' => $user->id]);
+
+        return view('userprofile::overview', $data);
+    }
+
+    /**
+     * Resolves user for profile data: view_user_id (when viewing another user) or current user.
+     */
+    private function userForProfileRequest(Request $request): User
+    {
+        $viewUserId = $request->get('view_user_id');
+        if ($viewUserId && ($u = User::find($viewUserId))) {
+            return $u;
+        }
+        return Auth::user();
+    }
+
+    /**
      * Vraća HTML timeline aktivnosti za AJAX (filter + opciono date_from, date_to).
      */
     public function activityData(Request $request): \Illuminate\Http\Response
     {
-        $user = Auth::user();
+        $user = $this->userForProfileRequest($request);
         $activitiesGroupedByDay = $this->activityService->getFilteredAndGroupedActivities(
             $user,
             $request->get('activity_filter', 'all'),
@@ -74,7 +104,7 @@ class UserProfileController extends Controller
      */
     public function securityActivityData(Request $request): \Illuminate\Http\Response
     {
-        $user = Auth::user();
+        $user = $this->userForProfileRequest($request);
         $paginator = $this->activityService->getSecurityActivitiesPaginated($user, $request);
 
         $html = view('userprofile::partials.security-activities-table', [

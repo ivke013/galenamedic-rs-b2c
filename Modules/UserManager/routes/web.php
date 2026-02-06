@@ -18,6 +18,7 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.users.')->group
     Route::get('users/create', [UserController::class, 'create'])->name('create');
     Route::post('users', [UserController::class, 'store'])->name('store');
     Route::get('users/{user}', [UserController::class, 'show'])->name('show');
+    Route::get('users/{user}/activity', [UserController::class, 'activity'])->name('activity');
     Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('edit');
     Route::match(['put', 'patch'], 'users/{user}', [UserController::class, 'update'])->name('update');
     Route::delete('users/{user}', [UserController::class, 'destroy'])->name('destroy');

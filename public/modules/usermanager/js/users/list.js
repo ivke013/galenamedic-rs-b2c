@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * LISTA KORISNIKA - pretraga i filter
+ * LISTA KORISNIKA - pretraga, filter i AJAX paginacija
  * ============================================================================
  *
  * STRANICA:  Modules/UserManager/resources/views/users/index.blade.php
@@ -10,7 +10,9 @@
  *   1. Pretraga - dok kucaš u polje, posle 300ms šalje se zahtev i tabela
  *      se osvežava bez reload-a cele stranice
  *   2. Filter - dugmad "Primeni" i "Reset" u dropdown meniju filtriraju
- *      korisnike po ulozi, statusu, email verifikaciji i datumu
+ *      korisnike po ulozi, statusu, datumu itd.
+ *   3. AJAX paginacija - klik na broj stranice ili Previous/Next učitava
+ *      redove i novu paginaciju preko AJAX-a (bez punog učitavanja stranice)
  *
  * HTML ELEMENTI (svi su u index.blade.php):
  *   - [data-usermanager-users-list]  = glavni kontejner (card)
@@ -52,6 +54,8 @@
         filterReset: '[data-kt-user-table-filter="reset"]',
         filterBadge: '[data-kt-user-table-filter="badge"]',
         filterLabel: '[data-kt-user-table-filter="label"]',
+        table: '#kt_table_users',
+        sortTh: '[data-kt-users-sort]',
     };
 
     /** Koliko milisekundi da sačeka od poslednjeg unosa pre slanja zahteva (pretraga) */
@@ -63,6 +67,10 @@
 
     /**
      * Gradi query string od parametara pretrage i filtera.
+     * Primer: { q: 'pera', role: 'admin' } => '?q=pera&role=admin'
+     *
+     * KORIŠĆENJE: U buildQueryString se prosleđuju vrednosti iz polja i filtera,
+     *             rezultat se dodaje na URL za AJAX zahtev (npr. /admin/users?q=pera&role=admin)
      */
     function napraviQueryString(params) {
         var delovi = [];
@@ -85,16 +93,51 @@
         if (params.created_to) {
             delovi.push('created_to=' + encodeURIComponent(params.created_to));
         }
+        if (params.sort) {
+            delovi.push('sort=' + encodeURIComponent(params.sort));
+        }
+        if (params.sort_dir) {
+            delovi.push('sort_dir=' + encodeURIComponent(params.sort_dir));
+        }
         if (params.format) {
             delovi.push('format=' + encodeURIComponent(params.format));
+        }
+        if (params.page) {
+            delovi.push('page=' + encodeURIComponent(String(params.page)));
         }
 
         return delovi.length > 0 ? '?' + delovi.join('&') : '';
     }
 
-    function ucitajKorisnike(searchUrl, params, elementi, callback) {
-        var url = searchUrl + napraviQueryString(params || {});
+    /**
+     * Zamenjuje sadržaj tabele (tbody) i bloka paginacije na osnovu odgovora sa servera.
+     * Ponovo pokreće Metronic menije na novim linkovima.
+     *
+     * KORIŠĆENJE: Koristi se i posle učitavanja liste (pretraga/filter) i posle klika na paginaciju.
+     */
+    function primeniOdgovor(podaci, elementi, callback) {
+        elementi.tbody.innerHTML = podaci.rows || '';
+        elementi.pagination.innerHTML = podaci.pagination || '';
 
+        if (typeof KTMenu !== 'undefined') {
+            KTMenu.createInstances();
+        }
+        if (typeof callback === 'function') {
+            callback(podaci);
+        }
+    }
+
+    /**
+     * Šalje AJAX zahtev serveru, prima JSON sa novim redovima i paginacijom,
+     * i zamenjuje sadržaj tabele i paginacije bez reload-a stranice.
+     *
+     * KORIŠĆENJE: Poziva se na promenu pretrage, "Primeni" filter, "Reset",
+     *             ili pri AJAX paginaciji (kada se prosledi pun URL).
+     * @param {string} url - pun URL za zahtev (npr. searchUrl + napraviQueryString(params) ili link.href)
+     * @param {Object} elementi - { tbody, pagination, spinner }
+     * @param {Function} callback - opciono, poziva se nakon primene odgovora (npr. za badge filtera)
+     */
+    function ucitajKorisnike(url, elementi, callback) {
         if (elementi.spinner) {
             elementi.spinner.classList.remove('d-none');
         }
@@ -109,17 +152,11 @@
                 return odgovor.json();
             })
             .then(function (podaci) {
-                elementi.tbody.innerHTML = podaci.rows || '';
-                elementi.pagination.innerHTML = podaci.pagination || '';
-
-                if (typeof KTMenu !== 'undefined') {
-                    KTMenu.createInstances();
-                }
-                if (typeof callback === 'function') {
-                    callback(params);
-                }
+                primeniOdgovor(podaci, elementi, callback);
             })
-            .catch(function () {})
+            .catch(function () {
+                // Greška mreže - tiho ignoriši (ne prikazuj alert)
+            })
             .finally(function () {
                 if (elementi.spinner) {
                     elementi.spinner.classList.add('d-none');
@@ -127,12 +164,19 @@
             });
     }
 
+    /**
+     * Čita vrednosti iz polja pretrage i filtera (uloga, status, email verifikacija, datum).
+     * KORIŠĆENJE: Poziva se pre slanja zahteva da bi se poslali ispravni parametri.
+     */
     function uzmiParametreFiltera(kontejner, elementi) {
         var selectUloga = kontejner.querySelector(SELECTORS.filterRole);
         var selectStatus = kontejner.querySelector(SELECTORS.filterStatus);
         var selectEmailVerification = kontejner.querySelector(SELECTORS.filterEmailVerification);
         var inputCreatedFrom = kontejner.querySelector(SELECTORS.filterCreatedFrom);
         var inputCreatedTo = kontejner.querySelector(SELECTORS.filterCreatedTo);
+
+        var sort = kontejner.getAttribute('data-sort') || '';
+        var sortDir = kontejner.getAttribute('data-sort-dir') || 'desc';
 
         return {
             q: (elementi.input.value || '').trim(),
@@ -141,9 +185,39 @@
             email_verification: selectEmailVerification && selectEmailVerification.value ? selectEmailVerification.value : '',
             created_from: inputCreatedFrom && inputCreatedFrom.value ? inputCreatedFrom.value : '',
             created_to: inputCreatedTo && inputCreatedTo.value ? inputCreatedTo.value : '',
+            sort: sort,
+            sort_dir: sortDir,
         };
     }
 
+    /**
+     * Ažurira ikone sortiranja u thead: prikaže strelicu (↑/↓) na aktivnoj koloni.
+     */
+    function azurirajSortIkone(kontejner) {
+        var sort = kontejner.getAttribute('data-sort') || '';
+        var sortDir = kontejner.getAttribute('data-sort-dir') || 'desc';
+        var table = kontejner.querySelector(SELECTORS.table);
+        if (!table) return;
+        var headers = table.querySelectorAll(SELECTORS.sortTh);
+        var arrow = sortDir === 'asc' ? ' \u2191' : ' \u2193';
+        headers.forEach(function (th) {
+            var iconSpan = th.querySelector('[data-sort-icon]');
+            var col = th.getAttribute('data-sort');
+            if (iconSpan) {
+                if (col === sort) {
+                    iconSpan.textContent = arrow;
+                    iconSpan.classList.remove('d-none');
+                } else {
+                    iconSpan.textContent = '';
+                    iconSpan.classList.add('d-none');
+                }
+            }
+        });
+    }
+
+    /**
+     * Broji aktivne filtere (bez pretrage q) i ažurira badge na dugmetu + label pored Reset.
+     */
     function azurirajFilterIndicator(kontejner, params) {
         var count = 0;
         if (params.role) count++;
@@ -173,6 +247,10 @@
         }
     }
 
+    /**
+     * Validacija datuma: od ne sme u budućnost; do ne sme pre od datuma, ne sme u budućnost.
+     * Vraća { valid: true } ili { valid: false, message: '...' }.
+     */
     function validirajDatume(kontejner) {
         var inputFrom = kontejner.querySelector(SELECTORS.filterCreatedFrom);
         var inputTo = kontejner.querySelector(SELECTORS.filterCreatedTo);
@@ -197,13 +275,20 @@
         return { valid: true };
     }
 
+    // -------------------------------------------------------------------------
+    // INICIJALIZACIJA
+    // -------------------------------------------------------------------------
+
     function init() {
+        // Pronađi glavni kontejner - card sa data-usermanager-users-list
         var kontejner = document.querySelector(SELECTORS.container);
         if (!kontejner) return;
 
+        // URL za pretragu - čita se iz data-search-url (npr. /admin/users)
         var searchUrl = kontejner.getAttribute('data-search-url');
         if (!searchUrl) return;
 
+        // Pronađi sve potrebne elemente
         var elementi = {
             input: kontejner.querySelector(SELECTORS.searchInput),
             tbody: document.getElementById('kt_users_table_tbody'),
@@ -213,6 +298,11 @@
 
         if (!elementi.input || !elementi.tbody || !elementi.pagination) return;
 
+        // Trenutno sortiranje: na učitavanju stranice koristi data-initial-sort / data-initial-sort-dir (iz URL)
+        kontejner.setAttribute('data-sort', kontejner.getAttribute('data-initial-sort') || 'created_at');
+        kontejner.setAttribute('data-sort-dir', kontejner.getAttribute('data-initial-sort-dir') || 'desc');
+
+        // Funkcija koja šalje zahtev sa trenutnim parametrima (validacija datuma se radi na Apply)
         function izvrsiPretragu(skipDateValidation) {
             var params = uzmiParametreFiltera(kontejner, elementi);
             if (!skipDateValidation) {
@@ -222,11 +312,13 @@
                     return;
                 }
             }
-            ucitajKorisnike(searchUrl, params, elementi, function (p) {
-                azurirajFilterIndicator(kontejner, p || params);
+            var url = searchUrl + napraviQueryString(params || {});
+            ucitajKorisnike(url, elementi, function () {
+                azurirajFilterIndicator(kontejner, params);
             });
         }
 
+        // Debounce - izvrsiPretragu se pozove tek 300ms nakon poslednjeg unosa (pretraga bez date validacije)
         var debouncedPretraga;
         if (window.UserManager && window.UserManager.utils && window.UserManager.utils.debounce) {
             debouncedPretraga = window.UserManager.utils.debounce(function () { izvrsiPretragu(true); }, DEBOUNCE_DELAY);
@@ -238,8 +330,12 @@
             };
         }
 
+        // --- DOGAĐAJI ---
+
+        // 1. Pretraga - na svaki unos u polje (sa odlaganjem)
         elementi.input.addEventListener('input', debouncedPretraga);
 
+        // 2. Enter u polju pretrage - odmah pretraži (bez date validacije)
         elementi.input.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -247,11 +343,13 @@
             }
         });
 
+        // 3. Dugme "Primeni" u filter dropdown - validira datume pa pretraži
         var dugmePrimeni = kontejner.querySelector(SELECTORS.filterApply);
         if (dugmePrimeni) {
             dugmePrimeni.addEventListener('click', function () { izvrsiPretragu(false); });
         }
 
+        // 4. Dugme "Reset" - obriši vrednosti filtera i pretraži (bez validacije datuma)
         var dugmeReset = kontejner.querySelector(SELECTORS.filterReset);
         if (dugmeReset) {
             dugmeReset.addEventListener('click', function () {
@@ -269,6 +367,7 @@
             });
         }
 
+        // 4b. Datum "od" / "do": postavi max na danas; kad menja "od", postavi "do" min
         var inputCreatedFrom = kontejner.querySelector(SELECTORS.filterCreatedFrom);
         var inputCreatedTo = kontejner.querySelector(SELECTORS.filterCreatedTo);
         var todayStr = new Date().toISOString().slice(0, 10);
@@ -287,6 +386,76 @@
             inputCreatedTo.setAttribute('max', todayStr);
         }
 
+        // 4c. Sortiranje tabele - klik na zaglavlje kolone
+        var table = kontejner.querySelector(SELECTORS.table);
+        if (table) {
+            table.addEventListener('click', function (e) {
+                var th = e.target.closest(SELECTORS.sortTh);
+                if (!th) return;
+                e.preventDefault();
+                var col = th.getAttribute('data-sort');
+                if (!col) return;
+                var currentSort = kontejner.getAttribute('data-sort');
+                var currentDir = kontejner.getAttribute('data-sort-dir') || 'desc';
+                if (col === currentSort) {
+                    currentDir = currentDir === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentDir = 'asc';
+                }
+                kontejner.setAttribute('data-sort', col);
+                kontejner.setAttribute('data-sort-dir', currentDir);
+                azurirajSortIkone(kontejner);
+                izvrsiPretragu(true);
+            });
+        }
+
+        // 5. AJAX paginacija - klik na link unutar bloka paginacije učitava stranicu preko AJAX-a
+        // Delegacija na kontejneru jer se sadržaj #kt_users_pagination menja pri svakom odgovoru
+        var basePath = searchUrl.indexOf('http') === 0
+            ? new URL(searchUrl).pathname
+            : (searchUrl.split('?')[0] || searchUrl);
+
+        kontejner.addEventListener('click', function (e) {
+            if (!elementi.pagination.contains(e.target)) return;
+            var link = e.target.closest('a[href]');
+            if (!link || !link.href || link.getAttribute('href') === '#') return;
+            // Samo linkovi koji vode na listu korisnika (ista putanja)
+            var linkPath = link.pathname || '';
+            if (linkPath.indexOf(basePath) !== 0) return;
+
+            e.preventDefault();
+
+            if (elementi.spinner) {
+                elementi.spinner.classList.remove('d-none');
+            }
+
+            fetch(link.href, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                },
+            })
+                .then(function (odgovor) {
+                    return odgovor.json();
+                })
+                .then(function (podaci) {
+                    primeniOdgovor(podaci, elementi);
+                    // Ažuriraj URL u browseru da odgovara trenutnoj stranici (osvežavanje ostaje na istoj strani)
+                    if (window.history && window.history.pushState) {
+                        window.history.pushState(null, '', link.href);
+                    }
+                })
+                .catch(function () {
+                    // Pri grešci ne prekidaj rad
+                })
+                .finally(function () {
+                    if (elementi.spinner) {
+                        elementi.spinner.classList.add('d-none');
+                    }
+                });
+        });
+
+        // 6. Export dropdown - Excel, CSV, PDF - otvara filtrirane rezultate u novom tabu
         var exportUrl = kontejner.getAttribute('data-export-url');
         if (exportUrl) {
             kontejner.addEventListener('click', function (e) {
@@ -302,6 +471,7 @@
             });
         }
 
+        // 7. SweetAlert potvrda za Disable/Enable i Delete (document - KT Menu dropdown je van kontejnera)
         document.addEventListener('click', function (e) {
             var btn = e.target.closest('.js-confirm-submit');
             if (!btn) return;
@@ -334,9 +504,12 @@
             });
         }, true);
 
+        // Prikaz broja aktivnih filtera i ikona sortiranja
         azurirajFilterIndicator(kontejner, uzmiParametreFiltera(kontejner, elementi));
+        azurirajSortIkone(kontejner);
     }
 
+    // Pokreni kada se stranica učita
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
     } else {

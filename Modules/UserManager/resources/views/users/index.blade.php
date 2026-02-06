@@ -21,9 +21,11 @@
 @section('content')
 <!--begin::Card-->
 <div class="card" data-usermanager-users-list data-search-url="{{ route('admin.users.index') }}" data-export-url="{{ route('admin.users.export') }}"
+    data-initial-sort="{{ $sortColumn ?? 'created_at' }}" data-initial-sort-dir="{{ $sortDir ?? 'desc' }}"
     data-msg-date-from-future="{{ __('usermanager::usermanager.filter_date_from_future') }}"
     data-msg-date-to-future="{{ __('usermanager::usermanager.filter_date_to_future') }}"
-    data-msg-date-to-before-from="{{ __('usermanager::usermanager.filter_date_to_before_from') }}">
+    data-msg-date-to-before-from="{{ __('usermanager::usermanager.filter_date_to_before_from') }}"
+    @if (session('success') || session('error')) data-flash-message="{{ e(session('success') ?? session('error')) }}" data-flash-type="{{ session()->has('error') ? 'error' : 'success' }}" @endif>
     <!--begin::Card header-->
     <div class="card-header border-0 pt-6">
         <!--begin::Card title-->
@@ -205,13 +207,34 @@
             <thead>
                 <tr class="text-start text-muted fw-bold fs-7 text-uppercase gs-0">
                     <th class="min-w-50px">{{ __('usermanager::usermanager.avatar') }}</th>
-                    <th class="min-w-150px">{{ __('usermanager::usermanager.name') }}</th>
-                    <th class="min-w-150px">{{ __('usermanager::usermanager.email') }}</th>
-                    <th class="min-w-100px">{{ __('usermanager::usermanager.role') }}</th>
-                    <th class="min-w-100px">{{ __('usermanager::usermanager.status') }}</th>
-                    <th class="min-w-100px text-center">{{ __('usermanager::usermanager.email_verified') }}</th>
-                    <th class="min-w-150px">{{ __('usermanager::usermanager.last_login') }}</th>
-                    <th class="min-w-100px">{{ __('usermanager::usermanager.created_at') }}</th>
+                    <th class="min-w-150px" style="cursor: pointer" data-sort="name" data-kt-users-sort>
+                        <span class="d-inline-block">{{ __('usermanager::usermanager.name') }}</span>
+                        <span class="sort-icon ms-1 d-none" data-sort-icon></span>
+                    </th>
+                    <th class="min-w-150px" style="cursor: pointer" data-sort="email" data-kt-users-sort>
+                        <span class="d-inline-block">{{ __('usermanager::usermanager.email') }}</span>
+                        <span class="sort-icon ms-1 d-none" data-sort-icon></span>
+                    </th>
+                    <th class="min-w-100px" style="cursor: pointer" data-sort="role" data-kt-users-sort>
+                        <span class="d-inline-block">{{ __('usermanager::usermanager.role') }}</span>
+                        <span class="sort-icon ms-1 d-none" data-sort-icon></span>
+                    </th>
+                    <th class="min-w-100px" style="cursor: pointer" data-sort="status" data-kt-users-sort>
+                        <span class="d-inline-block">{{ __('usermanager::usermanager.status') }}</span>
+                        <span class="sort-icon ms-1 d-none" data-sort-icon></span>
+                    </th>
+                    <th class="min-w-100px text-center" style="cursor: pointer" data-sort="email_verified_at" data-kt-users-sort>
+                        <span class="d-inline-block">{{ __('usermanager::usermanager.email_verified') }}</span>
+                        <span class="sort-icon ms-1 d-none" data-sort-icon></span>
+                    </th>
+                    <th class="min-w-150px" style="cursor: pointer" data-sort="last_login" data-kt-users-sort>
+                        <span class="d-inline-block">{{ __('usermanager::usermanager.last_login') }}</span>
+                        <span class="sort-icon ms-1 d-none" data-sort-icon></span>
+                    </th>
+                    <th class="min-w-100px" style="cursor: pointer" data-sort="created_at" data-kt-users-sort>
+                        <span class="d-inline-block">{{ __('usermanager::usermanager.created_at') }}</span>
+                        <span class="sort-icon ms-1 d-none" data-sort-icon></span>
+                    </th>
                     <th class="text-end min-w-100px">{{ __('usermanager::usermanager.actions') }}</th>
                 </tr>
             </thead>
@@ -220,10 +243,15 @@
             </tbody>
         </table>
         <!--end::Table-->
-        <div id="kt_users_pagination" class="d-flex justify-content-end mt-4">
-            @if ($users->hasPages())
-                {!! $users->links() !!}
-            @endif
+        <div id="kt_users_pagination" class="w-100 mt-4 pt-4 border-top d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
+            <p id="kt_users_pagination_summary" class="small text-muted mb-0">
+                {{ __('usermanager::usermanager.pagination_showing', ['first' => $users->firstItem() ?? 0, 'last' => $users->lastItem() ?? 0, 'total' => $users->total()]) }}
+            </p>
+            <div id="kt_users_pagination_links">
+                @if ($users->hasPages())
+                    {!! $users->links('usermanager::pagination.bootstrap-5-links') !!}
+                @endif
+            </div>
         </div>
     </div>
     <!--end::Card body-->
@@ -233,24 +261,6 @@
 
 @push('scripts')
 <script src="{{ asset('modules/usermanager/js/utils/debounce.js') }}"></script>
+<script src="{{ asset('modules/usermanager/js/flash-toast.js') }}"></script>
 <script src="{{ asset('modules/usermanager/js/users/list.js') }}"></script>
-@if (session('success') || session('error'))
-<script>
-(function() {
-    var msg = @json(session('success') ?? session('error'));
-    var isError = @json(session()->has('error'));
-    if (msg && typeof Swal !== 'undefined') {
-        Swal.fire({
-            toast: true,
-            position: 'top-end',
-            icon: isError ? 'error' : 'success',
-            title: msg,
-            showConfirmButton: false,
-            timer: 3000,
-            timerProgressBar: true
-        });
-    }
-})();
-</script>
-@endif
 @endpush
