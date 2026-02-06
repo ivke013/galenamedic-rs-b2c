@@ -1,3 +1,4 @@
+@use('Modules\UserManager\App\Enums\UserStatus')
 @forelse ($users as $user)
 <tr>
     <td>
@@ -6,24 +7,22 @@
         </div>
     </td>
     <td>
-        <div class="d-flex align-items-center">
-            <div class="symbol symbol-circle symbol-50px overflow-hidden me-3">
-                <a href="#">
-                    @if($user->avatar)
-                    <div class="symbol-label">
-                        <img src="{{ asset($user->avatar) }}" alt="{{ $user->full_name }}" class="w-100" />
-                    </div>
-                    @else
-                    <div class="symbol-label fs-3 bg-light-primary text-primary">{{ $user->initials }}</div>
-                    @endif
-                </a>
-            </div>
-            <div class="d-flex flex-column">
-                <a href="#" class="text-gray-800 text-hover-primary mb-1">{{ $user->full_name }}</a>
-                <span>{{ $user->email }}</span>
-            </div>
+        <div class="symbol symbol-circle symbol-50px overflow-hidden">
+            <a href="{{ route('admin.users.show', $user) }}">
+                @if($user->avatar)
+                <div class="symbol-label">
+                    <img src="{{ asset($user->avatar) }}" alt="{{ $user->full_name }}" class="w-100" />
+                </div>
+                @else
+                <div class="symbol-label fs-3 bg-light-primary text-primary">{{ $user->initials }}</div>
+                @endif
+            </a>
         </div>
     </td>
+    <td>
+        <a href="{{ route('admin.users.show', $user) }}" class="text-gray-800 text-hover-primary fw-semibold">{{ $user->full_name }}</a>
+    </td>
+    <td>{{ $user->email }}</td>
     <td>
         @foreach ($user->roles as $role)
             <span class="badge badge-light-primary">{{ $role->name }}</span>
@@ -33,16 +32,30 @@
         @endif
     </td>
     <td>
-        <span class="badge badge-light fw-bold">-</span>
+        @php
+            $status = $user->status ?? UserStatus::Active;
+        @endphp
+        <span class="badge {{ $status->badgeClass() }} fw-bold">{{ $status->label() }}</span>
+    </td>
+    <td class="text-center">
+        @if($user->hasVerifiedEmail())
+        <span class="badge badge-light-success fw-bold" title="{{ __('usermanager::usermanager.email_verified') }}">✔</span>
+        @else
+        <span class="badge badge-light-warning fw-bold" title="{{ __('usermanager::usermanager.email_not_verified') }}">✖</span>
+        @endif
     </td>
     <td>
-        @if($user->hasTwoFactorEnabled())
-        <span class="badge badge-light-success fw-bold">{{ __('usermanager::usermanager.enabled') }}</span>
+        @php
+            $lastLogin = $user->latestSession?->last_activity;
+        @endphp
+        @if($lastLogin)
+        <span class="text-gray-800">{{ $lastLogin->format('d.m.Y H:i') }}</span>
+        <span class="text-muted fs-7 d-block">({{ $lastLogin->diffForHumans() }})</span>
         @else
         <span class="text-muted">-</span>
         @endif
     </td>
-    <td>{{ $user->created_at?->format('d M Y, g:i A') }}</td>
+    <td>{{ $user->created_at?->format('d.m.Y H:i') }}</td>
     <td class="text-end">
         <a href="#" class="btn btn-light btn-active-light-primary btn-flex btn-center btn-sm" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
             {{ __('usermanager::usermanager.actions') }}
@@ -51,18 +64,46 @@
                 <span class="path2"></span>
             </i>
         </a>
-        <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-125px py-4" data-kt-menu="true">
+        <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-200px py-4" data-kt-menu="true">
             <div class="menu-item px-3">
-                <a href="#" class="menu-link px-3">{{ __('usermanager::usermanager.edit') }}</a>
+                <a href="{{ route('admin.users.show', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.view_user') }}</a>
             </div>
             <div class="menu-item px-3">
-                <a href="#" class="menu-link px-3">{{ __('usermanager::usermanager.delete') }}</a>
+                <a href="{{ route('admin.users.edit', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.edit_user') }}</a>
+            </div>
+            <div class="menu-item px-3">
+                <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.disable') : __('usermanager::usermanager.enable') }}" data-confirm-text="{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.confirm_disable') : __('usermanager::usermanager.confirm_enable') }}" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
+                    @csrf
+                    <button type="button" class="menu-link px-3 w-100 text-start border-0 bg-transparent js-confirm-submit">{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.disable') : __('usermanager::usermanager.enable') }}</button>
+                </form>
+            </div>
+            <div class="menu-item px-3">
+                <form action="{{ route('admin.users.reset-password', $user) }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="menu-link px-3 w-100 text-start border-0 bg-transparent">{{ __('usermanager::usermanager.reset_password') }}</button>
+                </form>
+            </div>
+            @if(!$user->hasVerifiedEmail())
+            <div class="menu-item px-3">
+                <form action="{{ route('admin.users.resend-verification', $user) }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="menu-link px-3 w-100 text-start border-0 bg-transparent">{{ __('usermanager::usermanager.resend_verification_email') }}</button>
+                </form>
+            </div>
+            @endif
+            <div class="separator my-2"></div>
+            <div class="menu-item px-3">
+                <form action="{{ route('admin.users.destroy', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ __('usermanager::usermanager.delete') }}" data-confirm-text="{{ __('usermanager::usermanager.confirm_delete') }}" data-confirm-icon="warning" data-confirm-danger="true" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_delete_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="button" class="menu-link px-3 w-100 text-start border-0 bg-transparent text-danger js-confirm-submit">{{ __('usermanager::usermanager.delete') }}</button>
+                </form>
             </div>
         </div>
     </td>
 </tr>
 @empty
 <tr>
-    <td colspan="7" class="text-center py-10 text-muted">{{ __('usermanager::usermanager.no_users') }}</td>
+    <td colspan="10" class="text-center py-10 text-muted">{{ __('usermanager::usermanager.no_users') }}</td>
 </tr>
 @endforelse

@@ -24,6 +24,8 @@
  *   - [data-kt-user-table-filter="reset"]    = dugme "Reset"
  *   - [data-kt-user-table-toolbar="base"]    = Filter, Export, Add User (prikazuje se kad nema selektovanih)
  *   - [data-kt-user-table-toolbar="selected"]= X Selected, Delete Selected (prikazuje se kad ima selektovanih)
+ *   - [data-export-url]                      = URL za export (izvezi filtrirane rezultate)
+ *   - [data-usermanager-export]              = excel, csv, pdf - opcije u Export dropdown
  */
 
 (function () {
@@ -75,6 +77,9 @@
         }
         if (params.two_step) {
             delovi.push('two_step=' + encodeURIComponent(params.two_step));
+        }
+        if (params.format) {
+            delovi.push('format=' + encodeURIComponent(params.format));
         }
 
         return delovi.length > 0 ? '?' + delovi.join('&') : '';
@@ -242,7 +247,56 @@
             });
         }
 
-        // 5. Checkbox u tabeli - kad se selektuje red, prikaži "X Selected" + "Delete Selected"
+        // 5. Export dropdown - Excel, CSV, PDF - otvara filtrirane rezultate u novom tabu
+        var exportUrl = kontejner.getAttribute('data-export-url');
+        if (exportUrl) {
+            kontejner.addEventListener('click', function (e) {
+                var link = e.target.closest('[data-usermanager-export]');
+                if (!link) return;
+                e.preventDefault();
+                var format = link.getAttribute('data-usermanager-export');
+                if (!format) return;
+                var params = uzmiParametreFiltera(kontejner, elementi);
+                params.format = format;
+                var url = exportUrl + napraviQueryString(params);
+                window.open(url, '_blank');
+            });
+        }
+
+        // 6. SweetAlert potvrda za Disable/Enable i Delete (document - KT Menu dropdown je van kontejnera)
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('.js-confirm-submit');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            var form = btn.closest('.js-confirm-form');
+            if (!form) return;
+            if (typeof Swal === 'undefined') {
+                form.submit();
+                return;
+            }
+            var title = form.getAttribute('data-confirm-title') || '';
+            var text = form.getAttribute('data-confirm-text') || '';
+            var icon = form.getAttribute('data-confirm-icon') || 'question';
+            var isDanger = form.hasAttribute('data-confirm-danger');
+
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: icon,
+                showCancelButton: true,
+                confirmButtonColor: isDanger ? '#d33' : '#3085d6',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: form.getAttribute('data-confirm-confirm') || (isDanger ? 'Yes, delete!' : 'Yes'),
+                cancelButtonText: form.getAttribute('data-confirm-cancel') || 'Cancel'
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        }, true);
+
+        // 7. Checkbox u tabeli - kad se selektuje red, prikaži "X Selected" + "Delete Selected"
         //    umesto Filter/Export/Add User (event delegation - radi i posle AJAX osvežavanja)
         //    setTimeout(0) jer Metronic KT check ažurira redove NAKON change eventa - moramo
         //    sačekati da KT završi pa tek onda brojimo (inače "select all" ne radi)

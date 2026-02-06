@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\UserManager\App\Enums\UserStatus;
 
 class LoginRequest extends FormRequest
 {
@@ -46,6 +47,17 @@ class LoginRequest extends FormRequest
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
+            ]);
+        }
+
+        $user = Auth::user();
+        if ($user && in_array($user->status, [UserStatus::Disabled, UserStatus::Banned], true)) {
+            Auth::logout();
+            $message = $user->status === UserStatus::Banned
+                ? __('usermanager::usermanager.account_banned')
+                : __('usermanager::usermanager.account_disabled');
+            throw ValidationException::withMessages([
+                'email' => $message,
             ]);
         }
 

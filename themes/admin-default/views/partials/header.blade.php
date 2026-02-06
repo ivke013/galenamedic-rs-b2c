@@ -33,7 +33,7 @@
 						<!--begin::Toolbar-->
 						<div class="toolbar d-flex align-items-stretch">
 							<!--begin::Toolbar container-->
-							<div class="container-xxl py-6 py-lg-0 d-flex flex-column flex-lg-row align-items-center">
+							<div class="container-fluid py-6 py-lg-0 d-flex flex-column flex-lg-row align-items-center">
 								<!--begin::Page title + breadcrumb (leva strana)-->
 								@hasSection('toolbar')
 								<div class="page-title d-flex justify-content-center flex-column me-5 flex-shrink-0">

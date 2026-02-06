@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use Modules\UserManager\App\Enums\UserStatus;
 use Modules\UserManager\App\Models\User;
 use App\Notifications\TwoFactorCodeNotification;
 use App\Providers\RouteServiceProvider;
@@ -40,6 +41,14 @@ class TwoFactorChallengeController extends Controller
         if (! $user) {
             $request->session()->forget(['2fa:user_id', '2fa:remember']);
             return redirect()->route('login');
+        }
+        if ($user->status === UserStatus::Disabled || $user->status === UserStatus::Banned) {
+            $request->session()->forget(['2fa:user_id', '2fa:remember']);
+            return redirect()->route('login')->withErrors([
+                'email' => $user->status === UserStatus::Banned
+                    ? __('usermanager::usermanager.account_banned')
+                    : __('usermanager::usermanager.account_disabled'),
+            ]);
         }
         return view('auth.two-factor-challenge', [
             'email' => $user->email,
@@ -84,6 +93,14 @@ class TwoFactorChallengeController extends Controller
 
         Cache::forget($cacheKey);
         RateLimiter::clear($key);
+        if ($user->status === UserStatus::Disabled || $user->status === UserStatus::Banned) {
+            $request->session()->forget('2fa:user_id');
+            return redirect()->route('login')->withErrors([
+                'email' => $user->status === UserStatus::Banned
+                    ? __('usermanager::usermanager.account_banned')
+                    : __('usermanager::usermanager.account_disabled'),
+            ]);
+        }
         $remember = $request->session()->pull('2fa:remember', false);
         $request->session()->forget('2fa:user_id');
         Auth::login($user, $remember);

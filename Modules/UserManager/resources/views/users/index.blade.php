@@ -12,7 +12,7 @@
 
 @section('content')
 <!--begin::Card-->
-<div class="card" data-usermanager-users-list data-search-url="{{ route('admin.users.index') }}">
+<div class="card" data-usermanager-users-list data-search-url="{{ route('admin.users.index') }}" data-export-url="{{ route('admin.users.export') }}">
     <!--begin::Card header-->
     <div class="card-header border-0 pt-6">
         <!--begin::Card title-->
@@ -75,13 +75,30 @@
                 <!--end::Menu-->
                 <!--end::Filter-->
                 <!--begin::Export-->
-                <button type="button" class="btn btn-light-primary me-3" data-bs-toggle="modal" data-bs-target="#kt_modal_export_users">
-                    <i class="ki-duotone ki-exit-up fs-2">
-                        <span class="path1"></span>
-                        <span class="path2"></span>
-                    </i>
-                    {{ __('usermanager::usermanager.export') }}
-                </button>
+                <div class="d-flex align-items-center me-3" data-usermanager-export-wrap>
+                    <button type="button" class="btn btn-light-primary" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
+                        <i class="ki-duotone ki-exit-up fs-2">
+                            <span class="path1"></span>
+                            <span class="path2"></span>
+                        </i>
+                        {{ __('usermanager::usermanager.export') }}
+                        <i class="ki-duotone ki-down fs-5 ms-1">
+                            <span class="path1"></span>
+                            <span class="path2"></span>
+                        </i>
+                    </button>
+                    <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-150px py-4" data-kt-menu="true">
+                        <div class="menu-item px-3">
+                            <a href="#" class="menu-link px-3" data-usermanager-export="excel">{{ __('usermanager::usermanager.export_excel') }}</a>
+                        </div>
+                        <div class="menu-item px-3">
+                            <a href="#" class="menu-link px-3" data-usermanager-export="csv">{{ __('usermanager::usermanager.export_csv') }}</a>
+                        </div>
+                        <div class="menu-item px-3">
+                            <a href="#" class="menu-link px-3" data-usermanager-export="pdf">{{ __('usermanager::usermanager.export_pdf') }}</a>
+                        </div>
+                    </div>
+                </div>
                 <!--end::Export-->
                 <!--begin::Add user-->
                 <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_add_user">
@@ -102,51 +119,6 @@
                 <button type="button" class="btn btn-danger" data-kt-user-table-select="delete_selected">{{ __('usermanager::usermanager.delete_selected') }}</button>
             </div>
             <!--end::Group actions-->
-            <!--begin::Modal - Export Users-->
-            <div class="modal fade" id="kt_modal_export_users" tabindex="-1" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered mw-650px">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h2 class="fw-bold">{{ __('usermanager::usermanager.export_users') }}</h2>
-                            <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal">
-                                <i class="ki-duotone ki-cross fs-1">
-                                    <span class="path1"></span>
-                                    <span class="path2"></span>
-                                </i>
-                            </div>
-                        </div>
-                        <div class="modal-body scroll-y mx-5 mx-xl-15 my-7">
-                            <form id="kt_modal_export_users_form" class="form" action="#" method="GET" target="_blank">
-                                <div class="fv-row mb-10">
-                                    <label class="fs-6 fw-semibold form-label mb-2">{{ __('usermanager::usermanager.select_roles') }}:</label>
-                                    <select name="role" class="form-select form-select-solid fw-bold" data-control="select2" data-placeholder="{{ __('usermanager::usermanager.select_role') }}" data-hide-search="true">
-                                        <option></option>
-                                        @foreach (($roles ?? []) as $roleName => $roleValue)
-                                        <option value="{{ $roleName }}">{{ $roleName }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="fv-row mb-10">
-                                    <label class="required fs-6 fw-semibold form-label mb-2">{{ __('usermanager::usermanager.select_export_format') }}:</label>
-                                    <select name="format" class="form-select form-select-solid fw-bold" data-control="select2" data-placeholder="{{ __('usermanager::usermanager.select_format') }}" data-hide-search="true" required>
-                                        <option></option>
-                                        <option value="excel">Excel</option>
-                                        <option value="pdf">PDF</option>
-                                        <option value="csv">CSV</option>
-                                    </select>
-                                </div>
-                                <div class="text-center">
-                                    <button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">{{ __('usermanager::usermanager.discard') }}</button>
-                                    <button type="submit" class="btn btn-primary">
-                                        <span class="indicator-label">{{ __('usermanager::usermanager.submit') }}</span>
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!--end::Modal - Export Users-->
             <!--begin::Modal - Add User-->
             <div class="modal fade" id="kt_modal_add_user" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered mw-650px">
@@ -161,7 +133,7 @@
                             </div>
                         </div>
                         <div class="modal-body scroll-y mx-5 mx-xl-15 my-7">
-                            <form id="kt_modal_add_user_form" class="form" action="#" method="POST">
+                            <form id="kt_modal_add_user_form" class="form" action="{{ route('admin.users.store') }}" method="POST">
                                 @csrf
                                 <div class="fv-row mb-7">
                                     <label class="required fw-semibold fs-6 mb-2">{{ __('usermanager::usermanager.name') }}</label>
@@ -207,11 +179,14 @@
                             <input class="form-check-input" type="checkbox" data-kt-check="true" data-kt-check-target="#kt_table_users .form-check-input" value="1" />
                         </div>
                     </th>
-                    <th class="min-w-125px">{{ __('usermanager::usermanager.user') }}</th>
-                    <th class="min-w-125px">{{ __('usermanager::usermanager.role') }}</th>
-                    <th class="min-w-125px">{{ __('usermanager::usermanager.last_login') }}</th>
-                    <th class="min-w-125px">{{ __('usermanager::usermanager.two_step') }}</th>
-                    <th class="min-w-125px">{{ __('usermanager::usermanager.joined_date') }}</th>
+                    <th class="min-w-50px">{{ __('usermanager::usermanager.avatar') }}</th>
+                    <th class="min-w-150px">{{ __('usermanager::usermanager.name') }}</th>
+                    <th class="min-w-150px">{{ __('usermanager::usermanager.email') }}</th>
+                    <th class="min-w-100px">{{ __('usermanager::usermanager.role') }}</th>
+                    <th class="min-w-100px">{{ __('usermanager::usermanager.status') }}</th>
+                    <th class="min-w-100px text-center">{{ __('usermanager::usermanager.email_verified') }}</th>
+                    <th class="min-w-150px">{{ __('usermanager::usermanager.last_login') }}</th>
+                    <th class="min-w-100px">{{ __('usermanager::usermanager.created_at') }}</th>
                     <th class="text-end min-w-100px">{{ __('usermanager::usermanager.actions') }}</th>
                 </tr>
             </thead>
@@ -234,4 +209,23 @@
 @push('scripts')
 <script src="{{ asset('modules/usermanager/js/utils/debounce.js') }}"></script>
 <script src="{{ asset('modules/usermanager/js/users/list.js') }}"></script>
+@if (session('success') || session('error'))
+<script>
+(function() {
+    var msg = @json(session('success') ?? session('error'));
+    var isError = @json(session()->has('error'));
+    if (msg && typeof Swal !== 'undefined') {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: isError ? 'error' : 'success',
+            title: msg,
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true
+        });
+    }
+})();
+</script>
+@endif
 @endpush

@@ -2,6 +2,7 @@
 
 namespace Modules\UserManager\App\Models;
 
+use Modules\UserManager\App\Enums\UserStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -18,6 +19,7 @@ class User extends Authenticatable
         'last_name',
         'email',
         'backup_email',
+        'status',
         'password',
         'activity_log_read_at',
         'address',
@@ -78,6 +80,7 @@ class User extends Authenticatable
         'hide_email' => 'boolean',
         'analytics_cookies_consent' => 'boolean',
         'two_factor_confirmed_at' => 'datetime',
+        'status' => UserStatus::class,
     ];
 
     public function hasVerifiedEmail(): bool
@@ -106,5 +109,10 @@ class User extends Authenticatable
     public function sessions()
     {
         return $this->hasMany(UserSession::class);
+    }
+
+    public function latestSession()
+    {
+        return $this->hasOne(UserSession::class)->latestOfMany('last_activity');
     }
 }

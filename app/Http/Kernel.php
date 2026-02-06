@@ -38,6 +38,7 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\SetAdminLanguage::class,
             \App\Http\Middleware\TrackUserSession::class,
+            \App\Http\Middleware\EnsureUserCanLogin::class,
         ],
 
         'api' => [
