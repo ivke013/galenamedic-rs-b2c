@@ -22,8 +22,6 @@
  *   - [data-kt-user-table-filter="two-step"] = select za dvo-faktor
  *   - [data-kt-user-table-filter="filter"]   = dugme "Primeni"
  *   - [data-kt-user-table-filter="reset"]    = dugme "Reset"
- *   - [data-kt-user-table-toolbar="base"]    = Filter, Export, Add User (prikazuje se kad nema selektovanih)
- *   - [data-kt-user-table-toolbar="selected"]= X Selected, Delete Selected (prikazuje se kad ima selektovanih)
  *   - [data-export-url]                      = URL za export (izvezi filtrirane rezultate)
  *   - [data-usermanager-export]              = excel, csv, pdf - opcije u Export dropdown
  */
@@ -46,10 +44,6 @@
         filterTwoStep: '[data-kt-user-table-filter="two-step"]',
         filterApply: '[data-kt-user-table-filter="filter"]',
         filterReset: '[data-kt-user-table-filter="reset"]',
-        toolbarBase: '[data-kt-user-table-toolbar="base"]',
-        toolbarSelected: '[data-kt-user-table-toolbar="selected"]',
-        selectedCount: '[data-kt-user-table-select="selected_count"]',
-        table: '#kt_table_users',
     };
 
     /** Koliko milisekundi da sačeka od poslednjeg unosa pre slanja zahteva (pretraga) */
@@ -133,32 +127,6 @@
     }
 
     /**
-     * Ažurira vidljivost toolbara: kad su redovi selektovani, skriva Filter/Export/Add User
-     * i prikazuje "X Selected" + "Delete Selected" na tom mestu.
-     * KORIŠĆENJE: Poziva se kad se promeni checkbox u tabeli ili nakon AJAX osvežavanja.
-     */
-    function azurirajToolbar(kontejner) {
-        var tabela = kontejner.querySelector(SELECTORS.table);
-        var toolbarBase = kontejner.querySelector(SELECTORS.toolbarBase);
-        var toolbarSelected = kontejner.querySelector(SELECTORS.toolbarSelected);
-        var countSpan = kontejner.querySelector(SELECTORS.selectedCount);
-
-        if (!tabela || !toolbarBase || !toolbarSelected || !countSpan) return;
-
-        var selektovani = tabela.querySelectorAll('tbody input.form-check-input:checked');
-        var broj = selektovani.length;
-
-        if (broj > 0) {
-            toolbarBase.classList.add('d-none');
-            toolbarSelected.classList.remove('d-none');
-            countSpan.textContent = broj;
-        } else {
-            toolbarBase.classList.remove('d-none');
-            toolbarSelected.classList.add('d-none');
-        }
-    }
-
-    /**
      * Čita vrednosti iz polja pretrage i filtera (uloga, dvo-faktor).
      * KORIŠĆENJE: Poziva se pre slanja zahteva da bi se poslali ispravni parametri.
      */
@@ -199,9 +167,7 @@
         // Funkcija koja šalje zahtev sa trenutnim parametrima
         function izvrsiPretragu() {
             var params = uzmiParametreFiltera(kontejner, elementi);
-            ucitajKorisnike(searchUrl, params, elementi, function () {
-                azurirajToolbar(kontejner);
-            });
+            ucitajKorisnike(searchUrl, params, elementi);
         }
 
         // Debounce - izvrsiPretragu se pozove tek 300ms nakon poslednjeg unosa
@@ -295,23 +261,6 @@
                 }
             });
         }, true);
-
-        // 7. Checkbox u tabeli - kad se selektuje red, prikaži "X Selected" + "Delete Selected"
-        //    umesto Filter/Export/Add User (event delegation - radi i posle AJAX osvežavanja)
-        //    setTimeout(0) jer Metronic KT check ažurira redove NAKON change eventa - moramo
-        //    sačekati da KT završi pa tek onda brojimo (inače "select all" ne radi)
-        var tabela = kontejner.querySelector(SELECTORS.table);
-        if (tabela) {
-            tabela.addEventListener('change', function (e) {
-                if (e.target.matches('input.form-check-input')) {
-                    setTimeout(function () {
-                        azurirajToolbar(kontejner);
-                    }, 0);
-                }
-            });
-        }
-
-        azurirajToolbar(kontejner);
     }
 
     // Pokreni kada se stranica učita

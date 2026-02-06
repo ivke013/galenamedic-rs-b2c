@@ -22,8 +22,6 @@
  *   - [data-kt-user-table-filter="two-step"] = select za dvo-faktor
  *   - [data-kt-user-table-filter="filter"]   = dugme "Primeni"
  *   - [data-kt-user-table-filter="reset"]    = dugme "Reset"
- *   - [data-kt-user-table-toolbar="base"]    = Filter, Export, Add User (prikazuje se kad nema selektovanih)
- *   - [data-kt-user-table-toolbar="selected"]= X Selected, Delete Selected (prikazuje se kad ima selektovanih)
  *   - [data-export-url]                      = URL za export (izvezi filtrirane rezultate)
  *   - [data-usermanager-export]              = excel, csv, pdf - opcije u Export dropdown
  */
@@ -46,10 +44,6 @@
         filterTwoStep: '[data-kt-user-table-filter="two-step"]',
         filterApply: '[data-kt-user-table-filter="filter"]',
         filterReset: '[data-kt-user-table-filter="reset"]',
-        toolbarBase: '[data-kt-user-table-toolbar="base"]',
-        toolbarSelected: '[data-kt-user-table-toolbar="selected"]',
-        selectedCount: '[data-kt-user-table-select="selected_count"]',
-        table: '#kt_table_users',
     };
 
     /** Koliko milisekundi da sačeka od poslednjeg unosa pre slanja zahteva (pretraga) */
@@ -133,32 +127,6 @@
     }
 
     /**
-     * Ažurira vidljivost toolbara: kad su redovi selektovani, skriva Filter/Export/Add User
-     * i prikazuje "X Selected" + "Delete Selected" na tom mestu.
-     * KORIŠĆENJE: Poziva se kad se promeni checkbox u tabeli ili nakon AJAX osvežavanja.
-     */
-    function azurirajToolbar(kontejner) {
-        var tabela = kontejner.querySelector(SELECTORS.table);
-        var toolbarBase = kontejner.querySelector(SELECTORS.toolbarBase);
-        var toolbarSelected = kontejner.querySelector(SELECTORS.toolbarSelected);
-        var countSpan = kontejner.querySelector(SELECTORS.selectedCount);
-
-        if (!tabela || !toolbarBase || !toolbarSelected || !countSpan) return;
-
-        var selektovani = tabela.querySelectorAll('tbody input.form-check-input:checked');
-        var broj = selektovani.length;
-
-        if (broj > 0) {
-            toolbarBase.classList.add('d-none');
-            toolbarSelected.classList.remove('d-none');
-            countSpan.textContent = broj;
-        } else {
-            toolbarBase.classList.remove('d-none');
-            toolbarSelected.classList.add('d-none');
-        }
-    }
-
-    /**
      * Čita vrednosti iz polja pretrage i filtera (uloga, dvo-faktor).
      * KORIŠĆENJE: Poziva se pre slanja zahteva da bi se poslali ispravni parametri.
      */
@@ -199,9 +167,7 @@
         // Funkcija koja šalje zahtev sa trenutnim parametrima
         function izvrsiPretragu() {
             var params = uzmiParametreFiltera(kontejner, elementi);
-            ucitajKorisnike(searchUrl, params, elementi, function () {
-                azurirajToolbar(kontejner);
-            });
+            ucitajKorisnike(searchUrl, params, elementi);
         }
 
         // Debounce - izvrsiPretragu se pozove tek 300ms nakon poslednjeg unosa
@@ -295,157 +261,6 @@
                 }
             });
         }, true);
-
-        // 7. Checkbox u tabeli - kad se selektuje red, prikaži "X Selected" + "Delete Selected"
-        //    umesto Filter/Export/Add User (event delegation - radi i posle AJAX osvežavanja)
-        //    setTimeout(0) jer Metronic KT check ažurira redove NAKON change eventa - moramo
-        //    sačekati da KT završi pa tek onda brojimo (inače "select all" ne radi)
-        var tabela = kontejner.querySelector(SELECTORS.table);
-        if (tabela) {
-            tabela.addEventListener('change', function (e) {
-                if (e.target.matches('input.form-check-input')) {
-                    setTimeout(function () {
-                        azurirajToolbar(kontejner);
-                    }, 0);
-                }
-            });
-        }
-
-        // 8. Bulk akcije - Disable, Enable, Assign role, Resend verification, Delete
-        (function initBulkActions() {
-            var bulkToggleUrl = kontejner.getAttribute('data-bulk-toggle-url');
-            var bulkAssignRoleUrl = kontejner.getAttribute('data-bulk-assign-role-url');
-            var bulkResendUrl = kontejner.getAttribute('data-bulk-resend-url');
-            var bulkDestroyUrl = kontejner.getAttribute('data-bulk-destroy-url');
-            var msg = (typeof window.UserManagerBulkMessages !== 'undefined') ? window.UserManagerBulkMessages : {};
-
-            function getSelectedIds() {
-                var checkboxes = tabela ? tabela.querySelectorAll('tbody input.form-check-input:checked') : [];
-                var ids = [];
-                for (var i = 0; i < checkboxes.length; i++) {
-                    var val = checkboxes[i].value;
-                    if (val && val !== '1') ids.push(val);
-                }
-                return ids;
-            }
-
-            function bulkRequest(url, body, onSuccess) {
-                var ids = getSelectedIds();
-                if (ids.length === 0) return;
-
-                var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
-                var formData = new FormData();
-                formData.append('_token', csrf);
-                ids.forEach(function (id) { formData.append('ids[]', id); });
-                for (var k in body) {
-                    if (body.hasOwnProperty(k)) formData.append(k, body[k]);
-                }
-
-                fetch(url, {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrf,
-                    },
-                })
-                    .then(function (r) { return r.json(); })
-                    .then(function (data) {
-                        if (data.success) {
-                            if (typeof onSuccess === 'function') onSuccess(data);
-                            var text = data.sent !== undefined ? (msg.bulk_resend_sent || '').replace(':count', data.sent) : (msg.bulk_success || 'OK');
-                            if (typeof Swal !== 'undefined') {
-                                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: text, showConfirmButton: false, timer: 3000, timerProgressBar: true });
-                            }
-                            izvrsiPretragu();
-                        } else {
-                            if (typeof Swal !== 'undefined') {
-                                Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: data.message || 'Error', showConfirmButton: false, timer: 3000 });
-                            }
-                        }
-                    })
-                    .catch(function () {
-                        if (typeof Swal !== 'undefined') {
-                            Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Request failed', showConfirmButton: false, timer: 3000 });
-                        }
-                    });
-            }
-
-            function runBulk(action, roleName) {
-                if (action === 'disable') {
-                    Swal.fire({
-                        title: msg.confirm_bulk_disable || 'Disable selected users?',
-                        icon: 'question',
-                        showCancelButton: true,
-                        confirmButtonText: msg.confirm_yes || 'Yes',
-                        cancelButtonText: msg.confirm_cancel || 'Cancel'
-                    }).then(function (res) {
-                        if (res.isConfirmed) bulkRequest(bulkToggleUrl, { action: 'disable' });
-                    });
-                } else if (action === 'enable') {
-                    Swal.fire({
-                        title: msg.confirm_bulk_enable || 'Enable selected users?',
-                        icon: 'question',
-                        showCancelButton: true,
-                        confirmButtonText: msg.confirm_yes || 'Yes',
-                        cancelButtonText: msg.confirm_cancel || 'Cancel'
-                    }).then(function (res) {
-                        if (res.isConfirmed) bulkRequest(bulkToggleUrl, { action: 'enable' });
-                    });
-                } else if (action === 'assign-role' && roleName) {
-                    Swal.fire({
-                        title: (msg.confirm_bulk_assign_role || 'Assign role :role?').replace(':role', roleName),
-                        icon: 'question',
-                        showCancelButton: true,
-                        confirmButtonText: msg.confirm_yes || 'Yes',
-                        cancelButtonText: msg.confirm_cancel || 'Cancel'
-                    }).then(function (res) {
-                        if (res.isConfirmed) bulkRequest(bulkAssignRoleUrl, { role: roleName });
-                    });
-                } else if (action === 'resend-verification') {
-                    Swal.fire({
-                        title: msg.confirm_bulk_resend_verification || 'Send verification emails?',
-                        text: 'This may trigger many emails.',
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonText: msg.confirm_yes || 'Yes',
-                        cancelButtonText: msg.confirm_cancel || 'Cancel'
-                    }).then(function (res) {
-                        if (res.isConfirmed) bulkRequest(bulkResendUrl, {});
-                    });
-                } else if (action === 'delete') {
-                    Swal.fire({
-                        title: msg.confirm_bulk_delete || 'Delete selected users?',
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#d33',
-                        confirmButtonText: msg.confirm_delete_yes || 'Yes, delete',
-                        cancelButtonText: msg.confirm_cancel || 'Cancel'
-                    }).then(function (res) {
-                        if (res.isConfirmed) bulkRequest(bulkDestroyUrl, {});
-                    });
-                }
-            }
-
-            kontejner.addEventListener('click', function (e) {
-                var bulkBtn = e.target.closest('[data-usermanager-bulk]');
-                if (bulkBtn) {
-                    e.preventDefault();
-                    var action = bulkBtn.getAttribute('data-usermanager-bulk');
-                    var roleName = bulkBtn.getAttribute('data-role') || null;
-                    runBulk(action, roleName);
-                    return;
-                }
-                var delBtn = e.target.closest('[data-kt-user-table-select="delete_selected"]');
-                if (delBtn) {
-                    e.preventDefault();
-                    runBulk('delete');
-                }
-            });
-        })();
-
-        azurirajToolbar(kontejner);
     }
 
     // Pokreni kada se stranica učita

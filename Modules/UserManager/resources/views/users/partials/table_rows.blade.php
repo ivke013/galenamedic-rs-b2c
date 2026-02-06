@@ -2,11 +2,6 @@
 @forelse ($users as $user)
 <tr>
     <td>
-        <div class="form-check form-check-sm form-check-custom form-check-solid">
-            <input class="form-check-input" type="checkbox" value="{{ $user->id }}" />
-        </div>
-    </td>
-    <td>
         <div class="symbol symbol-circle symbol-50px overflow-hidden">
             <a href="{{ route('admin.users.show', $user) }}">
                 @if($user->avatar)
@@ -104,6 +99,6 @@
 </tr>
 @empty
 <tr>
-    <td colspan="10" class="text-center py-10 text-muted">{{ __('usermanager::usermanager.no_users') }}</td>
+    <td colspan="9" class="text-center py-10 text-muted">{{ __('usermanager::usermanager.no_users') }}</td>
 </tr>
 @endforelse
