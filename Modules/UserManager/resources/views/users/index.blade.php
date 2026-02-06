@@ -12,7 +12,11 @@
 
 @section('content')
 <!--begin::Card-->
-<div class="card" data-usermanager-users-list data-search-url="{{ route('admin.users.index') }}" data-export-url="{{ route('admin.users.export') }}">
+<div class="card" data-usermanager-users-list data-search-url="{{ route('admin.users.index') }}" data-export-url="{{ route('admin.users.export') }}"
+    data-bulk-toggle-url="{{ route('admin.users.bulk.toggle-status') }}"
+    data-bulk-assign-role-url="{{ route('admin.users.bulk.assign-role') }}"
+    data-bulk-resend-url="{{ route('admin.users.bulk.resend-verification') }}"
+    data-bulk-destroy-url="{{ route('admin.users.bulk.destroy') }}">
     <!--begin::Card header-->
     <div class="card-header border-0 pt-6">
         <!--begin::Card title-->
@@ -116,7 +120,46 @@
                 <div class="fw-bold me-5">
                     <span class="me-2" data-kt-user-table-select="selected_count">0</span>{{ __('usermanager::usermanager.selected') }}
                 </div>
-                <button type="button" class="btn btn-danger" data-kt-user-table-select="delete_selected">{{ __('usermanager::usermanager.delete_selected') }}</button>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-light-primary" data-usermanager-bulk="disable">
+                        <i class="ki-duotone ki-lock fs-5">
+                            <span class="path1"></span>
+                            <span class="path2"></span>
+                        </i>
+                        {{ __('usermanager::usermanager.bulk_disable') }}
+                    </button>
+                    <button type="button" class="btn btn-light-primary" data-usermanager-bulk="enable">
+                        <i class="ki-duotone ki-unlock fs-5">
+                            <span class="path1"></span>
+                            <span class="path2"></span>
+                        </i>
+                        {{ __('usermanager::usermanager.bulk_enable') }}
+                    </button>
+                    <div class="d-inline-block me-2" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
+                        <button type="button" class="btn btn-light-primary">
+                            {{ __('usermanager::usermanager.bulk_assign_role') }}
+                            <i class="ki-duotone ki-down fs-5 ms-1">
+                                <span class="path1"></span>
+                                <span class="path2"></span>
+                            </i>
+                        </button>
+                        <div class="menu menu-sub menu-sub-dropdown menu-column w-200px py-4" data-kt-menu="true">
+                            @foreach (($roles ?? []) as $roleName => $roleValue)
+                            <div class="menu-item px-3">
+                                <a href="#" class="menu-link px-3" data-usermanager-bulk="assign-role" data-role="{{ $roleName }}">{{ $roleName }}</a>
+                            </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-light-warning" data-usermanager-bulk="resend-verification">
+                        <i class="ki-duotone ki-sms fs-5">
+                            <span class="path1"></span>
+                            <span class="path2"></span>
+                        </i>
+                        {{ __('usermanager::usermanager.bulk_resend_verification') }}
+                    </button>
+                    <button type="button" class="btn btn-danger" data-kt-user-table-select="delete_selected">{{ __('usermanager::usermanager.delete_selected') }}</button>
+                </div>
             </div>
             <!--end::Group actions-->
             <!--begin::Modal - Add User-->
@@ -207,6 +250,20 @@
 @endsection
 
 @push('scripts')
+@php
+    $bulkMessages = [
+        'confirm_bulk_disable' => __('usermanager::usermanager.confirm_bulk_disable'),
+        'confirm_bulk_enable' => __('usermanager::usermanager.confirm_bulk_enable'),
+        'confirm_bulk_assign_role' => __('usermanager::usermanager.confirm_bulk_assign_role'),
+        'confirm_bulk_resend_verification' => __('usermanager::usermanager.confirm_bulk_resend_verification'),
+        'confirm_bulk_delete' => __('usermanager::usermanager.confirm_bulk_delete'),
+        'bulk_success' => __('usermanager::usermanager.bulk_success'),
+        'bulk_resend_sent' => __('usermanager::usermanager.bulk_resend_sent'),
+    ];
+@endphp
+<script>
+window.UserManagerBulkMessages = @json($bulkMessages);
+</script>
 <script src="{{ asset('modules/usermanager/js/utils/debounce.js') }}"></script>
 <script src="{{ asset('modules/usermanager/js/users/list.js') }}"></script>
 @if (session('success') || session('error'))

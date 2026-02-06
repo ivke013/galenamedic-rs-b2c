@@ -15,6 +15,10 @@ use Modules\UserManager\App\Http\Controllers\UserController;
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.users.')->group(function () {
     Route::get('users', [UserController::class, 'index'])->name('index');
     Route::get('users/export', [UserController::class, 'export'])->name('export');
+    Route::post('users/bulk/toggle-status', [UserController::class, 'bulkToggleStatus'])->name('bulk.toggle-status');
+    Route::post('users/bulk/assign-role', [UserController::class, 'bulkAssignRole'])->name('bulk.assign-role');
+    Route::post('users/bulk/resend-verification', [UserController::class, 'bulkResendVerification'])->name('bulk.resend-verification');
+    Route::post('users/bulk/destroy', [UserController::class, 'bulkDestroy'])->name('bulk.destroy');
     Route::get('users/create', [UserController::class, 'create'])->name('create');
     Route::post('users', [UserController::class, 'store'])->name('store');
     Route::get('users/{user}', [UserController::class, 'show'])->name('show');

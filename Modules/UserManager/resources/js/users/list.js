@@ -311,6 +311,140 @@
             });
         }
 
+        // 8. Bulk akcije - Disable, Enable, Assign role, Resend verification, Delete
+        (function initBulkActions() {
+            var bulkToggleUrl = kontejner.getAttribute('data-bulk-toggle-url');
+            var bulkAssignRoleUrl = kontejner.getAttribute('data-bulk-assign-role-url');
+            var bulkResendUrl = kontejner.getAttribute('data-bulk-resend-url');
+            var bulkDestroyUrl = kontejner.getAttribute('data-bulk-destroy-url');
+            var msg = (typeof window.UserManagerBulkMessages !== 'undefined') ? window.UserManagerBulkMessages : {};
+
+            function getSelectedIds() {
+                var checkboxes = tabela ? tabela.querySelectorAll('tbody input.form-check-input:checked') : [];
+                var ids = [];
+                for (var i = 0; i < checkboxes.length; i++) {
+                    var val = checkboxes[i].value;
+                    if (val && val !== '1') ids.push(val);
+                }
+                return ids;
+            }
+
+            function bulkRequest(url, body, onSuccess) {
+                var ids = getSelectedIds();
+                if (ids.length === 0) return;
+
+                var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+                var formData = new FormData();
+                formData.append('_token', csrf);
+                ids.forEach(function (id) { formData.append('ids[]', id); });
+                for (var k in body) {
+                    if (body.hasOwnProperty(k)) formData.append(k, body[k]);
+                }
+
+                fetch(url, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data.success) {
+                            if (typeof onSuccess === 'function') onSuccess(data);
+                            var text = data.sent !== undefined ? (msg.bulk_resend_sent || '').replace(':count', data.sent) : (msg.bulk_success || 'OK');
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: text, showConfirmButton: false, timer: 3000, timerProgressBar: true });
+                            }
+                            izvrsiPretragu();
+                        } else {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: data.message || 'Error', showConfirmButton: false, timer: 3000 });
+                            }
+                        }
+                    })
+                    .catch(function () {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Request failed', showConfirmButton: false, timer: 3000 });
+                        }
+                    });
+            }
+
+            function runBulk(action, roleName) {
+                if (action === 'disable') {
+                    Swal.fire({
+                        title: msg.confirm_bulk_disable || 'Disable selected users?',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: msg.confirm_yes || 'Yes',
+                        cancelButtonText: msg.confirm_cancel || 'Cancel'
+                    }).then(function (res) {
+                        if (res.isConfirmed) bulkRequest(bulkToggleUrl, { action: 'disable' });
+                    });
+                } else if (action === 'enable') {
+                    Swal.fire({
+                        title: msg.confirm_bulk_enable || 'Enable selected users?',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: msg.confirm_yes || 'Yes',
+                        cancelButtonText: msg.confirm_cancel || 'Cancel'
+                    }).then(function (res) {
+                        if (res.isConfirmed) bulkRequest(bulkToggleUrl, { action: 'enable' });
+                    });
+                } else if (action === 'assign-role' && roleName) {
+                    Swal.fire({
+                        title: (msg.confirm_bulk_assign_role || 'Assign role :role?').replace(':role', roleName),
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: msg.confirm_yes || 'Yes',
+                        cancelButtonText: msg.confirm_cancel || 'Cancel'
+                    }).then(function (res) {
+                        if (res.isConfirmed) bulkRequest(bulkAssignRoleUrl, { role: roleName });
+                    });
+                } else if (action === 'resend-verification') {
+                    Swal.fire({
+                        title: msg.confirm_bulk_resend_verification || 'Send verification emails?',
+                        text: 'This may trigger many emails.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: msg.confirm_yes || 'Yes',
+                        cancelButtonText: msg.confirm_cancel || 'Cancel'
+                    }).then(function (res) {
+                        if (res.isConfirmed) bulkRequest(bulkResendUrl, {});
+                    });
+                } else if (action === 'delete') {
+                    Swal.fire({
+                        title: msg.confirm_bulk_delete || 'Delete selected users?',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        confirmButtonText: msg.confirm_delete_yes || 'Yes, delete',
+                        cancelButtonText: msg.confirm_cancel || 'Cancel'
+                    }).then(function (res) {
+                        if (res.isConfirmed) bulkRequest(bulkDestroyUrl, {});
+                    });
+                }
+            }
+
+            kontejner.addEventListener('click', function (e) {
+                var bulkBtn = e.target.closest('[data-usermanager-bulk]');
+                if (bulkBtn) {
+                    e.preventDefault();
+                    var action = bulkBtn.getAttribute('data-usermanager-bulk');
+                    var roleName = bulkBtn.getAttribute('data-role') || null;
+                    runBulk(action, roleName);
+                    return;
+                }
+                var delBtn = e.target.closest('[data-kt-user-table-select="delete_selected"]');
+                if (delBtn) {
+                    e.preventDefault();
+                    runBulk('delete');
+                }
+            });
+        })();
+
         azurirajToolbar(kontejner);
     }
 
