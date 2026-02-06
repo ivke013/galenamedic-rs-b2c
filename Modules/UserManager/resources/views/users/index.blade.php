@@ -1,5 +1,13 @@
 @extends('layouts.app')
 
+@push('styles')
+<style>
+#kt_table_users tbody tr:hover {
+    background-color: var(--bs-gray-100);
+}
+</style>
+@endpush
+
 @section('toolbar')
 @include('partials.toolbar', [
     'title' => __('usermanager::usermanager.users_list'),
@@ -12,7 +20,10 @@
 
 @section('content')
 <!--begin::Card-->
-<div class="card" data-usermanager-users-list data-search-url="{{ route('admin.users.index') }}" data-export-url="{{ route('admin.users.export') }}">
+<div class="card" data-usermanager-users-list data-search-url="{{ route('admin.users.index') }}" data-export-url="{{ route('admin.users.export') }}"
+    data-msg-date-from-future="{{ __('usermanager::usermanager.filter_date_from_future') }}"
+    data-msg-date-to-future="{{ __('usermanager::usermanager.filter_date_to_future') }}"
+    data-msg-date-to-before-from="{{ __('usermanager::usermanager.filter_date_to_before_from') }}">
     <!--begin::Card header-->
     <div class="card-header border-0 pt-6">
         <!--begin::Card title-->
@@ -36,39 +47,66 @@
             <!--begin::Toolbar-->
             <div class="d-flex justify-content-end" data-kt-user-table-toolbar="base">
                 <!--begin::Filter-->
-                <button type="button" class="btn btn-light-primary me-3" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
+                <button type="button" class="btn btn-light-primary me-3 position-relative" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end" data-kt-user-table-filter="trigger">
                     <i class="ki-duotone ki-filter fs-2">
                         <span class="path1"></span>
                         <span class="path2"></span>
                     </i>
                     {{ __('usermanager::usermanager.filter') }}
+                    <span class="badge badge-circle badge-primary ms-2 d-none" id="kt_users_filter_badge" data-kt-user-table-filter="badge">0</span>
                 </button>
                 <!--begin::Menu-->
-                <div class="menu menu-sub menu-sub-dropdown w-300px w-md-325px" data-kt-menu="true">
+                <div class="menu menu-sub menu-sub-dropdown w-350px w-md-400px" data-kt-menu="true">
                     <div class="px-7 py-5">
                         <div class="fs-5 text-dark fw-bold">{{ __('usermanager::usermanager.filter_options') }}</div>
                     </div>
                     <div class="separator border-gray-200"></div>
                     <div class="px-7 py-5" data-kt-user-table-filter="form">
-                        <div class="mb-10">
+                        <div class="mb-8">
                             <label class="form-label fs-6 fw-semibold">{{ __('usermanager::usermanager.role') }}:</label>
                             <select class="form-select form-select-solid fw-bold" data-kt-select2="true" data-placeholder="{{ __('usermanager::usermanager.select_option') }}" data-allow-clear="true" data-kt-user-table-filter="role" data-hide-search="true">
                                 <option></option>
                                 @foreach (($roles ?? []) as $roleName => $roleValue)
-                                <option value="{{ $roleName }}">{{ $roleName }}</option>
+                                <option value="{{ $roleName }}" @if(request('role') === $roleName) selected @endif>{{ $roleName }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="mb-10">
-                            <label class="form-label fs-6 fw-semibold">{{ __('usermanager::usermanager.two_step') }}:</label>
-                            <select class="form-select form-select-solid fw-bold" data-kt-select2="true" data-placeholder="{{ __('usermanager::usermanager.select_option') }}" data-allow-clear="true" data-kt-user-table-filter="two-step" data-hide-search="true">
-                                <option></option>
-                                <option value="1">{{ __('usermanager::usermanager.enabled') }}</option>
+                        <div class="mb-8">
+                            <label class="form-label fs-6 fw-semibold">{{ __('usermanager::usermanager.status') }}:</label>
+                            <select class="form-select form-select-solid fw-bold" data-kt-user-table-filter="status" data-hide-search="true">
+                                <option value="">{{ __('usermanager::usermanager.filter_all') }}</option>
+                                <option value="1" @if(request('status') === '1') selected @endif>{{ __('usermanager::usermanager.status_active') }}</option>
+                                <option value="2" @if(request('status') === '2') selected @endif>{{ __('usermanager::usermanager.status_disabled') }}</option>
+                                <option value="3" @if(request('status') === '3') selected @endif>{{ __('usermanager::usermanager.status_banned') }}</option>
                             </select>
                         </div>
-                        <div class="d-flex justify-content-end">
-                            <button type="reset" class="btn btn-light btn-active-light-primary fw-semibold me-2 px-6" data-kt-menu-dismiss="true" data-kt-user-table-filter="reset">{{ __('usermanager::usermanager.reset') }}</button>
-                            <button type="button" class="btn btn-primary fw-semibold px-6" data-kt-menu-dismiss="true" data-kt-user-table-filter="filter">{{ __('usermanager::usermanager.apply') }}</button>
+                        <div class="mb-8">
+                            <label class="form-label fs-6 fw-semibold">{{ __('usermanager::usermanager.filter_email_verification') }}:</label>
+                            <select class="form-select form-select-solid fw-bold" data-kt-user-table-filter="email-verification" data-hide-search="true">
+                                <option value="">{{ __('usermanager::usermanager.filter_all') }}</option>
+                                <option value="verified" @if(request('email_verification') === 'verified') selected @endif>{{ __('usermanager::usermanager.email_verified') }}</option>
+                                <option value="not_verified" @if(request('email_verification') === 'not_verified') selected @endif>{{ __('usermanager::usermanager.email_not_verified') }}</option>
+                            </select>
+                        </div>
+                        <div class="mb-8">
+                            <label class="form-label fs-6 fw-semibold">{{ __('usermanager::usermanager.created_at') }}:</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="date" class="form-control form-control-solid fw-bold" data-kt-user-table-filter="created-from" value="{{ request('created_from') }}" />
+                                    <span class="form-text fs-7">{{ __('usermanager::usermanager.filter_created_from') }}</span>
+                                </div>
+                                <div class="col-6">
+                                    <input type="date" class="form-control form-control-solid fw-bold" data-kt-user-table-filter="created-to" value="{{ request('created_to') }}" />
+                                    <span class="form-text fs-7">{{ __('usermanager::usermanager.filter_created_to') }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-5">
+                            <span class="text-gray-600 fs-7 d-none" id="kt_users_filter_label" data-kt-user-table-filter="label">{{ __('usermanager::usermanager.filters_active') }}</span>
+                            <div class="d-flex">
+                                <button type="reset" class="btn btn-light btn-active-light-primary fw-semibold me-2 px-6" data-kt-menu-dismiss="true" data-kt-user-table-filter="reset">{{ __('usermanager::usermanager.reset') }}</button>
+                                <button type="button" class="btn btn-primary fw-semibold px-6" data-kt-menu-dismiss="true" data-kt-user-table-filter="filter">{{ __('usermanager::usermanager.apply') }}</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -163,7 +201,7 @@
     <!--begin::Card body-->
     <div class="card-body py-4">
         <!--begin::Table-->
-        <table class="table align-middle table-row-dashed fs-6 gy-5" id="kt_table_users">
+        <table class="table table-hover align-middle table-row-dashed fs-6 gy-5" id="kt_table_users">
             <thead>
                 <tr class="text-start text-muted fw-bold fs-7 text-uppercase gs-0">
                     <th class="min-w-50px">{{ __('usermanager::usermanager.avatar') }}</th>

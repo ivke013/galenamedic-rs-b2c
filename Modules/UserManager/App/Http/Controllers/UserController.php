@@ -29,7 +29,10 @@ class UserController extends Controller
         $filters = [
             'search' => $request->get('q'),
             'role' => $request->get('role'),
-            'two_step' => $request->get('two_step'),
+            'status' => $request->get('status'),
+            'email_verification' => $request->get('email_verification'),
+            'created_from' => $request->get('created_from'),
+            'created_to' => $request->get('created_to'),
         ];
         $users = $this->service->export($filters);
         $filename = 'users_' . now()->format('Y-m-d_His');
@@ -188,11 +191,14 @@ class UserController extends Controller
             [
                 'search' => $request->get('q'),
                 'role' => $request->get('role'),
-                'two_step' => $request->get('two_step'),
+                'status' => $request->get('status'),
+                'email_verification' => $request->get('email_verification'),
+                'created_from' => $request->get('created_from'),
+                'created_to' => $request->get('created_to'),
             ]
         );
 
-        $roles = Role::pluck('name', 'name')->toArray();
+        $roles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
 
         if ($request->ajax() || $request->wantsJson()) {
             $rowsHtml = view('usermanager::users.partials.table_rows', compact('users'))->render();
@@ -216,13 +222,13 @@ class UserController extends Controller
     public function edit(User $user): View|RedirectResponse
     {
         $user->load(['roles']);
-        $roles = Role::pluck('name', 'name')->toArray();
+        $roles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
         return view('usermanager::users.edit', compact('user', 'roles'));
     }
 
     public function create(): View
     {
-        $roles = Role::pluck('name', 'name')->toArray();
+        $roles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
         return view('usermanager::users.create', compact('roles'));
     }
 

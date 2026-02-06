@@ -24,7 +24,16 @@ class UserManagerService
                     ->orWhere('last_name', 'like', $term);
             }))
             ->when(!empty($filters['role']), fn (Builder $q) => $q->whereHas('roles', fn (Builder $r) => $r->where('name', $filters['role'])))
-            ->when(!empty($filters['two_step']), fn (Builder $q) => $q->whereNotNull('two_factor_confirmed_at'))
+            ->when(isset($filters['status']) && $filters['status'] !== '' && $filters['status'] !== null, fn (Builder $q) => $q->where('status', (int) $filters['status']))
+            ->when(!empty($filters['email_verification']), function (Builder $q) use ($filters) {
+                if ($filters['email_verification'] === 'verified') {
+                    $q->whereNotNull('email_verified_at');
+                } elseif ($filters['email_verification'] === 'not_verified') {
+                    $q->whereNull('email_verified_at');
+                }
+            })
+            ->when(!empty($filters['created_from']), fn (Builder $q) => $q->whereDate('created_at', '>=', $filters['created_from']))
+            ->when(!empty($filters['created_to']), fn (Builder $q) => $q->whereDate('created_at', '<=', $filters['created_to']))
             ->orderBy('created_at', 'desc');
     }
 
