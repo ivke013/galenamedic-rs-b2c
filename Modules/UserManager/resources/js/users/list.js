@@ -482,6 +482,128 @@
             });
         }
 
+        // 6b. Bulk selection - checkbox select all, row checkboxes, bulk toolbar
+        var bulkToolbar = kontejner.querySelector('[data-kt-user-table-toolbar="bulk"]');
+        var baseToolbar = kontejner.querySelector('[data-kt-user-table-toolbar="base"]');
+        var selectAllCheckbox = kontejner.querySelector('[data-kt-user-table-select="all"]');
+        var bulkCountSpan = kontejner.querySelector('[data-usermanager-bulk-count]');
+        var bulkDestroyUrl = kontejner.getAttribute('data-bulk-destroy-url');
+        var bulkToggleUrl = kontejner.getAttribute('data-bulk-toggle-url');
+        var bulkAssignUrl = kontejner.getAttribute('data-bulk-assign-url');
+        var bulkResendUrl = kontejner.getAttribute('data-bulk-resend-url');
+        var csrfToken = document.querySelector('meta[name="csrf-token"]') && document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        function azurirajBulkToolbar() {
+            var checkboxes = kontejner.querySelectorAll('.js-user-checkbox:checked');
+            var count = checkboxes.length;
+            if (bulkCountSpan) bulkCountSpan.textContent = count + ' ' + (count === 1 ? 'selected' : 'selected');
+            if (bulkToolbar && baseToolbar) {
+                if (count > 0) {
+                    bulkToolbar.classList.remove('d-none');
+                    bulkToolbar.classList.add('d-flex');
+                    baseToolbar.classList.add('d-none');
+                } else {
+                    bulkToolbar.classList.add('d-none');
+                    bulkToolbar.classList.remove('d-flex');
+                    baseToolbar.classList.remove('d-none');
+                }
+            }
+            if (selectAllCheckbox) selectAllCheckbox.checked = count > 0 && count === kontejner.querySelectorAll('.js-user-checkbox').length;
+        }
+
+        function uzmiIzabraneIds() {
+            var ids = [];
+            kontejner.querySelectorAll('.js-user-checkbox:checked').forEach(function (cb) {
+                ids.push(cb.value);
+            });
+            return ids;
+        }
+
+        kontejner.addEventListener('change', function (e) {
+            if (e.target.matches('[data-kt-user-table-select="all"]')) {
+                kontejner.querySelectorAll('.js-user-checkbox').forEach(function (cb) { cb.checked = e.target.checked; });
+                azurirajBulkToolbar();
+            } else if (e.target.matches('.js-user-checkbox')) {
+                azurirajBulkToolbar();
+            }
+        });
+
+        kontejner.addEventListener('click', function (e) {
+            var bulkBtn = e.target.closest('.js-bulk-action');
+            if (!bulkBtn) return;
+            e.preventDefault();
+            var action = bulkBtn.getAttribute('data-bulk-action');
+            var ids = uzmiIzabraneIds();
+            if (ids.length === 0) return;
+            if (action === 'delete') {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: 'Delete selected users?',
+                        text: 'This cannot be undone.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Yes, delete'
+                    }).then(function (r) {
+                        if (r.isConfirmed && bulkDestroyUrl && csrfToken) {
+                            var formData = new FormData();
+                            formData.append('_token', csrfToken);
+                            ids.forEach(function (id) { formData.append('ids[]', id); });
+                            fetch(bulkDestroyUrl, { method: 'POST', body: formData, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                                .then(function () { window.location.reload(); });
+                        }
+                    });
+                }
+            } else if (action === 'disable' || action === 'enable') {
+                if (bulkToggleUrl && csrfToken) {
+                    var formData = new FormData();
+                    formData.append('_token', csrfToken);
+                    formData.append('enable', action === 'enable' ? '1' : '0');
+                    ids.forEach(function (id) { formData.append('ids[]', id); });
+                    fetch(bulkToggleUrl, { method: 'POST', body: formData, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                        .then(function () { window.location.reload(); });
+                }
+            } else if (action === 'resend') {
+                if (bulkResendUrl && csrfToken) {
+                    var formData = new FormData();
+                    formData.append('_token', csrfToken);
+                    ids.forEach(function (id) { formData.append('ids[]', id); });
+                    fetch(bulkResendUrl, { method: 'POST', body: formData, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                        .then(function () { window.location.reload(); });
+                }
+            }
+        });
+
+        kontejner.addEventListener('click', function (e) {
+            if (e.target.closest('.js-bulk-deselect')) {
+                e.preventDefault();
+                kontejner.querySelectorAll('.js-user-checkbox').forEach(function (cb) { cb.checked = false; });
+                if (selectAllCheckbox) selectAllCheckbox.checked = false;
+                azurirajBulkToolbar();
+            }
+        });
+
+        kontejner.addEventListener('click', function (e) {
+            var assignLink = e.target.closest('.js-bulk-assign-role');
+            if (!assignLink) return;
+            e.preventDefault();
+            var role = assignLink.getAttribute('data-role');
+            var ids = uzmiIzabraneIds();
+            if (ids.length === 0 || !role || !bulkAssignUrl || !csrfToken) return;
+            var formData = new FormData();
+            formData.append('_token', csrfToken);
+            formData.append('role', role);
+            ids.forEach(function (id) { formData.append('ids[]', id); });
+            fetch(bulkAssignUrl, { method: 'POST', body: formData, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function () { window.location.reload(); });
+        });
+
+        // Delegation for dynamically loaded rows - checkbox change
+        elementi.tbody.addEventListener('change', function (e) {
+            if (e.target.matches('.js-user-checkbox')) azurirajBulkToolbar();
+        });
+
         // 7. SweetAlert potvrda za Disable/Enable i Delete (document - KT Menu dropdown je van kontejnera)
         document.addEventListener('click', function (e) {
             var btn = e.target.closest('.js-confirm-submit');

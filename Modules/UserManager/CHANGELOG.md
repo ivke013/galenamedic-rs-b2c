@@ -2,6 +2,25 @@
 
 All notable changes to this module will be documented in this file.
 
+## [1.3.0] - 2026-02-10
+
+### Added
+
+- **UserFactory** in `Modules\UserManager\Database\Factories\UserFactory` – modul koristi sopstvenu factory
+- **RoleFactory** u `Modules\UserManager\Database\Factories\RoleFactory` – za testiranje uloga
+- **Bulk operacije** – delete selected, bulk disable, bulk enable, bulk assign role, bulk resend verification
+  - Checkbox kolona u tabeli korisnika
+  - Bulk toolbar sa dugmadima kada su redovi izabrani
+  - Rute: `bulk-destroy`, `bulk-toggle-status`, `bulk-assign-role`, `bulk-resend-verification`
+  - Provera hijerarhije (Super Admin se ne briše, Admin ne može dodeliti Admin/Super Admin)
+
+### Changed
+
+- **User model** – `newFactory()` sada koristi `Modules\UserManager\Database\Factories\UserFactory`
+- Lang fajlovi – bulk prevodi (`bulk_disable`, `bulk_enable`, itd.) ostaju u upotrebi
+
+---
+
 ## [1.2.0] - 2026-02-10
 
 ### Added

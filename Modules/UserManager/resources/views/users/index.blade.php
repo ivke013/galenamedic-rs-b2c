@@ -21,6 +21,8 @@
 @section('content')
 <!--begin::Card-->
 <div class="card" data-usermanager-users-list data-search-url="{{ route('admin.users.index') }}" data-export-url="{{ route('admin.users.export') }}"
+    data-bulk-destroy-url="{{ route('admin.users.bulk-destroy') }}" data-bulk-toggle-url="{{ route('admin.users.bulk-toggle-status') }}"
+    data-bulk-assign-url="{{ route('admin.users.bulk-assign-role') }}" data-bulk-resend-url="{{ route('admin.users.bulk-resend-verification') }}"
     data-initial-sort="{{ $sortColumn ?? 'created_at' }}" data-initial-sort-dir="{{ $sortDir ?? 'desc' }}"
     data-msg-date-from-future="{{ __('usermanager::usermanager.filter_date_from_future') }}"
     data-msg-date-to-future="{{ __('usermanager::usermanager.filter_date_to_future') }}"
@@ -152,6 +154,30 @@
                 <!--end::Add user-->
                 @endcan
             </div>
+            @if(auth()->user()?->can('users.update') || auth()->user()?->can('users.delete'))
+            <!--begin::Bulk toolbar-->
+            <div class="d-none flex-wrap gap-2 align-items-center me-3" data-kt-user-table-toolbar="bulk">
+                <span class="fw-bold fs-6 text-gray-700" data-usermanager-bulk-count>0 {{ __('usermanager::usermanager.selected') }}</span>
+                <button type="button" class="btn btn-light btn-sm js-bulk-deselect">{{ __('usermanager::usermanager.confirm_cancel') }}</button>
+                @can('users.update')
+                <button type="button" class="btn btn-light-primary btn-sm js-bulk-action" data-bulk-action="disable">{{ __('usermanager::usermanager.bulk_disable') }}</button>
+                <button type="button" class="btn btn-light-primary btn-sm js-bulk-action" data-bulk-action="enable">{{ __('usermanager::usermanager.bulk_enable') }}</button>
+                <div class="dropdown">
+                    <button type="button" class="btn btn-light-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown">{{ __('usermanager::usermanager.bulk_assign_role') }}</button>
+                    <div class="dropdown-menu py-3">
+                        @foreach (($assignableRolesForCreate ?? []) as $roleName => $roleVal)
+                        <a href="#" class="dropdown-item js-bulk-assign-role" data-role="{{ $roleName }}">{{ $roleName }}</a>
+                        @endforeach
+                    </div>
+                </div>
+                <button type="button" class="btn btn-light-primary btn-sm js-bulk-action" data-bulk-action="resend">{{ __('usermanager::usermanager.bulk_resend_verification') }}</button>
+                @endcan
+                @can('users.delete')
+                <button type="button" class="btn btn-light-danger btn-sm js-bulk-action js-bulk-delete" data-bulk-action="delete">{{ __('usermanager::usermanager.bulk_delete') }}</button>
+                @endcan
+            </div>
+            <!--end::Bulk toolbar-->
+            @endif
             <!--end::Toolbar-->
             @can('users.create')
             <!--begin::Modal - Add User-->
@@ -202,6 +228,13 @@
         <table class="table table-hover align-middle table-row-dashed fs-6 gy-5" id="kt_table_users">
             <thead>
                 <tr class="text-start text-muted fw-bold fs-7 text-uppercase gs-0">
+                    @if(auth()->user()?->can('users.update') || auth()->user()?->can('users.delete'))
+                    <th class="w-25px">
+                        <div class="form-check form-check-sm form-check-custom form-check-solid">
+                            <input class="form-check-input" type="checkbox" data-kt-user-table-select="all" />
+                        </div>
+                    </th>
+                    @endif
                     <th class="min-w-50px">{{ __('usermanager::usermanager.avatar') }}</th>
                     <th class="min-w-150px" style="cursor: pointer" data-sort="name" data-kt-users-sort>
                         <span class="d-inline-block">{{ __('usermanager::usermanager.name') }}</span>

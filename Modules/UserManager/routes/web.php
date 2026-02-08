@@ -27,6 +27,10 @@ Route::prefix('admin')->middleware(['web', 'auth'])->group(function () {
         Route::post('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('toggle-status');
         Route::post('users/{user}/reset-password', [UserController::class, 'sendResetLink'])->name('reset-password');
         Route::post('users/{user}/resend-verification', [UserController::class, 'resendVerification'])->name('resend-verification');
+        Route::post('users/bulk-destroy', [UserController::class, 'bulkDestroy'])->name('bulk-destroy');
+        Route::post('users/bulk-toggle-status', [UserController::class, 'bulkToggleStatus'])->name('bulk-toggle-status');
+        Route::post('users/bulk-assign-role', [UserController::class, 'bulkAssignRole'])->name('bulk-assign-role');
+        Route::post('users/bulk-resend-verification', [UserController::class, 'bulkResendVerification'])->name('bulk-resend-verification');
     });
 
     Route::name('admin.roles.')->group(function () {

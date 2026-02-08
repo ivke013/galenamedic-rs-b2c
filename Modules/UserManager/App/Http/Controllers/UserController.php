@@ -67,6 +67,26 @@ class UserController extends Controller
             }
             return $next($request);
         })->only(['destroy']);
+        $this->middleware(function ($request, $next) {
+            $user = Auth::user();
+            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
+                return $next($request);
+            }
+            if (!Auth::user()?->can('users.update')) {
+                abort(403, __('This action is unauthorized.'));
+            }
+            return $next($request);
+        })->only(['bulkToggleStatus', 'bulkAssignRole', 'bulkResendVerification']);
+        $this->middleware(function ($request, $next) {
+            $user = Auth::user();
+            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
+                return $next($request);
+            }
+            if (!Auth::user()?->can('users.delete')) {
+                abort(403, __('This action is unauthorized.'));
+            }
+            return $next($request);
+        })->only(['bulkDestroy']);
     }
 
     public function export(Request $request): Response|StreamedResponse
@@ -454,6 +474,118 @@ class UserController extends Controller
         return $request->expectsJson()
             ? response()->json(['success' => true])
             : redirect()->route('admin.users.index')->with('success', __('usermanager::usermanager.verification_email_sent'));
+    }
+
+    public function bulkDestroy(Request $request): RedirectResponse|JsonResponse
+    {
+        $ids = $request->input('ids', []);
+        $ids = is_array($ids) ? array_filter(array_map('intval', $ids)) : [];
+        $actor = Auth::user();
+        if (!$actor instanceof User) {
+            abort(403);
+        }
+
+        $count = 0;
+        foreach (User::whereIn('id', $ids)->get() as $user) {
+            if ($this->roleHierarchy->canDeleteUser($actor, $user)) {
+                $user->delete();
+                $this->logAdminAction('admin: bulk deleted user', $user);
+                $count++;
+            }
+        }
+
+        $msg = __('usermanager::usermanager.bulk_success');
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $msg, 'count' => $count])
+            : redirect()->route('admin.users.index')->with('success', $msg);
+    }
+
+    public function bulkToggleStatus(Request $request): RedirectResponse|JsonResponse
+    {
+        $ids = $request->input('ids', []);
+        $ids = is_array($ids) ? array_filter(array_map('intval', $ids)) : [];
+        $enable = (bool) $request->input('enable', false);
+        $actor = Auth::user();
+        if (!$actor instanceof User) {
+            abort(403);
+        }
+
+        $count = 0;
+        $newStatus = $enable ? UserStatus::Active : UserStatus::Disabled;
+        foreach (User::whereIn('id', $ids)->get() as $user) {
+            if ($this->roleHierarchy->canActOn($actor, $user)) {
+                $previous = $user->status;
+                $user->update(['status' => $newStatus]);
+                $this->logAdminAction('admin: bulk ' . ($enable ? 'enabled' : 'disabled') . ' user', $user, ['previous_status' => $previous->value]);
+                $count++;
+            }
+        }
+
+        $msg = __('usermanager::usermanager.bulk_success');
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $msg, 'count' => $count])
+            : redirect()->route('admin.users.index')->with('success', $msg);
+    }
+
+    public function bulkAssignRole(Request $request): RedirectResponse|JsonResponse
+    {
+        $ids = $request->input('ids', []);
+        $ids = is_array($ids) ? array_filter(array_map('intval', $ids)) : [];
+        $roleName = $request->input('role', '');
+        $actor = Auth::user();
+        if (!$actor instanceof User) {
+            abort(403);
+        }
+
+        $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $assignable = $this->roleHierarchy->filterAssignableRoles($actor, $allRoles);
+        if (empty($roleName) || !isset($assignable[$roleName])) {
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => __('Validation failed.')], 422)
+                : redirect()->route('admin.users.index')->with('error', __('Validation failed.'));
+        }
+
+        $count = 0;
+        foreach (User::whereIn('id', $ids)->get() as $user) {
+            if ($this->roleHierarchy->canActOn($actor, $user)) {
+                $user->syncRoles([$roleName]);
+                $this->logAdminAction('admin: bulk assigned role ' . $roleName, $user);
+                $count++;
+            }
+        }
+
+        $msg = __('usermanager::usermanager.bulk_success');
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $msg, 'count' => $count])
+            : redirect()->route('admin.users.index')->with('success', $msg);
+    }
+
+    public function bulkResendVerification(Request $request): RedirectResponse|JsonResponse
+    {
+        $ids = $request->input('ids', []);
+        $ids = is_array($ids) ? array_filter(array_map('intval', $ids)) : [];
+        $actor = Auth::user();
+        if (!$actor instanceof User) {
+            abort(403);
+        }
+
+        $count = 0;
+        foreach (User::whereIn('id', $ids)->whereNull('email_verified_at')->get() as $user) {
+            if ($this->roleHierarchy->canActOn($actor, $user)) {
+                try {
+                    $user->sendEmailVerificationNotification();
+                    $this->logAdminAction('admin: bulk resend verification', $user);
+                    $count++;
+                } catch (\Throwable $e) {
+                    Log::warning('Bulk verification email failed.', ['user_id' => $user->id]);
+                }
+            }
+        }
+
+        $msg = __('usermanager::usermanager.bulk_resend_sent', ['count' => $count]);
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $msg, 'count' => $count])
+            : redirect()->route('admin.users.index')->with('success', $msg);
     }
 
 }
