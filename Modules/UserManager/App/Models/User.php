@@ -107,6 +107,11 @@ class User extends Authenticatable
         return $this->email;
     }
 
+    protected static function newFactory()
+    {
+        return \Database\Factories\UserFactory::new();
+    }
+
     public function sessions()
     {
         return $this->hasMany(UserSession::class);
