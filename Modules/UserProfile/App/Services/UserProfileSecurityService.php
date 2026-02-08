@@ -4,26 +4,26 @@ namespace Modules\UserProfile\App\Services;
 
 use Modules\UserManager\App\Models\User;
 use App\Notifications\PasswordChangedNotification;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
 class UserProfileSecurityService
 {
     /**
      * Menja lozinku: opciono odjavi ostale sesije, beleži u activity log, šalje notifikaciju ako je uključeno.
+     * Kada admin menja drugog korisnika (currentPassword null), logoutOtherSessions se obrađuje u kontroleru.
      */
-    public function changePassword(User $user, string $newPassword, bool $logoutOtherSessions, string $currentPassword, string $ip): void
+    public function changePassword(User $user, string $newPassword, bool $logoutOtherSessions, ?string $currentPassword, string $ip): void
     {
-        if ($logoutOtherSessions) {
+        if ($logoutOtherSessions && $currentPassword !== null && $user->id === auth()->id()) {
             auth()->logoutOtherDevices($currentPassword);
         }
 
-        $user->update([
-            'password' => Hash::make($newPassword),
-        ]);
+        $user->update(['password' => $newPassword]);
 
+        $actor = Auth::user();
         activity()
-            ->causedBy($user)
+            ->causedBy($actor instanceof User ? $actor : $user)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties([
@@ -52,8 +52,9 @@ class UserProfileSecurityService
         $user->two_factor_confirmed_at = now();
         $user->save();
 
+        $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
         activity()
-            ->causedBy($user)
+            ->causedBy($actor)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties(['ip' => $ip])
@@ -68,8 +69,9 @@ class UserProfileSecurityService
         $user->two_factor_confirmed_at = null;
         $user->save();
 
+        $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
         activity()
-            ->causedBy($user)
+            ->causedBy($actor)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties(['ip' => $ip])

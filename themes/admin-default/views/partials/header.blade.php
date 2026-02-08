@@ -72,7 +72,8 @@
 								<!--end::Search-->
 								<!--begin::Action group (desna strana) - theme, language, itd. -->
 								<div class="d-flex align-items-center gap-2 gap-lg-3 pe-0 flex-shrink-0">
-									<!--begin::Theme mode-->
+									<!--begin::Theme mode (sakriveno u view-only modu profila drugog korisnika)-->
+									@unless(!empty($viewUserMode ?? false))
 									<div class="d-flex align-items-center">
 										<!--begin::Menu toggle-->
 										<a href="#" class="btn btn-icon btn-custom btn-icon-muted btn-active-light btn-active-color-primary w-30px h-30px w-md-40px h-md-40px" data-kt-menu-trigger="{default:'click', lg: 'hover'}" data-kt-menu-attach="parent" data-kt-menu-placement="bottom-end">
@@ -148,6 +149,7 @@
 										</div>
 										<!--end::Menu-->
 									</div>
+									@endunless
 									<!--end::Theme mode-->
 									<!--begin::Language-->
 									@php

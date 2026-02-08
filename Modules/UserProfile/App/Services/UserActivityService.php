@@ -16,6 +16,7 @@ class UserActivityService
         'updated profile details',
         'updated notification settings',
         'updated privacy settings',
+        'updated role',
     ];
 
     /**
@@ -30,8 +31,14 @@ class UserActivityService
         ?string $dateTo = null,
         int $limit = 50
     ): array {
-        $query = Activity::where('causer_id', $user->id)
-            ->where('causer_type', User::class);
+        $userMorph = $user->getMorphClass();
+        $query = Activity::where(function ($q) use ($user, $userMorph) {
+            $q->where(function ($q2) use ($user, $userMorph) {
+                $q2->where('causer_id', $user->id)->where('causer_type', $userMorph);
+            })->orWhere(function ($q2) use ($user, $userMorph) {
+                $q2->where('subject_id', $user->id)->where('subject_type', $userMorph);
+            });
+        });
 
         [$dateFrom, $dateTo] = $this->clampDates($dateFrom, $dateTo);
         if ($dateFrom) {
@@ -57,7 +64,7 @@ class UserActivityService
                     ->where(function ($q3) use ($user) {
                         $q3->where(function ($q4) use ($user) {
                             $q4->where('causer_id', $user->id)
-                                ->where('causer_type', User::class)
+                                ->where('causer_type', $user->getMorphClass())
                                 ->where('description', 'logged in');
                         })->orWhere(function ($q4) use ($user) {
                             $q4->where('description', 'failed login attempt')
@@ -65,10 +72,16 @@ class UserActivityService
                         });
                     });
             })->orWhere(function ($q2) use ($user, $securityDescriptions) {
+                $userMorph = $user->getMorphClass();
                 $q2->where('log_name', 'userprofile')
-                    ->where('causer_id', $user->id)
-                    ->where('causer_type', User::class)
-                    ->whereIn('description', $securityDescriptions);
+                    ->whereIn('description', $securityDescriptions)
+                    ->where(function ($q3) use ($user, $userMorph) {
+                        $q3->where(function ($q4) use ($user, $userMorph) {
+                            $q4->where('causer_id', $user->id)->where('causer_type', $userMorph);
+                        })->orWhere(function ($q4) use ($user, $userMorph) {
+                            $q4->where('subject_id', $user->id)->where('subject_type', $userMorph);
+                        });
+                    });
             });
         });
 
@@ -94,8 +107,14 @@ class UserActivityService
 
     public function getActivityCountLast7Days(User $user): int
     {
-        return Activity::where('causer_id', $user->id)
-            ->where('causer_type', User::class)
+        $userMorph = $user->getMorphClass();
+        return Activity::where(function ($q) use ($user, $userMorph) {
+            $q->where(function ($q2) use ($user, $userMorph) {
+                $q2->where('causer_id', $user->id)->where('causer_type', $userMorph);
+            })->orWhere(function ($q2) use ($user, $userMorph) {
+                $q2->where('subject_id', $user->id)->where('subject_type', $userMorph);
+            });
+        })
             ->where('created_at', '>=', Carbon::now()->subDays(7))
             ->count();
     }

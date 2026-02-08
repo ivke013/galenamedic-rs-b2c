@@ -41,12 +41,6 @@ class AdminPermissionsTest extends TestCase
         $response->assertForbidden();
     }
 
-    public function test_users_view_gates_activity(): void
-    {
-        $response = $this->actingAs($this->user)->get(route('admin.users.activity', $this->manager));
-        $response->assertForbidden();
-    }
-
     public function test_users_view_gates_export(): void
     {
         $response = $this->actingAs($this->user)->get(route('admin.users.export'));
@@ -89,18 +83,11 @@ class AdminPermissionsTest extends TestCase
 
     // --- users.update ---
 
-    public function test_users_update_gates_edit(): void
+    public function test_users_update_gates_role_update(): void
     {
-        $response = $this->actingAs($this->manager)->get(route('admin.users.edit', $this->user));
-        $response->assertForbidden();
-    }
-
-    public function test_users_update_gates_update(): void
-    {
-        $response = $this->actingAs($this->manager)->put(route('admin.users.update', $this->user), [
-            'name' => 'Updated',
-            'email' => $this->user->email,
-            'status' => UserStatus::Active->value,
+        $response = $this->actingAs($this->manager)->post(route('admin.user-profile.role.update'), [
+            'view_user_id' => $this->user->id,
+            'role' => 'Manager',
         ]);
         $response->assertForbidden();
     }
@@ -113,7 +100,7 @@ class AdminPermissionsTest extends TestCase
 
     public function test_users_update_allows_admin(): void
     {
-        $response = $this->actingAs($this->admin)->get(route('admin.users.edit', $this->user));
+        $response = $this->actingAs($this->admin)->get(route('admin.user-profile.overview.user', $this->user));
         $response->assertOk();
     }
 
@@ -264,7 +251,10 @@ class AdminPermissionsTest extends TestCase
         $otherAdmin = User::factory()->create(['email' => 'otheradmin@example.com']);
         $otherAdmin->assignRole('Admin');
 
-        $response = $this->actingAs($this->admin)->get(route('admin.users.edit', $otherAdmin));
+        $response = $this->actingAs($this->admin)->post(route('admin.user-profile.role.update'), [
+            'view_user_id' => $otherAdmin->id,
+            'role' => 'User',
+        ]);
         $response->assertForbidden();
     }
 
@@ -272,9 +262,9 @@ class AdminPermissionsTest extends TestCase
     {
         $otherAdmin = User::factory()->create(['email' => 'otheradmin@example.com']);
         $otherAdmin->assignRole('Admin');
-        $this->admin->givePermissionTo('admin_management.admin.update');
+        $this->admin->givePermissionTo(['admin_management.admin.view', 'admin_management.admin.update']);
 
-        $response = $this->actingAs($this->admin)->get(route('admin.users.edit', $otherAdmin));
+        $response = $this->actingAs($this->admin)->get(route('admin.user-profile.overview.user', $otherAdmin));
         $response->assertOk();
     }
 
@@ -331,7 +321,10 @@ class AdminPermissionsTest extends TestCase
     {
         $this->admin->givePermissionTo('admin_management.super_admin.view');
 
-        $response = $this->actingAs($this->admin)->get(route('admin.users.edit', $this->superAdmin));
+        $response = $this->actingAs($this->admin)->post(route('admin.user-profile.role.update'), [
+            'view_user_id' => $this->superAdmin->id,
+            'role' => 'User',
+        ]);
         $response->assertForbidden();
     }
 

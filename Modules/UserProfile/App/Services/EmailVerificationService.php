@@ -2,8 +2,9 @@
 
 namespace Modules\UserProfile\App\Services;
 
-use Modules\UserManager\App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Modules\UserManager\App\Models\User;
 
 class EmailVerificationService
 {
@@ -29,8 +30,9 @@ class EmailVerificationService
                 'user_id' => $user->id,
                 'message' => $e->getMessage(),
             ]);
+            $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
             activity()
-                ->causedBy($user)
+                ->causedBy($actor)
                 ->performedOn($user)
                 ->useLog('userprofile')
                 ->withProperties(['ip' => $ip, 'error' => $e->getMessage()])
@@ -42,8 +44,9 @@ class EmailVerificationService
             ];
         }
 
+        $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
         activity()
-            ->causedBy($user)
+            ->causedBy($actor)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties(['ip' => $ip])

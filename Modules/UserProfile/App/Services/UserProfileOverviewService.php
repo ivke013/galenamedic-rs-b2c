@@ -48,8 +48,14 @@ class UserProfileOverviewService
         return [
             'user' => $user,
             'userIsOnline' => $userIsOnline,
-            'userActivities' => Activity::where('causer_id', $user->id)
-                ->where('causer_type', User::class)
+            'userActivities' => Activity::where(function ($q) use ($user) {
+                $morph = $user->getMorphClass();
+                $q->where(function ($q2) use ($user, $morph) {
+                    $q2->where('causer_id', $user->id)->where('causer_type', $morph);
+                })->orWhere(function ($q2) use ($user, $morph) {
+                    $q2->where('subject_id', $user->id)->where('subject_type', $morph);
+                });
+            })
                 ->latest()
                 ->limit(50)
                 ->get(),

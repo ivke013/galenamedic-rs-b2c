@@ -6,6 +6,9 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
+use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Services\RoleHierarchyService;
+use Spatie\Permission\Models\Role;
 
 class UpdateProfileDetailsRequest extends FormRequest
 {
@@ -16,12 +19,14 @@ class UpdateProfileDetailsRequest extends FormRequest
 
     public function rules(): array
     {
-        $user = $this->user();
-
-        return [
+        $userForEmailUnique = $this->user();
+        if ($this->input('view_user_id') && ($target = User::find($this->input('view_user_id')))) {
+            $userForEmailUnique = $target;
+        }
+        $rules = [
             'first_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['nullable', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userForEmailUnique->id ?? 0)],
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:255'],
             'zip_code' => ['nullable', 'string', 'max:50'],
@@ -32,6 +37,20 @@ class UpdateProfileDetailsRequest extends FormRequest
             'jmbg' => ['nullable', 'string', 'size:13', 'regex:/^[0-9]{13}$/'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,jpg,png', 'max:2048'],
         ];
+        if ($this->input('view_user_id') && $this->user() instanceof User) {
+            $target = User::find($this->input('view_user_id'));
+            if ($target && app(RoleHierarchyService::class)->canActOn($this->user(), $target) && $this->user()->can('users.update')) {
+                $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+                $assignable = app(RoleHierarchyService::class)->filterAssignableRoles($this->user(), $allRoles);
+                foreach ($target->roles->pluck('name') as $name) {
+                    if (!isset($assignable[$name])) {
+                        $assignable[$name] = $name;
+                    }
+                }
+                $rules['role'] = empty($assignable) ? ['nullable', 'string'] : ['nullable', 'string', Rule::in(array_keys($assignable))];
+            }
+        }
+        return $rules;
     }
 
     public function attributes(): array

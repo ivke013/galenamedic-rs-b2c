@@ -57,7 +57,7 @@
         </div>
         <div class="mt-5">
             <a href="{{ route('admin.users.index') }}" class="btn btn-light">{{ __('usermanager::usermanager.back') }}</a>
-            <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-primary">{{ __('usermanager::usermanager.edit') }}</a>
+            <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="btn btn-primary">{{ __('usermanager::usermanager.edit') }}</a>
         </div>
     </div>
 </div>

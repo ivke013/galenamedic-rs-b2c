@@ -2,9 +2,10 @@
 
 namespace Modules\UserProfile\App\Services;
 
-use Modules\UserManager\App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Modules\UserManager\App\Models\User;
 
 class RecoveryService
 {
@@ -22,8 +23,9 @@ class RecoveryService
                 'user_id' => $user->id,
                 'message' => $e->getMessage(),
             ]);
+            $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
             activity()
-                ->causedBy($user)
+                ->causedBy($actor)
                 ->performedOn($user)
                 ->useLog('userprofile')
                 ->withProperties(['ip' => $ip, 'error' => $e->getMessage()])
@@ -35,8 +37,9 @@ class RecoveryService
             ];
         }
 
+        $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
         activity()
-            ->causedBy($user)
+            ->causedBy($actor)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties(['ip' => $ip, 'status' => $status])

@@ -14,11 +14,14 @@ class UpdatePasswordRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'current_password' => ['required', 'current_password'],
+        $rules = [
             'password' => ['required', 'confirmed', Password::defaults()],
             'logout_other_sessions' => ['boolean'],
         ];
+        if (!$this->filled('view_user_id')) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+        return $rules;
     }
 
     public function attributes(): array

@@ -16,6 +16,7 @@ use Modules\UserProfile\App\Http\Requests\UpdatePasswordRequest;
 use Modules\UserProfile\App\Http\Requests\UpdatePrivacySettingsRequest;
 use Modules\UserProfile\App\Http\Requests\UpdateProfileDetailsRequest;
 use Modules\UserProfile\App\Http\Requests\UpdateSettingsRequest;
+use Modules\UserProfile\App\Http\Requests\UpdateRoleRequest;
 use Modules\UserProfile\App\Http\Requests\UpdateThemeRequest;
 use Modules\UserProfile\App\Http\Requests\TwoFactorRequest;
 use Modules\UserProfile\App\Services\AvatarService;
@@ -54,6 +55,7 @@ class UserProfileController extends Controller
 
     /**
      * Prikaz profila drugog korisnika (user panel) – za admine iz liste korisnika.
+     * Super Admin može da menja sve; Admin može da menja samo niže uloge (ne Admin/Super Admin).
      */
     public function overviewForUser(User $user): View|RedirectResponse
     {
@@ -66,8 +68,22 @@ class UserProfileController extends Controller
             abort(403, __('usermanager::usermanager.forbidden_cannot_act_on_user'));
         }
 
+        $canEdit = $actor instanceof User && $this->roleHierarchy->canActOn($actor, $user);
         $data = $this->overviewService->dataFor($user, request());
-        $data['viewUserMode'] = true;
+        $data['viewUserMode'] = !$canEdit;
+        $data['editingOtherUser'] = $canEdit;
+        $data['viewUserId'] = $user->id;
+        if ($canEdit && $actor instanceof User) {
+            $allRoles = \Spatie\Permission\Models\Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+            $data['assignableRoles'] = $this->roleHierarchy->filterAssignableRoles($actor, $allRoles);
+            foreach ($user->roles->pluck('name') as $name) {
+                if (!isset($data['assignableRoles'][$name])) {
+                    $data['assignableRoles'][$name] = $name;
+                }
+            }
+        } else {
+            $data['assignableRoles'] = [];
+        }
         $data['activityDataUrl'] = route('admin.user-profile.activity.data', ['view_user_id' => $user->id]);
         $data['securityActivityDataUrl'] = route('admin.user-profile.security-activity.data', ['view_user_id' => $user->id]);
 
@@ -87,6 +103,23 @@ class UserProfileController extends Controller
     }
 
     /**
+     * Resolves target user for update operations: view_user_id (when admin edits another user) or current user.
+     * Validates that actor can act on the target user.
+     */
+    private function userForUpdate(Request $request): User
+    {
+        $actor = Auth::user();
+        if (!$actor instanceof User) {
+            return Auth::user();
+        }
+        $viewUserId = $request->input('view_user_id');
+        if ($viewUserId && ($target = User::find($viewUserId)) && $this->roleHierarchy->canActOn($actor, $target)) {
+            return $target;
+        }
+        return Auth::user();
+    }
+
+    /**
      * Vraća HTML timeline aktivnosti za AJAX (filter + opciono date_from, date_to).
      */
     public function activityData(Request $request): \Illuminate\Http\Response
@@ -101,6 +134,7 @@ class UserProfileController extends Controller
 
         $html = view('userprofile::partials.activity-timeline', [
             'activitiesGroupedByDay' => $activitiesGroupedByDay,
+            'profileUser' => $user,
         ])->render();
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
@@ -118,6 +152,7 @@ class UserProfileController extends Controller
             'securityActivities' => $paginator->getCollection(),
             'sessionService' => $this->sessionService,
             'paginator' => $paginator,
+            'profileUser' => $user,
         ])->render();
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
@@ -128,15 +163,14 @@ class UserProfileController extends Controller
      */
     public function updateNotificationSettings(Request $request): RedirectResponse
     {
-        $user = Auth::user();
+        $user = $this->userForUpdate($request);
         $this->settingsService->updateNotifications($user, [
             'notify_on_login' => $request->boolean('notify_on_login'),
             'notify_on_failed_login' => $request->boolean('notify_on_failed_login'),
             'notify_on_password_change' => $request->boolean('notify_on_password_change'),
         ]);
 
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
-            ->with('success', __('userprofile::userprofile.notifications.saved'));
+        return $this->respondToProfileRequest($request, __('userprofile::userprofile.notifications.saved'), 'tab-podesavanja');
     }
 
     /**
@@ -144,7 +178,7 @@ class UserProfileController extends Controller
      */
     public function updateSettings(UpdateSettingsRequest $request): RedirectResponse|JsonResponse
     {
-        $user = Auth::user();
+        $user = $this->userForUpdate($request);
         $this->settingsService->updateNotifications($user, [
             'notify_on_login' => $request->boolean('notify_on_login'),
             'notify_on_failed_login' => $request->boolean('notify_on_failed_login'),
@@ -164,7 +198,7 @@ class UserProfileController extends Controller
      */
     public function updateProfileDetails(UpdateProfileDetailsRequest $request): RedirectResponse|JsonResponse
     {
-        $user = Auth::user();
+        $user = $this->userForUpdate($request);
         $data = [
             'first_name' => $request->input('first_name'),
             'last_name' => $request->input('last_name'),
@@ -187,6 +221,26 @@ class UserProfileController extends Controller
             $request->ip()
         );
 
+        if ($request->filled('role') && $user instanceof User && Auth::user() instanceof User && Auth::id() !== $user->id
+            && $this->roleHierarchy->canActOn(Auth::user(), $user) && Auth::user()->can('users.update')) {
+            $allRoles = \Spatie\Permission\Models\Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+            $assignable = $this->roleHierarchy->filterAssignableRoles(Auth::user(), $allRoles);
+            foreach ($user->roles->pluck('name') as $name) {
+                if (!isset($assignable[$name])) {
+                    $assignable[$name] = $name;
+                }
+            }
+            if (isset($assignable[$request->input('role')])) {
+                $user->syncRoles([$request->input('role')]);
+                $user->load('roles');
+                activity()
+                    ->causedBy(Auth::user())
+                    ->performedOn($user)
+                    ->useLog('userprofile')
+                    ->log('updated role');
+            }
+        }
+
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'message' => __('userprofile::userprofile.profile.saved'),
@@ -202,12 +256,12 @@ class UserProfileController extends Controller
                     'contact_1' => $user->contact_1 ?? '',
                     'contact_2' => $user->contact_2 ?? '',
                     'website' => $user->website ?? '',
+                    'role_names' => $user->getRoleNames()->implode(', ') ?: null,
                 ],
             ]);
         }
 
-        return redirect()->route('admin.user-profile.overview')
-            ->with('success', __('userprofile::userprofile.profile.saved'));
+        return $this->respondToProfileRequest($request, __('userprofile::userprofile.profile.saved'), 'tab-pregled');
     }
 
     /**
@@ -225,28 +279,49 @@ class UserProfileController extends Controller
      */
     public function updatePrivacySettings(UpdatePrivacySettingsRequest $request): RedirectResponse
     {
-        $user = Auth::user();
+        $user = $this->userForUpdate($request);
         $this->settingsService->updatePrivacy($user, [
             'visibility_name' => $request->input('visibility_name'),
             'hide_email' => $request->boolean('hide_email'),
             'analytics_cookies_consent' => $request->boolean('analytics_cookies_consent'),
         ]);
 
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-podesavanja')
-            ->with('success', __('userprofile::userprofile.privacy.saved'));
+        return $this->respondToProfileRequest($request, __('userprofile::userprofile.privacy.saved'), 'tab-podesavanja');
+    }
+
+    /**
+     * Menja ulogu korisnika (samo admin pri editovanju drugog korisnika).
+     */
+    public function updateRole(UpdateRoleRequest $request): RedirectResponse
+    {
+        $user = $this->userForUpdate($request);
+        $user->syncRoles($request->input('role') ? [$request->input('role')] : []);
+
+        activity()
+            ->causedBy(Auth::user())
+            ->performedOn($user)
+            ->useLog('userprofile')
+            ->log('updated role');
+
+        return $this->respondToProfileRequest($request, __('usermanager::usermanager.role_updated'), 'tab-pregled');
     }
 
     /**
      * Promena lozinke: validacija, opciono logout ostalih sesija, email notifikacija, activity log.
+     * Admin može da menja lozinku drugog korisnika bez current_password (putem view_user_id).
      */
     public function updatePassword(UpdatePasswordRequest $request): RedirectResponse|JsonResponse
     {
-        $user = Auth::user();
+        $user = $this->userForUpdate($request);
+        $isEditingOtherUser = $user->id !== Auth::id();
+        if ($isEditingOtherUser && $request->boolean('logout_other_sessions')) {
+            $this->profileSessionService->revokeAllSessions($user);
+        }
         $this->securityService->changePassword(
             $user,
             $request->password,
-            $request->boolean('logout_other_sessions'),
-            $request->current_password,
+            $isEditingOtherUser ? false : $request->boolean('logout_other_sessions'),
+            $isEditingOtherUser ? null : $request->current_password,
             $request->ip()
         );
 
@@ -264,30 +339,32 @@ class UserProfileController extends Controller
      */
     public function revokeSession(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $user = Auth::user();
+        $user = $this->userForUpdate($request);
         $this->profileSessionService->revokeSession($user, $id, $request->ip());
 
         $message = __('userprofile::userprofile.sessions.revoked_one');
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['message' => $message, 'session_id' => $id]);
         }
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('success', $message);
+        return $this->respondToProfileRequest($request, $message, 'tab-bezbednost');
     }
 
     /**
-     * Odjavi sa svih uređaja (panic – revoke all sessions, logout).
+     * Odjavi sa svih uređaja. Kada admin menja drugog korisnika, samo opozove njegove sesije bez logout-a.
      */
     public function revokeAllSessions(Request $request): RedirectResponse
     {
-        $user = Auth::user();
+        $user = $this->userForUpdate($request);
         $this->profileSessionService->revokeAllSessions($user);
 
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        if ($user->id === Auth::id()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            return redirect()->route('login')->with('status', __('userprofile::userprofile.sessions.revoked_all'));
+        }
 
-        return redirect()->route('login')->with('status', __('userprofile::userprofile.sessions.revoked_all'));
+        return $this->respondToProfileRequest($request, __('userprofile::userprofile.sessions.revoked_all'), 'tab-bezbednost', ['refresh' => true]);
     }
 
     /**
@@ -295,7 +372,8 @@ class UserProfileController extends Controller
      */
     public function enableTwoFactor(TwoFactorRequest $request): RedirectResponse|JsonResponse
     {
-        $this->securityService->enableTwoFactor(Auth::user(), $request->ip());
+        $user = $this->userForUpdate($request);
+        $this->securityService->enableTwoFactor($user, $request->ip());
         return $this->respondToProfileRequest($request, __('userprofile::userprofile.two_factor.enabled'), 'tab-bezbednost', ['refresh' => true]);
     }
 
@@ -304,7 +382,8 @@ class UserProfileController extends Controller
      */
     public function disableTwoFactor(TwoFactorRequest $request): RedirectResponse|JsonResponse
     {
-        $this->securityService->disableTwoFactor(Auth::user(), $request->ip());
+        $user = $this->userForUpdate($request);
+        $this->securityService->disableTwoFactor($user, $request->ip());
         return $this->respondToProfileRequest($request, __('userprofile::userprofile.two_factor.disabled'), 'tab-bezbednost', ['refresh' => true]);
     }
 
@@ -313,7 +392,8 @@ class UserProfileController extends Controller
      */
     public function resendVerificationEmail(Request $request): RedirectResponse|JsonResponse
     {
-        $result = $this->emailVerificationService->resend(Auth::user(), $request->ip());
+        $user = $this->userForUpdate($request);
+        $result = $this->emailVerificationService->resend($user, $request->ip());
         $msg = $result['message'];
         $isError = ! $result['success'];
 
@@ -321,19 +401,20 @@ class UserProfileController extends Controller
             return $isError ? response()->json(['message' => $msg], 422) : response()->json(['message' => $msg]);
         }
         if ($isError) {
-            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')->with('error', $msg);
+            $route = $request->input('view_user_id') && ($t = User::find($request->input('view_user_id'))) && Auth::user() instanceof User && $this->roleHierarchy->canActOn(Auth::user(), $t)
+                ? route('admin.user-profile.overview.user', $t) : route('admin.user-profile.overview');
+            return redirect($route)->withFragment('tab-bezbednost')->with('error', $msg);
         }
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('status', empty($result['already_verified']) ? 'verification-link-sent' : null)
-            ->with('success', $msg);
+        return $this->respondToProfileRequest($request, $msg, 'tab-bezbednost');
     }
 
     /**
-     * Pošalji link za reset lozinke na email ulogovanog korisnika; beleži u activity log.
+     * Pošalji link za reset lozinke na email korisnika; beleži u activity log.
      */
     public function sendPasswordResetLink(Request $request): RedirectResponse|JsonResponse
     {
-        $result = $this->recoveryService->sendPasswordResetLink(Auth::user(), $request->ip());
+        $user = $this->userForUpdate($request);
+        $result = $this->recoveryService->sendPasswordResetLink($user, $request->ip());
         $msg = $result['message'];
         $isError = ! $result['success'];
 
@@ -341,11 +422,11 @@ class UserProfileController extends Controller
             return $isError ? response()->json(['message' => $msg], 422) : response()->json(['message' => $msg]);
         }
         if ($isError) {
-            return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')->with('recovery_error', $msg);
+            $route = $request->input('view_user_id') && ($t = User::find($request->input('view_user_id'))) && Auth::user() instanceof User && $this->roleHierarchy->canActOn(Auth::user(), $t)
+                ? route('admin.user-profile.overview.user', $t) : route('admin.user-profile.overview');
+            return redirect($route)->withFragment('tab-bezbednost')->with('recovery_error', $msg);
         }
-        return redirect()->route('admin.user-profile.overview')->withFragment('tab-bezbednost')
-            ->with('status', 'password-reset-link-sent')
-            ->with('success', $msg);
+        return $this->respondToProfileRequest($request, $msg, 'tab-bezbednost');
     }
 
     /**
@@ -353,7 +434,7 @@ class UserProfileController extends Controller
      */
     public function updateBackupEmail(UpdateBackupEmailRequest $request): JsonResponse|RedirectResponse
     {
-        $user = Auth::user();
+        $user = $this->userForUpdate($request);
         $this->settingsService->updateBackupEmail(
             $user,
             $request->filled('backup_email') ? $request->input('backup_email') : null,
@@ -364,6 +445,7 @@ class UserProfileController extends Controller
 
     /**
      * Vraća JSON ili redirect na overview u zavisnosti od zahteva (AJAX / JSON).
+     * Kada je view_user_id u requestu, redirect na profil tog korisnika.
      *
      * @param  array<string, mixed>  $extraJson  dodatni ključevi u JSON odgovoru (npr. ['refresh' => true])
      */
@@ -372,6 +454,12 @@ class UserProfileController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(array_merge(['message' => $message], $extraJson));
         }
-        return redirect()->route('admin.user-profile.overview')->withFragment($fragment)->with('success', $message);
+        $viewUserId = $request->input('view_user_id');
+        $target = $viewUserId ? User::find($viewUserId) : null;
+        $route = ($target && Auth::user() instanceof User && $this->roleHierarchy->canActOn(Auth::user(), $target))
+            ? route('admin.user-profile.overview.user', $target)
+            : route('admin.user-profile.overview');
+
+        return redirect($route)->withFragment($fragment)->with('success', $message);
     }
 }

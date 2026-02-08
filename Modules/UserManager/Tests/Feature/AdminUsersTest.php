@@ -215,25 +215,25 @@ class AdminUsersTest extends TestCase
     public function test_edit_user_requires_users_update_permission(): void
     {
         $manager = $this->manager;
-        $response = $this->actingAs($manager)->get(route('admin.users.edit', $this->user));
+        $response = $this->actingAs($manager)->post(route('admin.user-profile.role.update'), [
+            'view_user_id' => $this->user->id,
+            'role' => 'Manager',
+        ]);
         $response->assertForbidden();
     }
 
-    public function test_edit_user_displays_form_with_user_data(): void
+    public function test_profile_overview_displays_for_admin_editing_other_user(): void
     {
-        $response = $this->actingAs($this->admin)->get(route('admin.users.edit', $this->manager));
+        $response = $this->actingAs($this->admin)->get(route('admin.user-profile.overview.user', $this->manager));
         $response->assertOk();
-        $response->assertViewIs('usermanager::users.edit');
         $response->assertSee($this->manager->name, false);
         $response->assertSee($this->manager->email, false);
     }
 
-    public function test_update_user_modifies_data(): void
+    public function test_update_role_modifies_user_role(): void
     {
-        $response = $this->actingAs($this->admin)->put(route('admin.users.update', $this->user), [
-            'name' => 'Updated Name',
-            'email' => 'updated@example.com',
-            'status' => UserStatus::Active->value,
+        $response = $this->actingAs($this->admin)->post(route('admin.user-profile.role.update'), [
+            'view_user_id' => $this->user->id,
             'role' => 'Manager',
         ]);
 
@@ -241,8 +241,6 @@ class AdminUsersTest extends TestCase
         $response->assertSessionHas('success');
 
         $this->user->refresh();
-        $this->assertEquals('Updated Name', $this->user->name);
-        $this->assertEquals('updated@example.com', $this->user->email);
         $this->assertTrue($this->user->hasRole('Manager'));
     }
 
@@ -259,13 +257,6 @@ class AdminUsersTest extends TestCase
 
         $response = $this->actingAs($noPermission)->get(route('admin.users.show', $this->user));
         $response->assertForbidden();
-    }
-
-    public function test_activity_page_displays_for_authorized_user(): void
-    {
-        $response = $this->actingAs($this->admin)->get(route('admin.users.activity', $this->user));
-        $response->assertOk();
-        $response->assertViewIs('usermanager::users.activity');
     }
 
     public function test_destroy_deletes_user_when_authorized(): void
@@ -439,11 +430,10 @@ class AdminUsersTest extends TestCase
         $response->assertSee(__('usermanager::usermanager.add_user'), false);
     }
 
-    public function test_edit_page_displays_form_with_user_data(): void
+    public function test_profile_overview_page_displays_user_data(): void
     {
-        $response = $this->actingAs($this->admin)->get(route('admin.users.edit', $this->user));
+        $response = $this->actingAs($this->admin)->get(route('admin.user-profile.overview.user', $this->user));
         $response->assertOk();
-        $response->assertViewIs('usermanager::users.edit');
         $response->assertSee($this->user->name, false);
         $response->assertSee($this->user->email, false);
     }
@@ -499,6 +489,35 @@ class AdminUsersTest extends TestCase
         $response->assertRedirect(route('admin.users.index'));
         $response->assertSessionHas('success');
         $this->assertEquals($this->admin->id, auth()->id());
+    }
+
+    public function test_impersonating_admin_can_access_admin_actions(): void
+    {
+        $target = User::factory()->create(['email' => 'impersonate-target@example.com']);
+        $target->assignRole('User');
+
+        $this->actingAs($this->superAdmin)->post(route('admin.users.impersonate', $target));
+        $this->assertEquals($target->id, auth()->id());
+
+        // As impersonated user, original admin (super admin) permissions apply - can send reset link
+        $response = $this->actingAs($target)->post(route('admin.users.reset-password', $target));
+        $response->assertRedirect(route('admin.users.index'));
+        $response->assertSessionHas('success');
+    }
+
+    public function test_admin_update_user_password_via_profile(): void
+    {
+        $newPassword = 'NewSecurePass123!';
+        $response = $this->actingAs($this->admin)->post(route('admin.user-profile.password.update'), [
+            'view_user_id' => $this->user->id,
+            'password' => $newPassword,
+            'password_confirmation' => $newPassword,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check($newPassword, $this->user->fresh()->password));
     }
 
     // --- 2FA admin management ---

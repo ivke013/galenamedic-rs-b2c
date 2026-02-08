@@ -66,10 +66,7 @@ Modules/UserManager/
 | GET | `/admin/users/create` | Kreiranje korisnika |
 | POST | `/admin/users` | Store korisnika |
 | GET | `/admin/users/{user}` | Redirect na User Profile overview |
-| GET | `/admin/users/{user}/edit` | Edit forma |
-| PUT/PATCH | `/admin/users/{user}` | Update korisnika |
 | DELETE | `/admin/users/{user}` | Soft delete korisnika |
-| GET | `/admin/users/{user}/activity` | Audit log za tog korisnika |
 | POST | `/admin/users/{user}/toggle-status` | Toggle status |
 | POST | `/admin/users/{user}/reset-password` | Send reset link |
 | POST | `/admin/users/{user}/resend-verification` | Resend verifikacioni email |

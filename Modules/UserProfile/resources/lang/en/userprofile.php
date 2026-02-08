@@ -2,6 +2,9 @@
 
 return [
     'page_title' => 'User profile',
+    'page_title_profile_of' => 'Profile: :name',
+    'page_title_my_profile' => 'My profile',
+    'breadcrumb_profile' => 'Profile',
     'tabs' => [
         'overview' => 'Overview',
         'settings' => 'Settings',
@@ -15,7 +18,7 @@ return [
         'profile_completion' => 'Profile completion',
         'default_name' => 'User',
         'edit_profile' => 'Edit profile',
-        'back_to_user' => 'Back to user',
+        'back_to_user' => 'Back to users list',
         'view_only_notice' => 'Viewing user profile (read-only)',
         'view_only_hint' => 'All information is shown as on the user\'s profile. Editing is not allowed.',
         'activity_count_one' => '1 activity in the last 7 days',
@@ -64,6 +67,7 @@ return [
         'avatar_formats' => 'Allowed formats: png, jpg, jpeg.',
         'save' => 'Save',
         'cancel' => 'Cancel',
+        'confirm_assign_privileged_role' => 'Are you sure you want to assign the role ":role" to this user? This role grants administration access.',
         'verified_badge' => 'Verified',
         'not_verified_badge' => 'Not verified',
         'fields' => [
@@ -257,7 +261,13 @@ return [
         'email_verified' => 'Email verified',
         'password_reset_link_requested' => 'Password reset link requested',
         'profile_details_updated' => 'Profile details updated',
+        'notification_settings_updated' => 'Notification settings updated',
+        'privacy_settings_updated' => 'Privacy settings updated',
+        'role_updated' => 'Role updated',
+        'theme_changed' => 'Theme changed',
+        'registered' => 'Registered',
         'yes' => 'Yes',
         'no' => 'No',
+        'by_user' => 'by :name',
     ],
 ];

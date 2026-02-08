@@ -2,6 +2,7 @@
 
 namespace Modules\UserProfile\App\Services;
 
+use Illuminate\Support\Facades\Auth;
 use Modules\UserManager\App\Models\User;
 use Modules\UserProfile\App\Support\UserProfileActivity;
 
@@ -30,8 +31,9 @@ class UserProfileSettingsService
         }
         $user->update($newValues);
         if ($changes !== []) {
+            $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
             activity()
-                ->causedBy($user)
+                ->causedBy($actor)
                 ->performedOn($user)
                 ->useLog('userprofile')
                 ->withProperties(['changes' => $changes])
@@ -80,8 +82,9 @@ class UserProfileSettingsService
         }
         $user->update($newValues);
         if ($changes !== []) {
+            $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
             activity()
-                ->causedBy($user)
+                ->causedBy($actor)
                 ->performedOn($user)
                 ->useLog('userprofile')
                 ->withProperties(['changes' => $changes])
@@ -106,8 +109,9 @@ class UserProfileSettingsService
         $user->backup_email = $email ? trim($email) : null;
         $user->save();
 
+        $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
         activity()
-            ->causedBy($user)
+            ->causedBy($actor)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties(['ip' => $ip])

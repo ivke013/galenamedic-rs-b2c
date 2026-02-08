@@ -4,6 +4,7 @@ namespace Modules\UserProfile\App\Services;
 
 use Modules\UserManager\App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Modules\UserProfile\App\Support\UserProfileActivity;
 
 class UserProfileService
@@ -15,6 +16,7 @@ class UserProfileService
     /**
      * Ažurira detalje profila (ime, prezime, email, adresa, kontakt, avatar).
      * Računa promene, beleži u activity log i vraća ažuriranog korisnika.
+     * Kada admin menja drugog korisnika, causer je admin (da bi se znalo ko je promenio).
      *
      * @param  array{first_name?: string|null, last_name?: string|null, email: string, address?: string|null, city?: string|null, zip_code?: string|null, country?: string|null, contact_1?: string|null, contact_2?: string|null, website?: string|null, jmbg?: string|null}  $data
      */
@@ -59,8 +61,9 @@ class UserProfileService
 
         $user->update($data);
 
+        $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
         activity()
-            ->causedBy($user)
+            ->causedBy($actor)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties(['ip' => $ip, 'changes' => $changes])

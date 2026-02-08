@@ -495,6 +495,14 @@
 
 		form.addEventListener('submit', function (e) {
 			e.preventDefault();
+			var roleSelect = form.querySelector('select[name="role"]');
+			if (roleSelect && config.confirmAssignPrivilegedRole) {
+				var role = (roleSelect.value || '').trim();
+				if (role === 'Admin' || role === 'Super Admin') {
+					var msg = config.confirmAssignPrivilegedRole.replace(/:role/g, role);
+					if (!confirm(msg)) return;
+				}
+			}
 			if (errorsEl) { errorsEl.classList.add('d-none'); errorsEl.innerHTML = ''; }
 			var submitBtn = form.querySelector('button[type="submit"]');
 			var originalHtml = submitBtn ? submitBtn.innerHTML : '';

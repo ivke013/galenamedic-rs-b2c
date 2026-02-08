@@ -22,8 +22,9 @@ class UserProfileSessionService
 
         $this->sessionService->invalidateSessionById($userSession->session_id);
 
+        $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
         activity()
-            ->causedBy($user)
+            ->causedBy($actor)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties([
@@ -52,8 +53,9 @@ class UserProfileSessionService
         }
         UserSession::where('user_id', $user->id)->delete();
 
+        $actor = Auth::user() instanceof User && Auth::id() !== $user->id ? Auth::user() : $user;
         activity()
-            ->causedBy($user)
+            ->causedBy($actor)
             ->performedOn($user)
             ->useLog('userprofile')
             ->withProperties(['count' => $count])

@@ -2,6 +2,9 @@
 
 return [
     'page_title' => 'Profil korisnika',
+    'page_title_profile_of' => 'Profil: :name',
+    'page_title_my_profile' => 'Moj profil',
+    'breadcrumb_profile' => 'Profil',
     'tabs' => [
         'overview' => 'Pregled',
         'settings' => 'Podešavanja',
@@ -15,7 +18,7 @@ return [
         'profile_completion' => 'Popunjenost profila',
         'default_name' => 'Korisnik',
         'edit_profile' => 'Izmeni profil',
-        'back_to_user' => 'Nazad na korisnika',
+        'back_to_user' => 'Nazad na listu korisnika',
         'view_only_notice' => 'Pregled profila korisnika (samo čitanje)',
         'view_only_hint' => 'Prikazuju se sve informacije kao na profilu korisnika. Izmene nisu dozvoljene.',
         'activity_count_one' => '1 aktivnost u poslednjih 7 dana',
@@ -64,6 +67,7 @@ return [
         'avatar_formats' => 'Dozvoljeni formati: png, jpg, jpeg.',
         'save' => 'Sačuvaj',
         'cancel' => 'Otkaži',
+        'confirm_assign_privileged_role' => 'Da li ste sigurni da želite da dodelite ulogu „:role” ovom korisniku? Ova uloga daje pristup administraciji.',
         'verified_badge' => 'Verifikovan',
         'not_verified_badge' => 'Nije verifikovan',
         'fields' => [
@@ -257,7 +261,13 @@ return [
         'email_verified' => 'Email verifikovan',
         'password_reset_link_requested' => 'Zahtevan link za reset lozinke',
         'profile_details_updated' => 'Detalji profila ažurirani',
+        'notification_settings_updated' => 'Podešavanja obaveštenja ažurirana',
+        'privacy_settings_updated' => 'Podešavanja privatnosti ažurirana',
+        'role_updated' => 'Uloga ažurirana',
+        'theme_changed' => 'Tema promenjena',
+        'registered' => 'Registrovan',
         'yes' => 'Da',
         'no' => 'Ne',
+        'by_user' => 'od strane :name',
     ],
 ];

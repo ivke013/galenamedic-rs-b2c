@@ -41,7 +41,7 @@
 							<span class="badge badge-light-success">{{ __('userprofile::userprofile.security_activities.status_ok') }}</span>
 						@endif
 					</td>
-					<td><span class="text-gray-700">{{ $label }}</span></td>
+					<td><span class="text-gray-700">{{ $label }}@if(!empty($profileUser) && $act->causer && $act->causer->id !== $profileUser->id) <span class="text-muted fs-7">({{ __('userprofile::userprofile.activity.by_user', ['name' => $act->causer->full_name ?? $act->causer->name ?? '—']) }})</span>@endif</span></td>
 				</tr>
 			@endforeach
 		</tbody>

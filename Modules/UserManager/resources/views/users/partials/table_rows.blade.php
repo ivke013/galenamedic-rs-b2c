@@ -87,19 +87,10 @@
         <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-200px py-4" data-kt-menu="true">
             @if($canViewUser)
             <div class="menu-item px-3">
-                <a href="{{ route('admin.users.show', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.view_user') }}</a>
-            </div>
-            <div class="menu-item px-3">
-                <a href="{{ route('admin.users.activity', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.view_activity') }}</a>
+                <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.user_panel') }}</a>
             </div>
             @endif
             @if($canActOnUser && auth()->user()?->can('users.update'))
-            <div class="menu-item px-3">
-                <a href="{{ route('admin.users.edit', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.edit_user') }}</a>
-            </div>
-            <div class="menu-item px-3">
-                <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.user_panel') }}</a>
-            </div>
             <div class="menu-item px-3">
                 <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.disable') : __('usermanager::usermanager.enable') }}" data-confirm-text="{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.confirm_disable') : __('usermanager::usermanager.confirm_enable') }}" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
                     @csrf

@@ -1,6 +1,23 @@
 @extends('layouts.app')
 
-@section('page-title', __('userprofile::userprofile.page_title'))
+@section('toolbar')
+@include('partials.toolbar', [
+    'title' => !empty($editingOtherUser) || !empty($viewUserMode)
+        ? __('userprofile::userprofile.page_title_profile_of', ['name' => $user->full_name])
+        : __('userprofile::userprofile.page_title_my_profile'),
+    'breadcrumbs' => !empty($editingOtherUser) || !empty($viewUserMode)
+        ? [
+            ['label' => __('admin.user_management'), 'url' => route('admin.users.index')],
+            ['label' => __('usermanager::usermanager.users_list'), 'url' => route('admin.users.index')],
+            ['label' => $user->full_name, 'url' => route('admin.users.show', $user)],
+            ['label' => __('userprofile::userprofile.breadcrumb_profile'), 'url' => null],
+        ]
+        : [
+            ['label' => __('admin.user_management'), 'url' => route('admin.users.index')],
+            ['label' => __('userprofile::userprofile.page_title_my_profile'), 'url' => null],
+        ],
+])
+@endsection
 
 @section('content')
 <div id="kt_content_container" class="container-xxl" @if(!empty($viewUserMode)) data-user-profile-view-only="true" @endif>
@@ -11,7 +28,7 @@
 			<h5 class="mb-1">{{ __('userprofile::userprofile.general.view_only_notice') }}</h5>
 			<span>{{ __('userprofile::userprofile.general.view_only_hint') }}</span>
 		</div>
-		<a href="{{ route('admin.users.show', $user) }}" class="btn btn-primary ms-sm-auto mt-2 mt-sm-0">{{ __('userprofile::userprofile.general.back_to_user') }}</a>
+		<a href="{{ route('admin.users.index') }}" class="btn btn-primary ms-sm-auto mt-2 mt-sm-0">{{ __('userprofile::userprofile.general.back_to_user') }}</a>
 	</div>
 	@endif
 	<!--begin::Navbar-->
@@ -41,7 +58,7 @@
 							</div>
 							<div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
 								<a href="#" class="d-flex align-items-center text-gray-400 text-hover-primary me-5 mb-2">
-									<i class="ki-duotone ki-profile-circle fs-4 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>{{ $user->getRoleNames()->isNotEmpty() ? $user->getRoleNames()->implode(', ') : '—' }}
+									<i class="ki-duotone ki-profile-circle fs-4 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i><span id="user-profile-view-roles">{{ $user->getRoleNames()->isNotEmpty() ? $user->getRoleNames()->implode(', ') : '—' }}</span>
 								</a>
 								<a id="user-profile-email" href="#" class="d-flex align-items-center text-gray-400 text-hover-primary mb-2">
 									<i class="ki-duotone ki-sms fs-4"><span class="path1"></span><span class="path2"></span></i><span id="user-profile-email-text">{{ $user->email ?? '—' }}</span>
@@ -51,9 +68,12 @@
 								</div>
 							</div>
 						</div>
-						<div class="d-flex my-4">
+						<div class="d-flex my-4 gap-2">
+							@if(!empty($editingOtherUser))
+								<a href="{{ route('admin.users.index') }}" class="btn btn-sm btn-light">{{ __('userprofile::userprofile.general.back_to_user') }}</a>
+							@endif
 							@if(!empty($viewUserMode))
-								<a href="{{ route('admin.users.show', $user) }}" class="btn btn-sm btn-light-primary">{{ __('userprofile::userprofile.general.back_to_user') }}</a>
+								<a href="{{ route('admin.users.index') }}" class="btn btn-sm btn-light-primary">{{ __('userprofile::userprofile.general.back_to_user') }}</a>
 							@else
 								<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_edit_profile">{{ __('userprofile::userprofile.general.edit_profile') }}</button>
 							@endif
@@ -220,38 +240,52 @@
 					<div class="row mb-7">
 						<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile::userprofile.settings.admin_language') }}</label>
 						<div class="col-lg-8">
-							<div class="d-flex flex-wrap gap-2">
-								@foreach($adminEnabledLanguages as $lang)
-									@if(isset($adminLanguageLabels[$lang]))
-										<a href="{{ route('admin.language.switch', $lang) }}" class="btn btn-sm {{ $currentAdminLanguage === $lang ? 'btn-primary' : 'btn-light-primary' }}">
-											<img class="w-15px h-15px rounded-1 me-2" src="{{ asset('admin-default/assets/media/flags/' . $adminLanguageLabels[$lang]['flag']) }}" alt="">
-											{{ $adminLanguageLabels[$lang]['name'] }}
-										</a>
-									@endif
-								@endforeach
-							</div>
-							<div class="form-text text-muted mt-2">{{ __('userprofile::userprofile.settings.admin_language_hint') }}</div>
+							@if(!empty($viewUserMode))
+								<span class="text-gray-800 fw-semibold">{{ $adminLanguageLabels[$currentAdminLanguage]['name'] ?? $currentAdminLanguage }}</span>
+							@else
+								<div class="d-flex flex-wrap gap-2">
+									@foreach($adminEnabledLanguages as $lang)
+										@if(isset($adminLanguageLabels[$lang]))
+											<a href="{{ route('admin.language.switch', $lang) }}" class="btn btn-sm {{ $currentAdminLanguage === $lang ? 'btn-primary' : 'btn-light-primary' }}">
+												<img class="w-15px h-15px rounded-1 me-2" src="{{ asset('admin-default/assets/media/flags/' . $adminLanguageLabels[$lang]['flag']) }}" alt="">
+												{{ $adminLanguageLabels[$lang]['name'] }}
+											</a>
+										@endif
+									@endforeach
+								</div>
+								<div class="form-text text-muted mt-2">{{ __('userprofile::userprofile.settings.admin_language_hint') }}</div>
+							@endif
 						</div>
 					</div>
 					<div class="row mb-7">
 						<label class="col-lg-4 fw-semibold text-muted">{{ __('userprofile::userprofile.settings.theme') }}</label>
 						<div class="col-lg-8">
-							<div class="d-flex flex-wrap gap-2" id="profile-theme-buttons">
-								<button type="button" class="btn btn-sm btn-light-primary profile-theme-btn" data-theme="light">
-									<i class="ki-duotone ki-night-day fs-4 me-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span><span class="path6"></span><span class="path7"></span><span class="path8"></span><span class="path9"></span><span class="path10"></span></i>
-									{{ __('userprofile::userprofile.settings.theme_light') }}
-								</button>
-								<button type="button" class="btn btn-sm btn-light-primary profile-theme-btn" data-theme="dark">
-									<i class="ki-duotone ki-moon fs-4 me-2"><span class="path1"></span><span class="path2"></span></i>
-									{{ __('userprofile::userprofile.settings.theme_dark') }}
-								</button>
-							</div>
-							<div class="form-text text-muted mt-2">{{ __('userprofile::userprofile.settings.theme_hint') }}</div>
+							@if(!empty($viewUserMode))
+								<span id="view-only-theme-display" class="text-gray-800 fw-semibold" data-theme-light="{{ __('userprofile::userprofile.settings.theme_light') }}" data-theme-dark="{{ __('userprofile::userprofile.settings.theme_dark') }}">—</span>
+								<script>
+									(function(){var t=document.documentElement.getAttribute('data-bs-theme')||localStorage.getItem('data-bs-theme')||'light';var s=document.getElementById('view-only-theme-display');if(s)s.textContent=s.getAttribute(t==='dark'?'data-theme-dark':'data-theme-light')||'—';})();
+								</script>
+							@else
+								<div class="d-flex flex-wrap gap-2" id="profile-theme-buttons">
+									<button type="button" class="btn btn-sm btn-light-primary profile-theme-btn" data-theme="light">
+										<i class="ki-duotone ki-night-day fs-4 me-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span><span class="path6"></span><span class="path7"></span><span class="path8"></span><span class="path9"></span><span class="path10"></span></i>
+										{{ __('userprofile::userprofile.settings.theme_light') }}
+									</button>
+									<button type="button" class="btn btn-sm btn-light-primary profile-theme-btn" data-theme="dark">
+										<i class="ki-duotone ki-moon fs-4 me-2"><span class="path1"></span><span class="path2"></span></i>
+										{{ __('userprofile::userprofile.settings.theme_dark') }}
+									</button>
+								</div>
+								<div class="form-text text-muted mt-2">{{ __('userprofile::userprofile.settings.theme_hint') }}</div>
+							@endif
 						</div>
 					</div>
 					<!--begin::Email notifikacije + Privatnost i prikaz (jedna forma)-->
 					<form action="{{ route('admin.user-profile.settings.update') }}" method="POST" id="form-podesavanja">
 						@csrf
+						@if(!empty($editingOtherUser) && !empty($viewUserId))
+							<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />
+						@endif
 						<div class="separator separator-dashed my-7"></div>
 						<h5 class="fw-bold mb-4">{{ __('userprofile::userprofile.settings.email_notifications') }}</h5>
 						<p class="text-muted fs-6 mb-5">{{ __('userprofile::userprofile.settings.email_notifications_hint') }}</p>
@@ -331,7 +365,7 @@
 					</div>
 				</div>
 				<div class="card-body" id="activity-timeline-container">
-					@include('userprofile::partials.activity-timeline', ['activitiesGroupedByDay' => $activitiesGroupedByDay])
+					@include('userprofile::partials.activity-timeline', ['activitiesGroupedByDay' => $activitiesGroupedByDay, 'profileUser' => $user])
 				</div>
 			</div>
 		</div>
@@ -346,6 +380,7 @@
 						<div class="card-toolbar">
 							<form action="{{ route('admin.user-profile.sessions.revoke-all') }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('userprofile::userprofile.sessions.revoke_all_confirm') }}');">
 								@csrf
+								@if(!empty($editingOtherUser) && !empty($viewUserId))<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />@endif
 								<button type="submit" class="btn btn-sm btn-light-danger">{{ __('userprofile::userprofile.sessions.revoke_all') }}</button>
 							</form>
 						</div>
@@ -391,6 +426,7 @@
 												@if(!$us->isCurrentSession($currentSessionId))
 													<form action="{{ route('admin.user-profile.sessions.revoke', $us->id) }}" method="POST" class="d-inline security-ajax-form" data-confirm="{{ __('userprofile::userprofile.sessions.revoke_device_confirm') }}">
 														@csrf
+														@if(!empty($editingOtherUser) && !empty($viewUserId))<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />@endif
 														@method('DELETE')
 														<button type="submit" class="btn btn-sm btn-light-danger">{{ __('userprofile::userprofile.sessions.revoke_device') }}</button>
 													</form>
@@ -416,6 +452,8 @@
 				<div class="card-body p-9">
 					<form action="{{ route('admin.user-profile.password.update') }}" method="POST" id="form-password-change" class="security-ajax-form">
 						@csrf
+						@if(!empty($editingOtherUser) && !empty($viewUserId))<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />@endif
+						@if(empty($editingOtherUser))
 						<div class="row mb-5">
 							<label class="col-lg-4 col-form-label required fw-semibold">{{ __('userprofile::userprofile.security.current_password') }}</label>
 							<div class="col-lg-8">
@@ -425,6 +463,7 @@
 								@enderror
 							</div>
 						</div>
+						@endif
 						<div class="row mb-5">
 							<label class="col-lg-4 col-form-label required fw-semibold">{{ __('userprofile::userprofile.security.new_password') }}</label>
 							<div class="col-lg-8">
@@ -490,6 +529,7 @@
 						@endif
 						<form action="{{ route('admin.user-profile.email-verification.resend') }}" method="POST" class="security-ajax-form">
 							@csrf
+							@if(!empty($editingOtherUser) && !empty($viewUserId))<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />@endif
 							<button type="submit" class="btn btn-primary">{{ __('userprofile::userprofile.email_verification.resend') }}</button>
 						</form>
 					@endif
@@ -513,6 +553,7 @@
 					@if($user->hasTwoFactorEnabled())
 						<form action="{{ route('admin.user-profile.two-factor.disable') }}" method="POST" class="security-ajax-form" data-confirm="{{ __('userprofile::userprofile.two_factor.disable_confirm') }}">
 							@csrf
+							@if(!empty($editingOtherUser) && !empty($viewUserId))<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />@endif
 							<div class="d-flex flex-wrap align-items-center gap-2">
 								<input type="password" name="current_password" class="form-control form-control-solid w-auto" style="min-width: 200px;" placeholder="{{ __('userprofile::userprofile.security.current_password') }}" required />
 								<button type="submit" class="btn btn-light-danger">{{ __('userprofile::userprofile.two_factor.disable') }}</button>
@@ -521,6 +562,7 @@
 					@else
 						<form action="{{ route('admin.user-profile.two-factor.enable') }}" method="POST" class="security-ajax-form" data-confirm="{{ __('userprofile::userprofile.two_factor.enable_confirm') }}">
 							@csrf
+							@if(!empty($editingOtherUser) && !empty($viewUserId))<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />@endif
 							<div class="d-flex flex-wrap align-items-center gap-2">
 								<input type="password" name="current_password" class="form-control form-control-solid w-auto" style="min-width: 200px;" placeholder="{{ __('userprofile::userprofile.security.current_password') }}" required />
 								<button type="submit" class="btn btn-success">{{ __('userprofile::userprofile.two_factor.enable') }}</button>
@@ -555,6 +597,7 @@
 						</div>
 						<form action="{{ route('admin.user-profile.recovery.send-password-reset') }}" method="POST" class="d-inline security-ajax-form">
 							@csrf
+							@if(!empty($editingOtherUser) && !empty($viewUserId))<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />@endif
 							<button type="submit" class="btn btn-sm btn-light-primary">{{ __('userprofile::userprofile.recovery.send_reset_link') }}</button>
 						</form>
 					</div>
@@ -566,6 +609,7 @@
 							<p class="text-muted fs-7 mb-2">{{ __('userprofile::userprofile.recovery.backup_email_hint') }}</p>
 							<form action="{{ route('admin.user-profile.recovery.backup-email.update') }}" method="POST" class="security-ajax-form d-flex flex-wrap align-items-center gap-2">
 								@csrf
+								@if(!empty($editingOtherUser) && !empty($viewUserId))<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />@endif
 								<input type="email" name="backup_email" class="form-control form-control-solid form-control-sm w-100 w-sm-auto" style="min-width: 220px;" placeholder="{{ __('userprofile::userprofile.recovery.backup_email_placeholder') }}" value="{{ old('backup_email', $user->backup_email) }}" />
 								<button type="submit" class="btn btn-sm btn-light-primary">{{ __('userprofile::userprofile.recovery.save_backup_email') }}</button>
 							</form>
@@ -611,6 +655,7 @@
 							'securityActivities' => $securityActivityPaginator->getCollection(),
 							'sessionService' => $sessionService,
 							'paginator' => $securityActivityPaginator,
+							'profileUser' => $user,
 						])
 					</div>
 				</div>
@@ -632,6 +677,9 @@
 			</div>
 			<form action="{{ route('admin.user-profile.profile-details.update') }}" method="POST" id="kt_modal_edit_profile_form" enctype="multipart/form-data">
 				@csrf
+				@if(!empty($editingOtherUser) && !empty($viewUserId))
+					<input type="hidden" name="view_user_id" value="{{ $viewUserId }}" />
+				@endif
 				<div class="modal-body py-5">
 					<div id="kt_modal_edit_profile_errors" class="alert alert-danger d-none mb-5" role="alert"></div>
 					@if($errors->any())
@@ -698,6 +746,19 @@
 									<input type="email" name="email" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile::userprofile.profile.fields.email') }}" value="{{ old('email', $user->email) }}" required />
 								</div>
 							</div>
+							@if(!empty($editingOtherUser) && !empty($assignableRoles))
+							<div class="row mb-6">
+								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('usermanager::usermanager.role') }}</label>
+								<div class="col-lg-8 fv-row">
+									<select name="role" class="form-select form-select-solid form-select-lg">
+										<option value="">{{ __('usermanager::usermanager.select_role') }}</option>
+										@foreach($assignableRoles as $roleName => $roleValue)
+											<option value="{{ $roleName }}" {{ $user->roles->first()?->name === $roleName ? 'selected' : '' }}>{{ $roleName }}</option>
+										@endforeach
+									</select>
+								</div>
+							</div>
+							@endif
 						</div>
 						<!--end::Tab Profil-->
 						<!--begin::Tab Adresa i kontakt-->
@@ -793,6 +854,7 @@
 	'securityLoadingText' => __('userprofile::userprofile.js.loading'),
 	'errorGeneric' => __('userprofile::userprofile.js.error'),
 	'profileSavedMessage' => __('userprofile::userprofile.profile.saved'),
+	'confirmAssignPrivilegedRole' => __('userprofile::userprofile.profile.confirm_assign_privileged_role'),
 	'csrfToken' => request()->session()->token(),
 	'successMessage' => session('success'),
 	'openEditProfileModal' => session('open_edit_profile_modal', false),
