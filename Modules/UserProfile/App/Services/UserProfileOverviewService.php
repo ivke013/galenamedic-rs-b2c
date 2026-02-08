@@ -10,6 +10,11 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Spatie\Activitylog\Models\Activity;
 
+/**
+ * Priprema podataka za overview stranicu profila (view userprofile::overview).
+ * Skuplja: korisnik, online status, aktivnosti (grupisane i za widget), sesije, bezbednosne aktivnosti,
+ * procenat popunjenosti profila, jezici za admin, URL-ove za AJAX učitavanje aktivnosti.
+ */
 class UserProfileOverviewService
 {
     public function __construct(
@@ -20,7 +25,8 @@ class UserProfileOverviewService
     ) {}
 
     /**
-     * Podaci za view overview (pregled profila).
+     * Vraća sve podatke potrebne za view overview: user, aktivnosti, sesije, bezbednost, jezici, URL-ovi za AJAX.
+     * userActivities se učitavaju sa ->with('causer') da bi se prikazalo "ko je izvršio" (npr. admin).
      *
      * @return array<string, mixed>
      */
@@ -48,14 +54,15 @@ class UserProfileOverviewService
         return [
             'user' => $user,
             'userIsOnline' => $userIsOnline,
-            'userActivities' => Activity::where(function ($q) use ($user) {
-                $morph = $user->getMorphClass();
-                $q->where(function ($q2) use ($user, $morph) {
-                    $q2->where('causer_id', $user->id)->where('causer_type', $morph);
-                })->orWhere(function ($q2) use ($user, $morph) {
-                    $q2->where('subject_id', $user->id)->where('subject_type', $morph);
-                });
-            })
+            'userActivities' => Activity::with('causer')
+                ->where(function ($q) use ($user) {
+                    $morph = $user->getMorphClass();
+                    $q->where(function ($q2) use ($user, $morph) {
+                        $q2->where('causer_id', $user->id)->where('causer_type', $morph);
+                    })->orWhere(function ($q2) use ($user, $morph) {
+                        $q2->where('subject_id', $user->id)->where('subject_type', $morph);
+                    });
+                })
                 ->latest()
                 ->limit(50)
                 ->get(),

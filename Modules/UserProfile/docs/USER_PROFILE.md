@@ -19,7 +19,7 @@ Admin može da otvori profil bilo kog korisnika iz UserManager liste (link „Pr
 - Prikaz **avatara** (ili inicijala ako nema slike), **puno ime**, **email**, **role**, indikator **online/offline** (na osnovu sesija u poslednjih 5 min).
 - **Broj aktivnosti** u poslednjih 7 dana i **procenat popunjenosti profila** (iz popunjenih polja: first_name, last_name, email, address, city, zip_code, country, contact_1, contact_2, website, jmbg).
 - Detalji profila učitani iz baze (adresa, grad, poštanski broj, država, kontakti, website).
-- **Izmeni profil** – otvara modal u kome se mogu menjati ime, prezime, email, adresa, JMBG (13 cifara), avatar (slika). Forma se šalje putem AJAX-a; primenjuju se Laravel validacije (email jedinstven, JMBG format, avatar mime/jpg,png, max 2MB).
+- **Izmeni profil** – otvara modal u kome se mogu menjati ime, prezime, email, adresa, JMBG (13 cifara), avatar (slika). Kada admin pregleda tuđi profil, u modalu se prikazuje i polje **Uloga**; izmena uloge koristi rutu `admin.user-profile.role.update` (validacija i hijerarhija preko `UpdateRoleRequest`). Forma se šalje putem AJAX-a; primenjuju se Laravel validacije (email jedinstven za target korisnika, JMBG format, avatar mime jpg/png, max 2MB).
 
 ## Tab: Podešavanja
 

@@ -10,6 +10,10 @@ use Modules\UserManager\App\Services\RoleHierarchyService;
 use Modules\UserManager\App\Support\Impersonation;
 use Spatie\Permission\Models\Role;
 
+/**
+ * @deprecated Izmena korisnika se sada radi isključivo preko UserProfile overview (Edit Profile modal).
+ *             Klasa ostaje za eventualnu API upotrebu; u web rutama se više ne koristi.
+ */
 class AdminUpdateUserRequest extends FormRequest
 {
     public function authorize(): bool

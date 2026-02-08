@@ -2,6 +2,12 @@
 
 All notable changes to this module will be documented in this file.
 
+## [Unreleased]
+
+### Deprecated
+
+- **AdminUpdateUserRequest** – izmena korisnika se radi isključivo preko UserProfile overview (Edit Profile modal); klasa ostaje za eventualnu API upotrebu.
+
 ## [1.6.0] - 2026-02-11
 
 ### Added

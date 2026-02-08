@@ -10,8 +10,16 @@ use Illuminate\Support\Collection;
 use Modules\UserProfile\App\Support\UserProfileActivity;
 use Spatie\Activitylog\Models\Activity;
 
+/**
+ * Servis za rad sa aktivnostima korisnika (Spatie Activity Log).
+ * - Timeline aktivnosti (grupisane po danu, filter po tipu: sve/bezbednost/profil/sistem).
+ * - Bezbednosne aktivnosti (paginirana tabela, filter po datumu i tipu događaja).
+ * - Broj aktivnosti u poslednjih 7 dana (za prikaz na overview).
+ * Aktivnosti uključuju i one gde je korisnik causer i one gde je subject (npr. admin menjao njegov profil).
+ */
 class UserActivityService
 {
+    /** Opisi aktivnosti koje se smatraju "profil" kategorijom (za filter). */
     private const PROFILE_DESCRIPTIONS = [
         'updated profile details',
         'updated notification settings',
@@ -20,7 +28,8 @@ class UserActivityService
     ];
 
     /**
-     * Vraća aktivnosti filtrirane po tipu i datumima, grupisane po danu.
+     * Vraća aktivnosti korisnika (gde je causer ili subject) filtrirane po tipu i datumima, grupisane po danu.
+     * Koristi se za tab Aktivnost (timeline). Eager load causer da bi se izbegao N+1.
      *
      * @return array<int, array{label: string, date: string, activities: \Illuminate\Support\Collection}>
      */
@@ -48,12 +57,16 @@ class UserActivityService
             $query->whereDate('created_at', '<=', $dateTo);
         }
 
-        $activities = $query->latest()->limit($limit)->get();
+        $activities = $query->with('causer')->latest()->limit($limit)->get();
         $filtered = $this->filterActivitiesByType($activities, $activityFilter);
 
         return $this->groupActivitiesByDay($filtered);
     }
 
+    /**
+     * Paginirana lista bezbednosnih aktivnosti (login, failed login, promena lozinke, 2FA, itd.).
+     * Filter po date_from, date_to, event_type; per_page 5–50. Eager load causer.
+     */
     public function getSecurityActivitiesPaginated(User $user, Request $request): LengthAwarePaginator
     {
         $securityDescriptions = UserProfileActivity::securityDescriptions();
@@ -102,9 +115,10 @@ class UserActivityService
         $perPage = (int) $request->get('per_page', 10);
         $perPage = max(5, min(50, $perPage));
 
-        return $query->latest()->paginate($perPage);
+        return $query->with('causer')->latest()->paginate($perPage);
     }
 
+    /** Broj aktivnosti (causer ili subject) u poslednjih 7 dana – za prikaz na overview kartici. */
     public function getActivityCountLast7Days(User $user): int
     {
         $userMorph = $user->getMorphClass();
@@ -119,9 +133,7 @@ class UserActivityService
             ->count();
     }
 
-    /**
-     * @return array{0: string|null, 1: string|null}
-     */
+    /** Ograničava datume: ne u budućnost, date_to ne pre date_from. Vraća [dateFrom, dateTo]. */
     protected function clampDates(?string $dateFrom, ?string $dateTo): array
     {
         $today = Carbon::today()->format('Y-m-d');
@@ -138,6 +150,7 @@ class UserActivityService
         return [$dateFrom, $dateTo];
     }
 
+    /** Kategorija aktivnosti: system (auth log), security, profile ili null. */
     protected function getActivityCategory(Activity $activity): ?string
     {
         $logName = $activity->log_name;
@@ -158,6 +171,7 @@ class UserActivityService
         return null;
     }
 
+    /** Filtrira kolekciju aktivnosti po kategoriji (all / security / profile / system). */
     protected function filterActivitiesByType(Collection $activities, string $filter): Collection
     {
         if ($filter === 'all') {
@@ -167,9 +181,7 @@ class UserActivityService
         return $activities->filter(fn (Activity $a) => $this->getActivityCategory($a) === $filter)->values();
     }
 
-    /**
-     * @return array<int, array{label: string, date: string, activities: \Illuminate\Support\Collection}>
-     */
+    /** Grupiše aktivnosti po datumu i vraća niz sa label (Danas, Juče, ili formatiran datum) i activities. */
     protected function groupActivitiesByDay(Collection $activities): array
     {
         $today = Carbon::today();

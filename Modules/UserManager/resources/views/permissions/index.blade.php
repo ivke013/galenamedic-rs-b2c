@@ -17,6 +17,13 @@
             <h2>{{ __('usermanager::usermanager.permissions_list') }}</h2>
         </div>
         <div class="card-toolbar">
+            <button type="button" class="btn btn-light-primary me-3" data-bs-toggle="modal" data-bs-target="#usermanager_help_modal">
+                <i class="ki-duotone ki-information-5 fs-2">
+                    <span class="path1"></span>
+                    <span class="path2"></span>
+                </i>
+                {{ __('usermanager::usermanager.help.button') }}
+            </button>
             <form action="{{ route('admin.permissions.index') }}" method="GET" class="d-flex align-items-center gap-2 me-4" id="permissions-filter-form">
                 <input type="text" name="q" class="form-control form-control-solid w-200px" placeholder="{{ __('usermanager::usermanager.search_permissions') }}" value="{{ request('q') }}" />
                 @if(request('role'))<input type="hidden" name="role" value="{{ request('role') }}" />@endif
@@ -100,6 +107,8 @@
         @endif
     </div>
 </div>
+
+@include('usermanager::partials.help-modal', ['section' => 'permissions'])
 @endsection
 
 @push('scripts')

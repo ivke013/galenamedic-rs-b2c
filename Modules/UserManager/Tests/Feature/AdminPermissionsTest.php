@@ -65,8 +65,11 @@ class AdminPermissionsTest extends TestCase
     {
         $response = $this->actingAs($this->manager)->post(route('admin.users.store'), [
             'name' => 'New User',
+            'first_name' => 'New',
+            'last_name' => 'User',
             'email' => 'new@example.com',
             'role' => 'User',
+            'status' => 1,
         ]);
         $response->assertForbidden();
     }
@@ -75,8 +78,11 @@ class AdminPermissionsTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->post(route('admin.users.store'), [
             'name' => 'New User',
+            'first_name' => 'New',
+            'last_name' => 'User',
             'email' => 'newuser@example.com',
             'role' => 'User',
+            'status' => 1,
         ]);
         $response->assertRedirect();
     }
@@ -202,8 +208,11 @@ class AdminPermissionsTest extends TestCase
     {
         $response = $this->actingAs($this->superAdmin)->post(route('admin.users.store'), [
             'name' => 'SA Created',
+            'first_name' => 'SA',
+            'last_name' => 'Created',
             'email' => 'sacreated@example.com',
             'role' => 'User',
+            'status' => 1,
         ]);
         $response->assertRedirect();
     }

@@ -14,6 +14,11 @@ use Modules\UserManager\App\Services\PermissionService;
 use Modules\UserManager\App\Services\RoleHierarchyService;
 use Spatie\Permission\Models\Role;
 
+/**
+ * Kontroler za upravljanje ulogama (Spatie Permission).
+ * Lista uloga sa brojem dozvola i korisnika, kreiranje, izmena, brisanje.
+ * Hijerarhija: samo Super Admin sme da menja Super Admin ulogu; samo Super Admin sme da obriše Admin ulogu.
+ */
 class RoleController extends Controller
 {
     public function __construct(
@@ -26,6 +31,7 @@ class RoleController extends Controller
         $this->middleware('usermanager.permission:roles.delete')->only(['destroy']);
     }
 
+    /** Lista uloga (guard web) sa paginacijom, brojem dozvola i korisnika, grupisane dozvole za checkbox liste. */
     public function index(Request $request): View
     {
         $roles = Role::withoutGlobalScopes()
@@ -42,6 +48,7 @@ class RoleController extends Controller
         return view('usermanager::roles.index', compact('roles', 'permissionsGrouped', 'roleHierarchy'));
     }
 
+    /** Forma za novu ulogu – dozvole grupisane po modulu. */
     public function create(): View
     {
         $permissionsGrouped = $this->permissionService->getGroupedForRoles();
@@ -49,6 +56,7 @@ class RoleController extends Controller
         return view('usermanager::roles.create', compact('permissionsGrouped'));
     }
 
+    /** Kreiranje uloge (ime, guard web) i dodela izabranih dozvola. */
     public function store(StoreRoleRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -65,6 +73,7 @@ class RoleController extends Controller
             ->with('success', __('usermanager::usermanager.role_created'));
     }
 
+    /** Forma za izmenu uloge. Provera hijerarhije: ne sme se menjati Super Admin uloga ako nisi Super Admin. */
     public function edit(Role $role): View|RedirectResponse
     {
         if ($role->guard_name !== 'web') {
@@ -82,6 +91,7 @@ class RoleController extends Controller
         return view('usermanager::roles.edit', compact('role', 'permissionsGrouped', 'selectedPermissions'));
     }
 
+    /** Ažuriranje imena uloge i dozvola. Admin ne sme da menja admin_management dozvole – ostaju postojeće. */
     public function update(UpdateRoleRequest $request, Role $role): RedirectResponse
     {
         if ($role->guard_name !== 'web') {
@@ -115,6 +125,7 @@ class RoleController extends Controller
             ->with('success', __('usermanager::usermanager.role_updated'));
     }
 
+    /** Brisanje uloge. Samo Super Admin sme da obriše Admin ulogu. */
     public function destroy(Role $role): RedirectResponse
     {
         if ($role->guard_name !== 'web') {

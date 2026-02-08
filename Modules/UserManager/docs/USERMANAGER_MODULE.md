@@ -20,10 +20,7 @@ Modul za upravljanje korisnicima u admin panelu sa hijerarhijom uloga, filterima
 
 | Akcija | Opis | Ograničenje hijerarhijom |
 |--------|------|---------------------------|
-| Pregled korisnika | Redirect na User Profile overview | – |
-| Izmena korisnika | Edit forma (ime, email, status, uloga) | Samo ako actor nivo > target nivo |
-| Pregled aktivnosti | Audit log za tog korisnika | Samo ako actor nivo > target nivo |
-| Profil korisnika (User Panel) | User Profile overview za tog korisnika | Samo ako actor nivo > target nivo |
+| Profil korisnika (User Panel) | User Profile overview – pregled i izmena (ime, email, uloga, aktivnost, bezbednost) u jednom profilu | Samo ako actor nivo ≥ target nivo |
 | Onemogući / Omogući | Toggle status | Samo ako actor nivo > target nivo |
 | Reset lozinke | Send reset link | Samo ako actor nivo > target nivo |
 | Resend verifikacija | Pošalji verifikacioni email | Samo ako actor nivo > target nivo |
@@ -37,8 +34,8 @@ Modules/UserManager/
 │   ├── Http/
 │   │   ├── Controllers/UserController.php, RoleController.php, PermissionController.php
 │   │   ├── Middleware/AuthorizeUserManagerPermission.php
-│   │   └── Requests/AdminStoreUserRequest.php, AdminUpdateUserRequest.php,
-│   │       StoreRoleRequest.php, UpdateRoleRequest.php, StorePermissionRequest.php, UpdatePermissionRequest.php
+│   │   └── Requests/AdminStoreUserRequest.php, StoreRoleRequest.php, UpdateRoleRequest.php,
+│   │       StorePermissionRequest.php, UpdatePermissionRequest.php
 │   ├── Models/User.php, UserSession.php
 │   ├── Providers/UserManagerServiceProvider.php, RouteServiceProvider.php
 │   └── Services/
@@ -57,6 +54,8 @@ Modules/UserManager/
 ├── CHANGELOG.md
 └── README.md
 ```
+
+Izmena podataka korisnika (ime, email, uloga) vrši se u **UserProfile** modulu (modal „Izmeni profil” na overview stranici), ne u UserManager-u. Ruta za izmenu uloge: `POST /admin/user-profile/role` (u okviru UserProfile modula).
 
 ## Rute
 

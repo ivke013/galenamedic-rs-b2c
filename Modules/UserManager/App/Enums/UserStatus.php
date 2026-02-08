@@ -2,12 +2,17 @@
 
 namespace Modules\UserManager\App\Enums;
 
+/**
+ * Status naloga korisnika: aktivan, onemogućen, blokiran.
+ * Koristi se u UserManager (toggle status, prikaz u listi).
+ */
 enum UserStatus: int
 {
     case Active = 1;
     case Disabled = 2;
     case Banned = 3;
 
+    /** Prevod za prikaz (Aktivan / Onemogućen / Blokiran). */
     public function label(): string
     {
         return match ($this) {
@@ -17,6 +22,7 @@ enum UserStatus: int
         };
     }
 
+    /** CSS klasa za badge (success / warning / danger). */
     public function badgeClass(): string
     {
         return match ($this) {

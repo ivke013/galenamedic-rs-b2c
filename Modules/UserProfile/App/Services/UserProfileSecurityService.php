@@ -7,6 +7,9 @@ use App\Notifications\PasswordChangedNotification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Servis za bezbednosne akcije: promena lozinke (activity log, notifikacija), uključivanje/isključivanje 2FA.
+ */
 class UserProfileSecurityService
 {
     /**

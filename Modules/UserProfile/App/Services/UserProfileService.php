@@ -7,6 +7,10 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Modules\UserProfile\App\Support\UserProfileActivity;
 
+/**
+ * Servis za ažuriranje detalja profila (ime, email, adresa, avatar).
+ * Računa razlike staro/novo, beleži ih u Spatie Activity log (userprofile), causer = onaj ko menja (admin ili sam korisnik).
+ */
 class UserProfileService
 {
     public function __construct(

@@ -11,6 +11,9 @@ use Modules\UserManager\App\Http\Requests\UpdatePermissionRequest;
 use Modules\UserManager\App\Services\PermissionService;
 use Spatie\Permission\Models\Permission;
 
+/**
+ * Kontroler za CRUD dozvola (Spatie Permission): lista sa filterom po ulozi i pretragom, kreiranje, izmena, brisanje.
+ */
 class PermissionController extends Controller
 {
     public function __construct(

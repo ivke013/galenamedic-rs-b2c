@@ -5,11 +5,14 @@ namespace Modules\UserManager\App\Support;
 use Illuminate\Http\Request;
 use Modules\UserManager\App\Models\User;
 
+/**
+ * Pomoć za impersonaciju: pri prijavi admina "kao" drugog korisnika u sesiji se čuva originalni admin.
+ * getEffectiveActor vraća tog originalnog admina (za provere dozvola i hijerarhije), inače trenutnog korisnika.
+ */
 class Impersonation
 {
     /**
-     * When impersonating, returns the original admin for permission/authorization checks.
-     * Otherwise returns the current authenticated user.
+     * Pri impersonaciji vraća originalnog admina (za proveru dozvola i hijerarhije); inače ulogovanog korisnika.
      */
     public static function getEffectiveActor(?User $currentUser, Request $request): ?User
     {

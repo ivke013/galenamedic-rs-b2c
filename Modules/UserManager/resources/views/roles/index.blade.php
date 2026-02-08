@@ -17,6 +17,13 @@
             <h2>{{ __('usermanager::usermanager.roles_list') }}</h2>
         </div>
         <div class="card-toolbar">
+            <button type="button" class="btn btn-light-primary me-3" data-bs-toggle="modal" data-bs-target="#usermanager_help_modal">
+                <i class="ki-duotone ki-information-5 fs-2">
+                    <span class="path1"></span>
+                    <span class="path2"></span>
+                </i>
+                {{ __('usermanager::usermanager.help.button') }}
+            </button>
             @can('roles.create')
             <a href="{{ route('admin.roles.create') }}" class="btn btn-primary">{{ __('usermanager::usermanager.add_new_role') }}</a>
             <button type="button" class="btn btn-light-primary ms-2" data-bs-toggle="modal" data-bs-target="#kt_modal_add_role">{{ __('usermanager::usermanager.add_role') }} (modal)</button>
@@ -145,6 +152,8 @@
 @endif
 @endforeach
 @endcan
+
+@include('usermanager::partials.help-modal', ['section' => 'roles'])
 @endsection
 
 @push('scripts')

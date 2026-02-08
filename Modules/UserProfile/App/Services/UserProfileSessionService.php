@@ -7,6 +7,9 @@ use Modules\UserManager\App\Models\UserSession;
 use App\Services\UserSessionService as AppSessionService;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * Servis za upravljanje sesijama korisnika na stranici profila: opoziv jedne sesije ili svih, activity log.
+ */
 class UserProfileSessionService
 {
     public function __construct(

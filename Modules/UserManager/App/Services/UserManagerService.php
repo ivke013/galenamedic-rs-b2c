@@ -7,15 +7,26 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\UserManager\App\Models\User;
 
+/**
+ * Servis za listu korisnika: paginacija i izvoz sa filterima (pretraga, uloga, status, verifikacija, datumi) i sortiranjem.
+ */
 class UserManagerService
 {
-    /**
-     * Bazni query sa filterima (zajednički za paginate i export).
-     */
+    /** Zajednički query sa filterima i sortiranjem (koristi se za paginate i export). */
     private function baseQuery(array $filters): Builder
     {
-        return User::query()
-            ->with(['roles', 'latestSession'])
+        $query = User::query()
+            ->with(['roles', 'latestSession']);
+
+        // trashed: '' = samo aktivni, 'with' = uključi obrisane, 'only' = samo obrisani
+        $trashed = $filters['trashed'] ?? $filters['with_deleted'] ?? '';
+        if ($trashed === 'with' || $trashed === '1' || $trashed === true) {
+            $query->withTrashed();
+        } elseif ($trashed === 'only') {
+            $query->onlyTrashed();
+        }
+
+        return $query
             ->when(!empty($filters['search']), fn (Builder $q) => $q->where(function (Builder $q) use ($filters) {
                 $term = '%' . $filters['search'] . '%';
                 $q->where('name', 'like', $term)
@@ -64,6 +75,7 @@ class UserManagerService
             ->when(empty($filters['sort']), fn (Builder $q) => $q->orderBy('created_at', 'desc'));
     }
 
+    /** Paginirana lista korisnika sa filterima i sortiranjem. */
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
         return $this->baseQuery($filters)

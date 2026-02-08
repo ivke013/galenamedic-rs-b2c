@@ -51,6 +51,7 @@
         spinner: '#kt_users_search_spinner',
         filterRole: '[data-kt-user-table-filter="role"]',
         filterStatus: '[data-kt-user-table-filter="status"]',
+        filterTrashed: '[data-kt-user-table-filter="trashed"]',
         filterEmailVerification: '[data-kt-user-table-filter="email-verification"]',
         filterCreatedFrom: '[data-kt-user-table-filter="created-from"]',
         filterCreatedTo: '[data-kt-user-table-filter="created-to"]',
@@ -60,10 +61,16 @@
         filterLabel: '[data-kt-user-table-filter="label"]',
         table: '#kt_table_users',
         sortTh: '[data-kt-users-sort]',
+        addUserForm: '#kt_modal_add_user_form',
+        addUserModal: '#kt_modal_add_user',
+        addUserEmailInput: '#kt_modal_add_user_form input[name="email"]',
     };
 
     /** Koliko milisekundi da sačeka od poslednjeg unosa pre slanja zahteva (pretraga) */
     var DEBOUNCE_DELAY = 300;
+
+    /** Debounce za proveru email-a (blur) */
+    var EMAIL_CHECK_DEBOUNCE = 400;
 
     // -------------------------------------------------------------------------
     // POMOĆNE FUNKCIJE
@@ -87,6 +94,9 @@
         }
         if (params.status) {
             delovi.push('status=' + encodeURIComponent(params.status));
+        }
+        if (params.trashed) {
+            delovi.push('trashed=' + encodeURIComponent(params.trashed));
         }
         if (params.email_verification) {
             delovi.push('email_verification=' + encodeURIComponent(params.email_verification));
@@ -178,11 +188,14 @@
      * KORIŠĆENJE: Poziva se pre slanja zahteva da bi se poslali ispravni parametri.
      */
     function uzmiParametreFiltera(kontejner, elementi) {
-        var selectUloga = kontejner.querySelector(SELECTORS.filterRole);
-        var selectStatus = kontejner.querySelector(SELECTORS.filterStatus);
-        var selectEmailVerification = kontejner.querySelector(SELECTORS.filterEmailVerification);
-        var inputCreatedFrom = kontejner.querySelector(SELECTORS.filterCreatedFrom);
-        var inputCreatedTo = kontejner.querySelector(SELECTORS.filterCreatedTo);
+        var formFilter = kontejner.querySelector('[data-kt-user-table-filter="form"]') || document.querySelector('[data-kt-user-table-filter="form"]');
+        if (!formFilter) return { q: (elementi.input?.value || '').trim(), role: '', status: '', trashed: '', email_verification: '', created_from: '', created_to: '', sort: kontejner.getAttribute('data-sort') || '', sort_dir: kontejner.getAttribute('data-sort-dir') || 'desc' };
+        var selectUloga = formFilter.querySelector('[data-kt-user-table-filter="role"]');
+        var selectStatus = formFilter.querySelector('[data-kt-user-table-filter="status"]');
+        var selectTrashed = formFilter.querySelector('[data-kt-user-table-filter="trashed"]');
+        var selectEmailVerification = formFilter.querySelector('[data-kt-user-table-filter="email-verification"]');
+        var inputCreatedFrom = formFilter.querySelector('[data-kt-user-table-filter="created-from"]');
+        var inputCreatedTo = formFilter.querySelector('[data-kt-user-table-filter="created-to"]');
 
         var sort = kontejner.getAttribute('data-sort') || '';
         var sortDir = kontejner.getAttribute('data-sort-dir') || 'desc';
@@ -191,6 +204,7 @@
             q: (elementi.input.value || '').trim(),
             role: selectUloga && selectUloga.value ? selectUloga.value : '',
             status: selectStatus && selectStatus.value ? selectStatus.value : '',
+            trashed: selectTrashed && selectTrashed.value ? selectTrashed.value : '',
             email_verification: selectEmailVerification && selectEmailVerification.value ? selectEmailVerification.value : '',
             created_from: inputCreatedFrom && inputCreatedFrom.value ? inputCreatedFrom.value : '',
             created_to: inputCreatedTo && inputCreatedTo.value ? inputCreatedTo.value : '',
@@ -231,9 +245,11 @@
         var count = 0;
         if (params.role) count++;
         if (params.status) count++;
+        if (params.trashed) count++;
         if (params.email_verification) count++;
         if (params.created_from) count++;
         if (params.created_to) count++;
+        if (params.with_deleted) count++;
 
         var badge = kontejner.querySelector(SELECTORS.filterBadge);
         var label = kontejner.querySelector(SELECTORS.filterLabel);
@@ -364,13 +380,17 @@
         var dugmeReset = kontejner.querySelector(SELECTORS.filterReset);
         if (dugmeReset) {
             dugmeReset.addEventListener('click', function () {
-                var selectUloga = kontejner.querySelector(SELECTORS.filterRole);
-                var selectStatus = kontejner.querySelector(SELECTORS.filterStatus);
-                var selectEmailVerification = kontejner.querySelector(SELECTORS.filterEmailVerification);
-                var inputCreatedFrom = kontejner.querySelector(SELECTORS.filterCreatedFrom);
-                var inputCreatedTo = kontejner.querySelector(SELECTORS.filterCreatedTo);
+                var formFilter = kontejner.querySelector('[data-kt-user-table-filter="form"]');
+                if (!formFilter) return;
+                var selectUloga = formFilter.querySelector(SELECTORS.filterRole);
+                var selectStatus = formFilter.querySelector(SELECTORS.filterStatus);
+                var selectTrashed = formFilter.querySelector(SELECTORS.filterTrashed);
+                var selectEmailVerification = formFilter.querySelector(SELECTORS.filterEmailVerification);
+                var inputCreatedFrom = formFilter.querySelector(SELECTORS.filterCreatedFrom);
+                var inputCreatedTo = formFilter.querySelector(SELECTORS.filterCreatedTo);
                 if (selectUloga) selectUloga.value = '';
                 if (selectStatus) selectStatus.value = '';
+                if (selectTrashed) selectTrashed.value = '';
                 if (selectEmailVerification) selectEmailVerification.value = '';
                 if (inputCreatedFrom) inputCreatedFrom.value = '';
                 if (inputCreatedTo) inputCreatedTo.value = '';
@@ -479,6 +499,157 @@
                 params.format = format;
                 var url = exportUrl + napraviQueryString(params);
                 window.open(url, '_blank');
+            });
+        }
+
+        // 6b. Add User modal - email provera na blur, AJAX submit
+        var addUserForm = document.querySelector(SELECTORS.addUserForm);
+        var storeUrl = kontejner.getAttribute('data-store-url');
+        var checkEmailUrl = kontejner.getAttribute('data-check-email-url');
+        var msgUserCreated = kontejner.getAttribute('data-msg-user-created') || 'Korisnik je kreiran.';
+        var msgEmailTaken = kontejner.getAttribute('data-msg-email-taken') || 'Ovaj email je već zauzet.';
+
+        if (addUserForm && storeUrl && checkEmailUrl) {
+            var emailInput = addUserForm.querySelector('input[name="email"]');
+            if (emailInput) {
+                var emailCheckTimer;
+                emailInput.addEventListener('blur', function () {
+                    var email = (this.value || '').trim();
+                    if (!email || email.length < 3) return;
+
+                    clearTimeout(emailCheckTimer);
+                    emailCheckTimer = setTimeout(function () {
+                        fetch(checkEmailUrl + '?email=' + encodeURIComponent(email), {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                        })
+                            .then(function (r) { return r.json(); })
+                            .then(function (data) {
+                                if (!data.available && typeof Swal !== 'undefined') {
+                                    Swal.fire({
+                                        toast: true,
+                                        position: 'top-end',
+                                        icon: 'warning',
+                                        title: msgEmailTaken,
+                                        showConfirmButton: false,
+                                        timer: 3500,
+                                        timerProgressBar: true,
+                                    });
+                                }
+                            })
+                            .catch(function () {});
+                    }, EMAIL_CHECK_DEBOUNCE);
+                });
+            }
+
+            addUserForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var submitBtn = addUserForm.querySelector('button[type="submit"]');
+                var originalLabel = submitBtn ? submitBtn.querySelector('.indicator-label') : null;
+                var originalText = originalLabel ? originalLabel.textContent : '';
+
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    if (originalLabel) originalLabel.textContent = '...';
+                }
+
+                var formData = new FormData(addUserForm);
+
+                fetch(storeUrl, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': addUserForm.querySelector('input[name="_token"]')?.value || '',
+                    },
+                })
+                    .then(function (response) {
+                        return response.json().then(function (data) {
+                            return { ok: response.ok, status: response.status, data: data };
+                        });
+                    })
+                    .then(function (result) {
+                        if (result.ok && result.data.success) {
+                            var modalEl = document.querySelector(SELECTORS.addUserModal);
+                            if (modalEl && typeof bootstrap !== 'undefined') {
+                                var bsModal = bootstrap.Modal.getInstance(modalEl);
+                                if (bsModal) bsModal.hide();
+                            }
+                            addUserForm.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
+                            addUserForm.querySelectorAll('.invalid-feedback').forEach(function (el) { el.remove(); });
+                            addUserForm.reset();
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    toast: true,
+                                    position: 'top-end',
+                                    icon: 'success',
+                                    title: result.data.message || msgUserCreated,
+                                    showConfirmButton: false,
+                                    timer: 3000,
+                                    timerProgressBar: true,
+                                });
+                            }
+                            var url = searchUrl + napraviQueryString(uzmiParametreFiltera(kontejner, elementi));
+                            ucitajKorisnike(url, elementi, function () {
+                                azurirajFilterIndicator(kontejner, uzmiParametreFiltera(kontejner, elementi));
+                            });
+                        } else if (result.status === 422 && result.data.errors) {
+                            var errors = result.data.errors;
+                            addUserForm.querySelectorAll('.is-invalid').forEach(function (el) { el.classList.remove('is-invalid'); });
+                            addUserForm.querySelectorAll('.invalid-feedback').forEach(function (el) { el.remove(); });
+                            Object.keys(errors).forEach(function (field) {
+                                var input = addUserForm.querySelector('[name="' + field + '"]');
+                                if (input) {
+                                    input.classList.add('is-invalid');
+                                    var msg = Array.isArray(errors[field]) ? errors[field][0] : errors[field];
+                                    var div = document.createElement('div');
+                                    div.className = 'invalid-feedback d-block';
+                                    div.textContent = msg;
+                                    input.parentNode.appendChild(div);
+                                }
+                            });
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    toast: true,
+                                    position: 'top-end',
+                                    icon: 'error',
+                                    title: result.data.message || 'Molimo ispravite greške.',
+                                    showConfirmButton: false,
+                                    timer: 4000,
+                                    timerProgressBar: true,
+                                });
+                            }
+                        } else if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                toast: true,
+                                position: 'top-end',
+                                icon: 'error',
+                                title: result.data.message || 'Došlo je do greške.',
+                                showConfirmButton: false,
+                                timer: 3000,
+                                timerProgressBar: true,
+                            });
+                        }
+                    })
+                    .catch(function () {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                toast: true,
+                                position: 'top-end',
+                                icon: 'error',
+                                title: 'Došlo je do greške.',
+                                showConfirmButton: false,
+                                timer: 3000,
+                                timerProgressBar: true,
+                            });
+                        }
+                    })
+                    .finally(function () {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            if (originalLabel) originalLabel.textContent = originalText;
+                        }
+                    });
             });
         }
 

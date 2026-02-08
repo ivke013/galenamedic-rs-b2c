@@ -6,11 +6,13 @@ use Illuminate\Support\Facades\Auth;
 use Modules\UserManager\App\Models\User;
 use Modules\UserProfile\App\Support\UserProfileActivity;
 
+/**
+ * Servis za podešavanja profila: email notifikacije, privatnost (vidljivost imena, sakrivanje emaila, analitika),
+ * promena teme (activity log), rezervni email. Sve promene se beleže u activity log sa causer = onaj ko menja.
+ */
 class UserProfileSettingsService
 {
-    /**
-     * Ažurira notifikacije i zapisuje promene u activity log.
-     */
+    /** Ažurira notify_on_login, notify_on_failed_login, notify_on_password_change i loguje promene. */
     public function updateNotifications(User $user, array $newValues): void
     {
         $old = [
@@ -41,11 +43,7 @@ class UserProfileSettingsService
         }
     }
 
-    /**
-     * Ažurira privatnost i zapisuje promene u activity log.
-     *
-     * @param  array{visibility_name?: string|null, hide_email?: bool, analytics_cookies_consent?: bool}  $newValues
-     */
+    /** Ažurira visibility_name, hide_email, analytics_cookies_consent i loguje promene. */
     public function updatePrivacy(User $user, array $newValues): void
     {
         $old = [

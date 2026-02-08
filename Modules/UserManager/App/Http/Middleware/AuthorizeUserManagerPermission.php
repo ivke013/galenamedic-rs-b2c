@@ -10,6 +10,13 @@ use Modules\UserManager\App\Services\RoleHierarchyService;
 use Modules\UserManager\App\Support\Impersonation;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Middleware za proveru dozvole u UserManager modulu.
+ * Alias: usermanager.permission (npr. usermanager.permission:users.view).
+ * Super Admin preskače proveru. Pri impersonaciji provera se radi za originalnog admina.
+ *
+ * @param string $permission Npr. users.view, roles.create, permissions.update
+ */
 class AuthorizeUserManagerPermission
 {
     public function __construct(
@@ -17,10 +24,8 @@ class AuthorizeUserManagerPermission
     ) {}
 
     /**
-     * Handle an incoming request. Super Admin bypasses permission check.
-     * When impersonating, uses original admin for permission check.
-     *
-     * @param  string  $permission  e.g. users.view, roles.create
+     * Proverava da li korisnik ima datu dozvolu. Super Admin uvek prolazi.
+     * Pri impersonaciji gleda se originalni admin (getEffectiveActor).
      */
     public function handle(Request $request, Closure $next, string $permission): Response
     {

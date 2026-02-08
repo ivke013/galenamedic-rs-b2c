@@ -10,13 +10,22 @@ use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Services\RoleHierarchyService;
 use Spatie\Permission\Models\Role;
 
+/**
+ * Validacija za izmenu detalja profila (modal "Izmeni profil"): ime, prezime, email, adresa, JMBG, avatar.
+ * Kada admin edituje drugog korisnika (view_user_id), email unique provera je za tog korisnika, i opciono se dodaje polje role (po hijerarhiji).
+ */
 class UpdateProfileDetailsRequest extends FormRequest
 {
+    /** Dovoljno je biti ulogovan. */
     public function authorize(): bool
     {
         return (bool) $this->user();
     }
 
+    /**
+     * Pravila za sva polja. userForEmailUnique = target korisnik (view_user_id ili ulogovani).
+     * Ako se edituje drugi korisnik i akter sme da menja ulogu, dodaje se pravilo za role.
+     */
     public function rules(): array
     {
         $userForEmailUnique = $this->user();
@@ -53,6 +62,7 @@ class UpdateProfileDetailsRequest extends FormRequest
         return $rules;
     }
 
+    /** Labele polja za poruke validacije (prevodi). */
     public function attributes(): array
     {
         return [
@@ -71,6 +81,7 @@ class UpdateProfileDetailsRequest extends FormRequest
         ];
     }
 
+    /** Za AJAX/JSON vraća 422 sa JSON greškama; inače flash open_edit_profile_modal i standardni redirect. */
     protected function failedValidation(Validator $validator): void
     {
         if ($this->wantsJson() || $this->ajax()) {

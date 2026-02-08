@@ -8,8 +8,9 @@
     $canViewUser = !$hasHierarchy || $roleHierarchy->canViewUser($currentUser, $user);
     $canActOnUser = !$hasHierarchy || $roleHierarchy->canActOn($currentUser, $user);
     $canDeleteUser = !$hasHierarchy || $roleHierarchy->canDeleteUser($currentUser, $user);
+    $isDeleted = $user->trashed();
 @endphp
-<tr>
+<tr class="@if($isDeleted) table-secondary opacity-75 @endif">
     <td>
         <div class="symbol symbol-circle symbol-50px overflow-hidden">
             @if($canViewUser)
@@ -52,10 +53,14 @@
         @endif
     </td>
     <td>
-        @php
-            $status = $user->status ?? UserStatus::Active;
-        @endphp
-        <span class="badge {{ $status->badgeClass() }} fw-bold">{{ $status->label() }}</span>
+        @if($user->trashed())
+            <span class="badge badge-light-danger fw-bold">{{ __('usermanager::usermanager.status_deleted') }}</span>
+        @else
+            @php
+                $status = $user->status ?? UserStatus::Active;
+            @endphp
+            <span class="badge {{ $status->badgeClass() }} fw-bold">{{ $status->label() }}</span>
+        @endif
     </td>
     <td class="text-center">
         @if($user->hasVerifiedEmail())
@@ -85,12 +90,12 @@
             </i>
         </a>
         <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-200px py-4" data-kt-menu="true">
-            @if($canViewUser)
+            @if($canViewUser && !$isDeleted)
             <div class="menu-item px-3">
                 <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.user_panel') }}</a>
             </div>
             @endif
-            @if($canActOnUser && auth()->user()?->can('users.update'))
+            @if($canActOnUser && !$user->trashed() && auth()->user()?->can('users.update'))
             <div class="menu-item px-3">
                 <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.disable') : __('usermanager::usermanager.enable') }}" data-confirm-text="{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.confirm_disable') : __('usermanager::usermanager.confirm_enable') }}" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
                     @csrf
@@ -133,10 +138,19 @@
             </div>
             @endif
             @endif
-            @if(($canActOnUser && auth()->user()?->can('users.update')) || ($canDeleteUser && auth()->user()?->can('users.delete')))
+            @if((($canActOnUser && !$isDeleted) || $canDeleteUser) && (auth()->user()?->can('users.update') || auth()->user()?->can('users.delete')))
             <div class="separator my-2"></div>
             @endif
             @if($canDeleteUser && auth()->user()?->can('users.delete'))
+            @if($isDeleted)
+            <div class="menu-item px-3">
+                <form action="{{ route('admin.users.restore', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ __('usermanager::usermanager.restore') }}" data-confirm-text="{{ __('usermanager::usermanager.confirm_restore') }}" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
+                    @csrf
+                    @method('PATCH')
+                    <button type="button" class="menu-link px-3 w-100 text-start border-0 bg-transparent js-confirm-submit">{{ __('usermanager::usermanager.restore') }}</button>
+                </form>
+            </div>
+            @else
             <div class="menu-item px-3">
                 <form action="{{ route('admin.users.destroy', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ __('usermanager::usermanager.delete') }}" data-confirm-text="{{ __('usermanager::usermanager.confirm_delete') }}" data-confirm-icon="warning" data-confirm-danger="true" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_delete_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
                     @csrf
@@ -144,6 +158,7 @@
                     <button type="button" class="menu-link px-3 w-100 text-start border-0 bg-transparent text-danger js-confirm-submit">{{ __('usermanager::usermanager.delete') }}</button>
                 </form>
             </div>
+            @endif
             @endif
         </div>
     </td>

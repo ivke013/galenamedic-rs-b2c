@@ -170,8 +170,11 @@ class AdminUsersTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->post(route('admin.users.store'), [
             'name' => 'New User',
+            'first_name' => 'New',
+            'last_name' => 'User',
             'email' => 'newuser@example.com',
             'role' => 'User',
+            'status' => 1,
         ]);
 
         $response->assertRedirect(route('admin.users.index'));
@@ -183,22 +186,81 @@ class AdminUsersTest extends TestCase
         $this->assertTrue($created->hasRole('User'));
     }
 
+    public function test_store_creates_user_with_all_fields(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.users.store'), [
+            'name' => 'Full User',
+            'first_name' => 'Full',
+            'last_name' => 'User',
+            'email' => 'fulluser@example.com',
+            'role' => 'User',
+            'status' => 1,
+            'address' => 'Test Street 1',
+            'city' => 'Belgrade',
+            'zip_code' => '11000',
+            'country' => 'Serbia',
+            'contact_1' => '+381111234567',
+            'contact_2' => '+381987654321',
+            'website' => 'https://example.com',
+            'jmbg' => '1234567890123',
+        ]);
+
+        $response->assertRedirect(route('admin.users.index'));
+        $response->assertSessionHas('success');
+
+        $created = User::where('email', 'fulluser@example.com')->first();
+        $this->assertNotNull($created);
+        $this->assertTrue($created->hasRole('User'));
+        $this->assertEquals('Full User', $created->name);
+        $this->assertEquals('Full', $created->first_name);
+        $this->assertEquals('User', $created->last_name);
+        $this->assertEquals('Test Street 1', $created->address);
+        $this->assertEquals('Belgrade', $created->city);
+        $this->assertEquals('11000', $created->zip_code);
+        $this->assertEquals('Serbia', $created->country);
+        $this->assertEquals('+381111234567', $created->contact_1);
+        $this->assertEquals('+381987654321', $created->contact_2);
+        $this->assertEquals('https://example.com', $created->website);
+        $this->assertEquals('1234567890123', $created->jmbg);
+        $this->assertEquals(UserStatus::Active, $created->status);
+    }
+
     public function test_store_validates_required_fields(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.users.store'), [
             'name' => '',
+            'first_name' => '',
+            'last_name' => '',
             'email' => '',
-            'role' => 'User',
+            'role' => '',
+            'status' => '',
         ]);
-        $response->assertSessionHasErrors(['name', 'email']);
+        $response->assertSessionHasErrors(['name', 'first_name', 'last_name', 'email', 'role', 'status']);
+    }
+
+    public function test_store_validates_jmbg_format(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.users.store'), [
+            'name' => 'Test User',
+            'first_name' => 'Test',
+            'last_name' => 'User',
+            'email' => 'jmbgtest@example.com',
+            'role' => 'User',
+            'status' => 1,
+            'jmbg' => '12345',
+        ]);
+        $response->assertSessionHasErrors(['jmbg']);
     }
 
     public function test_store_validates_unique_email(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.users.store'), [
             'name' => 'Duplicate',
+            'first_name' => 'Dup',
+            'last_name' => 'User',
             'email' => $this->manager->email,
             'role' => 'User',
+            'status' => 1,
         ]);
         $response->assertSessionHasErrors(['email']);
     }
@@ -275,6 +337,108 @@ class AdminUsersTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->delete(route('admin.users.destroy', $this->superAdmin));
         $response->assertForbidden();
+    }
+
+    public function test_restore_requires_users_delete_permission(): void
+    {
+        $userToRestore = User::factory()->create(['email' => 'torestore@example.com']);
+        $userToRestore->assignRole('User');
+        $userToRestore->delete();
+
+        $this->manager->givePermissionTo('users.view');
+        $response = $this->actingAs($this->manager)->patch(route('admin.users.restore', $userToRestore));
+        $response->assertForbidden();
+    }
+
+    public function test_restore_restores_soft_deleted_user(): void
+    {
+        $userToRestore = User::factory()->create(['email' => 'torestore@example.com']);
+        $userToRestore->assignRole('User');
+        $userToRestore->delete();
+
+        $response = $this->actingAs($this->admin)->patch(route('admin.users.restore', $userToRestore));
+
+        $response->assertRedirect(route('admin.users.index'));
+        $response->assertSessionHas('success');
+        $this->assertNull(User::withTrashed()->find($userToRestore->id)->deleted_at);
+    }
+
+    public function test_restore_forbidden_for_super_admin_target(): void
+    {
+        $this->superAdmin->delete();
+
+        $response = $this->actingAs($this->admin)->patch(route('admin.users.restore', $this->superAdmin));
+        $response->assertForbidden();
+    }
+
+    public function test_check_email_returns_available_when_email_does_not_exist(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.users.check-email', ['email' => 'newemail@example.com']));
+        $response->assertOk();
+        $response->assertJson(['available' => true]);
+    }
+
+    public function test_check_email_returns_unavailable_when_email_exists(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.users.check-email', ['email' => $this->user->email]));
+        $response->assertOk();
+        $response->assertJson(['available' => false]);
+    }
+
+    public function test_check_email_returns_available_when_empty(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.users.check-email', ['email' => '']));
+        $response->assertOk();
+        $response->assertJson(['available' => true]);
+    }
+
+    public function test_check_email_requires_users_create_permission(): void
+    {
+        $response = $this->actingAs($this->manager)->get(route('admin.users.check-email', ['email' => 'test@example.com']));
+        $response->assertForbidden();
+    }
+
+    public function test_store_returns_json_when_ajax_request(): void
+    {
+        $response = $this->actingAs($this->admin)->postJson(route('admin.users.store'), [
+            'name' => 'AJAX User',
+            'first_name' => 'AJAX',
+            'last_name' => 'User',
+            'email' => 'ajaxuser@example.com',
+            'role' => 'User',
+            'status' => 1,
+        ]);
+
+        $response->assertCreated();
+        $response->assertJson(['success' => true]);
+        $this->assertDatabaseHas('users', ['email' => 'ajaxuser@example.com']);
+    }
+
+    public function test_users_index_filters_by_trashed_with(): void
+    {
+        $deletedUser = User::factory()->create(['email' => 'deleted@example.com']);
+        $deletedUser->assignRole('User');
+        $deletedUser->delete();
+
+        $response = $this->actingAs($this->superAdmin)->get(route('admin.users.index', ['trashed' => 'with']));
+        $response->assertOk();
+        $viewUsers = $response->viewData('users');
+        $this->assertTrue($viewUsers->contains('id', $deletedUser->id));
+    }
+
+    public function test_users_index_filters_by_trashed_only(): void
+    {
+        $deletedUser = User::factory()->create(['email' => 'onlytrashed@example.com']);
+        $deletedUser->assignRole('User');
+        $deletedUser->delete();
+
+        $response = $this->actingAs($this->superAdmin)->get(route('admin.users.index', ['trashed' => 'only']));
+        $response->assertOk();
+        $viewUsers = $response->viewData('users');
+        $this->assertTrue($viewUsers->contains('id', $deletedUser->id));
+        foreach ($viewUsers as $u) {
+            $this->assertNotNull($u->deleted_at);
+        }
     }
 
     public function test_toggle_status_changes_user_status(): void

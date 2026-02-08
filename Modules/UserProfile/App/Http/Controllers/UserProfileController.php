@@ -29,6 +29,12 @@ use Modules\UserProfile\App\Services\UserProfileService;
 use Modules\UserProfile\App\Services\UserProfileSessionService;
 use Modules\UserProfile\App\Services\UserProfileSettingsService;
 
+/**
+ * Kontroler za stranicu profila u admin panelu (overview sa tabovima Pregled, Podešavanja, Aktivnost, Bezbednost).
+ * Rute: /admin/user-profile (svoj profil), /admin/user-profile/view/{user} (profil drugog korisnika).
+ * Sve izmene (detalji, uloga, lozinka, sesije, 2FA, tema, privatnost, rezervni email) idu kroz ovaj kontroler.
+ * Za pregled/izmenu drugog korisnika koristi se view_user_id u requestu ili ruta overview.user.
+ */
 class UserProfileController extends Controller
 {
     public function __construct(
@@ -91,7 +97,7 @@ class UserProfileController extends Controller
     }
 
     /**
-     * Resolves user for profile data: view_user_id (when viewing another user) or current user.
+     * Određuje korisnika za čitanje podataka profila: ako postoji view_user_id (pregled tuđeg profila), vraća tog korisnika, inače ulogovanog.
      */
     private function userForProfileRequest(Request $request): User
     {
@@ -103,8 +109,7 @@ class UserProfileController extends Controller
     }
 
     /**
-     * Resolves target user for update operations: view_user_id (when admin edits another user) or current user.
-     * Validates that actor can act on the target user.
+     * Određuje korisnika nad kojim se vrši izmena: ako admin edituje drugog (view_user_id) i sme da radi na njemu, vraća tog korisnika; inače ulogovanog.
      */
     private function userForUpdate(Request $request): User
     {
@@ -444,10 +449,10 @@ class UserProfileController extends Controller
     }
 
     /**
-     * Vraća JSON ili redirect na overview u zavisnosti od zahteva (AJAX / JSON).
-     * Kada je view_user_id u requestu, redirect na profil tog korisnika.
+     * Zajednički odgovor na akciju: za AJAX/JSON vraća JSON sa porukom; inače redirect na overview (tab fragment).
+     * Ako je view_user_id u requestu i akter sme da edituje tog korisnika, redirect na overview.user.
      *
-     * @param  array<string, mixed>  $extraJson  dodatni ključevi u JSON odgovoru (npr. ['refresh' => true])
+     * @param array<string, mixed> $extraJson dodatni ključevi u JSON odgovoru (npr. ['refresh' => true])
      */
     protected function respondToProfileRequest(Request $request, string $message, string $fragment, array $extraJson = []): JsonResponse|RedirectResponse
     {

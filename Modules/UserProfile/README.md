@@ -38,7 +38,7 @@ Modul za prikaz i upravljanje korisničkim profilom u admin panelu.
 - **App/Http/Controllers/UserProfileController.php** – sva akcija (overview, activity data, security activity data, update profile/settings/theme/privacy/password, sessions, 2FA, email verification, backup email, password reset link)
 - **App/Providers/** – UserProfileServiceProvider, RouteServiceProvider
 - **resources/views/** – `overview.blade.php`, partials (`activity-timeline`, `security-activities-table`)
-- **resources/js/overview.js** – tab hash, tema, activity filter i učitavanje, security activity filter i paginacija, AJAX forme (podešavanja, bezbednost), modal izmene profila
+- **resources/js/overview.js** – tab hash, tema, activity filter i učitavanje, security activity filter i paginacija, AJAX forme (podešavanja, bezbednost), modal izmene profila. **Jedini izvor:** posle izmene pokrenuti `php artisan vendor:publish --tag=userprofile-js` da se ažurira `public/modules/userprofile/js/overview.js`.
 - **routes/web.php** – sve rute za `/admin/user-profile/*`
 - **config/config.php** – konfiguracija modula
 - **resources/lang/** – prevodi (en, sr), namespace `userprofile`

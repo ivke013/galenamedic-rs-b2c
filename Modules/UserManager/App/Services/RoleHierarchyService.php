@@ -4,8 +4,13 @@ namespace Modules\UserManager\App\Services;
 
 use Modules\UserManager\App\Models\User;
 
+/**
+ * Servis za hijerarhiju uloga: nivo uloge, ko sme da gleda/menja/obriše korisnika ili ulogu.
+ * Konfiguracija: config('usermanager.role_hierarchy') (levels, super_admin_role_names, protected_from_delete_role_names).
+ */
 class RoleHierarchyService
 {
+    /** Nivoi uloga (ime => broj), veći broj = viša uloga. */
     protected array $levels;
 
     public function __construct()

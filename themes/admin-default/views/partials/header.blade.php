@@ -307,7 +307,7 @@
 											<!--end::Menu separator-->
 											<!--begin::Menu item - Profil-->
 											<div class="menu-item px-5">
-												<a href="{{ route('admin.user-profile.overview') }}" class="menu-link px-5">Moj profil</a>
+												<a href="{{ route('admin.user-profile.overview') }}" class="menu-link px-5">{{ __('userprofile::userprofile.page_title_my_profile') }}</a>
 											</div>
 											<!--end::Menu item-->
 											<!--begin::Menu item-->

@@ -130,4 +130,37 @@ class UserManagerServiceTest extends TestCase
         $this->assertEquals(1, $result->count());
         $this->assertEquals('Alice', $result->first()->name);
     }
+
+    public function test_paginate_filter_by_trashed_with(): void
+    {
+        $active = User::factory()->create(['email' => 'active-trash@example.com'])->assignRole('User');
+        $deleted = User::factory()->create(['email' => 'deleted-trash@example.com'])->assignRole('User');
+        $deleted->delete();
+
+        $result = $this->service->paginate(20, ['trashed' => 'with']);
+        $this->assertTrue($result->contains('id', $active->id));
+        $this->assertTrue($result->contains('id', $deleted->id));
+    }
+
+    public function test_paginate_filter_by_trashed_only(): void
+    {
+        $active = User::factory()->create(['email' => 'active-only@example.com'])->assignRole('User');
+        $deleted = User::factory()->create(['email' => 'deleted-only@example.com'])->assignRole('User');
+        $deleted->delete();
+
+        $result = $this->service->paginate(20, ['trashed' => 'only']);
+        $this->assertFalse($result->contains('id', $active->id));
+        $this->assertTrue($result->contains('id', $deleted->id));
+    }
+
+    public function test_paginate_excludes_trashed_by_default(): void
+    {
+        $active = User::factory()->create(['email' => 'active-default@example.com'])->assignRole('User');
+        $deleted = User::factory()->create(['email' => 'deleted-default@example.com'])->assignRole('User');
+        $deleted->delete();
+
+        $result = $this->service->paginate(20, []);
+        $this->assertTrue($result->contains('id', $active->id));
+        $this->assertFalse($result->contains('id', $deleted->id));
+    }
 }

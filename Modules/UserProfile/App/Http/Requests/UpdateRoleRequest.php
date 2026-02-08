@@ -8,8 +8,13 @@ use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Services\RoleHierarchyService;
 use Spatie\Permission\Models\Role;
 
+/**
+ * Validacija za izmenu uloge korisnika (admin u modalu "Izmeni profil" na stranici tuđeg profila).
+ * Akter mora imati users.update i smeti da radi na target korisniku (hijerarhija). Uloga mora biti iz assignable liste.
+ */
 class UpdateRoleRequest extends FormRequest
 {
+    /** Akter mora biti User, smeti da radi na target korisniku (userForUpdate) i imati dozvolu users.update. */
     public function authorize(): bool
     {
         $user = $this->userForUpdate();
@@ -20,6 +25,7 @@ class UpdateRoleRequest extends FormRequest
         return $actor instanceof User && app(RoleHierarchyService::class)->canActOn($actor, $user) && $actor->can('users.update');
     }
 
+    /** Target korisnik: view_user_id ako je postavljen, inače ulogovani (svoja uloga se ne menja ovom rutom u praksi). */
     private function userForUpdate(): ?User
     {
         $viewUserId = $this->input('view_user_id');
@@ -29,6 +35,7 @@ class UpdateRoleRequest extends FormRequest
         return $this->user() instanceof User ? $this->user() : null;
     }
 
+    /** Uloga mora biti iz liste koju akter sme da dodeli (filterAssignableRoles); trenutna uloga target-a uvek dozvoljena. */
     public function rules(): array
     {
         $actor = $this->user();

@@ -10,10 +10,14 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * Model korisnika: auth, uloge (Spatie), soft delete, profil (ime, email, adresa, avatar), podešavanja (notifikacije, privatnost), 2FA.
+ */
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, HasRoles, SoftDeletes;
 
+    /** Polja koja se mogu masovno dodeliti. */
     protected $fillable = [
         'name',
         'first_name',
@@ -120,5 +124,15 @@ class User extends Authenticatable
     public function latestSession()
     {
         return $this->hasOne(UserSession::class)->latestOfMany('last_activity');
+    }
+
+    /**
+     * Route model binding: uključi i soft-obrisane korisnike da admin može da otvori pregled/aktivnost obrisanog.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $field = $field ?? $this->getRouteKeyName();
+
+        return static::withTrashed()->where($field, $value)->firstOrFail();
     }
 }
