@@ -32,10 +32,6 @@ Route::prefix('admin')->middleware(['web', 'auth'])->group(function () {
         Route::post('users/leave-impersonation', [UserController::class, 'leaveImpersonation'])->name('leave-impersonation');
         Route::post('users/{user}/two-factor/enable', [UserController::class, 'enableTwoFactor'])->name('two-factor.enable');
         Route::post('users/{user}/two-factor/disable', [UserController::class, 'disableTwoFactor'])->name('two-factor.disable');
-        Route::post('users/bulk-destroy', [UserController::class, 'bulkDestroy'])->name('bulk-destroy');
-        Route::post('users/bulk-toggle-status', [UserController::class, 'bulkToggleStatus'])->name('bulk-toggle-status');
-        Route::post('users/bulk-assign-role', [UserController::class, 'bulkAssignRole'])->name('bulk-assign-role');
-        Route::post('users/bulk-resend-verification', [UserController::class, 'bulkResendVerification'])->name('bulk-resend-verification');
     });
 
     Route::name('admin.roles.')->group(function () {

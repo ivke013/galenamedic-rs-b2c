@@ -5,60 +5,34 @@ namespace Modules\UserManager\App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Modules\UserManager\App\Http\Requests\StorePermissionRequest;
 use Modules\UserManager\App\Http\Requests\UpdatePermissionRequest;
-use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Services\PermissionService;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class PermissionController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware(function ($request, $next) {
-            if (!Auth::user()?->can('permissions.view')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['index']);
-        $this->middleware(function ($request, $next) {
-            if (!Auth::user()?->can('permissions.create')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['create', 'store']);
-        $this->middleware(function ($request, $next) {
-            if (!Auth::user()?->can('permissions.update')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['edit', 'update']);
-        $this->middleware(function ($request, $next) {
-            if (!Auth::user()?->can('permissions.delete')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['destroy']);
+    public function __construct(
+        private PermissionService $permissionService
+    ) {
+        $this->middleware('usermanager.permission:permissions.view')->only(['index']);
+        $this->middleware('usermanager.permission:permissions.create')->only(['create', 'store']);
+        $this->middleware('usermanager.permission:permissions.update')->only(['edit', 'update']);
+        $this->middleware('usermanager.permission:permissions.delete')->only(['destroy']);
     }
 
     public function index(Request $request): View
     {
-        $query = Permission::where('guard_name', 'web')
-            ->orderBy('name');
+        $permissions = $this->permissionService->paginateWithFilters(
+            (int) $request->get('per_page', 15),
+            [
+                'search' => $request->get('q'),
+                'role' => $request->get('role'),
+            ]
+        );
 
-        if ($search = trim((string) $request->get('q'))) {
-            $query->where('name', 'like', '%' . $search . '%');
-        }
-
-        if ($role = trim((string) $request->get('role'))) {
-            $query->whereHas('roles', fn ($q) => $q->where('name', $role));
-        }
-
-        $permissions = $query->paginate((int) $request->get('per_page', 15))->withQueryString();
-
-        $roles = Role::where('guard_name', 'web')->orderBy('name')->pluck('name', 'name')->toArray();
+        $roles = $this->permissionService->getRoleNamesForFilter();
 
         return view('usermanager::permissions.index', compact('permissions', 'roles'));
     }
@@ -77,7 +51,7 @@ class PermissionController extends Controller
             'guard_name' => $validated['guard_name'] ?? 'web',
         ]);
 
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        $this->permissionService->forgetCache();
 
         return redirect()
             ->route('admin.permissions.index')
@@ -105,7 +79,7 @@ class PermissionController extends Controller
             'guard_name' => $validated['guard_name'] ?? 'web',
         ]);
 
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        $this->permissionService->forgetCache();
 
         return redirect()
             ->route('admin.permissions.index')
@@ -119,7 +93,7 @@ class PermissionController extends Controller
         }
 
         $permission->delete();
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        $this->permissionService->forgetCache();
 
         return redirect()
             ->route('admin.permissions.index')

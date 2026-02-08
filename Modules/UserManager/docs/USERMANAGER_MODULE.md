@@ -6,7 +6,10 @@ Modul za upravljanje korisnicima u admin panelu sa hijerarhijom uloga, filterima
 
 - **Lista korisnika** – prikaz svih korisnika (avatar, ime, email, uloge, status, email verifikacija, last login, datum kreiranja)
 - **Hijerarhija uloga** – Super Admin > Admin > Manager > User; ne možeš menjati korisnika koji ima istu ili višu ulogu od tebe
-- **Uloge (Roles)** – Spatie Laravel Permission; filtrirane prema hijerarhiji u create/edit
+- **Uloge (Roles)** – Spatie Laravel Permission; tabela sa paginacijom; create/edit stranice
+- **Dozvole (Permissions)** – CRUD sa grupom, pretragom, filterom po ulozi
+- **Impersonation** – admin se može prijaviti kao drugi korisnik
+- **2FA upravljanje** – uključivanje/isključivanje 2FA iz admin panela
 - **Pretraga** – po imenu, emailu, first_name, last_name
 - **Filter** – Role, Status, Email verifikacija (All/Verified/Not verified), Datum kreiranja (od–do)
 - **Sortiranje** – po name, email, role, status, email_verified_at, last_login, created_at
@@ -32,33 +35,25 @@ Modul za upravljanje korisnicima u admin panelu sa hijerarhijom uloga, filterima
 Modules/UserManager/
 ├── App/
 │   ├── Http/
-│   │   ├── Controllers/UserController.php
-│   │   └── Requests/StoreUserRequest.php, UpdateUserRequest.php
-│   ├── Models/
-│   │   ├── User.php
-│   │   └── UserSession.php
-│   ├── Providers/
-│   │   ├── UserManagerServiceProvider.php
-│   │   └── RouteServiceProvider.php
+│   │   ├── Controllers/UserController.php, RoleController.php, PermissionController.php
+│   │   ├── Middleware/AuthorizeUserManagerPermission.php
+│   │   └── Requests/AdminStoreUserRequest.php, AdminUpdateUserRequest.php,
+│   │       StoreRoleRequest.php, UpdateRoleRequest.php, StorePermissionRequest.php, UpdatePermissionRequest.php
+│   ├── Models/User.php, UserSession.php
+│   ├── Providers/UserManagerServiceProvider.php, RouteServiceProvider.php
 │   └── Services/
 │       ├── RoleHierarchyService.php
-│       └── UserManagerService.php
-├── config/
-│   ├── config.php
-│   └── role_hierarchy.php
+│       ├── UserManagerService.php
+│       ├── UserExportService.php
+│       └── PermissionService.php
+├── config/config.php, role_hierarchy.php
 ├── Database/migrations/
 ├── resources/
 │   ├── lang/ (en, sr)
 │   ├── js/ (list.js, flash-toast.js, debounce.js)
-│   └── views/users/
-│       ├── index.blade.php
-│       ├── create.blade.php, edit.blade.php
-│       ├── activity.blade.php
-│       └── partials/table_rows.blade.php
+│   └── views/users/, roles/, permissions/
 ├── routes/web.php
-├── docs/
-│   ├── USERMANAGER_MODULE.md
-│   └── ROLE_HIERARCHY.md
+├── docs/USERMANAGER_MODULE.md, ROLE_HIERARCHY.md, SEEDING.md
 ├── CHANGELOG.md
 └── README.md
 ```
@@ -78,7 +73,13 @@ Modules/UserManager/
 | POST | `/admin/users/{user}/toggle-status` | Toggle status |
 | POST | `/admin/users/{user}/reset-password` | Send reset link |
 | POST | `/admin/users/{user}/resend-verification` | Resend verifikacioni email |
+| GET/POST | `/admin/users/{user}/impersonate` | Impersonate / potvrda |
+| POST | `/admin/users/leave-impersonation` | Prekini impersonaciju |
+| POST | `/admin/users/{user}/two-factor/enable` | Uključi 2FA |
+| POST | `/admin/users/{user}/two-factor/disable` | Isključi 2FA |
 | GET | `/admin/users/export` | Export (Excel, CSV, PDF) |
+| GET | `/admin/roles` | Lista uloga |
+| GET | `/admin/permissions` | Lista dozvola |
 
 ## Konfiguracija
 

@@ -10,55 +10,20 @@ use Illuminate\View\View;
 use Modules\UserManager\App\Http\Requests\StoreRoleRequest;
 use Modules\UserManager\App\Http\Requests\UpdateRoleRequest;
 use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Services\PermissionService;
 use Modules\UserManager\App\Services\RoleHierarchyService;
-use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
     public function __construct(
+        private PermissionService $permissionService,
         private RoleHierarchyService $roleHierarchy
     ) {
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('roles.view')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['index']);
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('roles.create')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['create', 'store']);
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('roles.update')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['edit', 'update']);
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('roles.delete')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['destroy']);
+        $this->middleware('usermanager.permission:roles.view')->only(['index']);
+        $this->middleware('usermanager.permission:roles.create')->only(['create', 'store']);
+        $this->middleware('usermanager.permission:roles.update')->only(['edit', 'update']);
+        $this->middleware('usermanager.permission:roles.delete')->only(['destroy']);
     }
 
     public function index(Request $request): View
@@ -71,15 +36,16 @@ class RoleController extends Controller
             ->paginate((int) $request->get('per_page', 15))
             ->withQueryString();
 
-        $permissionsGrouped = $this->groupPermissionsByPrefix(Permission::where('guard_name', 'web')->orderBy('name')->get());
-
+        $permissionsGrouped = $this->permissionService->getGroupedForRoles();
         $roleHierarchy = $this->roleHierarchy;
+
         return view('usermanager::roles.index', compact('roles', 'permissionsGrouped', 'roleHierarchy'));
     }
 
     public function create(): View
     {
-        $permissionsGrouped = $this->groupPermissionsByPrefix(Permission::where('guard_name', 'web')->orderBy('name')->get());
+        $permissionsGrouped = $this->permissionService->getGroupedForRoles();
+
         return view('usermanager::roles.create', compact('permissionsGrouped'));
     }
 
@@ -109,7 +75,7 @@ class RoleController extends Controller
             abort(403, __('usermanager::usermanager.forbidden_cannot_modify_super_admin_role'));
         }
 
-        $permissionsGrouped = $this->groupPermissionsByPrefix(Permission::where('guard_name', 'web')->orderBy('name')->get());
+        $permissionsGrouped = $this->permissionService->getGroupedForRoles();
         $role->load('permissions');
         $selectedPermissions = $role->permissions->pluck('name')->toArray();
 
@@ -142,7 +108,7 @@ class RoleController extends Controller
         $role->update(['name' => $validated['name']]);
         $role->syncPermissions($permissions);
 
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        $this->permissionService->forgetCache();
 
         return redirect()
             ->route('admin.roles.index')
@@ -160,30 +126,11 @@ class RoleController extends Controller
         }
 
         $role->delete();
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        $this->permissionService->forgetCache();
 
         return redirect()
             ->route('admin.roles.index')
             ->with('success', __('usermanager::usermanager.role_deleted'));
     }
 
-    /**
-     * Grupiše dozvole po prefiksu (npr. catalog, orders, settings).
-     *
-     * @return array<string, array<int, \Spatie\Permission\Contracts\Permission>>
-     */
-    private function groupPermissionsByPrefix($permissions): array
-    {
-        $grouped = [];
-        foreach ($permissions as $permission) {
-            $parts = explode('.', $permission->name);
-            $prefix = $parts[0] ?? 'other';
-            if (!isset($grouped[$prefix])) {
-                $grouped[$prefix] = [];
-            }
-            $grouped[$prefix][] = $permission;
-        }
-        ksort($grouped);
-        return $grouped;
-    }
 }

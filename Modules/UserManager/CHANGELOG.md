@@ -2,6 +2,34 @@
 
 All notable changes to this module will be documented in this file.
 
+## [1.6.0] - 2026-02-11
+
+### Added
+
+- **AuthorizeUserManagerPermission** middleware – centralizovana provera permissions sa Super Admin bypass
+- **AdminStoreUserRequest** / **AdminUpdateUserRequest** – form requests za admin store/update korisnika
+- **UserExportService** – export logika izvučena iz UserController (toCsv, toExcel, toPdf)
+- **PermissionService** – `forgetCache`, `groupByPrefix`, `getGroupedForRoles`, `paginateWithFilters`, `getRoleNamesForFilter`
+- **usermanager.permission** middleware alias – registrovano u UserManagerServiceProvider
+
+### Changed
+
+- **UserController** – koristi usermanager.permission middleware, AdminStoreUserRequest, AdminUpdateUserRequest, UserExportService
+- **RoleController** – koristi usermanager.permission middleware, PermissionService umesto inline groupPermissionsByPrefix
+- **PermissionController** – koristi usermanager.permission middleware, PermissionService za filtriranje i grupisano
+- **UserManagerTestSetup** – konsolidovan: `seedRolesAndPermissions(array $extraPermissions = [])` zamenjuje seedAllPermissionsAndRoles
+- **Permission cache** – sve `forgetCachedPermissions` pozive zamenjuje `PermissionService::forgetCache`
+- **Prevodi** – uklonjeni bulk prevodi (bulk_disable, bulk_enable, itd.)
+
+### Removed
+
+- **Bulk operacije** – bulk-destroy, bulk-toggle-status, bulk-assign-role, bulk-resend-verification rute i metode
+- **Bulk UI** – checkboxes, bulk toolbar iz users index
+- **Bulk testovi** – AdminUsersTest bulk testovi
+- **Bulk prevodi** – bulk_*, confirm_bulk_* iz lang fajlova
+
+---
+
 ## [1.5.0] - 2026-02-10
 
 ### Added

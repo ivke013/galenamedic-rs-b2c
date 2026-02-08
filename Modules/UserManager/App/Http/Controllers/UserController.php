@@ -11,11 +11,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Modules\UserManager\App\Enums\UserStatus;
+use Modules\UserManager\App\Http\Requests\AdminStoreUserRequest;
+use Modules\UserManager\App\Http\Requests\AdminUpdateUserRequest;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Services\RoleHierarchyService;
+use Modules\UserManager\App\Services\UserExportService;
 use Modules\UserManager\App\Services\UserManagerService;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,68 +26,17 @@ class UserController extends Controller
 {
     public function __construct(
         private UserManagerService $service,
+        private UserExportService $exportService,
         private RoleHierarchyService $roleHierarchy
     ) {
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('users.view')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['index', 'show', 'activity', 'export']);
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('users.create')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['create', 'store']);
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('users.update')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['edit', 'update', 'toggleStatus', 'sendResetLink', 'resendVerification', 'impersonate', 'enableTwoFactor', 'disableTwoFactor']);
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('users.delete')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['destroy']);
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('users.update')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['bulkToggleStatus', 'bulkAssignRole', 'bulkResendVerification']);
-        $this->middleware(function ($request, $next) {
-            $user = Auth::user();
-            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
-                return $next($request);
-            }
-            if (!Auth::user()?->can('users.delete')) {
-                abort(403, __('This action is unauthorized.'));
-            }
-            return $next($request);
-        })->only(['bulkDestroy']);
+        $this->middleware('usermanager.permission:users.view')
+            ->only(['index', 'show', 'activity', 'export']);
+        $this->middleware('usermanager.permission:users.create')
+            ->only(['create', 'store']);
+        $this->middleware('usermanager.permission:users.update')
+            ->only(['edit', 'update', 'toggleStatus', 'sendResetLink', 'resendVerification', 'impersonate', 'enableTwoFactor', 'disableTwoFactor']);
+        $this->middleware('usermanager.permission:users.delete')
+            ->only(['destroy']);
     }
 
     public function export(Request $request): Response|StreamedResponse
@@ -100,153 +50,14 @@ class UserController extends Controller
             'created_to' => $request->get('created_to'),
         ];
         $users = $this->service->export($filters);
-        $filename = 'users_' . now()->format('Y-m-d_His');
+        $filename = 'users_'.now()->format('Y-m-d_His');
 
         $format = $request->get('format', 'excel');
         return match ($format) {
-            'csv' => $this->exportCsv($users, $filename),
-            'pdf' => $this->exportPdf($users, $filename),
-            default => $this->exportExcel($users, $filename),
+            'csv' => $this->exportService->toCsv($users, $filename),
+            'pdf' => $this->exportService->toPdf($users, $filename),
+            default => $this->exportService->toExcel($users, $filename),
         };
-    }
-
-    private function exportCsv($users, string $filename): StreamedResponse
-    {
-        $filename .= '.csv';
-        return new StreamedResponse(function () use ($users) {
-            $out = fopen('php://output', 'w');
-            fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
-            fputcsv($out, [
-                __('usermanager::usermanager.user'),
-                __('usermanager::usermanager.email'),
-                __('usermanager::usermanager.role'),
-                __('usermanager::usermanager.two_step'),
-                __('usermanager::usermanager.joined_date'),
-                __('usermanager::usermanager.address'),
-                __('usermanager::usermanager.zip_code'),
-                __('usermanager::usermanager.city'),
-                __('usermanager::usermanager.country'),
-                __('usermanager::usermanager.verified'),
-            ]);
-            foreach ($users as $user) {
-                fputcsv($out, [
-                    $user->full_name,
-                    $user->email,
-                    $user->roles->pluck('name')->implode(', '),
-                    $user->hasTwoFactorEnabled() ? __('usermanager::usermanager.enabled') : '-',
-                    $user->created_at?->format('Y-m-d H:i'),
-                    $user->address ?? '',
-                    $user->zip_code ?? '',
-                    $user->city ?? '',
-                    $user->country ?? '',
-                    $user->hasVerifiedEmail() ? __('usermanager::usermanager.enabled') : '-',
-                ]);
-            }
-            fclose($out);
-        }, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ]);
-    }
-
-    private function exportExcel($users, string $filename): Response
-    {
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle(__('usermanager::usermanager.users_list'));
-
-        $headers = [
-            __('usermanager::usermanager.user'),
-            __('usermanager::usermanager.email'),
-            __('usermanager::usermanager.role'),
-            __('usermanager::usermanager.two_step'),
-            __('usermanager::usermanager.joined_date'),
-            __('usermanager::usermanager.address'),
-            __('usermanager::usermanager.zip_code'),
-            __('usermanager::usermanager.city'),
-            __('usermanager::usermanager.country'),
-            __('usermanager::usermanager.verified'),
-        ];
-        $sheet->fromArray($headers, null, 'A1');
-
-        $row = 2;
-        foreach ($users as $user) {
-            $sheet->fromArray([
-                $user->full_name,
-                $user->email,
-                $user->roles->pluck('name')->implode(', '),
-                $user->hasTwoFactorEnabled() ? __('usermanager::usermanager.enabled') : '-',
-                $user->created_at?->format('Y-m-d H:i'),
-                $user->address ?? '',
-                $user->zip_code ?? '',
-                $user->city ?? '',
-                $user->country ?? '',
-                $user->hasVerifiedEmail() ? __('usermanager::usermanager.enabled') : '-',
-            ], null, 'A' . $row);
-            $row++;
-        }
-
-        $writer = new Xlsx($spreadsheet);
-        $tempFile = tempnam(sys_get_temp_dir(), 'users_export_');
-        $writer->save($tempFile);
-
-        $filename .= '.xlsx';
-
-        return response()->download($tempFile, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
-    }
-
-    private function exportPdf($users, string $filename): \Illuminate\Http\Response
-    {
-        $appName = config('app.name');
-        $title = __('usermanager::usermanager.users_list');
-        $date = now()->format('d.m.Y H:i');
-        $header = '<div style="margin-bottom:20px;padding-bottom:15px;border-bottom:2px solid #333;">
-            <p style="margin:0 0 8px 0;font-size:12px;color:#888;font-weight:bold;">' . e($appName) . '</p>
-            <h1 style="margin:0 0 5px 0;font-size:18px;">' . e($title) . '</h1>
-            <p style="margin:0;font-size:11px;color:#666;">' . e($date) . '</p>
-        </div>';
-        $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-            table{border-collapse:collapse;width:100%;font-size:11px;}
-            th,td{border:1px solid #ddd;padding:6px;text-align:left;}
-            th{background:#f5f5f5;font-weight:bold;}
-        </style></head><body>' . $header . $this->buildExportTable($users) . '</body></html>';
-
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html);
-
-        return $pdf->download($filename . '.pdf');
-    }
-
-    private function buildExportTable($users): string
-    {
-        $rows = '<tr><th>' . __('usermanager::usermanager.user') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.email') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.role') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.two_step') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.joined_date') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.address') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.zip_code') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.city') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.country') . '</th>';
-        $rows .= '<th>' . __('usermanager::usermanager.verified') . '</th></tr>';
-
-        foreach ($users as $user) {
-            $rows .= '<tr>';
-            $rows .= '<td>' . e($user->full_name) . '</td>';
-            $rows .= '<td>' . e($user->email) . '</td>';
-            $rows .= '<td>' . e($user->roles->pluck('name')->implode(', ')) . '</td>';
-            $rows .= '<td>' . ($user->hasTwoFactorEnabled() ? __('usermanager::usermanager.enabled') : '-') . '</td>';
-            $rows .= '<td>' . e($user->created_at?->format('Y-m-d H:i')) . '</td>';
-            $rows .= '<td>' . e($user->address ?? '') . '</td>';
-            $rows .= '<td>' . e($user->zip_code ?? '') . '</td>';
-            $rows .= '<td>' . e($user->city ?? '') . '</td>';
-            $rows .= '<td>' . e($user->country ?? '') . '</td>';
-            $rows .= '<td>' . ($user->hasVerifiedEmail() ? __('usermanager::usermanager.enabled') : '-') . '</td>';
-            $rows .= '</tr>';
-        }
-
-        return '<table>' . $rows . '</table>';
     }
 
     public function index(Request $request): View|JsonResponse
@@ -368,16 +179,9 @@ class UserController extends Controller
         return view('usermanager::users.create', compact('roles'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(AdminStoreUserRequest $request): RedirectResponse
     {
-        $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
-        $assignable = $this->roleHierarchy->filterAssignableRoles(Auth::user(), $allRoles);
-        $roleRule = empty($assignable) ? ['nullable', 'string'] : ['nullable', 'string', 'in:' . implode(',', array_keys($assignable))];
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email'],
-            'role' => $roleRule,
-        ]);
+        $validated = $request->validated();
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -390,18 +194,10 @@ class UserController extends Controller
         return redirect()->route('admin.users.index')->with('success', __('usermanager::usermanager.user_created'));
     }
 
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(AdminUpdateUserRequest $request, User $user): RedirectResponse
     {
         $this->ensureCanActOn($user);
-        $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
-        $assignable = $this->roleHierarchy->filterAssignableRoles(Auth::user(), $allRoles);
-        $roleRule = empty($assignable) ? ['nullable', 'string'] : ['nullable', 'string', 'in:' . implode(',', array_keys($assignable))];
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email,' . $user->id],
-            'status' => ['nullable', 'integer', 'in:1,2,3'],
-            'role' => $roleRule,
-        ]);
+        $validated = $request->validated();
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -570,118 +366,6 @@ class UserController extends Controller
         return $request->expectsJson()
             ? response()->json(['success' => true, 'message' => $msg])
             : redirect()->back()->with('success', $msg);
-    }
-
-    public function bulkDestroy(Request $request): RedirectResponse|JsonResponse
-    {
-        $ids = $request->input('ids', []);
-        $ids = is_array($ids) ? array_filter(array_map('intval', $ids)) : [];
-        $actor = Auth::user();
-        if (!$actor instanceof User) {
-            abort(403);
-        }
-
-        $count = 0;
-        foreach (User::whereIn('id', $ids)->get() as $user) {
-            if ($this->roleHierarchy->canDeleteUser($actor, $user)) {
-                $user->delete();
-                $this->logAdminAction('admin: bulk deleted user', $user);
-                $count++;
-            }
-        }
-
-        $msg = __('usermanager::usermanager.bulk_success');
-        return $request->expectsJson()
-            ? response()->json(['success' => true, 'message' => $msg, 'count' => $count])
-            : redirect()->route('admin.users.index')->with('success', $msg);
-    }
-
-    public function bulkToggleStatus(Request $request): RedirectResponse|JsonResponse
-    {
-        $ids = $request->input('ids', []);
-        $ids = is_array($ids) ? array_filter(array_map('intval', $ids)) : [];
-        $enable = (bool) $request->input('enable', false);
-        $actor = Auth::user();
-        if (!$actor instanceof User) {
-            abort(403);
-        }
-
-        $count = 0;
-        $newStatus = $enable ? UserStatus::Active : UserStatus::Disabled;
-        foreach (User::whereIn('id', $ids)->get() as $user) {
-            if ($this->roleHierarchy->canActOn($actor, $user)) {
-                $previous = $user->status;
-                $user->update(['status' => $newStatus]);
-                $this->logAdminAction('admin: bulk ' . ($enable ? 'enabled' : 'disabled') . ' user', $user, ['previous_status' => $previous->value]);
-                $count++;
-            }
-        }
-
-        $msg = __('usermanager::usermanager.bulk_success');
-        return $request->expectsJson()
-            ? response()->json(['success' => true, 'message' => $msg, 'count' => $count])
-            : redirect()->route('admin.users.index')->with('success', $msg);
-    }
-
-    public function bulkAssignRole(Request $request): RedirectResponse|JsonResponse
-    {
-        $ids = $request->input('ids', []);
-        $ids = is_array($ids) ? array_filter(array_map('intval', $ids)) : [];
-        $roleName = $request->input('role', '');
-        $actor = Auth::user();
-        if (!$actor instanceof User) {
-            abort(403);
-        }
-
-        $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
-        $assignable = $this->roleHierarchy->filterAssignableRoles($actor, $allRoles);
-        if (empty($roleName) || !isset($assignable[$roleName])) {
-            return $request->expectsJson()
-                ? response()->json(['success' => false, 'message' => __('Validation failed.')], 422)
-                : redirect()->route('admin.users.index')->with('error', __('Validation failed.'));
-        }
-
-        $count = 0;
-        foreach (User::whereIn('id', $ids)->get() as $user) {
-            if ($this->roleHierarchy->canActOn($actor, $user)) {
-                $user->syncRoles([$roleName]);
-                $this->logAdminAction('admin: bulk assigned role ' . $roleName, $user);
-                $count++;
-            }
-        }
-
-        $msg = __('usermanager::usermanager.bulk_success');
-        return $request->expectsJson()
-            ? response()->json(['success' => true, 'message' => $msg, 'count' => $count])
-            : redirect()->route('admin.users.index')->with('success', $msg);
-    }
-
-    public function bulkResendVerification(Request $request): RedirectResponse|JsonResponse
-    {
-        $ids = $request->input('ids', []);
-        $ids = is_array($ids) ? array_filter(array_map('intval', $ids)) : [];
-        $actor = Auth::user();
-        if (!$actor instanceof User) {
-            abort(403);
-        }
-
-        $count = 0;
-        foreach (User::whereIn('id', $ids)->whereNull('email_verified_at')->get() as $user) {
-            if ($this->roleHierarchy->canActOn($actor, $user)) {
-                try {
-                    $user->sendEmailVerificationNotification();
-                    $this->logAdminAction('admin: bulk resend verification', $user);
-                    $count++;
-                } catch (\Throwable $e) {
-                    Log::warning('Bulk verification email failed.', ['user_id' => $user->id]);
-                }
-            }
-        }
-
-        $msg = __('usermanager::usermanager.bulk_resend_sent', ['count' => $count]);
-        return $request->expectsJson()
-            ? response()->json(['success' => true, 'message' => $msg, 'count' => $count])
-            : redirect()->route('admin.users.index')->with('success', $msg);
     }
 
 }

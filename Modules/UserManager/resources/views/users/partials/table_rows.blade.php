@@ -8,18 +8,8 @@
     $canViewUser = !$hasHierarchy || $roleHierarchy->canViewUser($currentUser, $user);
     $canActOnUser = !$hasHierarchy || $roleHierarchy->canActOn($currentUser, $user);
     $canDeleteUser = !$hasHierarchy || $roleHierarchy->canDeleteUser($currentUser, $user);
-    $canBulkSelect = $canActOnUser || $canDeleteUser;
 @endphp
 <tr>
-    @if($currentUser?->can('users.update') || $currentUser?->can('users.delete'))
-    <td>
-        @if($canBulkSelect)
-        <div class="form-check form-check-sm form-check-custom form-check-solid">
-            <input class="form-check-input js-user-checkbox" type="checkbox" value="{{ $user->id }}" data-user-id="{{ $user->id }}" />
-        </div>
-        @endif
-    </td>
-    @endif
     <td>
         <div class="symbol symbol-circle symbol-50px overflow-hidden">
             @if($canViewUser)
@@ -169,6 +159,6 @@
 </tr>
 @empty
 <tr>
-    <td colspan="{{ (auth()->user()?->can('users.update') || auth()->user()?->can('users.delete')) ? 10 : 9 }}" class="text-center py-10 text-muted">{{ __('usermanager::usermanager.no_users') }}</td>
+    <td colspan="9" class="text-center py-10 text-muted">{{ __('usermanager::usermanager.no_users') }}</td>
 </tr>
 @endforelse

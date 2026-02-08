@@ -18,7 +18,9 @@
  *   - [data-usermanager-users-list]  = glavni kontejner (card)
  *   - #kt_users_search_input         = polje za pretragu
  *   - #kt_users_table_tbody          = tbody tabele sa redovima
- *   - #kt_users_pagination           = div za paginaciju
+ *   - #kt_users_pagination           = omotač za paginaciju (labela + linkovi)
+ *   - #kt_users_pagination_summary  = labela "Prikazano X – Y od Z rezultata"
+ *   - #kt_users_pagination_links     = kontejner za linkove (Previous, brojevi, Next)
  *   - #kt_users_search_spinner       = spinner dok se učitava
  *   - [data-kt-user-table-filter="role"]     = select za ulogu
  *   - [data-kt-user-table-filter="status"]   = select za status
@@ -44,6 +46,8 @@
         searchInput: '#kt_users_search_input',
         tableBody: '#kt_users_table_tbody',
         pagination: '#kt_users_pagination',
+        paginationSummary: '#kt_users_pagination_summary',
+        paginationLinks: '#kt_users_pagination_links',
         spinner: '#kt_users_search_spinner',
         filterRole: '[data-kt-user-table-filter="role"]',
         filterStatus: '[data-kt-user-table-filter="status"]',
@@ -110,14 +114,19 @@
     }
 
     /**
-     * Zamenjuje sadržaj tabele (tbody) i bloka paginacije na osnovu odgovora sa servera.
+     * Zamenjuje sadržaj tabele (tbody), labele rezultata (Prikazano X–Y od Z) i linkova paginacije.
      * Ponovo pokreće Metronic menije na novim linkovima.
      *
      * KORIŠĆENJE: Koristi se i posle učitavanja liste (pretraga/filter) i posle klika na paginaciju.
      */
     function primeniOdgovor(podaci, elementi, callback) {
         elementi.tbody.innerHTML = podaci.rows || '';
-        elementi.pagination.innerHTML = podaci.pagination || '';
+        if (elementi.paginationSummary) {
+            elementi.paginationSummary.textContent = podaci.pagination_summary || '';
+        }
+        if (elementi.paginationLinks) {
+            elementi.paginationLinks.innerHTML = podaci.pagination || '';
+        }
 
         if (typeof KTMenu !== 'undefined') {
             KTMenu.createInstances();
@@ -293,6 +302,8 @@
             input: kontejner.querySelector(SELECTORS.searchInput),
             tbody: document.getElementById('kt_users_table_tbody'),
             pagination: document.getElementById('kt_users_pagination'),
+            paginationSummary: document.getElementById('kt_users_pagination_summary'),
+            paginationLinks: document.getElementById('kt_users_pagination_links'),
             spinner: document.getElementById('kt_users_search_spinner'),
         };
 

@@ -2,8 +2,10 @@
 
 namespace Modules\UserManager\App\Providers;
 
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Modules\UserManager\App\Http\Middleware\AuthorizeUserManagerPermission;
 
 class UserManagerServiceProvider extends ServiceProvider
 {
@@ -13,6 +15,7 @@ class UserManagerServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->registerMiddleware();
         $this->registerCommands();
         $this->registerTranslations();
         $this->registerConfig();
@@ -35,6 +38,12 @@ class UserManagerServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RouteServiceProvider::class);
+    }
+
+    protected function registerMiddleware(): void
+    {
+        $router = $this->app->make(Router::class);
+        $router->aliasMiddleware('usermanager.permission', AuthorizeUserManagerPermission::class);
     }
 
     protected function registerCommands(): void
