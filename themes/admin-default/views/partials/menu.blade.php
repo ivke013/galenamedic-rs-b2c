@@ -35,6 +35,7 @@
 	</div>
 	<!--end:Menu item-->
 	<!--begin:Menu item - User Management-->
+	@canany(['users.view', 'roles.view'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? 'here show' : '' }} menu-accordion">
 		<!--begin:Menu link-->
 		<span class="menu-link">
@@ -53,6 +54,7 @@
 		<!--end:Menu link-->
 		<!--begin:Menu sub-->
 		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? 'show' : '' }}">
+			@can('users.view')
 			<!--begin:Menu item - Users-->
 			<div class="menu-item">
 				<a class="menu-link {{ request()->is('admin/users*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
@@ -61,48 +63,21 @@
 				</a>
 			</div>
 			<!--end:Menu item-->
+			@endcan
+			@can('roles.view')
 			<!--begin:Menu item - Roles-->
-			<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/roles*') ? 'here' : '' }} menu-accordion">
-				<!--begin:Menu link-->
-				<span class="menu-link">
-					<span class="menu-bullet">
-						<span class="bullet bullet-dot"></span>
-					</span>
-					<span class="menu-title">{{ __('admin.roles') }}</span>
-					<span class="menu-arrow"></span>
-				</span>
-				<!--end:Menu link-->
-				<!--begin:Menu sub-->
-				<div class="menu-sub menu-sub-accordion {{ request()->is('admin/roles*') ? 'show' : '' }}">
-					<div class="menu-item">
-						<a class="menu-link {{ request()->path() === 'admin/roles' ? 'active' : '' }}" href="{{ url('/admin/roles') }}">
-							<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-							<span class="menu-title">{{ __('admin.roles_list') }}</span>
-						</a>
-					</div>
-					<div class="menu-item">
-						<a class="menu-link {{ request()->is('admin/roles/*') ? 'active' : '' }}" href="{{ url('/admin/roles') }}">
-							<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-							<span class="menu-title">{{ __('admin.view_role') }}</span>
-						</a>
-					</div>
-				</div>
-				<!--end:Menu sub-->
-			</div>
-			<!--end:Menu item-->
-			<!--begin:Menu item - Permissions-->
 			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/permissions*') ? 'active' : '' }}" href="{{ url('/admin/permissions') }}">
-					<span class="menu-bullet">
-						<span class="bullet bullet-dot"></span>
-					</span>
-					<span class="menu-title">{{ __('admin.permissions') }}</span>
+				<a class="menu-link {{ request()->is('admin/roles*') ? 'active' : '' }}" href="{{ route('admin.roles.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.roles') }}</span>
 				</a>
 			</div>
 			<!--end:Menu item-->
+			@endcan
 		</div>
 		<!--end:Menu sub-->
 	</div>
+	@endcanany
 	<!--end:Menu item - User Management-->
 	<!--begin:Menu item - Settings-->
 	@canany(['settings.store.*', 'settings.localization.*', 'settings.theme.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])

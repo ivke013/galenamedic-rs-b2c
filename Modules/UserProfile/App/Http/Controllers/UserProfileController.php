@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Services\RoleHierarchyService;
 use Modules\UserProfile\App\Http\Requests\UpdateBackupEmailRequest;
 use Modules\UserProfile\App\Http\Requests\UpdatePasswordRequest;
 use Modules\UserProfile\App\Http\Requests\UpdatePrivacySettingsRequest;
@@ -30,6 +31,7 @@ use Modules\UserProfile\App\Services\UserProfileSettingsService;
 class UserProfileController extends Controller
 {
     public function __construct(
+        protected RoleHierarchyService $roleHierarchy,
         protected UserProfileOverviewService $overviewService,
         protected UserActivityService $activityService,
         protected AvatarService $avatarService,
@@ -57,6 +59,11 @@ class UserProfileController extends Controller
     {
         if ($user->id === Auth::id()) {
             return redirect()->route('admin.user-profile.overview');
+        }
+
+        $actor = Auth::user();
+        if ($actor instanceof User && !$this->roleHierarchy->canViewUser($actor, $user)) {
+            abort(403, __('usermanager::usermanager.forbidden_cannot_act_on_user'));
         }
 
         $data = $this->overviewService->dataFor($user, request());

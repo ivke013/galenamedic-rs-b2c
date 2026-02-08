@@ -20,7 +20,9 @@ use Modules\Settings\App\Http\Controllers\ShippingSettingsController;
 */
 
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->group(function () {
-    Route::get('settings', [SettingsController::class, 'index'])->name('index');
+    Route::get('settings', [SettingsController::class, 'index'])
+        ->middleware('canany:settings.store.*,settings.localization.*,settings.theme.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*')
+        ->name('index');
 
     Route::middleware('can:settings.store.*')->prefix('settings/store')->name('store.')->group(function () {
         Route::get('/', [StoreSettingsController::class, 'index'])->name('index');

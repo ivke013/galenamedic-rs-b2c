@@ -6,6 +6,14 @@ Dokumentacija za modul **UserProfile** – stranica profila ulogovanog korisnika
 
 Stranica je dostupna na **`/admin/user-profile`** (samo za ulogovane korisnike). Sastoji se od četiri taba: **Pregled**, **Podešavanja**, **Aktivnost**, **Bezbednost**.
 
+### Pregled profila drugog korisnika (User Panel)
+
+Admin može da otvori profil bilo kog korisnika iz UserManager liste (link „Profil korisnika” / „User panel”). Ruta: **`GET /admin/user-profile/view/{user}`**.
+
+- **Isti sadržaj** kao vlastiti profil: online status, broj aktivnosti (7 dana), popunjenost profila, svi tabovi
+- **View-only režim** – obaveštenje „Pregled profila korisnika (samo čitanje)”; forme u tabovima Podešavanja i Bezbednost su disabled
+- Dugme „Nazad na korisnika” vodi na UserManager show stranicu
+
 ## Tab: Pregled
 
 - Prikaz **avatara** (ili inicijala ako nema slike), **puno ime**, **email**, **role**, indikator **online/offline** (na osnovu sesija u poslednjih 5 min).
@@ -56,4 +64,4 @@ Prevodi modula nalaze se u `resources/lang/` (en, sr). Namespace: `userprofile` 
 
 ## Changelog
 
-Promene modula beleže se u glavni [CHANGELOG.md](../../../CHANGELOG.md) u projektu.
+Promene modula beleže se u [CHANGELOG.md](../CHANGELOG.md) unutar modula.

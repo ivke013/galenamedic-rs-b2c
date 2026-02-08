@@ -38,13 +38,14 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-6 fv-row">
-                    <label class="fw-semibold fs-6 mb-2">{{ __('usermanager::usermanager.role') }}</label>
-                    <select name="role" class="form-select form-select-solid" data-control="select2">
-                        @foreach ($roles as $roleName => $roleValue)
-                        <option value="{{ $roleName }}" {{ $user->roles->contains('name', $roleName) ? 'selected' : '' }}>{{ $roleName }}</option>
-                        @endforeach
-                    </select>
+                <div class="col-md-6">
+                    @include('usermanager::users.partials.role_select', [
+                        'assignableRoles' => $roles,
+                        'user' => $user,
+                        'required' => false,
+                        'select2' => true,
+                        'name' => 'role',
+                    ])
                 </div>
             </div>
             <div class="mt-5">

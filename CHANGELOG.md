@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
+- **UserManager – hijerarhija uloga** (v1.1.0):
+  - Role hierarchy: Super Admin > Admin > Manager > User; pravilo „ne diraj jačeg od sebe”
+  - Super Admin se ne može obrisati iz UI-ja; soft delete za ostale korisnike
+  - Audit log za sve admin akcije (create, update, delete, toggle status)
+  - Proširen filter (Role, Status, Email verifikacija, Datum kreiranja) i sortiranje
+  - View Activity i User Panel linkovi u akcijama
+  - `admin/users/{user}` redirect na puni User Profile sa tabovima
+- **UserManager – seed i pravila** (v1.2.0):
+  - DefaultUsersSeeder: jedan Super Admin, jedan Admin, po jedan Manager/User; briše sve ostale admine iz seeda
+  - Admina može da kreira samo Super Admin; Admin može da kreira samo Manager/User i da menja samo njih (ne može da menja Admina ni Super Admina)
+  - Dokumentacija: SEEDING.md, ažurirani ROLE_HIERARCHY.md i USERMANAGER_MODULE.md
+- **UserProfile – view drugog korisnika (User Panel)**:
+  - Admin može da otvori profil bilo kog korisnika – isti sadržaj kao vlastiti profil
+  - View-only režim: obaveštenje „samo čitanje”, disabled forme u Podešavanja i Bezbednost
+  - Svi tabovi vidljivi (Pregled, Podešavanja, Aktivnost, Bezbednost)
 - **UserProfile modul** – admin stranica profila (`/admin/user-profile`) sa tabovima:
   - **Pregled**: avatar, ime, email, role, online/offline status, broj aktivnosti (7 dana), popunjenost profila, detalji iz baze; modal za izmenu profila (ime, prezime, email, adresa, JMBG, avatar, validacije).
   - **Podešavanja**: promena jezika i teme (light/dark), email notifikacije (prijava, neuspešan login, promena lozinke), privatnost i prikaz (vidljivost imena, sakrivanje emaila, analitika).

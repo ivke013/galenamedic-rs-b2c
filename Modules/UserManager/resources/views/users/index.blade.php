@@ -140,6 +140,7 @@
                     </div>
                 </div>
                 <!--end::Export-->
+                @can('users.create')
                 <!--begin::Add user-->
                 <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_add_user">
                     <i class="ki-duotone ki-plus fs-2">
@@ -149,8 +150,10 @@
                     {{ __('usermanager::usermanager.add_user') }}
                 </a>
                 <!--end::Add user-->
+                @endcan
             </div>
             <!--end::Toolbar-->
+            @can('users.create')
             <!--begin::Modal - Add User-->
             <div class="modal fade" id="kt_modal_add_user" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered mw-650px">
@@ -175,15 +178,7 @@
                                     <label class="required fw-semibold fs-6 mb-2">{{ __('usermanager::usermanager.email') }}</label>
                                     <input type="email" name="email" class="form-control form-control-solid" placeholder="{{ __('usermanager::usermanager.email') }}" required />
                                 </div>
-                                <div class="mb-7">
-                                    <label class="required fw-semibold fs-6 mb-5">{{ __('usermanager::usermanager.role') }}</label>
-                                    <select name="role" class="form-select form-select-solid fw-bold" data-control="select2" data-placeholder="{{ __('usermanager::usermanager.select_role') }}" data-hide-search="true" required>
-                                        <option></option>
-                                        @foreach (($roles ?? []) as $roleName => $roleValue)
-                                        <option value="{{ $roleName }}">{{ $roleName }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                @include('usermanager::users.partials.role_select', ['assignableRoles' => $assignableRolesForCreate ?? []])
                                 <div class="text-center pt-15">
                                     <button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">{{ __('usermanager::usermanager.discard') }}</button>
                                     <button type="submit" class="btn btn-primary">
@@ -196,6 +191,7 @@
                 </div>
             </div>
             <!--end::Modal - Add User-->
+            @endcan
         </div>
         <!--end::Card toolbar-->
     </div>

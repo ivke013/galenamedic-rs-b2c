@@ -1,8 +1,18 @@
 @use('Modules\UserManager\App\Enums\UserStatus')
+@php
+    $currentUser = auth()->user();
+    $hasHierarchy = isset($roleHierarchy) && $currentUser instanceof \Modules\UserManager\App\Models\User;
+@endphp
 @forelse ($users as $user)
+@php
+    $canViewUser = !$hasHierarchy || $roleHierarchy->canViewUser($currentUser, $user);
+    $canActOnUser = !$hasHierarchy || $roleHierarchy->canActOn($currentUser, $user);
+    $canDeleteUser = !$hasHierarchy || $roleHierarchy->canDeleteUser($currentUser, $user);
+@endphp
 <tr>
     <td>
         <div class="symbol symbol-circle symbol-50px overflow-hidden">
+            @if($canViewUser)
             <a href="{{ route('admin.users.show', $user) }}">
                 @if($user->avatar)
                 <div class="symbol-label">
@@ -12,10 +22,25 @@
                 <div class="symbol-label fs-3 bg-light-primary text-primary">{{ $user->initials }}</div>
                 @endif
             </a>
+            @else
+            <div>
+                @if($user->avatar)
+                <div class="symbol-label">
+                    <img src="{{ asset($user->avatar) }}" alt="{{ $user->full_name }}" class="w-100" />
+                </div>
+                @else
+                <div class="symbol-label fs-3 bg-light-primary text-primary">{{ $user->initials }}</div>
+                @endif
+            </div>
+            @endif
         </div>
     </td>
     <td>
+        @if($canViewUser)
         <a href="{{ route('admin.users.show', $user) }}" class="text-gray-800 text-hover-primary fw-semibold">{{ $user->full_name }}</a>
+        @else
+        <span class="text-gray-800 fw-semibold">{{ $user->full_name }}</span>
+        @endif
     </td>
     <td>{{ $user->email }}</td>
     <td>
@@ -60,14 +85,17 @@
             </i>
         </a>
         <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-200px py-4" data-kt-menu="true">
+            @if($canViewUser)
             <div class="menu-item px-3">
                 <a href="{{ route('admin.users.show', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.view_user') }}</a>
             </div>
             <div class="menu-item px-3">
-                <a href="{{ route('admin.users.edit', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.edit_user') }}</a>
-            </div>
-            <div class="menu-item px-3">
                 <a href="{{ route('admin.users.activity', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.view_activity') }}</a>
+            </div>
+            @endif
+            @if($canActOnUser && auth()->user()?->can('users.update'))
+            <div class="menu-item px-3">
+                <a href="{{ route('admin.users.edit', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.edit_user') }}</a>
             </div>
             <div class="menu-item px-3">
                 <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.user_panel') }}</a>
@@ -92,7 +120,11 @@
                 </form>
             </div>
             @endif
+            @endif
+            @if(($canActOnUser && auth()->user()?->can('users.update')) || ($canDeleteUser && auth()->user()?->can('users.delete')))
             <div class="separator my-2"></div>
+            @endif
+            @if($canDeleteUser && auth()->user()?->can('users.delete'))
             <div class="menu-item px-3">
                 <form action="{{ route('admin.users.destroy', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ __('usermanager::usermanager.delete') }}" data-confirm-text="{{ __('usermanager::usermanager.confirm_delete') }}" data-confirm-icon="warning" data-confirm-danger="true" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_delete_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
                     @csrf
@@ -100,6 +132,7 @@
                     <button type="button" class="menu-link px-3 w-100 text-start border-0 bg-transparent text-danger js-confirm-submit">{{ __('usermanager::usermanager.delete') }}</button>
                 </form>
             </div>
+            @endif
         </div>
     </td>
 </tr>

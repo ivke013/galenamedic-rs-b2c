@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
             LocalizationSettingsSeeder::class,
             \Modules\Settings\Database\Seeders\SettingsDefaultsSeeder::class,
             RolesAndPermissionsSeeder::class,
-            AdminUserSeeder::class,
+            DefaultUsersSeeder::class,
         ]);
     }
 }

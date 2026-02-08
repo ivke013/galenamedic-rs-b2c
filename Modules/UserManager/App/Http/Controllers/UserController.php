@@ -7,10 +7,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Modules\UserManager\App\Enums\UserStatus;
 use Modules\UserManager\App\Models\User;
+use Modules\UserManager\App\Services\RoleHierarchyService;
 use Modules\UserManager\App\Services\UserManagerService;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -22,8 +24,50 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class UserController extends Controller
 {
     public function __construct(
-        private UserManagerService $service
-    ) {}
+        private UserManagerService $service,
+        private RoleHierarchyService $roleHierarchy
+    ) {
+        $this->middleware(function ($request, $next) {
+            $user = Auth::user();
+            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
+                return $next($request);
+            }
+            if (!Auth::user()?->can('users.view')) {
+                abort(403, __('This action is unauthorized.'));
+            }
+            return $next($request);
+        })->only(['index', 'show', 'activity', 'export']);
+        $this->middleware(function ($request, $next) {
+            $user = Auth::user();
+            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
+                return $next($request);
+            }
+            if (!Auth::user()?->can('users.create')) {
+                abort(403, __('This action is unauthorized.'));
+            }
+            return $next($request);
+        })->only(['create', 'store']);
+        $this->middleware(function ($request, $next) {
+            $user = Auth::user();
+            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
+                return $next($request);
+            }
+            if (!Auth::user()?->can('users.update')) {
+                abort(403, __('This action is unauthorized.'));
+            }
+            return $next($request);
+        })->only(['edit', 'update', 'toggleStatus', 'sendResetLink', 'resendVerification']);
+        $this->middleware(function ($request, $next) {
+            $user = Auth::user();
+            if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
+                return $next($request);
+            }
+            if (!Auth::user()?->can('users.delete')) {
+                abort(403, __('This action is unauthorized.'));
+            }
+            return $next($request);
+        })->only(['destroy']);
+    }
 
     public function export(Request $request): Response|StreamedResponse
     {
@@ -202,11 +246,13 @@ class UserController extends Controller
         );
 
         $roles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $assignableRolesForCreate = $this->roleHierarchy->filterAssignableRoles(Auth::user(), $roles);
         $sortColumn = $request->get('sort', 'created_at');
         $sortDir = $request->get('sort_dir', 'desc');
 
+        $roleHierarchy = $this->roleHierarchy;
         if ($request->ajax() || $request->wantsJson()) {
-            $rowsHtml = view('usermanager::users.partials.table_rows', compact('users'))->render();
+            $rowsHtml = view('usermanager::users.partials.table_rows', compact('users', 'roleHierarchy'))->render();
             $paginationSummary = __('usermanager::usermanager.pagination_showing', [
                 'first' => $users->firstItem() ?? 0,
                 'last' => $users->lastItem() ?? 0,
@@ -223,18 +269,55 @@ class UserController extends Controller
             ]);
         }
 
-        return view('usermanager::users.index', compact('users', 'roles', 'sortColumn', 'sortDir'));
+        return view('usermanager::users.index', compact('users', 'roles', 'assignableRolesForCreate', 'sortColumn', 'sortDir', 'roleHierarchy'));
+    }
+
+    private function ensureCanActOn(User $target): void
+    {
+        $actor = Auth::user();
+        if (!$actor instanceof User) {
+            abort(403, __('usermanager::usermanager.forbidden_cannot_act_on_user'));
+        }
+        if (!$this->roleHierarchy->canActOn($actor, $target)) {
+            abort(403, __('usermanager::usermanager.forbidden_cannot_act_on_user'));
+        }
+    }
+
+    private function ensureCanDelete(User $target): void
+    {
+        if (!$this->roleHierarchy->canDeleteUser(Auth::user(), $target)) {
+            abort(403, $this->roleHierarchy->isSuperAdmin($target)
+                ? __('usermanager::usermanager.forbidden_super_admin_cannot_be_deleted')
+                : __('usermanager::usermanager.forbidden_cannot_act_on_user'));
+        }
+    }
+
+    private function logAdminAction(string $action, User $target, array $properties = []): void
+    {
+        activity()
+            ->causedBy(Auth::user())
+            ->performedOn($target)
+            ->useLog('usermanager')
+            ->withProperties(array_merge(['target_user_id' => $target->id, 'target_email' => $target->email], $properties))
+            ->log($action);
     }
 
     public function show(User $user): \Illuminate\Http\RedirectResponse
     {
+        $actor = Auth::user();
+        if ($actor instanceof User && !$this->roleHierarchy->canViewUser($actor, $user)) {
+            abort(403, __('usermanager::usermanager.forbidden_cannot_act_on_user'));
+        }
         $user->load(['roles', 'latestSession']);
-        // Prikaz istog profila sa tabovima (Pregled, Podešavanja, Aktivnost, Bezbednost) kao User Profile
         return redirect()->route('admin.user-profile.overview.user', $user);
     }
 
     public function activity(User $user): View
     {
+        $actor = Auth::user();
+        if ($actor instanceof User && !$this->roleHierarchy->canViewUser($actor, $user)) {
+            abort(403, __('usermanager::usermanager.forbidden_cannot_act_on_user'));
+        }
         $activities = Activity::query()
             ->where('causer_id', $user->getKey())
             ->where('causer_type', $user->getMorphClass())
@@ -246,23 +329,34 @@ class UserController extends Controller
 
     public function edit(User $user): View|RedirectResponse
     {
+        $this->ensureCanActOn($user);
         $user->load(['roles']);
-        $roles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $roles = $this->roleHierarchy->filterAssignableRoles(Auth::user(), $allRoles);
+        foreach ($user->roles->pluck('name') as $name) {
+            if (! isset($roles[$name])) {
+                $roles[$name] = $name;
+            }
+        }
         return view('usermanager::users.edit', compact('user', 'roles'));
     }
 
     public function create(): View
     {
-        $roles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $roles = $this->roleHierarchy->filterAssignableRoles(Auth::user(), $allRoles);
         return view('usermanager::users.create', compact('roles'));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $assignable = $this->roleHierarchy->filterAssignableRoles(Auth::user(), $allRoles);
+        $roleRule = empty($assignable) ? ['nullable', 'string'] : ['nullable', 'string', 'in:' . implode(',', array_keys($assignable))];
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
-            'role' => ['nullable', 'string', 'exists:roles,name'],
+            'role' => $roleRule,
         ]);
         $user = User::create([
             'name' => $validated['name'],
@@ -272,16 +366,21 @@ class UserController extends Controller
         if (!empty($validated['role'])) {
             $user->assignRole($validated['role']);
         }
+        $this->logAdminAction('admin: created user', $user, ['email' => $user->email]);
         return redirect()->route('admin.users.index')->with('success', __('usermanager::usermanager.user_created'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        $this->ensureCanActOn($user);
+        $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
+        $assignable = $this->roleHierarchy->filterAssignableRoles(Auth::user(), $allRoles);
+        $roleRule = empty($assignable) ? ['nullable', 'string'] : ['nullable', 'string', 'in:' . implode(',', array_keys($assignable))];
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email,' . $user->id],
             'status' => ['nullable', 'integer', 'in:1,2,3'],
-            'role' => ['nullable', 'string', 'exists:roles,name'],
+            'role' => $roleRule,
         ]);
         $user->update([
             'name' => $validated['name'],
@@ -291,18 +390,24 @@ class UserController extends Controller
         if (array_key_exists('role', $validated)) {
             $user->syncRoles($validated['role'] ? [$validated['role']] : []);
         }
+        $this->logAdminAction('admin: updated user', $user);
         return redirect()->route('admin.users.show', $user)->with('success', __('usermanager::usermanager.user_updated'));
     }
 
     public function destroy(User $user): RedirectResponse
     {
+        $this->ensureCanDelete($user);
         $user->delete();
+        $this->logAdminAction('admin: deleted user (soft)', $user);
         return redirect()->route('admin.users.index')->with('success', __('usermanager::usermanager.user_deleted'));
     }
 
     public function toggleStatus(Request $request, User $user): RedirectResponse|JsonResponse
     {
+        $this->ensureCanActOn($user);
+        $previous = $user->status;
         $user->update(['status' => $user->status === UserStatus::Active ? UserStatus::Disabled : UserStatus::Active]);
+        $this->logAdminAction('admin: ' . ($user->status === UserStatus::Active ? 'enabled' : 'disabled') . ' user', $user, ['previous_status' => $previous->value]);
         return $request->expectsJson()
             ? response()->json(['success' => true])
             : redirect()->route('admin.users.index')->with('success', __('usermanager::usermanager.status_updated'));
@@ -310,6 +415,7 @@ class UserController extends Controller
 
     public function sendResetLink(Request $request, User $user): RedirectResponse|JsonResponse
     {
+        $this->ensureCanActOn($user);
         $status = Password::sendResetLink(['email' => $user->email]);
 
         if ($status !== Password::RESET_LINK_SENT) {
@@ -327,6 +433,7 @@ class UserController extends Controller
 
     public function resendVerification(Request $request, User $user): RedirectResponse|JsonResponse
     {
+        $this->ensureCanActOn($user);
         if ($user->hasVerifiedEmail()) {
             $msg = __('usermanager::usermanager.already_verified');
             return $request->expectsJson()
