@@ -5,6 +5,7 @@ namespace Modules\UserManager\Tests\Feature;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\UserManager\App\Models\User;
+use Modules\UserManager\Tests\UserManagerTestSetup;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -15,15 +16,7 @@ use Tests\TestCase;
  */
 class AdminRolesTest extends TestCase
 {
-    use RefreshDatabase;
-
-    protected User $superAdmin;
-
-    protected User $admin;
-
-    protected User $manager;
-
-    protected User $user;
+    use RefreshDatabase, UserManagerTestSetup;
 
     protected function setUp(): void
     {
@@ -31,61 +24,6 @@ class AdminRolesTest extends TestCase
         Theme::set('admin-default');
         $this->seedRolesAndPermissions();
         $this->createTestUsers();
-    }
-
-    protected function seedRolesAndPermissions(): void
-    {
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-
-        $permissions = [
-            'users.view', 'users.create', 'users.update', 'users.delete',
-            'admin_management.admin.view', 'admin_management.admin.create',
-            'admin_management.admin.update', 'admin_management.admin.delete',
-            'admin_management.super_admin.view', 'admin_management.super_admin.create',
-            'roles.view', 'roles.create', 'roles.update', 'roles.delete',
-        ];
-        foreach ($permissions as $name) {
-            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-        }
-
-        $superAdminRole = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
-        $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
-        $managerRole = Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
-        $userRole = Role::firstOrCreate(['name' => 'User', 'guard_name' => 'web']);
-
-        $superAdminRole->syncPermissions(Permission::all());
-        $adminRole->syncPermissions(['users.view', 'users.create', 'users.update', 'users.delete', 'roles.view', 'roles.create', 'roles.update', 'roles.delete']);
-        $managerRole->syncPermissions(['users.view']);
-        $userRole->syncPermissions([]);
-
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-    }
-
-    protected function createTestUsers(): void
-    {
-        $this->superAdmin = User::factory()->create([
-            'name' => 'Super Admin',
-            'email' => 'super@example.com',
-        ]);
-        $this->superAdmin->assignRole('Super Admin');
-
-        $this->admin = User::factory()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
-        ]);
-        $this->admin->assignRole('Admin');
-
-        $this->manager = User::factory()->create([
-            'name' => 'Manager Demo',
-            'email' => 'manager@example.com',
-        ]);
-        $this->manager->assignRole('Manager');
-
-        $this->user = User::factory()->create([
-            'name' => 'Regular User',
-            'email' => 'user@example.com',
-        ]);
-        $this->user->assignRole('User');
     }
 
     // --- Access & permissions ---
@@ -424,5 +362,27 @@ class AdminRolesTest extends TestCase
 
         $editorRole->refresh();
         $this->assertTrue($editorRole->hasPermissionTo('admin_management.admin.view'));
+    }
+
+    public function test_roles_index_uses_pagination(): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            Role::create(['name' => 'Role ' . $i, 'guard_name' => 'web']);
+        }
+
+        $response = $this->actingAs($this->superAdmin)->get(route('admin.roles.index', ['per_page' => 5]));
+        $response->assertOk();
+        $roles = $response->viewData('roles');
+        $this->assertLessThanOrEqual(5, $roles->count());
+        $this->assertTrue($roles->hasPages());
+    }
+
+    public function test_roles_index_displays_table(): void
+    {
+        $response = $this->actingAs($this->superAdmin)->get(route('admin.roles.index'));
+        $response->assertOk();
+        $response->assertSee(__('usermanager::usermanager.role_name'), false);
+        $response->assertSee(__('usermanager::usermanager.permissions_count'), false);
+        $response->assertSee(__('usermanager::usermanager.users_count'), false);
     }
 }

@@ -6,6 +6,7 @@ use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\UserManager\App\Enums\UserStatus;
 use Modules\UserManager\App\Models\User;
+use Modules\UserManager\Tests\UserManagerTestSetup;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -16,15 +17,7 @@ use Tests\TestCase;
  */
 class AdminPermissionsTest extends TestCase
 {
-    use RefreshDatabase;
-
-    protected User $superAdmin;
-
-    protected User $admin;
-
-    protected User $manager;
-
-    protected User $user;
+    use RefreshDatabase, UserManagerTestSetup;
 
     protected function setUp(): void
     {
@@ -32,68 +25,6 @@ class AdminPermissionsTest extends TestCase
         Theme::set('admin-default');
         $this->seedAllPermissionsAndRoles();
         $this->createTestUsers();
-    }
-
-    protected function seedAllPermissionsAndRoles(): void
-    {
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-
-        $permissions = [
-            'users.view', 'users.create', 'users.update', 'users.delete',
-            'admin_management.admin.view', 'admin_management.admin.create',
-            'admin_management.admin.update', 'admin_management.admin.delete',
-            'admin_management.super_admin.view', 'admin_management.super_admin.create',
-            'roles.view', 'roles.create', 'roles.update', 'roles.delete',
-            'settings.store.*', 'settings.theme.*', 'settings.localization.*',
-        ];
-        foreach ($permissions as $name) {
-            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-        }
-
-        $superAdminRole = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
-        $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
-        $managerRole = Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
-        $userRole = Role::firstOrCreate(['name' => 'User', 'guard_name' => 'web']);
-
-        $superAdminRole->syncPermissions(Permission::all());
-        $adminRole->syncPermissions([
-            'users.view', 'users.create', 'users.update', 'users.delete',
-            'roles.view', 'roles.create', 'roles.update', 'roles.delete',
-            'settings.store.*', 'settings.theme.*',
-        ]);
-        $managerRole->syncPermissions(['users.view']);
-        $userRole->syncPermissions([]);
-
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-    }
-
-    protected function createTestUsers(): void
-    {
-        $this->superAdmin = User::factory()->create([
-            'name' => 'Super Admin',
-            'email' => 'super@example.com',
-        ]);
-        $this->superAdmin->assignRole('Super Admin');
-
-        $this->admin = User::factory()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
-        ]);
-        $this->admin->assignRole('Admin');
-
-        $this->manager = User::factory()->create([
-            'name' => 'Manager Demo',
-            'email' => 'manager@example.com',
-            'status' => UserStatus::Active,
-        ]);
-        $this->manager->assignRole('Manager');
-
-        $this->user = User::factory()->create([
-            'name' => 'Regular User',
-            'email' => 'user@example.com',
-            'status' => UserStatus::Active,
-        ]);
-        $this->user->assignRole('User');
     }
 
     // --- users.view ---

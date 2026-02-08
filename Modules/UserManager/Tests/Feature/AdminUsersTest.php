@@ -6,7 +6,7 @@ use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\UserManager\App\Enums\UserStatus;
 use Modules\UserManager\App\Models\User;
-use Spatie\Permission\Models\Permission;
+use Modules\UserManager\Tests\UserManagerTestSetup;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -16,15 +16,7 @@ use Tests\TestCase;
  */
 class AdminUsersTest extends TestCase
 {
-    use RefreshDatabase;
-
-    protected User $superAdmin;
-
-    protected User $admin;
-
-    protected User $manager;
-
-    protected User $user;
+    use RefreshDatabase, UserManagerTestSetup;
 
     protected function setUp(): void
     {
@@ -32,71 +24,6 @@ class AdminUsersTest extends TestCase
         Theme::set('admin-default');
         $this->seedRolesAndPermissions();
         $this->createTestUsers();
-    }
-
-    protected function seedRolesAndPermissions(): void
-    {
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-
-        $permissions = [
-            'users.view', 'users.create', 'users.update', 'users.delete',
-            'admin_management.admin.view', 'admin_management.admin.create',
-            'admin_management.admin.update', 'admin_management.admin.delete',
-            'admin_management.super_admin.view', 'admin_management.super_admin.create',
-            'roles.view', 'roles.create', 'roles.update', 'roles.delete',
-        ];
-        foreach ($permissions as $name) {
-            Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-        }
-
-        $superAdminRole = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
-        $adminRole = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
-        $managerRole = Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
-        $userRole = Role::firstOrCreate(['name' => 'User', 'guard_name' => 'web']);
-
-        $superAdminRole->syncPermissions(Permission::all());
-        $adminRole->syncPermissions(['users.view', 'users.create', 'users.update', 'users.delete', 'roles.view', 'roles.create', 'roles.update', 'roles.delete']);
-        $managerRole->syncPermissions(['users.view']);
-        $userRole->syncPermissions([]);
-
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-    }
-
-    protected function createTestUsers(): void
-    {
-        $this->superAdmin = User::factory()->create([
-            'name' => 'Super Admin',
-            'first_name' => 'Super',
-            'last_name' => 'Admin',
-            'email' => 'super@example.com',
-        ]);
-        $this->superAdmin->assignRole('Super Admin');
-
-        $this->admin = User::factory()->create([
-            'name' => 'Admin User',
-            'first_name' => 'Admin',
-            'last_name' => 'User',
-            'email' => 'admin@example.com',
-        ]);
-        $this->admin->assignRole('Admin');
-
-        $this->manager = User::factory()->create([
-            'name' => 'Manager Demo',
-            'first_name' => 'Manager',
-            'last_name' => 'Demo',
-            'email' => 'manager@example.com',
-            'status' => UserStatus::Active,
-        ]);
-        $this->manager->assignRole('Manager');
-
-        $this->user = User::factory()->create([
-            'name' => 'Regular User',
-            'first_name' => 'Regular',
-            'last_name' => 'User',
-            'email' => 'user@example.com',
-            'status' => UserStatus::Active,
-        ]);
-        $this->user->assignRole('User');
     }
 
     public function test_guest_cannot_access_users_index(): void
@@ -644,5 +571,66 @@ class AdminUsersTest extends TestCase
         ]);
         $response->assertRedirect(route('admin.users.index'));
         $response->assertSessionHas('success');
+    }
+
+    // --- impersonation ---
+
+    public function test_impersonate_requires_users_update_permission(): void
+    {
+        $response = $this->actingAs($this->manager)->post(route('admin.users.impersonate', $this->user));
+        $response->assertForbidden();
+    }
+
+    public function test_impersonate_logs_in_as_target_user(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.users.impersonate', $this->user));
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+        $response->assertSessionHas('impersonate:original_user_id', $this->admin->id);
+        $this->assertEquals($this->user->id, auth()->id());
+    }
+
+    public function test_impersonate_self_forbidden(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.users.impersonate', $this->admin));
+        $response->assertRedirect(route('admin.users.index'));
+        $response->assertSessionHas('error');
+        $this->assertEquals($this->admin->id, auth()->id());
+    }
+
+    public function test_leave_impersonation_restores_original_admin(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.users.impersonate', $this->user));
+        $this->assertEquals($this->user->id, auth()->id());
+
+        $response = $this->actingAs($this->user)->post(route('admin.users.leave-impersonation'));
+        $response->assertRedirect(route('admin.users.index'));
+        $response->assertSessionHas('success');
+        $this->assertEquals($this->admin->id, auth()->id());
+    }
+
+    // --- 2FA admin management ---
+
+    public function test_enable_two_factor_requires_users_update_permission(): void
+    {
+        $response = $this->actingAs($this->manager)->post(route('admin.users.two-factor.enable', $this->user));
+        $response->assertForbidden();
+    }
+
+    public function test_enable_two_factor_sets_confirmed_at(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.users.two-factor.enable', $this->user));
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+        $this->assertNotNull($this->user->fresh()->two_factor_confirmed_at);
+    }
+
+    public function test_disable_two_factor_clears_confirmed_at(): void
+    {
+        $this->user->update(['two_factor_confirmed_at' => now()]);
+        $response = $this->actingAs($this->admin)->post(route('admin.users.two-factor.disable', $this->user));
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+        $this->assertNull($this->user->fresh()->two_factor_confirmed_at);
     }
 }

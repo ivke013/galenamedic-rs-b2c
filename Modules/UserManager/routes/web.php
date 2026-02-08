@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\UserManager\App\Http\Controllers\PermissionController;
 use Modules\UserManager\App\Http\Controllers\RoleController;
 use Modules\UserManager\App\Http\Controllers\UserController;
 
@@ -27,6 +28,10 @@ Route::prefix('admin')->middleware(['web', 'auth'])->group(function () {
         Route::post('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('toggle-status');
         Route::post('users/{user}/reset-password', [UserController::class, 'sendResetLink'])->name('reset-password');
         Route::post('users/{user}/resend-verification', [UserController::class, 'resendVerification'])->name('resend-verification');
+        Route::match(['get', 'post'], 'users/{user}/impersonate', [UserController::class, 'impersonate'])->name('impersonate');
+        Route::post('users/leave-impersonation', [UserController::class, 'leaveImpersonation'])->name('leave-impersonation');
+        Route::post('users/{user}/two-factor/enable', [UserController::class, 'enableTwoFactor'])->name('two-factor.enable');
+        Route::post('users/{user}/two-factor/disable', [UserController::class, 'disableTwoFactor'])->name('two-factor.disable');
         Route::post('users/bulk-destroy', [UserController::class, 'bulkDestroy'])->name('bulk-destroy');
         Route::post('users/bulk-toggle-status', [UserController::class, 'bulkToggleStatus'])->name('bulk-toggle-status');
         Route::post('users/bulk-assign-role', [UserController::class, 'bulkAssignRole'])->name('bulk-assign-role');
@@ -40,5 +45,14 @@ Route::prefix('admin')->middleware(['web', 'auth'])->group(function () {
         Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('edit');
         Route::match(['put', 'patch'], 'roles/{role}', [RoleController::class, 'update'])->name('update');
         Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::name('admin.permissions.')->group(function () {
+        Route::get('permissions', [PermissionController::class, 'index'])->name('index');
+        Route::get('permissions/create', [PermissionController::class, 'create'])->name('create');
+        Route::post('permissions', [PermissionController::class, 'store'])->name('store');
+        Route::get('permissions/{permission}/edit', [PermissionController::class, 'edit'])->name('edit');
+        Route::match(['put', 'patch'], 'permissions/{permission}', [PermissionController::class, 'update'])->name('update');
+        Route::delete('permissions/{permission}', [PermissionController::class, 'destroy'])->name('destroy');
     });
 });

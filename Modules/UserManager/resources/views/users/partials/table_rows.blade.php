@@ -122,6 +122,27 @@
                     <button type="submit" class="menu-link px-3 w-100 text-start border-0 bg-transparent">{{ __('usermanager::usermanager.reset_password') }}</button>
                 </form>
             </div>
+            <div class="menu-item px-3">
+                <form action="{{ route('admin.users.impersonate', $user) }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="menu-link px-3 w-100 text-start border-0 bg-transparent">{{ __('usermanager::usermanager.impersonate') }}</button>
+                </form>
+            </div>
+            @if($user->hasTwoFactorEnabled())
+            <div class="menu-item px-3">
+                <form action="{{ route('admin.users.two-factor.disable', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ __('usermanager::usermanager.two_factor_disable_confirm') }}" data-confirm-text="" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
+                    @csrf
+                    <button type="button" class="menu-link px-3 w-100 text-start border-0 bg-transparent js-confirm-submit">{{ __('usermanager::usermanager.two_factor_disable') }}</button>
+                </form>
+            </div>
+            @else
+            <div class="menu-item px-3">
+                <form action="{{ route('admin.users.two-factor.enable', $user) }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="menu-link px-3 w-100 text-start border-0 bg-transparent">{{ __('usermanager::usermanager.two_factor_enable') }}</button>
+                </form>
+            </div>
+            @endif
             @if(!$user->hasVerifiedEmail())
             <div class="menu-item px-3">
                 <form action="{{ route('admin.users.resend-verification', $user) }}" method="POST" class="d-inline">

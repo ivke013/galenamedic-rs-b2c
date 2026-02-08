@@ -36,6 +36,22 @@
 				<!--begin::Wrapper-->
 				<div class="wrapper d-flex flex-column flex-row-fluid" id="kt_wrapper">
 					@include('partials.header')
+					@if(session()->has('impersonate:original_user_id'))
+					<div class="alert alert-warning d-flex align-items-center mb-0 rounded-0 border-0" role="alert">
+						<i class="ki-duotone ki-information-5 fs-2x text-warning me-4">
+							<span class="path1"></span>
+							<span class="path2"></span>
+						</i>
+						<div class="d-flex flex-column flex-grow-1">
+							<span class="fw-bold">{{ __('usermanager::usermanager.impersonating', ['name' => auth()->user()?->full_name ?? auth()->user()?->name ?? '']) }}</span>
+							<span class="fs-7">{{ __('usermanager::usermanager.impersonate_leave') }}</span>
+						</div>
+						<form action="{{ route('admin.users.leave-impersonation') }}" method="POST" class="ms-4">
+							@csrf
+							<button type="submit" class="btn btn-sm btn-warning">{{ __('usermanager::usermanager.impersonate_leave') }}</button>
+						</form>
+					</div>
+					@endif
 					<!--begin::Content-->
 					<div class="content d-flex flex-column flex-column-fluid" id="kt_content">
 						<!--begin::Post-->

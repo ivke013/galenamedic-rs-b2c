@@ -56,7 +56,7 @@ class UserController extends Controller
                 abort(403, __('This action is unauthorized.'));
             }
             return $next($request);
-        })->only(['edit', 'update', 'toggleStatus', 'sendResetLink', 'resendVerification']);
+        })->only(['edit', 'update', 'toggleStatus', 'sendResetLink', 'resendVerification', 'impersonate', 'enableTwoFactor', 'disableTwoFactor']);
         $this->middleware(function ($request, $next) {
             $user = Auth::user();
             if ($user instanceof User && $this->roleHierarchy->isSuperAdmin($user)) {
@@ -474,6 +474,102 @@ class UserController extends Controller
         return $request->expectsJson()
             ? response()->json(['success' => true])
             : redirect()->route('admin.users.index')->with('success', __('usermanager::usermanager.verification_email_sent'));
+    }
+
+    /**
+     * Impersonate target user (admin logs in as them). Bypasses 2FA. Original admin stored in session.
+     * GET: shows confirmation page. POST: performs impersonation.
+     */
+    public function impersonate(Request $request, User $user): RedirectResponse|View
+    {
+        $actor = Auth::user();
+        if (!$actor instanceof User) {
+            abort(403);
+        }
+        if ($actor->id === $user->id) {
+            return redirect()->route('admin.users.index')->with('error', __('usermanager::usermanager.impersonate_self'));
+        }
+        $this->ensureCanActOn($user);
+
+        if ($request->isMethod('GET')) {
+            return view('usermanager::users.impersonate-confirm', compact('user'));
+        }
+
+        $request->session()->put('impersonate:original_user_id', $actor->id);
+        Auth::logout();
+        Auth::login($user, true);
+
+        $this->logAdminAction('admin: impersonated user', $user);
+
+        return redirect()->intended(route('admin.users.index'))->with('success', __('usermanager::usermanager.impersonating', ['name' => $user->full_name]));
+    }
+
+    /**
+     * Leave impersonation and log back as original admin.
+     */
+    public function leaveImpersonation(Request $request): RedirectResponse
+    {
+        $originalId = $request->session()->pull('impersonate:original_user_id');
+        if (!$originalId) {
+            return redirect()->route('admin.users.index')->with('error', __('usermanager::usermanager.not_impersonating'));
+        }
+
+        $originalUser = User::find($originalId);
+        Auth::logout();
+
+        if ($originalUser) {
+            Auth::login($originalUser, true);
+            $request->session()->regenerate();
+            return redirect()->route('admin.users.index')->with('success', __('usermanager::usermanager.impersonation_ended'));
+        }
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect()->route('login')->with('status', __('usermanager::usermanager.impersonation_ended'));
+    }
+
+    /**
+     * Enable 2FA for target user (admin action, bypasses user's password).
+     */
+    public function enableTwoFactor(Request $request, User $user): RedirectResponse|JsonResponse
+    {
+        $this->ensureCanActOn($user);
+        $user->two_factor_confirmed_at = now();
+        $user->save();
+
+        activity()
+            ->causedBy(Auth::user())
+            ->performedOn($user)
+            ->useLog('usermanager')
+            ->withProperties(['target_user_id' => $user->id, 'ip' => $request->ip()])
+            ->log('admin: enabled 2FA for user');
+
+        $msg = __('usermanager::usermanager.two_factor_enabled');
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $msg])
+            : redirect()->back()->with('success', $msg);
+    }
+
+    /**
+     * Disable 2FA for target user (admin action).
+     */
+    public function disableTwoFactor(Request $request, User $user): RedirectResponse|JsonResponse
+    {
+        $this->ensureCanActOn($user);
+        $user->two_factor_confirmed_at = null;
+        $user->save();
+
+        activity()
+            ->causedBy(Auth::user())
+            ->performedOn($user)
+            ->useLog('usermanager')
+            ->withProperties(['target_user_id' => $user->id, 'ip' => $request->ip()])
+            ->log('admin: disabled 2FA for user');
+
+        $msg = __('usermanager::usermanager.two_factor_disabled');
+        return $request->expectsJson()
+            ? response()->json(['success' => true, 'message' => $msg])
+            : redirect()->back()->with('success', $msg);
     }
 
     public function bulkDestroy(Request $request): RedirectResponse|JsonResponse

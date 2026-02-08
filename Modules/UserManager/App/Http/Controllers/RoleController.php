@@ -7,6 +7,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Modules\UserManager\App\Http\Requests\StoreRoleRequest;
+use Modules\UserManager\App\Http\Requests\UpdateRoleRequest;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Services\RoleHierarchyService;
 use Spatie\Permission\Models\Permission;
@@ -59,14 +61,15 @@ class RoleController extends Controller
         })->only(['destroy']);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $roles = Role::withoutGlobalScopes()
             ->where('guard_name', 'web')
             ->orderBy('name')
             ->withCount(['permissions', 'users'])
             ->with('permissions')
-            ->get();
+            ->paginate((int) $request->get('per_page', 15))
+            ->withQueryString();
 
         $permissionsGrouped = $this->groupPermissionsByPrefix(Permission::where('guard_name', 'web')->orderBy('name')->get());
 
@@ -80,17 +83,9 @@ class RoleController extends Controller
         return view('usermanager::roles.create', compact('permissionsGrouped'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreRoleRequest $request): RedirectResponse
     {
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
-            'name' => ['required', 'string', 'max:255', 'unique:roles,name'],
-            'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['string', 'exists:permissions,name'],
-        ]);
-        if ($validator->fails()) {
-            return redirect()->route('admin.roles.index')->withInput()->withErrors($validator)->with('open_modal', 'add');
-        }
-        $validated = $validator->validated();
+        $validated = $request->validated();
 
         $role = Role::create([
             'name' => $validated['name'],
@@ -121,7 +116,7 @@ class RoleController extends Controller
         return view('usermanager::roles.edit', compact('role', 'permissionsGrouped', 'selectedPermissions'));
     }
 
-    public function update(Request $request, Role $role): RedirectResponse
+    public function update(UpdateRoleRequest $request, Role $role): RedirectResponse
     {
         if ($role->guard_name !== 'web') {
             abort(404);
@@ -131,15 +126,7 @@ class RoleController extends Controller
             abort(403, __('usermanager::usermanager.forbidden_cannot_modify_super_admin_role'));
         }
 
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
-            'name' => ['required', 'string', 'max:255', 'unique:roles,name,' . $role->id],
-            'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['string', 'exists:permissions,name'],
-        ]);
-        if ($validator->fails()) {
-            return redirect()->route('admin.roles.index')->withInput()->withErrors($validator)->with('open_modal', 'update_' . $role->id);
-        }
-        $validated = $validator->validated();
+        $validated = $request->validated();
         $permissions = $validated['permissions'] ?? [];
 
         // Admin ne sme da menja admin_management dozvole – samo Super Admin; ostavljamo postojeće

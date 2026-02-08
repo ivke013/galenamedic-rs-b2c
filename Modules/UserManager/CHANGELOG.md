@@ -2,6 +2,56 @@
 
 All notable changes to this module will be documented in this file.
 
+## [1.5.0] - 2026-02-10
+
+### Added
+
+- **Permissions CRUD** – puna administracija dozvola
+  - Rute: `admin/permissions` (index, create, store, edit, update, destroy)
+  - `PermissionController` sa index, create, store, edit, update, destroy
+  - `StorePermissionRequest`, `UpdatePermissionRequest` – validacija
+  - Index: tabela sa pretragom (q), paginacija (per_page=15), kolone: Permission name, Guard, Actions
+  - Create/Edit stranice sa poljima: name, guard_name
+  - Dozvole: `permissions.view`, `permissions.create`, `permissions.update`, `permissions.delete`
+- **Meni** – stavka „Permissions“ / „Dozvole“ u User Management sekciji (vidljiva samo sa `permissions.view`)
+- **AdminPermissionsCrudTest** – 18 feature testova za permissions CRUD
+
+### Changed
+
+- **RolesAndPermissionsSeeder** – dodate permissions.* dozvole; Admin dobija permissions.* po defaultu
+- **UserManagerTestSetup** – dodate permissions.* u seedRolesAndPermissions i seedAllPermissionsAndRoles
+- **permission_groups** – dodata grupa „permissions“
+- **permission_labels** – dodate permissions (view, create, update, delete)
+
+---
+
+## [1.4.0] - 2026-02-10
+
+### Added
+
+- **Impersonation** – admin se može prijaviti kao drugi korisnik („Login as user” u akcijama)
+  - Rute: `POST users/{user}/impersonate`, `POST users/leave-impersonation`
+  - Bypass 2FA pri impersonaciji; original admin se čuva u sesiji
+  - Banner „Leave impersonation” prikazuje se dok je impersonacija aktivna
+- **2FA upravljanje iz admina** – uključivanje/isključivanje 2FA za korisnika
+  - Rute: `POST users/{user}/two-factor/enable`, `POST users/{user}/two-factor/disable`
+  - Linkovi u akcijama za svakog korisnika
+- **Roles – tabela i paginacija** – uloge se prikazuju u tabeli umesto kartica
+  - Paginacija na `admin/roles` (per_page=15)
+  - Create/edit stranice (linkovi postoje, modal ostaje dostupan)
+  - Kolone: Role name, Permissions count, Users count, Actions
+- **UserManagerTestSetup** trait – `seedRolesAndPermissions`, `seedAllPermissionsAndRoles`, `createTestUsers` izvučeni u trait
+- **StoreRoleRequest** i **UpdateRoleRequest** – form requests umesto `Validator::make()` u RoleController
+- Unit testovi: impersonation, 2FA admin, roles paginacija, StoreRoleRequest, UpdateRoleRequest
+
+### Changed
+
+- **RoleController** – koristi StoreRoleRequest, UpdateRoleRequest; paginacija na index
+- **AdminUsersTest, AdminRolesTest, AdminPermissionsTest** – koriste UserManagerTestSetup trait
+- **roles/index.blade.php** – tabela umesto kartica, paginacija
+
+---
+
 ## [1.3.0] - 2026-02-10
 
 ### Added

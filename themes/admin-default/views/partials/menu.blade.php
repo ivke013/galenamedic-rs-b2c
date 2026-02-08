@@ -35,7 +35,7 @@
 	</div>
 	<!--end:Menu item-->
 	<!--begin:Menu item - User Management-->
-	@canany(['users.view', 'roles.view'])
+	@canany(['users.view', 'roles.view', 'permissions.view'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? 'here show' : '' }} menu-accordion">
 		<!--begin:Menu link-->
 		<span class="menu-link">
@@ -70,6 +70,16 @@
 				<a class="menu-link {{ request()->is('admin/roles*') ? 'active' : '' }}" href="{{ route('admin.roles.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('admin.roles') }}</span>
+				</a>
+			</div>
+			<!--end:Menu item-->
+			@endcan
+			@can('permissions.view')
+			<!--begin:Menu item - Permissions-->
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/permissions*') ? 'active' : '' }}" href="{{ route('admin.permissions.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.permissions') }}</span>
 				</a>
 			</div>
 			<!--end:Menu item-->

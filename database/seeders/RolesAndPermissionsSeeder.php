@@ -40,6 +40,10 @@ class RolesAndPermissionsSeeder extends Seeder
             'roles.create',
             'roles.update',
             'roles.delete',
+            'permissions.view',
+            'permissions.create',
+            'permissions.update',
+            'permissions.delete',
 
             // Settings
             'settings.store.*',
@@ -76,10 +80,11 @@ class RolesAndPermissionsSeeder extends Seeder
         // Super Admin: sve dozvole
         $superAdmin->syncPermissions(Permission::where('guard_name', 'web')->pluck('name'));
 
-        // Admin: users, roles, settings; NEMA admin/super_admin dozvole po defaultu (Super Admin ih dodeljuje ručno)
+        // Admin: users, roles, permissions, settings; NEMA admin/super_admin dozvole po defaultu (Super Admin ih dodeljuje ručno)
         $adminBasePermissions = [
             'users.view', 'users.create', 'users.update', 'users.delete',
             'roles.view', 'roles.create', 'roles.update', 'roles.delete',
+            'permissions.view', 'permissions.create', 'permissions.update', 'permissions.delete',
             'settings.store.*', 'settings.payments.*', 'settings.shipping.*',
             'settings.theme.*', 'settings.seo.*', 'settings.notifications.*', 'settings.localization.*',
         ];

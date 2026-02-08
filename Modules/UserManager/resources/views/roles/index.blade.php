@@ -11,80 +11,70 @@
 @endsection
 
 @section('content')
-<div class="container-xxl">
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-5 g-xl-9">
-        @foreach ($roles as $role)
-        <div class="col">
-            <div class="card card-flush h-md-100">
-                <div class="card-header">
-                    <div class="card-title">
-                        <h2 class="fs-4 fw-bold mb-0">{{ $role->name }}</h2>
-                    </div>
-                </div>
-                <div class="card-body pt-1">
-                    @if (isset($role->users_count))
-                    <div class="fw-bold text-gray-600 mb-4">{{ __('usermanager::usermanager.total_users_with_role', ['count' => $role->users_count]) }}</div>
-                    @endif
-                    <div class="d-flex flex-column text-gray-600">
-                        @php
-                            $permLabels = $role->permissions->take(5)->map(fn ($p) => \Illuminate\Support\Arr::get(trans('usermanager::usermanager.permission_labels'), $p->name) ?? $p->name);
-                            $more = $role->permissions_count - 5;
-                        @endphp
-                        @foreach ($permLabels as $label)
-                        <div class="d-flex align-items-center py-2">
-                            <span class="bullet bg-primary me-3"></span>
-                            <span>{{ $label }}</span>
-                        </div>
-                        @endforeach
-                        @if ($more > 0)
-                        <div class="d-flex align-items-center py-2">
-                            <span class="bullet bg-primary me-3"></span>
-                            <em>{{ __('usermanager::usermanager.and_more', ['count' => $more]) }}</em>
-                        </div>
-                        @endif
-                        @if ($role->permissions->isEmpty())
-                        <div class="d-flex align-items-center py-2 text-muted">
-                            <em>{{ __('usermanager::usermanager.no_permissions') }}</em>
-                        </div>
-                        @endif
-                    </div>
-                </div>
-                <div class="card-footer flex-wrap pt-0">
-                    @if(($roleHierarchy ?? null)?->canModifyRole(auth()->user(), $role) && auth()->user()?->can('roles.update'))
-                    <button type="button" class="btn btn-light btn-active-primary my-1 me-2" data-bs-toggle="modal" data-bs-target="#kt_modal_update_role_{{ $role->id }}">{{ __('usermanager::usermanager.edit_role_button') }}</button>
-                    @endif
-                    @if(($roleHierarchy ?? null)?->canDeleteRole(auth()->user(), $role) && auth()->user()?->can('roles.delete'))
-                    <form action="{{ route('admin.roles.destroy', $role) }}" method="POST" class="d-inline my-1 js-confirm-form" data-confirm-title="{{ __('usermanager::usermanager.delete') }}" data-confirm-text="{{ __('usermanager::usermanager.confirm_delete_role') }}" data-confirm-icon="warning" data-confirm-danger="true" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_delete_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
-                        @csrf
-                        @method('DELETE')
-                        <button type="button" class="btn btn-light-danger btn-sm js-confirm-submit">{{ __('usermanager::usermanager.delete') }}</button>
-                    </form>
-                    @endif
-                </div>
-            </div>
+<div class="card">
+    <div class="card-header border-0 pt-6">
+        <div class="card-title">
+            <h2>{{ __('usermanager::usermanager.roles_list') }}</h2>
         </div>
-        @endforeach
-
-        @can('roles.create')
-        <div class="col">
-            <div class="card h-md-100">
-                <div class="card-body d-flex flex-center">
-                    <button type="button" class="btn btn-clear d-flex flex-column flex-center" data-bs-toggle="modal" data-bs-target="#kt_modal_add_role">
-                        <i class="ki-duotone ki-plus-square fs-3x text-gray-400 mb-5">
-                            <span class="path1"></span>
-                            <span class="path2"></span>
-                        </i>
-                        <span class="fw-bold fs-5 text-gray-600 text-hover-primary">{{ __('usermanager::usermanager.add_new_role') }}</span>
-                    </button>
-                </div>
-            </div>
+        <div class="card-toolbar">
+            @can('roles.create')
+            <a href="{{ route('admin.roles.create') }}" class="btn btn-primary">{{ __('usermanager::usermanager.add_new_role') }}</a>
+            <button type="button" class="btn btn-light-primary ms-2" data-bs-toggle="modal" data-bs-target="#kt_modal_add_role">{{ __('usermanager::usermanager.add_role') }} (modal)</button>
+            @endcan
         </div>
-        @endcan
     </div>
-
-    @if ($roles->isEmpty() && !auth()->user()?->can('roles.create'))
-    <div class="text-center py-10 text-muted">{{ __('usermanager::usermanager.no_roles') }}</div>
-    @endif
+    <div class="card-body py-4">
+        <div class="table-responsive">
+            <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-4">
+                <thead>
+                    <tr class="fw-bold text-muted">
+                        <th class="min-w-150px">{{ __('usermanager::usermanager.role_name') }}</th>
+                        <th class="min-w-100px">{{ __('usermanager::usermanager.permissions_count') }}</th>
+                        <th class="min-w-100px">{{ __('usermanager::usermanager.users_count') }}</th>
+                        <th class="text-end min-w-100px">{{ __('usermanager::usermanager.actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($roles as $role)
+                    <tr>
+                        <td>
+                            <span class="text-gray-800 fw-bold">{{ $role->name }}</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-light-primary">{{ $role->permissions_count ?? $role->permissions->count() }}</span>
+                        </td>
+                        <td>
+                            <span class="text-gray-600">{{ $role->users_count ?? 0 }}</span>
+                        </td>
+                        <td class="text-end">
+                            @if(($roleHierarchy ?? null)?->canModifyRole(auth()->user(), $role) && auth()->user()?->can('roles.update'))
+                            <a href="{{ route('admin.roles.edit', $role) }}" class="btn btn-sm btn-light btn-active-primary me-2">{{ __('usermanager::usermanager.edit_role_button') }}</a>
+                            <button type="button" class="btn btn-sm btn-light btn-active-primary me-2" data-bs-toggle="modal" data-bs-target="#kt_modal_update_role_{{ $role->id }}">{{ __('usermanager::usermanager.edit') }} (modal)</button>
+                            @endif
+                            @if(($roleHierarchy ?? null)?->canDeleteRole(auth()->user(), $role) && auth()->user()?->can('roles.delete'))
+                            <form action="{{ route('admin.roles.destroy', $role) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ __('usermanager::usermanager.delete') }}" data-confirm-text="{{ __('usermanager::usermanager.confirm_delete_role') }}" data-confirm-icon="warning" data-confirm-danger="true" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_delete_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="button" class="btn btn-sm btn-light-danger js-confirm-submit">{{ __('usermanager::usermanager.delete') }}</button>
+                            </form>
+                            @endif
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="4" class="text-center py-10 text-muted">{{ __('usermanager::usermanager.no_roles') }}</td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($roles->hasPages())
+        <div class="d-flex justify-content-between align-items-center flex-wrap pt-4">
+            <div class="fs-7 text-muted">{{ __('usermanager::usermanager.pagination_showing', ['first' => $roles->firstItem() ?? 0, 'last' => $roles->lastItem() ?? 0, 'total' => $roles->total()]) }}</div>
+            <div>{{ $roles->links('usermanager::pagination.bootstrap-5-links') }}</div>
+        </div>
+        @endif
+    </div>
 </div>
 
 {{-- Modal: Add role --}}
