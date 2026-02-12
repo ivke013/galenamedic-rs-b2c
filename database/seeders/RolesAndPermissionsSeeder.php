@@ -20,6 +20,11 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
+        // Store modul – permisije se kreiraju u modulu
+        if (class_exists(\Modules\Store\Database\Seeders\StorePermissionsSeeder::class)) {
+            $this->call(\Modules\Store\Database\Seeders\StorePermissionsSeeder::class);
+        }
+
         $permissions = [
             // Users (UserManager)
             'users.view',
@@ -44,6 +49,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'permissions.create',
             'permissions.update',
             'permissions.delete',
+
+            // Store modul kreira svoje permisije preko StorePermissionsSeeder
 
             // Settings
             'settings.store.*',
@@ -88,6 +95,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'settings.store.*', 'settings.payments.*', 'settings.shipping.*',
             'settings.theme.*', 'settings.seo.*', 'settings.notifications.*', 'settings.localization.*',
         ];
+        // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
+        $storePermissions = Permission::where('guard_name', 'web')->where('name', 'like', 'stores.%')->pluck('name')->toArray();
+        $adminBasePermissions = array_merge($adminBasePermissions, $storePermissions);
         $adminRole->syncPermissions($adminBasePermissions);
 
         // Manager: samo pregled korisnika i osnovne dozvole (ako treba)

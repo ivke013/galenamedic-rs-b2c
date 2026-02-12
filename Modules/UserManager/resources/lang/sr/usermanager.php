@@ -191,6 +191,7 @@ return [
         'admin_management' => 'Admin / Super Admin (Super Admin bira)',
         'roles' => 'Uloge',
         'permissions' => 'Dozvole',
+        'stores' => 'Prodavnice',
         'settings' => 'Podešavanja',
         'other' => 'Ostalo',
     ],
@@ -202,6 +203,7 @@ return [
         ],
         'roles' => ['view' => 'Pregled', 'create' => 'Kreiranje', 'update' => 'Izmena', 'delete' => 'Brisanje'],
         'permissions' => ['view' => 'Pregled', 'create' => 'Kreiranje', 'update' => 'Izmena', 'delete' => 'Brisanje'],
+        'stores' => ['view' => 'Pregled prodavnica', 'create' => 'Kreiranje prodavnice', 'update' => 'Izmena prodavnice', 'delete' => 'Brisanje prodavnice'],
         'settings' => [
             'store' => ['*' => 'Prodavnica'],
             'payments' => ['*' => 'Plaćanja'],

@@ -1,0 +1,11 @@
+{
+    "name": "Store",
+    "alias": "store",
+    "description": "Multi-store management: stores, settings, context switching",
+    "keywords": ["store", "multi-store", "multi-tenant"],
+    "priority": 10,
+    "providers": [
+        "Modules\\Store\\App\\Providers\\StoreServiceProvider"
+    ],
+    "files": []
+}

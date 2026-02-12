@@ -191,6 +191,7 @@ return [
         'admin_management' => 'Admin / Super Admin (Super Admin chooses)',
         'roles' => 'Roles',
         'permissions' => 'Permissions',
+        'stores' => 'Stores',
         'settings' => 'Settings',
         'other' => 'Other',
     ],
@@ -202,6 +203,7 @@ return [
         ],
         'roles' => ['view' => 'View', 'create' => 'Create', 'update' => 'Update', 'delete' => 'Delete'],
         'permissions' => ['view' => 'View', 'create' => 'Create', 'update' => 'Update', 'delete' => 'Delete'],
+        'stores' => ['view' => 'View stores', 'create' => 'Create store', 'update' => 'Edit store', 'delete' => 'Delete store'],
         'settings' => [
             'store' => ['*' => 'Store'],
             'payments' => ['*' => 'Payments'],

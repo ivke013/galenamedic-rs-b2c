@@ -36,6 +36,7 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \Modules\Store\App\Http\Middleware\StoreResolver::class,
             \App\Http\Middleware\SetAdminLanguage::class,
             \App\Http\Middleware\TrackUserSession::class,
             \App\Http\Middleware\EnsureUserCanLogin::class,
@@ -67,5 +68,6 @@ class Kernel extends HttpKernel
         'signed' => \App\Http\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+        'store.resolve' => \Modules\Store\App\Http\Middleware\StoreResolver::class,
     ];
 }

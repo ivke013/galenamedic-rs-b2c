@@ -21,8 +21,13 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (!Schema::hasTable('users')) {
+            return;
+        }
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('country');
+            if (Schema::hasColumn('users', 'country')) {
+                $table->dropColumn('country');
+            }
         });
     }
 };

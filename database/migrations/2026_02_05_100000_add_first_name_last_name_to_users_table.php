@@ -22,8 +22,14 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (!Schema::hasTable('users')) {
+            return;
+        }
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['first_name', 'last_name']);
+            $cols = array_filter(['first_name', 'last_name'], fn ($c) => Schema::hasColumn('users', $c));
+            if ($cols) {
+                $table->dropColumn($cols);
+            }
         });
     }
 };

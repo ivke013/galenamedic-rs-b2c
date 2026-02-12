@@ -27,16 +27,17 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (!Schema::hasTable('users')) {
+            return;
+        }
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn([
-                'address',
-                'city',
-                'zip_code',
-                'contact_1',
-                'contact_2',
-                'website',
-                'jmbg',
-            ]);
+            $cols = array_filter(
+                ['address', 'city', 'zip_code', 'contact_1', 'contact_2', 'website', 'jmbg'],
+                fn ($c) => Schema::hasColumn('users', $c)
+            );
+            if ($cols) {
+                $table->dropColumn($cols);
+            }
         });
     }
 };

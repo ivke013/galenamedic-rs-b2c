@@ -23,12 +23,17 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (!Schema::hasTable('users')) {
+            return;
+        }
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn([
-                'notify_on_login',
-                'notify_on_failed_login',
-                'notify_on_password_change',
-            ]);
+            $cols = array_filter(
+                ['notify_on_login', 'notify_on_failed_login', 'notify_on_password_change'],
+                fn ($c) => Schema::hasColumn('users', $c)
+            );
+            if ($cols) {
+                $table->dropColumn($cols);
+            }
         });
     }
 };

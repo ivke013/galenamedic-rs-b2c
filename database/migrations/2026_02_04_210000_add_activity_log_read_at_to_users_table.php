@@ -21,8 +21,13 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (!Schema::hasTable('users')) {
+            return;
+        }
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('activity_log_read_at');
+            if (Schema::hasColumn('users', 'activity_log_read_at')) {
+                $table->dropColumn('activity_log_read_at');
+            }
         });
     }
 };
