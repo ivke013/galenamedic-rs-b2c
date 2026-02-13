@@ -19,6 +19,7 @@ class StoreServiceTest extends TestCase
     {
         parent::setUp();
         $this->seed(StorePermissionsSeeder::class);
+        $this->seed(\Modules\Core\Database\Seeders\CoreDatabaseSeeder::class);
         $this->service = $this->app->make(StoreService::class);
     }
 
@@ -152,6 +153,40 @@ class StoreServiceTest extends TestCase
         ]);
 
         $this->assertNull(Cache::get('store:domain:new.local'));
+    }
+
+    public function test_create_syncs_currency_symbol_from_core(): void
+    {
+        $store = $this->service->create([
+            'name' => 'Test',
+            'domain' => 'test.local',
+            'code' => 'T',
+            'currency' => 'RSD',
+            'is_active' => true,
+        ]);
+
+        $this->assertSame('дин', $store->currency_symbol);
+    }
+
+    public function test_update_syncs_currency_symbol_when_currency_changes(): void
+    {
+        $store = Store::create([
+            'name' => 'Original',
+            'domain' => 'original.local',
+            'code' => 'O',
+            'currency' => 'RSD',
+            'currency_symbol' => 'din',
+            'is_active' => true,
+        ]);
+
+        $updated = $this->service->update($store, [
+            'name' => 'Original',
+            'domain' => 'original.local',
+            'currency' => 'EUR',
+            'is_active' => true,
+        ]);
+
+        $this->assertSame('€', $updated->currency_symbol);
     }
 
     public function test_invalidates_cache_on_update_domain_change(): void

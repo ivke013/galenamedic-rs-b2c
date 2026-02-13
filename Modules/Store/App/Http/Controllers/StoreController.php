@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Modules\Core\App\Entities\Country;
+use Modules\Core\App\Entities\Currency;
 use Modules\Store\App\Http\Requests\StoreStoreRequest;
 use Modules\Store\App\Http\Requests\UpdateStoreRequest;
 use Modules\Store\App\Models\Store;
@@ -40,7 +42,11 @@ class StoreController extends Controller
 
     public function create(): View
     {
-        return view('store::create');
+        $countries = Country::active()->sorted()->get();
+        $currencies = Currency::active()->sorted()->get();
+        $timezones = \DateTimeZone::listIdentifiers();
+
+        return view('store::create', compact('countries', 'currencies', 'timezones'));
     }
 
     public function store(StoreStoreRequest $request): RedirectResponse
@@ -55,7 +61,11 @@ class StoreController extends Controller
 
     public function edit(Store $store): View
     {
-        return view('store::edit', compact('store'));
+        $countries = Country::active()->sorted()->get();
+        $currencies = Currency::active()->sorted()->get();
+        $timezones = \DateTimeZone::listIdentifiers();
+
+        return view('store::edit', compact('store', 'countries', 'currencies', 'timezones'));
     }
 
     public function update(UpdateStoreRequest $request, Store $store): RedirectResponse

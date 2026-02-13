@@ -53,21 +53,35 @@
     </div>
     <div class="col-md-4">
         <label class="form-label">{{ __('store::store.country') }}</label>
-        <input type="text" name="country" class="form-control" value="{{ old('country', $store?->country ?? '') }}" />
+        <select name="country" class="form-select @error('country') is-invalid @enderror" data-control="select2" data-placeholder="{{ __('store::store.select_country') }}" data-allow-clear="true">
+            <option value=""></option>
+            @foreach ($countries ?? [] as $country)
+            <option value="{{ $country->code }}" @selected(old('country', $store?->country ?? '') == $country->code || old('country', $store?->country ?? '') == $country->name)>{{ $country->name }} ({{ $country->code }})</option>
+            @endforeach
+        </select>
     </div>
 </div>
 <div class="row mb-4">
     <div class="col-md-3">
         <label class="form-label">{{ __('store::store.currency') }}</label>
-        <input type="text" name="currency" class="form-control" value="{{ old('currency', $store?->currency ?? 'RSD') }}" maxlength="3" />
+        <select name="currency" id="store_currency" class="form-select @error('currency') is-invalid @enderror" data-control="select2" data-placeholder="{{ __('store::store.select_currency') }}" data-allow-clear="true">
+            <option value=""></option>
+            @foreach ($currencies ?? [] as $currency)
+            <option value="{{ $currency->code }}" data-symbol="{{ $currency->symbol ?? '' }}" @selected(old('currency', $store?->currency ?? 'RSD') == $currency->code)>{{ $currency->code }} - {{ $currency->name }}</option>
+            @endforeach
+        </select>
     </div>
     <div class="col-md-3">
         <label class="form-label">{{ __('store::store.currency_symbol') }}</label>
-        <input type="text" name="currency_symbol" class="form-control" value="{{ old('currency_symbol', $store?->currency_symbol ?? 'din') }}" />
+        <input type="text" name="currency_symbol" id="store_currency_symbol" class="form-control" value="{{ old('currency_symbol', $store?->currency_symbol ?? 'din') }}" />
     </div>
     <div class="col-md-3">
         <label class="form-label">{{ __('store::store.timezone') }}</label>
-        <input type="text" name="timezone" class="form-control" value="{{ old('timezone', $store?->timezone ?? 'Europe/Belgrade') }}" />
+        <select name="timezone" class="form-select @error('timezone') is-invalid @enderror" data-control="select2" data-placeholder="{{ __('store::store.select_timezone') }}">
+            @foreach ($timezones ?? [] as $tz)
+            <option value="{{ $tz }}" @selected(old('timezone', $store?->timezone ?? 'Europe/Belgrade') == $tz)>{{ $tz }}</option>
+            @endforeach
+        </select>
     </div>
     <div class="col-md-3">
         <label class="form-label">{{ __('store::store.locale') }}</label>
@@ -92,3 +106,20 @@
         <div class="form-text fs-7">{{ __('store::store.is_default_hint') }}</div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var currencySelect = document.getElementById('store_currency');
+    var symbolInput = document.getElementById('store_currency_symbol');
+    if (currencySelect && symbolInput) {
+        currencySelect.addEventListener('change', function() {
+            var option = this.options[this.selectedIndex];
+            if (option && option.dataset.symbol) {
+                symbolInput.value = option.dataset.symbol;
+            }
+        });
+    }
+});
+</script>
+@endpush

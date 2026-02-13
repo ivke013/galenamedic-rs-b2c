@@ -18,6 +18,7 @@ class StoreStoreRequestTest extends TestCase
     {
         parent::setUp();
         $this->seed(StorePermissionsSeeder::class);
+        $this->seed(\Modules\Core\Database\Seeders\CoreDatabaseSeeder::class);
     }
 
     private function createRequest(array $data, ?bool $withPermission = true): StoreStoreRequest
@@ -115,16 +116,53 @@ class StoreStoreRequestTest extends TestCase
         $this->assertArrayHasKey('email', $validator->errors()->toArray());
     }
 
-    public function test_rules_validate_currency_size_when_provided(): void
+    public function test_rules_reject_currency_not_in_core(): void
     {
         $request = $this->createRequest([
             'name' => 'Test',
             'domain' => 'test.local',
-            'currency' => 'EURO',
+            'currency' => 'XXX',
         ], true);
         $validator = $this->app['validator']->make($request->all(), $request->rules());
         $this->assertTrue($validator->fails());
         $this->assertArrayHasKey('currency', $validator->errors()->toArray());
+    }
+
+    public function test_rules_reject_country_not_in_core(): void
+    {
+        $request = $this->createRequest([
+            'name' => 'Test',
+            'domain' => 'test.local',
+            'country' => 'XX',
+        ], true);
+        $validator = $this->app['validator']->make($request->all(), $request->rules());
+        $this->assertTrue($validator->fails());
+        $this->assertArrayHasKey('country', $validator->errors()->toArray());
+    }
+
+    public function test_rules_reject_invalid_timezone(): void
+    {
+        $request = $this->createRequest([
+            'name' => 'Test',
+            'domain' => 'test.local',
+            'timezone' => 'Invalid/Timezone',
+        ], true);
+        $validator = $this->app['validator']->make($request->all(), $request->rules());
+        $this->assertTrue($validator->fails());
+        $this->assertArrayHasKey('timezone', $validator->errors()->toArray());
+    }
+
+    public function test_rules_accept_valid_country_currency_timezone(): void
+    {
+        $request = $this->createRequest([
+            'name' => 'Test',
+            'domain' => 'test.local',
+            'country' => 'RS',
+            'currency' => 'RSD',
+            'timezone' => 'Europe/Belgrade',
+        ], true);
+        $validator = $this->app['validator']->make($request->all(), $request->rules());
+        $this->assertFalse($validator->fails());
     }
 
     public function test_rules_accept_full_valid_data(): void
@@ -138,9 +176,9 @@ class StoreStoreRequestTest extends TestCase
             'address' => 'Street 1',
             'city' => 'Belgrade',
             'zip_code' => '11000',
-            'country' => 'Serbia',
+            'country' => 'RS',
             'currency' => 'RSD',
-            'currency_symbol' => 'din',
+            'currency_symbol' => 'дин',
             'timezone' => 'Europe/Belgrade',
             'locale' => 'sr',
         ], true);

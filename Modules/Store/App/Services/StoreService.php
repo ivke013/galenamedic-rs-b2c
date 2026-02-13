@@ -5,6 +5,7 @@ namespace Modules\Store\App\Services;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Modules\Core\App\Entities\Currency;
 use Modules\Store\App\Models\Store;
 
 /**
@@ -34,6 +35,8 @@ class StoreService
             $data['code'] = strtoupper(Str::limit(Str::slug($data['name'], ''), 20));
         }
 
+        $data = $this->syncCurrencySymbol($data);
+
         if (!empty($data['is_default'])) {
             Store::where('id', '!=', 0)->update(['is_default' => false]);
         }
@@ -48,6 +51,8 @@ class StoreService
     {
         $oldDomain = $store->domain;
         $wasDefault = $store->is_default;
+
+        $data = $this->syncCurrencySymbol($data);
 
         if (!empty($data['is_default']) && !$wasDefault) {
             Store::where('id', '!=', $store->id)->update(['is_default' => false]);
@@ -72,6 +77,18 @@ class StoreService
         }
 
         return $deleted;
+    }
+
+    private function syncCurrencySymbol(array $data): array
+    {
+        if (!empty($data['currency'])) {
+            $currency = Currency::where('code', $data['currency'])->first();
+            if ($currency && $currency->symbol) {
+                $data['currency_symbol'] = $currency->symbol;
+            }
+        }
+
+        return $data;
     }
 
     private function invalidateStoreCache(?string $domain = null, ?string $oldDomain = null): void

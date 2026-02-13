@@ -20,6 +20,7 @@ class StoreCrudTest extends TestCase
         parent::setUp();
         Theme::set('admin-default');
         $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
+        $this->seed(\Modules\Core\Database\Seeders\CoreDatabaseSeeder::class);
         Store::create([
             'name' => 'Default',
             'domain' => 'localhost',
@@ -60,12 +61,45 @@ class StoreCrudTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_create_form_shows_country_currency_timezone_selects(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.stores.create'));
+
+        $response->assertOk();
+        $response->assertSee('store_currency');
+        $response->assertSee('store_currency_symbol');
+        $response->assertSee('select2');
+        $response->assertSee('Europe/Belgrade');
+    }
+
+    public function test_edit_form_shows_country_currency_timezone_selects(): void
+    {
+        $store = Store::create([
+            'name' => 'Edit Me',
+            'domain' => 'editme.local',
+            'code' => 'EM',
+            'country' => 'RS',
+            'currency' => 'RSD',
+            'timezone' => 'Europe/Belgrade',
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.stores.edit', $store));
+
+        $response->assertOk();
+        $response->assertSee('store_currency');
+        $response->assertSee('store_currency_symbol');
+    }
+
     public function test_store_creates_new_store(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.stores.store'), [
             'name' => 'New Store',
             'domain' => 'newstore.local',
             'code' => 'NEW',
+            'country' => 'RS',
+            'currency' => 'RSD',
+            'timezone' => 'Europe/Belgrade',
             'is_active' => 1,
             'is_default' => 0,
         ]);

@@ -3,6 +3,7 @@
 namespace Modules\Store\App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreStoreRequest extends FormRequest
 {
@@ -28,10 +29,10 @@ class StoreStoreRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:500'],
             'city' => ['nullable', 'string', 'max:100'],
             'zip_code' => ['nullable', 'string', 'max:20'],
-            'country' => ['nullable', 'string', 'max:100'],
-            'currency' => ['nullable', 'string', 'size:3', 'alpha'],
+            'country' => ['nullable', Rule::exists('countries', 'code')],
+            'currency' => ['nullable', Rule::exists('currencies', 'code')],
             'currency_symbol' => ['nullable', 'string', 'max:10'],
-            'timezone' => ['nullable', 'string', 'max:50', 'timezone:all'],
+            'timezone' => ['nullable', Rule::in(\DateTimeZone::listIdentifiers())],
             'locale' => ['nullable', 'string', 'max:10', 'regex:/^[a-z]{2}(_[A-Z]{2})?$/'],
             'is_active' => ['sometimes', 'boolean'],
             'is_default' => ['sometimes', 'boolean'],

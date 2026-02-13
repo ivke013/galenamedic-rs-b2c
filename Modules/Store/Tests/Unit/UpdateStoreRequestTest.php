@@ -19,6 +19,7 @@ class UpdateStoreRequestTest extends TestCase
     {
         parent::setUp();
         $this->seed(StorePermissionsSeeder::class);
+        $this->seed(\Modules\Core\Database\Seeders\CoreDatabaseSeeder::class);
     }
 
     private function createRequest(Store $store, array $data, ?bool $withPermission = true): UpdateStoreRequest
@@ -126,5 +127,41 @@ class UpdateStoreRequestTest extends TestCase
         $errors = $validator->errors()->toArray();
         $this->assertArrayHasKey('name', $errors);
         $this->assertArrayHasKey('domain', $errors);
+    }
+
+    public function test_rules_reject_invalid_country_on_update(): void
+    {
+        $store = Store::create([
+            'name' => 'Store',
+            'domain' => 'store.local',
+            'code' => 'S',
+            'is_active' => true,
+        ]);
+        $request = $this->createRequest($store, [
+            'name' => 'Updated',
+            'domain' => 'store.local',
+            'country' => 'XX',
+        ], true);
+        $validator = $this->app['validator']->make($request->all(), $request->rules());
+        $this->assertTrue($validator->fails());
+        $this->assertArrayHasKey('country', $validator->errors()->toArray());
+    }
+
+    public function test_rules_reject_invalid_timezone_on_update(): void
+    {
+        $store = Store::create([
+            'name' => 'Store',
+            'domain' => 'store.local',
+            'code' => 'S',
+            'is_active' => true,
+        ]);
+        $request = $this->createRequest($store, [
+            'name' => 'Updated',
+            'domain' => 'store.local',
+            'timezone' => 'Invalid/Zone',
+        ], true);
+        $validator = $this->app['validator']->make($request->all(), $request->rules());
+        $this->assertTrue($validator->fails());
+        $this->assertArrayHasKey('timezone', $validator->errors()->toArray());
     }
 }
