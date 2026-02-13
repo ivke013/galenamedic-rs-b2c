@@ -17,6 +17,13 @@
             <h2>{{ __('store::store.stores_list') }}</h2>
         </div>
         <div class="card-toolbar">
+            <button type="button" class="btn btn-light-primary me-3" data-bs-toggle="modal" data-bs-target="#store_help_modal">
+                <i class="ki-duotone ki-information-5 fs-2">
+                    <span class="path1"></span>
+                    <span class="path2"></span>
+                </i>
+                {{ __('store::store.help.button') }}
+            </button>
             @can('stores.create')
             <a href="{{ route('admin.stores.create') }}" class="btn btn-primary">{{ __('store::store.add_store') }}</a>
             @endcan
@@ -94,4 +101,6 @@
         @endif
     </div>
 </div>
+
+@include('store::partials.help-modal')
 @endsection

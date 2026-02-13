@@ -32,4 +32,17 @@ return [
     'actions' => 'Akcije',
     'edit' => 'Izmeni',
     'delete' => 'Obriši',
+
+    'help' => [
+        'button' => 'Pomoć',
+        'title' => 'Prodavnice – Uputstvo',
+        'intro_title' => 'Šta je modul Prodavnice?',
+        'intro_body' => '<p>Modul Prodavnice omogućava upravljanje više prodavnica (multi-store). Svaka prodavnica ima svoj domen, valutu, jezik i vremensku zonu.</p><p><strong>StoreResolver</strong> – pri svakom web zahtevu sistem određuje koju prodavnicu koristiti na osnovu host-a (npr. <code>shop1.primer.rs</code>). Ako nema poklapanja, koristi podrazumevanu prodavnicu.</p>',
+        'usage_title' => 'Kako koristiti',
+        'usage_body' => '<ul><li><strong>Dodaj prodavnicu</strong> – kreiraj novu sa domenom, nazivom i ostalim podešavanjima.</li><li><strong>Izmeni</strong> – promeni podatke. Pri promeni domena invalidira se StoreResolver cache.</li><li><strong>Obriši</strong> – ukloni prodavnicu. Mora postojati bar jedna (inače aplikacija vraća 503).</li><li><strong>Domen</strong> – mora odgovarati host-u koji korisnici unose (npr. <code>localhost</code>, <code>shop.primer.rs</code>). Bez <code>www.</code> – normalizuje se automatski.</li><li><strong>Podrazumevana</strong> – samo jedna može biti. Koristi se kada nijedna ne odgovara domenu zahteva.</li></ul>',
+        'fields_title' => 'Opis polja',
+        'fields_body' => '<ul><li><strong>Naziv</strong> – prikazno ime prodavnice.</li><li><strong>Domen</strong> – jedinstven host (npr. <code>primer.rs</code>, <code>localhost</code>). StoreResolver ga koristi za uparivanje.</li><li><strong>Šifra</strong> – kratak identifikator (npr. DEFAULT, STORE1). Jedinstven.</li><li><strong>Email, Telefon</strong> – kontakt podaci.</li><li><strong>Adresa, Grad, Poštanski broj, Država</strong> – adresni podaci.</li><li><strong>Valuta</strong> – ISO kod (npr. RSD, EUR, USD).</li><li><strong>Vremenska zona</strong> – npr. Europe/Belgrade.</li><li><strong>Jezik</strong> – podrazumevani jezik (npr. sr, en).</li><li><strong>Aktivna</strong> – neaktivne prodavnice StoreResolver ne koristi.</li><li><strong>Podrazumevana</strong> – fallback kada domen ne odgovara.</li></ul>',
+        'resolver_title' => 'StoreResolver',
+        'resolver_body' => '<p>Pri svakom zahtevu:</p><ol><li>Uzima host iz zahteva (npr. <code>www.shop.com</code> → <code>shop.com</code>).</li><li>Traži aktivnu prodavnicu po domenu.</li><li>Ako ne nađe → koristi podrazumevanu.</li><li>Ako i dalje nema → prvu aktivnu.</li><li>Postavlja <code>currentStore</code>, locale i timezone.</li></ol><p>U kodu koristi <code>currentStore()</code> za pristup trenutnoj prodavnici.</p>',
+    ],
 ];

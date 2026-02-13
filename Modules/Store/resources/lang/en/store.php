@@ -32,4 +32,17 @@ return [
     'actions' => 'Actions',
     'edit' => 'Edit',
     'delete' => 'Delete',
+
+    'help' => [
+        'button' => 'Help',
+        'title' => 'Stores – User Guide',
+        'intro_title' => 'What is the Stores module?',
+        'intro_body' => '<p>The Stores module allows you to manage multiple stores (multi-store). Each store has its own domain, currency, locale, and timezone.</p><p><strong>StoreResolver</strong> – on each web request, the system determines which store to use based on the request host (e.g. <code>shop1.example.com</code>). If no store matches, it falls back to the default store.</p>',
+        'usage_title' => 'How to use',
+        'usage_body' => '<ul><li><strong>Add store</strong> – create a new store with domain, name, and other settings.</li><li><strong>Edit</strong> – change store data. When changing the domain, the StoreResolver cache is invalidated.</li><li><strong>Delete</strong> – remove the store. At least one store must exist (otherwise the application will return 503).</li><li><strong>Domain</strong> – must match the host users enter (e.g. <code>localhost</code>, <code>shop.example.com</code>). Use <code>www.</code>-free form – it is normalized automatically.</li><li><strong>Default store</strong> – only one can be default. Used when no store matches the request domain.</li></ul>',
+        'fields_title' => 'Field descriptions',
+        'fields_body' => '<ul><li><strong>Name</strong> – display name of the store.</li><li><strong>Domain</strong> – unique host (e.g. <code>example.com</code>, <code>localhost</code>). Used by StoreResolver for matching.</li><li><strong>Code</strong> – short identifier (e.g. DEFAULT, STORE1). Unique.</li><li><strong>Email, Phone</strong> – contact details.</li><li><strong>Address, City, ZIP, Country</strong> – address data.</li><li><strong>Currency</strong> – ISO code (e.g. RSD, EUR, USD).</li><li><strong>Timezone</strong> – e.g. Europe/Belgrade.</li><li><strong>Locale</strong> – default language (e.g. sr, en).</li><li><strong>Active</strong> – inactive stores are not used by StoreResolver.</li><li><strong>Default</strong> – fallback store when domain does not match.</li></ul>',
+        'resolver_title' => 'StoreResolver',
+        'resolver_body' => '<p>On each request:</p><ol><li>Gets host from the request (e.g. <code>www.shop.com</code> → <code>shop.com</code>).</li><li>Finds active store by domain.</li><li>If not found → uses default store.</li><li>If still not found → uses first active store.</li><li>Sets <code>currentStore</code>, locale, and timezone.</li></ol><p>Use <code>currentStore()</code> in code to get the current store.</p>',
+    ],
 ];

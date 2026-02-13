@@ -83,7 +83,9 @@ class StoreService
         if ($oldDomain) {
             $keys[] = 'store:domain:' . strtolower($oldDomain);
         }
-        Cache::delete(array_unique($keys));
+        foreach (array_unique($keys) as $key) {
+            Cache::forget($key);
+        }
     }
 
     public function getAllActive(): \Illuminate\Support\Collection
