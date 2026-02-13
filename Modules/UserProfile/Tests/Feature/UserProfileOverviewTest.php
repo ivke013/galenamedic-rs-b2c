@@ -2,9 +2,10 @@
 
 namespace Modules\UserProfile\Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Core\Database\Seeders\CountriesSeeder;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Models\UserSession;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -23,6 +24,7 @@ class UserProfileOverviewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed(CountriesSeeder::class);
         Role::create(['name' => 'admin', 'guard_name' => 'web']);
         $this->user = User::factory()->create([
             'first_name' => 'John',
@@ -366,7 +368,7 @@ class UserProfileOverviewTest extends TestCase
             'address' => 'New Street',
             'city' => 'Novi Sad',
             'zip_code' => '21000',
-            'country' => 'Serbia',
+            'country' => 'RS',
             'contact_1' => '+381601234567',
             'contact_2' => '',
             'website' => 'https://example.com',
@@ -380,6 +382,20 @@ class UserProfileOverviewTest extends TestCase
         $this->assertSame('Smith', $this->user->last_name);
         $this->assertSame('jane@example.com', $this->user->email);
         $this->assertSame('0101990800001', $this->user->jmbg);
+        $this->assertSame('RS', $this->user->country);
+    }
+
+    public function test_edit_profile_validation_country_must_be_valid_code(): void
+    {
+        $response = $this->actingAs($this->user)->postJson(route('admin.user-profile.profile-details.update'), [
+            'first_name' => 'John',
+            'last_name' => 'Doe',
+            'email' => 'john@example.com',
+            'country' => 'INVALID',
+            '_token' => csrf_token(),
+        ], ['X-Requested-With' => 'XMLHttpRequest']);
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['country']);
     }
 
     public function test_edit_profile_validation_email_required(): void

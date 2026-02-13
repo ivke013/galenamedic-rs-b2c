@@ -3,6 +3,7 @@
 namespace Modules\UserManager\Tests\Unit;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Core\Database\Seeders\CountriesSeeder;
 use Modules\UserManager\App\Http\Requests\AdminStoreUserRequest;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\Tests\UserManagerTestSetup;
@@ -15,6 +16,7 @@ class AdminStoreUserRequestTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed(CountriesSeeder::class);
         $this->seedRolesAndPermissions();
         $this->createTestUsers();
     }
@@ -196,11 +198,57 @@ class AdminStoreUserRequestTest extends TestCase
             'address' => 'Test Street 1',
             'city' => 'Belgrade',
             'zip_code' => '11000',
-            'country' => 'Serbia',
+            'country' => 'RS',
             'contact_1' => '+381111234567',
             'contact_2' => '+381987654321',
             'website' => 'https://example.com',
             'jmbg' => '1234567890123',
+        ], $this->admin);
+        $validator = $this->app['validator']->make($request->all(), $request->rules());
+        $this->assertFalse($validator->fails());
+    }
+
+    public function test_rules_reject_invalid_country_code(): void
+    {
+        $request = $this->createRequest([
+            'name' => 'New User',
+            'first_name' => 'New',
+            'last_name' => 'User',
+            'email' => 'countrytest@example.com',
+            'role' => 'User',
+            'status' => 1,
+            'country' => 'XX',
+        ], $this->admin);
+        $validator = $this->app['validator']->make($request->all(), $request->rules());
+        $this->assertTrue($validator->fails());
+        $this->assertArrayHasKey('country', $validator->errors()->toArray());
+    }
+
+    public function test_rules_accept_null_country(): void
+    {
+        $request = $this->createRequest([
+            'name' => 'New User',
+            'first_name' => 'New',
+            'last_name' => 'User',
+            'email' => 'nullcountry@example.com',
+            'role' => 'User',
+            'status' => 1,
+            'country' => null,
+        ], $this->admin);
+        $validator = $this->app['validator']->make($request->all(), $request->rules());
+        $this->assertFalse($validator->fails());
+    }
+
+    public function test_rules_accept_valid_country_code(): void
+    {
+        $request = $this->createRequest([
+            'name' => 'New User',
+            'first_name' => 'New',
+            'last_name' => 'User',
+            'email' => 'validcountry@example.com',
+            'role' => 'User',
+            'status' => 1,
+            'country' => 'RS',
         ], $this->admin);
         $validator = $this->app['validator']->make($request->all(), $request->rules());
         $this->assertFalse($validator->fails());

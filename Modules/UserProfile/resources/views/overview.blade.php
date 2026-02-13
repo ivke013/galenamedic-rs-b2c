@@ -784,7 +784,13 @@
 							<div class="row mb-6">
 								<label class="col-lg-4 col-form-label fw-semibold fs-6">{{ __('userprofile::userprofile.profile.fields.country') }}</label>
 								<div class="col-lg-8 fv-row">
-									<input type="text" name="country" class="form-control form-control-lg form-control-solid" placeholder="{{ __('userprofile::userprofile.profile.fields.country') }}" value="{{ old('country', $user->country) }}" />
+									<select name="country" class="form-select form-select-lg form-select-solid @error('country') is-invalid @enderror" data-control="select2" data-placeholder="{{ __('userprofile::userprofile.profile.fields.select_country') }}" data-allow-clear="true">
+										<option value=""></option>
+										@foreach ($countries ?? [] as $c)
+										<option value="{{ $c->code }}" @selected(old('country', $user->country) == $c->code || old('country', $user->country) == $c->name)>{{ $c->name }} ({{ $c->code }})</option>
+										@endforeach
+									</select>
+									@error('country')<div class="invalid-feedback">{{ $message }}</div>@enderror
 								</div>
 							</div>
 							<div class="row mb-6">

@@ -16,7 +16,7 @@
     <div class="card-body">
         <form action="{{ route('admin.users.store') }}" method="POST">
             @csrf
-            @include('usermanager::users.partials.add_user_form', ['assignableRoles' => $roles ?? []])
+            @include('usermanager::users.partials.add_user_form', ['assignableRoles' => $roles ?? [], 'countries' => $countries ?? []])
             <div class="d-flex justify-content-end gap-2 pt-5 border-top mt-5">
                 <a href="{{ route('admin.users.index') }}" class="btn btn-light">{{ __('usermanager::usermanager.back') }}</a>
                 <button type="submit" class="btn btn-primary">{{ __('usermanager::usermanager.submit') }}</button>

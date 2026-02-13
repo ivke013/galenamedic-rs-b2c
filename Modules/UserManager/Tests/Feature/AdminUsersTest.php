@@ -4,6 +4,7 @@ namespace Modules\UserManager\Tests\Feature;
 
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Core\Database\Seeders\CountriesSeeder;
 use Modules\UserManager\App\Enums\UserStatus;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\Tests\UserManagerTestSetup;
@@ -22,6 +23,7 @@ class AdminUsersTest extends TestCase
     {
         parent::setUp();
         Theme::set('admin-default');
+        $this->seed(CountriesSeeder::class);
         $this->seedRolesAndPermissions();
         $this->createTestUsers();
     }
@@ -198,7 +200,7 @@ class AdminUsersTest extends TestCase
             'address' => 'Test Street 1',
             'city' => 'Belgrade',
             'zip_code' => '11000',
-            'country' => 'Serbia',
+            'country' => 'RS',
             'contact_1' => '+381111234567',
             'contact_2' => '+381987654321',
             'website' => 'https://example.com',
@@ -217,7 +219,7 @@ class AdminUsersTest extends TestCase
         $this->assertEquals('Test Street 1', $created->address);
         $this->assertEquals('Belgrade', $created->city);
         $this->assertEquals('11000', $created->zip_code);
-        $this->assertEquals('Serbia', $created->country);
+        $this->assertEquals('RS', $created->country);
         $this->assertEquals('+381111234567', $created->contact_1);
         $this->assertEquals('+381987654321', $created->contact_2);
         $this->assertEquals('https://example.com', $created->website);

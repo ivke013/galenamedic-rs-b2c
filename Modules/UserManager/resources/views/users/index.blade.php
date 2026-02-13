@@ -190,7 +190,7 @@
                         <div class="modal-body scroll-y mx-5 mx-xl-15 my-7">
                             <form id="kt_modal_add_user_form" class="form" action="{{ route('admin.users.store') }}" method="POST">
                                 @csrf
-                                @include('usermanager::users.partials.add_user_form', ['assignableRoles' => $assignableRolesForCreate ?? []])
+                                @include('usermanager::users.partials.add_user_form', ['assignableRoles' => $assignableRolesForCreate ?? [], 'countries' => $countries ?? []])
                                 <div class="d-flex justify-content-end gap-2 pt-5 border-top">
                                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('usermanager::usermanager.discard') }}</button>
                                     <button type="submit" class="btn btn-primary">

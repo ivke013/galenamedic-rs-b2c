@@ -2,6 +2,7 @@
 
 namespace Modules\UserProfile\App\Services;
 
+use Modules\Core\App\Entities\Country;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Models\UserSession;
 use App\Services\Localization\LocaleService;
@@ -53,6 +54,7 @@ class UserProfileOverviewService
 
         return [
             'user' => $user,
+            'countries' => Country::active()->sorted()->get(),
             'userIsOnline' => $userIsOnline,
             'userActivities' => Activity::with('causer')
                 ->where(function ($q) use ($user) {

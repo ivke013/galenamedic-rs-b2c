@@ -63,7 +63,12 @@
     </div>
     <div class="col-md-3 fv-row">
         <label class="fw-semibold fs-6 mb-2">{{ __('usermanager::usermanager.country') }}</label>
-        <input type="text" name="country" class="form-control form-control-solid @error('country') is-invalid @enderror" value="{{ old('country') }}" placeholder="{{ __('usermanager::usermanager.country') }}" />
+        <select name="country" class="form-select form-select-solid @error('country') is-invalid @enderror" data-control="select2" data-placeholder="{{ __('usermanager::usermanager.select_country') }}" data-allow-clear="true">
+            <option value=""></option>
+            @foreach ($countries ?? [] as $country)
+            <option value="{{ $country->code }}" @selected(old('country') == $country->code || old('country') == $country->name)>{{ $country->name }} ({{ $country->code }})</option>
+            @endforeach
+        </select>
         @error('country')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 </div>

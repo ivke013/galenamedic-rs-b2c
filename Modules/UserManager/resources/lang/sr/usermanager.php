@@ -57,6 +57,7 @@ return [
     'zip_code' => 'Poštanski broj',
     'city' => 'Mesto',
     'country' => 'Država',
+    'select_country' => 'Izaberite državu',
     'contact_1' => 'Kontakt 1',
     'contact_2' => 'Kontakt 2',
     'website' => 'Website',

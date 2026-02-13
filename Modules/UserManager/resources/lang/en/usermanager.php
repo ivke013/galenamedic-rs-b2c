@@ -57,6 +57,7 @@ return [
     'zip_code' => 'Postal Code',
     'city' => 'City',
     'country' => 'Country',
+    'select_country' => 'Select country',
     'contact_1' => 'Contact 1',
     'contact_2' => 'Contact 2',
     'website' => 'Website',

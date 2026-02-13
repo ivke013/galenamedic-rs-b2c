@@ -10,6 +10,7 @@ use Illuminate\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Modules\Core\App\Entities\Country;
 use Modules\UserManager\App\Enums\UserStatus;
 use Modules\UserManager\App\Http\Requests\AdminStoreUserRequest;
 use Modules\UserManager\App\Models\User;
@@ -122,7 +123,8 @@ class UserController extends Controller
             ]);
         }
 
-        return view('usermanager::users.index', compact('users', 'roles', 'assignableRolesForCreate', 'sortColumn', 'sortDir', 'roleHierarchy'));
+        $countries = Country::active()->sorted()->get();
+        return view('usermanager::users.index', compact('users', 'roles', 'assignableRolesForCreate', 'sortColumn', 'sortDir', 'roleHierarchy', 'countries'));
     }
 
     /**
@@ -198,7 +200,8 @@ class UserController extends Controller
         $actor = $this->getEffectiveActor($request);
         $allRoles = Role::withoutGlobalScopes()->orderBy('name')->pluck('name', 'name')->toArray();
         $roles = $this->roleHierarchy->filterAssignableRoles($actor ?? Auth::user(), $allRoles);
-        return view('usermanager::users.create', compact('roles'));
+        $countries = Country::active()->sorted()->get();
+        return view('usermanager::users.create', compact('roles', 'countries'));
     }
 
     /**

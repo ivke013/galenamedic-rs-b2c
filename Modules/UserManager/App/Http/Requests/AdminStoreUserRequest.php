@@ -45,7 +45,7 @@ class AdminStoreUserRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:255'],
             'zip_code' => ['nullable', 'string', 'max:50'],
-            'country' => ['nullable', 'string', 'max:255'],
+            'country' => ['nullable', Rule::exists('countries', 'code')],
             'contact_1' => ['nullable', 'string', 'max:100'],
             'contact_2' => ['nullable', 'string', 'max:100'],
             'website' => ['nullable', 'string', 'max:255'],
