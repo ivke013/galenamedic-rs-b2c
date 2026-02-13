@@ -206,7 +206,6 @@ return [
         'permissions' => ['view' => 'Pregled', 'create' => 'Kreiranje', 'update' => 'Izmena', 'delete' => 'Brisanje'],
         'stores' => ['view' => 'Pregled prodavnica', 'create' => 'Kreiranje prodavnice', 'update' => 'Izmena prodavnice', 'delete' => 'Brisanje prodavnice'],
         'settings' => [
-            'store' => ['*' => 'Prodavnica'],
             'payments' => ['*' => 'Plaćanja'],
             'shipping' => ['*' => 'Isporuka'],
             'theme' => ['*' => 'Tema'],

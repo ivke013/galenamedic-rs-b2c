@@ -14,15 +14,6 @@ class SettingsDefaultsSeeder extends Seeder
     public function run(): void
     {
         $groups = [
-            'store' => [
-                'store_name' => 'Store',
-                'store_email' => 'store@example.com',
-                'store_address' => '',
-                'store_phone' => '',
-                'currency' => 'RSD',
-                'currency_symbol' => 'RSD',
-                'tax_rate' => 20,
-            ],
             'theme' => [
                 'active_theme' => 'storefront-clasic',
                 'storefront_theme' => 'storefront-clasic',

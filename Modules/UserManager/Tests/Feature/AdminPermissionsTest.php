@@ -23,7 +23,7 @@ class AdminPermissionsTest extends TestCase
     {
         parent::setUp();
         Theme::set('admin-default');
-        $this->seedRolesAndPermissions(['settings.store.*', 'settings.theme.*', 'settings.localization.*']);
+        $this->seedRolesAndPermissions(['settings.theme.*', 'settings.localization.*']);
         $this->createTestUsers();
     }
 
@@ -369,14 +369,14 @@ class AdminPermissionsTest extends TestCase
 
     // --- settings permissions (Settings module uses canany; tested in Settings module) ---
 
-    public function test_admin_has_settings_store_permission(): void
+    public function test_admin_has_settings_localization_permission(): void
     {
-        $this->assertTrue($this->admin->can('settings.store.*'));
+        $this->assertTrue($this->admin->can('settings.localization.*'));
     }
 
     public function test_manager_does_not_have_settings_permission(): void
     {
-        $this->assertFalse($this->manager->can('settings.store.*'));
+        $this->assertFalse($this->manager->can('settings.localization.*'));
     }
 
     // --- Permission groups visibility in roles form ---

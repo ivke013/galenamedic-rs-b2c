@@ -22,8 +22,8 @@ class SettingsIndexTest extends TestCase
         Theme::set('admin-default');
         $this->seed(SettingsDefaultsSeeder::class);
         $role = Role::create(['name' => 'admin', 'guard_name' => 'web']);
-        Permission::create(['name' => 'settings.store.*', 'guard_name' => 'web']);
-        $role->givePermissionTo('settings.store.*');
+        Permission::create(['name' => 'settings.localization.*', 'guard_name' => 'web']);
+        $role->givePermissionTo('settings.localization.*');
         $this->admin = User::factory()->create();
         $this->admin->assignRole('admin');
     }
@@ -41,10 +41,4 @@ class SettingsIndexTest extends TestCase
         $response->assertViewIs('settings::index');
     }
 
-    public function test_store_settings_index_renders_for_authorized_user(): void
-    {
-        $response = $this->actingAs($this->admin)->get(route('admin.settings.store.index'));
-        $response->assertOk();
-        $response->assertViewIs('settings::store.index');
-    }
 }

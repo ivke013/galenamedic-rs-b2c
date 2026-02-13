@@ -2,7 +2,6 @@
 
 return [
     'overview' => 'Pregled',
-    'store' => 'Prodavnica',
     'localization' => 'Lokalizacija',
     'theme' => 'Tema',
     'notifications' => 'Obaveštenja',
@@ -11,13 +10,6 @@ return [
     'shipping' => 'Dostava',
     'updated' => 'Podešavanja su uspešno sačuvana.',
     'page_title' => 'Podešavanja',
-    'store_name' => 'Naziv prodavnice',
-    'store_email' => 'Email prodavnice',
-    'store_address' => 'Adresa prodavnice',
-    'store_phone' => 'Telefon prodavnice',
-    'currency' => 'Valuta',
-    'currency_symbol' => 'Simbol valute',
-    'tax_rate' => 'Stopa poreza (%)',
     'default_language' => 'Podrazumevani jezik',
     'enabled_languages' => 'Omogućeni jezici',
     'fallback_language' => 'Rezervni jezik',

@@ -2,7 +2,6 @@
 
 return [
     'overview' => 'Overview',
-    'store' => 'Store',
     'localization' => 'Localization',
     'theme' => 'Theme',
     'notifications' => 'Notifications',
@@ -11,13 +10,6 @@ return [
     'shipping' => 'Shipping',
     'updated' => 'Settings updated successfully.',
     'page_title' => 'Settings',
-    'store_name' => 'Store name',
-    'store_email' => 'Store email',
-    'store_address' => 'Store address',
-    'store_phone' => 'Store phone',
-    'currency' => 'Currency',
-    'currency_symbol' => 'Currency symbol',
-    'tax_rate' => 'Tax rate (%)',
     'default_language' => 'Default language',
     'enabled_languages' => 'Enabled languages',
     'fallback_language' => 'Fallback language',

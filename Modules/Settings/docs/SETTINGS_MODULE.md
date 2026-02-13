@@ -5,8 +5,8 @@ Modul za centralizovano upravljanje podešavanjima aplikacije u admin panelu.
 ## Struktura
 
 - **Kontroleri** – tanki, delegiraju na servise i Form Request validaciju
-- **Servisi** – `StoreSettingsService`, `LocalizationSettingsService`, `ThemeSettingsService`, itd. – čitaju/čuvaju Spatie Laravel Settings
-- **Request klase** – `UpdateStoreSettingsRequest`, `UpdateLocalizationSettingsRequest`, itd. – validacija i autorizacija po tabu
+- **Servisi** – `LocalizationSettingsService`, `ThemeSettingsService`, itd. – čitaju/čuvaju Spatie Laravel Settings
+- **Request klase** – `UpdateLocalizationSettingsRequest`, `UpdateThemeSettingsRequest`, itd. – validacija i autorizacija po tabu
 - **Rute** – sve pod prefiksom `/admin/settings`, middleware `web`, `auth`, i `can:settings.{tab}.*`
 
 ## Tabovi (menu stavke)
@@ -14,7 +14,6 @@ Modul za centralizovano upravljanje podešavanjima aplikacije u admin panelu.
 | Tab            | Permission           | Opis                          |
 |----------------|----------------------|-------------------------------|
 | Overview       | bilo koji settings.* | Pregled sa linkovima na tabove |
-| Store          | settings.store.*     | Naziv, email, adresa, valuta, porez |
 | Localization   | settings.localization.* | Jezici, locale, admin UI jezik |
 | Theme          | settings.theme.*     | Teme, logo, boje              |
 | Notifications  | settings.notifications.* | Email/SMS obaveštenja      |
@@ -24,11 +23,10 @@ Modul za centralizovano upravljanje podešavanjima aplikacije u admin panelu.
 
 ## Jezici
 
-Prevodi u `Modules/Settings/lang/en.php` i `lang/sr.php`. Namespace: `settings`, npr. `__('settings::store')`.
+Prevodi u `Modules/Settings/lang/en.php` i `lang/sr.php`. Namespace: `settings`, npr. `__('settings::localization')`.
 
 ## Testovi
 
-- `Modules/Settings/Tests/Unit/StoreSettingsServiceTest.php` – unit za StoreSettingsService
 - `Modules/Settings/Tests/Feature/SettingsIndexTest.php` – feature za index i auth
 
 Pokretanje: `php artisan test --testsuite=Settings`
