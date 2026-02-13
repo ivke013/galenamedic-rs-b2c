@@ -1,0 +1,11 @@
+{
+  "name": "modules/core",
+  "description": "Core shared module - Currency, Country entities",
+  "type": "library",
+  "autoload": {
+    "psr-4": {
+      "Modules\\Core\\": "",
+      "Modules\\Core\\App\\": "app/"
+    }
+  }
+}

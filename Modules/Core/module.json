@@ -1,0 +1,9 @@
+{
+  "name": "Core",
+  "alias": "core",
+  "description": "Shared module with common entities (Currency, Country) used by other modules",
+  "keywords": ["core", "shared", "currency", "country", "entities"],
+  "priority": 0,
+  "providers": ["Modules\\Core\\App\\Providers\\CoreServiceProvider"],
+  "files": []
+}
