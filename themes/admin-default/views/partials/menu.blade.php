@@ -105,7 +105,7 @@
 	@endcan
 	<!--end:Menu item - Stores-->
 	<!--begin:Menu item - Settings-->
-	@canany(['settings.localization.*', 'settings.theme.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
+	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->routeIs('admin.settings*') ? 'here show' : '' }} menu-accordion">
 		<!--begin:Menu link-->
 		<span class="menu-link">
@@ -132,14 +132,6 @@
 				<a class="menu-link {{ request()->routeIs('admin.settings.localization.*') ? 'active' : '' }}" href="{{ route('admin.settings.localization.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('settings::settings.localization') }}</span>
-				</a>
-			</div>
-			@endcan
-			@can('settings.theme.*')
-			<div class="menu-item">
-				<a class="menu-link {{ request()->routeIs('admin.settings.theme.*') ? 'active' : '' }}" href="{{ route('admin.settings.theme.index') }}">
-					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-					<span class="menu-title">{{ __('settings::settings.theme') }}</span>
 				</a>
 			</div>
 			@endcan

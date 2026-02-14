@@ -14,15 +14,6 @@ class SettingsDefaultsSeeder extends Seeder
     public function run(): void
     {
         $groups = [
-            'theme' => [
-                'active_theme' => 'storefront-clasic',
-                'storefront_theme' => 'storefront-clasic',
-                'admin_theme' => 'admin-default',
-                'logo' => '',
-                'favicon' => '',
-                'primary_color' => '',
-                'secondary_color' => '',
-            ],
             'notifications' => [
                 'email_notifications_enabled' => false,
                 'email_from_address' => 'noreply@example.com',

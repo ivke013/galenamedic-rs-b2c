@@ -208,7 +208,6 @@ return [
         'settings' => [
             'payments' => ['*' => 'Payments'],
             'shipping' => ['*' => 'Shipping'],
-            'theme' => ['*' => 'Theme'],
             'seo' => ['*' => 'SEO'],
             'notifications' => ['*' => 'Notifications'],
             'localization' => ['*' => 'Localization'],

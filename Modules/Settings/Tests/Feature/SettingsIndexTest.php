@@ -41,4 +41,8 @@ class SettingsIndexTest extends TestCase
         $response->assertViewIs('settings::index');
     }
 
+    public function test_theme_settings_route_does_not_exist(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.settings.theme.index'));
+    }
 }

@@ -2,6 +2,12 @@
 
 All notable changes to the Settings module will be documented in this file.
 
+## [1.3.0] - 2026-02-05
+
+### Removed
+
+- **Theme podešavanja** – uklonjena Theme stranica iz Settings modula: ThemeSettingsController, ThemeSettingsService, UpdateThemeSettingsRequest, App\Settings\ThemeSettings, rute, view, dozvole settings.theme.*, prevodi, grupa 'theme' iz baze.
+
 ## [1.2.0] - 2026-02-05
 
 ### Changed

@@ -5,8 +5,8 @@ Modul za centralizovano upravljanje podešavanjima aplikacije u admin panelu.
 ## Struktura
 
 - **Kontroleri** – tanki, delegiraju na servise i Form Request validaciju
-- **Servisi** – `LocalizationSettingsService`, `ThemeSettingsService`, itd. – čitaju/čuvaju Spatie Laravel Settings
-- **Request klase** – `UpdateLocalizationSettingsRequest`, `UpdateThemeSettingsRequest`, itd. – validacija i autorizacija po tabu
+- **Servisi** – `LocalizationSettingsService`, `NotificationSettingsService`, itd. – čitaju/čuvaju Spatie Laravel Settings
+- **Request klase** – `UpdateLocalizationSettingsRequest`, `UpdateNotificationSettingsRequest`, itd. – validacija i autorizacija po tabu
 - **Rute** – sve pod prefiksom `/admin/settings`, middleware `web`, `auth`, i `can:settings.{tab}.*`
 
 ## Tabovi (menu stavke)
@@ -14,8 +14,7 @@ Modul za centralizovano upravljanje podešavanjima aplikacije u admin panelu.
 | Tab            | Permission           | Opis                          |
 |----------------|----------------------|-------------------------------|
 | Overview       | bilo koji settings.* | Pregled sa linkovima na tabove |
-| Localization   | settings.localization.* | Jezici, locale, admin UI jezik |
-| Theme          | settings.theme.*     | Teme, logo, boje              |
+| Localization   | settings.localization.* | Admin default language |
 | Notifications  | settings.notifications.* | Email/SMS obaveštenja      |
 | Payments       | settings.payments.*  | Stripe, PayPal, pouzeće       |
 | SEO            | settings.seo.*       | Meta tagovi, sitemap, analytics |

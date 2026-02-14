@@ -23,7 +23,7 @@ class AdminPermissionsTest extends TestCase
     {
         parent::setUp();
         Theme::set('admin-default');
-        $this->seedRolesAndPermissions(['settings.theme.*', 'settings.localization.*']);
+        $this->seedRolesAndPermissions(['settings.localization.*']);
         $this->createTestUsers();
     }
 

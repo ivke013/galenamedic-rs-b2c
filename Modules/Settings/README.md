@@ -5,17 +5,17 @@ Modul za centralizovano upravljanje podešavanjima u admin panelu.
 ## Arhitektura
 
 - **Kontroleri** – tanki, delegiraju na servise i Form Request validaciju
-- **Servisi** – po jedan po tabu (LocalizationSettingsService, ThemeSettingsService, itd.) – čitaju/čuvaju Spatie Laravel Settings i emituju `SettingsUpdated`
+- **Servisi** – po jedan po tabu (LocalizationSettingsService, NotificationSettingsService, itd.) – čitaju/čuvaju Spatie Laravel Settings i emituju `SettingsUpdated`
 - **Request klase** – validacija i `authorize` (can: settings.{tab}.*) po tabu
 - **Rute** – `/admin/settings`, middleware `web`, `auth`, i `can:settings.{tab}.*`
 
 ## Struktura
 
-- `App/Http/Controllers/` – SettingsController (index), LocalizationSettingsController, ThemeSettingsController, NotificationSettingsController, PaymentSettingsController, SEOSettingsController, ShippingSettingsController
-- `App/Http/Requests/` – UpdateLocalizationSettingsRequest, UpdateThemeSettingsRequest, itd.
-- `App/Services/` – LocalizationSettingsService, ThemeSettingsService, NotificationSettingsService, PaymentSettingsService, SEOSettingsService, ShippingSettingsService
+- `App/Http/Controllers/` – SettingsController (index), LocalizationSettingsController, NotificationSettingsController, PaymentSettingsController, SEOSettingsController, ShippingSettingsController
+- `App/Http/Requests/` – UpdateLocalizationSettingsRequest, UpdateNotificationSettingsRequest, itd.
+- `App/Services/` – LocalizationSettingsService, NotificationSettingsService, NotificationSettingsService, PaymentSettingsService, SEOSettingsService, ShippingSettingsService
 - `App/Http/Middleware/CheckSettingsPermission.php` – opciono za granularnu proveru po tabu
-- `resources/views/` – index, localization/index, theme/index, notifications/index, payments/index, seo/index, shipping/index (svi nasleđuju `layouts.app` admin teme)
+- `resources/views/` – index, localization/index, notifications/index, payments/index, seo/index, shipping/index (svi nasleđuju `layouts.app` admin teme)
 - `lang/en.php`, `lang/sr.php` – prevodi (namespace `settings`)
 - `Tests/Unit/`, `Tests/Feature/` – unit i feature testovi
 - `docs/SETTINGS_MODULE.md` – dokumentacija modula
@@ -24,7 +24,6 @@ Modul za centralizovano upravljanje podešavanjima u admin panelu.
 ## Permission scopes
 
 - `settings.localization.*` – Localization settings
-- `settings.theme.*` – Theme settings
 - `settings.notifications.*` – Notification settings
 - `settings.payments.*` – Payment settings
 - `settings.seo.*` – SEO settings

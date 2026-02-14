@@ -55,7 +55,6 @@ class RolesAndPermissionsSeeder extends Seeder
             // Settings
             'settings.payments.*',
             'settings.shipping.*',
-            'settings.theme.*',
             'settings.seo.*',
             'settings.notifications.*',
             'settings.localization.*',
@@ -92,7 +91,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'roles.view', 'roles.create', 'roles.update', 'roles.delete',
             'permissions.view', 'permissions.create', 'permissions.update', 'permissions.delete',
             'settings.payments.*', 'settings.shipping.*',
-            'settings.theme.*', 'settings.seo.*', 'settings.notifications.*', 'settings.localization.*',
+            'settings.seo.*', 'settings.notifications.*', 'settings.localization.*',
         ];
         // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
         $storePermissions = Permission::where('guard_name', 'web')->where('name', 'like', 'stores.%')->pluck('name')->toArray();

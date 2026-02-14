@@ -3,7 +3,6 @@
 return [
     'overview' => 'Overview',
     'localization' => 'Localization',
-    'theme' => 'Theme',
     'notifications' => 'Notifications',
     'payments' => 'Payments',
     'seo' => 'SEO',
@@ -11,9 +10,6 @@ return [
     'updated' => 'Settings updated successfully.',
     'page_title' => 'Settings',
     'admin_default_language' => 'Admin default language',
-    'active_theme' => 'Active theme',
-    'storefront_theme' => 'Storefront theme',
-    'admin_theme' => 'Admin theme',
     'logo' => 'Logo',
     'favicon' => 'Favicon',
     'primary_color' => 'Primary color',

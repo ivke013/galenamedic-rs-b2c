@@ -208,7 +208,6 @@ return [
         'settings' => [
             'payments' => ['*' => 'Plaćanja'],
             'shipping' => ['*' => 'Isporuka'],
-            'theme' => ['*' => 'Tema'],
             'seo' => ['*' => 'SEO'],
             'notifications' => ['*' => 'Obaveštenja'],
             'localization' => ['*' => 'Lokalizacija'],

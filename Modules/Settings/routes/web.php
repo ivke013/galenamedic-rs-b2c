@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Settings\App\Http\Controllers\SettingsController;
 use Modules\Settings\App\Http\Controllers\LocalizationSettingsController;
-use Modules\Settings\App\Http\Controllers\ThemeSettingsController;
 use Modules\Settings\App\Http\Controllers\NotificationSettingsController;
 use Modules\Settings\App\Http\Controllers\PaymentSettingsController;
 use Modules\Settings\App\Http\Controllers\SEOSettingsController;
@@ -20,17 +19,12 @@ use Modules\Settings\App\Http\Controllers\ShippingSettingsController;
 
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->group(function () {
     Route::get('settings', [SettingsController::class, 'index'])
-        ->middleware('canany:settings.localization.*,settings.theme.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*')
+        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*')
         ->name('index');
 
     Route::middleware('can:settings.localization.*')->prefix('settings/localization')->name('localization.')->group(function () {
         Route::get('/', [LocalizationSettingsController::class, 'index'])->name('index');
         Route::put('/', [LocalizationSettingsController::class, 'update'])->name('update');
-    });
-
-    Route::middleware('can:settings.theme.*')->prefix('settings/theme')->name('theme.')->group(function () {
-        Route::get('/', [ThemeSettingsController::class, 'index'])->name('index');
-        Route::put('/', [ThemeSettingsController::class, 'update'])->name('update');
     });
 
     Route::middleware('can:settings.notifications.*')->prefix('settings/notifications')->name('notifications.')->group(function () {

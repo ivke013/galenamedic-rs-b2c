@@ -3,7 +3,6 @@
 return [
     'overview' => 'Pregled',
     'localization' => 'Lokalizacija',
-    'theme' => 'Tema',
     'notifications' => 'Obaveštenja',
     'payments' => 'Plaćanja',
     'seo' => 'SEO',
@@ -11,9 +10,6 @@ return [
     'updated' => 'Podešavanja su uspešno sačuvana.',
     'page_title' => 'Podešavanja',
     'admin_default_language' => 'Podrazumevani jezik admina',
-    'active_theme' => 'Aktivna tema',
-    'storefront_theme' => 'Tema prodavnice',
-    'admin_theme' => 'Admin tema',
     'logo' => 'Logo',
     'favicon' => 'Favicon',
     'primary_color' => 'Primarna boja',
