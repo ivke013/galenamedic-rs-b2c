@@ -25,6 +25,10 @@ class ThemeManagerService
 
     public function deleteTheme(Theme $theme): void
     {
+        if ($theme->isDefaultStorefront()) {
+            throw new \InvalidArgumentException(__('theme::theme.cannot_delete_default'));
+        }
+
         $activeStores = Store::where('storefront_theme', $theme->name)->count();
         if ($activeStores > 0) {
             throw new \InvalidArgumentException(__('theme::theme.cannot_delete_active'));

@@ -48,38 +48,4 @@ class ThemeCustomizerController extends Controller
         return redirect()->route('admin.themes.customizer', ['theme' => $theme, 'store_id' => $storeId])
             ->with('success', __('theme::theme.customizer_saved'));
     }
-
-    public function admin(string $theme): View|RedirectResponse
-    {
-        $themeModel = Theme::where('name', $theme)->where('type', 'admin')->first();
-        if (!$themeModel) {
-            $themeModel = (object) [
-                'name' => $theme,
-                'title' => 'Admin Default',
-                'path' => 'admin-default',
-            ];
-        }
-
-        $settings = $this->manager->getAdminThemeSettings();
-        $defaults = ['logo' => null, 'favicon' => null, 'primary_color' => '#3699FF', 'secondary_color' => '#6c757d'];
-        $settings = array_merge($defaults, $settings);
-
-        return view('theme::customizer.admin', [
-            'theme' => $themeModel,
-            'settings' => $settings,
-        ]);
-    }
-
-    public function updateAdmin(string $theme, Request $request): RedirectResponse
-    {
-        $defaults = ['logo' => null, 'favicon' => null, 'primary_color' => null, 'secondary_color' => null];
-        $input = $request->only(array_keys($defaults));
-        $settings = array_filter(array_merge($this->manager->getAdminThemeSettings(), $input));
-
-        $this->manager->setAdminThemeSettings($settings);
-        $this->manager->setAdminTheme($theme);
-
-        return redirect()->route('admin.themes.admin-customizer', ['theme' => $theme])
-            ->with('success', __('theme::theme.customizer_saved'));
-    }
 }

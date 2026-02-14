@@ -22,48 +22,39 @@ class ThemeManagerController extends Controller
     public function index(Request $request): View
     {
         $storefrontThemes = Theme::where('type', 'storefront')->orderBy('title')->get();
-        $adminThemes = Theme::where('type', 'admin')->orderBy('title')->get();
         $stores = Store::active()->orderBy('name')->get();
         $defaultStoreId = Store::active()->default()->value('id') ?? $stores->first()?->id ?? 0;
         $currentStoreId = (int) $request->get('store_id', $defaultStoreId);
 
         return view('theme::manager.index', [
             'storefrontThemes' => $storefrontThemes,
-            'adminThemes' => $adminThemes,
             'stores' => $stores,
             'currentStoreId' => $currentStoreId,
-            'adminTheme' => $this->manager->getAdminTheme(),
         ]);
     }
 
     public function activate(int $id, Request $request): RedirectResponse
     {
         $theme = Theme::findOrFail($id);
-        $storeId = (int) $request->get('store_id');
-
-        if ($theme->isStorefront()) {
-            $store = Store::findOrFail($storeId);
-            $this->manager->activateForStore($theme, $store);
-            return redirect()->route('admin.themes.index', ['store_id' => $storeId])
-                ->with('success', __('theme::theme.activated'));
+        if (!$theme->isStorefront()) {
+            abort(403, __('theme::theme.admin_theme_not_changeable'));
         }
-
-        $this->manager->setAdminTheme($theme->name);
-        return redirect()->route('admin.themes.index')
-            ->with('success', __('theme::theme.admin_theme_activated'));
+        $storeId = (int) $request->get('store_id');
+        $store = Store::findOrFail($storeId);
+        $this->manager->activateForStore($theme, $store);
+        return redirect()->route('admin.themes.index', ['store_id' => $storeId])
+            ->with('success', __('theme::theme.activated'));
     }
 
-    public function customize(int $id, Request $request): RedirectResponse|View
+    public function customize(int $id, Request $request): RedirectResponse
     {
         $theme = Theme::findOrFail($id);
-        $storeId = (int) $request->get('store_id');
-
-        if ($theme->isStorefront()) {
-            $store = Store::findOrFail($storeId);
-            return redirect()->route('admin.themes.customizer', ['theme' => $theme->name, 'store_id' => $storeId]);
+        if (!$theme->isStorefront()) {
+            abort(403, __('theme::theme.admin_theme_not_changeable'));
         }
-
-        return redirect()->route('admin.themes.admin-customizer', ['theme' => $theme->name]);
+        $storeId = (int) $request->get('store_id');
+        $store = Store::findOrFail($storeId);
+        return redirect()->route('admin.themes.customizer', ['theme' => $theme->name, 'store_id' => $storeId]);
     }
 
     public function destroy(int $id, Request $request): RedirectResponse

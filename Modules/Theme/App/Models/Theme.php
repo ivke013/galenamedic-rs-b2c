@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Theme extends Model
 {
+    /** Default storefront theme slug – cannot be deleted. */
+    public const DEFAULT_STOREFRONT_SLUG = 'storefront-clasic';
+
     protected $fillable = [
         'name',
         'title',
@@ -30,5 +33,15 @@ class Theme extends Model
     public function isAdmin(): bool
     {
         return $this->type === 'admin';
+    }
+
+    public function isDefaultStorefront(): bool
+    {
+        return $this->isStorefront() && $this->name === self::DEFAULT_STOREFRONT_SLUG;
+    }
+
+    public static function getDefaultStorefrontSlug(): string
+    {
+        return self::DEFAULT_STOREFRONT_SLUG;
     }
 }

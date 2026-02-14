@@ -71,7 +71,12 @@
                             </div>
                         @endif
                         <div class="p-4">
-                            <h5 class="card-title">{{ $t->title }}</h5>
+                            <h5 class="card-title d-flex align-items-center gap-2">
+                                {{ $t->title }}
+                                @if($t->isDefaultStorefront())
+                                    <span class="badge badge-light-primary">{{ __('theme::theme.default') }}</span>
+                                @endif
+                            </h5>
                             <p class="text-muted small mb-2">{{ __('theme::theme.version') }}: {{ $t->version }}</p>
                             @if($t->author)
                                 <p class="text-muted small mb-3">{{ __('theme::theme.author') }}: {{ $t->author }}</p>
@@ -86,7 +91,7 @@
                                     </form>
                                 @endif
                                 <a href="{{ route('admin.themes.customizer', ['theme' => $t->name, 'store_id' => $currentStoreId]) }}" class="btn btn-sm btn-light">{{ __('theme::theme.customize') }}</a>
-                                @if(!$isActiveForAnyStore)
+                                @if(!$isActiveForAnyStore && !$t->isDefaultStorefront())
                                     <form action="{{ route('admin.themes.destroy', $t->id) }}" method="post" class="d-inline" onsubmit="return confirm('{{ __('theme::theme.delete') }}?');">
                                         @csrf
                                         @method('DELETE')
@@ -105,38 +110,6 @@
             @endforelse
         </div>
 
-        {{-- Admin themes --}}
-        <h4 class="mb-4">{{ __('theme::theme.admin_themes') }}</h4>
-        <div class="row g-4">
-            @foreach($adminThemes as $t)
-            <div class="col-md-6 col-lg-4">
-                <div class="card card-bordered h-100">
-                    <div class="card-body p-0">
-                        @if(isset($t->thumbnail) && $t->thumbnail)
-                            <img src="{{ asset('themes/' . $t->path . '/' . $t->thumbnail) }}" alt="{{ $t->title ?? $t->name }}" class="card-img-top" style="height: 160px; object-fit: cover;" />
-                        @else
-                            <div class="bg-light d-flex align-items-center justify-content-center" style="height: 160px;">
-                                <i class="ki-duotone ki-picture fs-1 text-gray-400"><span class="path1"></span><span class="path2"></span></i>
-                            </div>
-                        @endif
-                        <div class="p-4">
-                            <h5 class="card-title">{{ $t->title ?? $t->name }}</h5>
-                            <p class="text-muted small mb-2">{{ __('theme::theme.version') }}: {{ $t->version ?? '1.0.0' }}</p>
-                            <div class="d-flex flex-wrap gap-2">
-                                @if(($t->name ?? $t->id) !== $adminTheme)
-                                    <form action="{{ route('admin.themes.activate', $t->id ?? 0) }}" method="post" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-primary">{{ __('theme::theme.activate') }}</button>
-                                    </form>
-                                @endif
-                                <a href="{{ route('admin.themes.admin-customizer', ['theme' => $t->name ?? 'admin-default']) }}" class="btn btn-sm btn-light">{{ __('theme::theme.customize') }}</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            @endforeach
-        </div>
     </div>
 </div>
 @endsection

@@ -25,10 +25,5 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.themes.')->grou
             ->name('customizer');
         Route::put('themes/customizer/{theme}', [ThemeCustomizerController::class, 'updateStorefront'])
             ->name('customizer.update');
-
-        Route::get('themes/admin-customizer/{theme}', [ThemeCustomizerController::class, 'admin'])
-            ->name('admin-customizer');
-        Route::put('themes/admin-customizer/{theme}', [ThemeCustomizerController::class, 'updateAdmin'])
-            ->name('admin-customizer.update');
     });
 });
