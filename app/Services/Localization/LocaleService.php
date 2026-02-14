@@ -6,20 +6,11 @@ use App\Settings\LocalizationSettings;
 use Spatie\LaravelSettings\Exceptions\MissingSettings;
 
 /**
- * LocaleService - Locale management
- * 
- * ARHITEKTONSKI PRINCIPI:
- * - Admin UI localization (Laravel lang files) - zasebno od content translations
- * - Content translations (JSON structures) - za translatable content
- * - Storefront locale support
- * 
- * @package App\Services\Localization
+ * LocaleService - Admin UI language management.
+ * Storefront localization (default_language, enabled_languages, fallback) belongs to Store module.
  */
 class LocaleService
 {
-    /**
-     * Učitaj LocalizationSettings ili vrati null ako nisu postavljeni (MissingSettings).
-     */
     protected function getLocalizationSettings(): ?LocalizationSettings
     {
         try {
@@ -30,58 +21,37 @@ class LocaleService
     }
 
     /**
-     * Get default locale (for storefront)
-     * 
-     * @return string
+     * Get default locale (for storefront) – fallback to config. Store module owns storefront locale.
      */
     public function getDefaultLocale(): string
     {
-        $settings = $this->getLocalizationSettings();
-        return $settings?->default_language ?? config('app.locale', 'en');
+        return config('app.locale', 'en');
     }
 
     /**
-     * Get enabled locales (for storefront)
-     * 
-     * @return array
+     * Get enabled locales (for storefront) – fallback to config. Store module owns storefront locale.
      */
     public function getEnabledLocales(): array
     {
-        $settings = $this->getLocalizationSettings();
-        return $settings?->enabled_languages ?? [config('app.locale', 'en')];
+        return config('localization.available_admin_languages', [config('app.locale', 'en')]);
     }
 
     /**
-     * Get fallback locale
-     * 
-     * @return string
+     * Get fallback locale – from config. Store module owns storefront locale.
      */
     public function getFallbackLocale(): string
     {
-        $settings = $this->getLocalizationSettings();
-        return $settings?->fallback_language ?? config('app.fallback_locale', 'en');
+        return config('app.fallback_locale', 'en');
     }
 
     /**
-     * Check if locale is enabled (for storefront)
-     * 
-     * @param string $locale Locale code
-     * @return bool
+     * Check if locale is enabled (for storefront).
      */
     public function isLocaleEnabled(string $locale): bool
     {
         return in_array($locale, $this->getEnabledLocales());
     }
 
-    /**
-     * Get default admin UI language
-     * 
-     * ARHITEKTONSKI PRINCIPI:
-     * - Admin UI localization koristi Laravel lang files
-     * - Zasebno od content translations (JSON structures)
-     * 
-     * @return string
-     */
     public function getAdminDefaultLanguage(): string
     {
         $settings = $this->getLocalizationSettings();
@@ -89,22 +59,13 @@ class LocaleService
     }
 
     /**
-     * Get enabled admin UI languages
-     * 
-     * @return array
+     * Get enabled admin UI languages – from config (options for language switcher).
      */
     public function getAdminEnabledLanguages(): array
     {
-        $settings = $this->getLocalizationSettings();
-        return $settings?->admin_enabled_languages ?? [config('app.locale', 'en')];
+        return config('localization.available_admin_languages', [config('app.locale', 'en')]);
     }
 
-    /**
-     * Check if admin UI language is enabled
-     * 
-     * @param string $language Language code
-     * @return bool
-     */
     public function isAdminLanguageEnabled(string $language): bool
     {
         return in_array($language, $this->getAdminEnabledLanguages());

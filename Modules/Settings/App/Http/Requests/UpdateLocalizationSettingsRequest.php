@@ -13,22 +13,9 @@ class UpdateLocalizationSettingsRequest extends FormRequest
 
     public function rules(): array
     {
+        $allowed = config('localization.available_admin_languages', ['en', 'sr']);
         return [
-            'default_language' => ['required', 'string', 'max:10'],
-            'enabled_languages' => ['required', 'array', 'min:1'],
-            'enabled_languages.*' => ['string', 'max:10'],
-            'fallback_language' => ['required', 'string', 'max:10'],
-            'auto_detect_locale' => ['boolean'],
-            'admin_default_language' => ['required', 'string', 'max:10'],
-            'admin_enabled_languages' => ['required', 'array', 'min:1'],
-            'admin_enabled_languages.*' => ['string', 'max:10'],
+            'admin_default_language' => ['required', 'string', 'max:10', \Illuminate\Validation\Rule::in($allowed)],
         ];
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'auto_detect_locale' => $this->boolean('auto_detect_locale'),
-        ]);
     }
 }

@@ -2,6 +2,12 @@
 
 All notable changes to the Settings module will be documented in this file.
 
+## [1.2.0] - 2026-02-05
+
+### Changed
+
+- **Lokalizacija** – refaktorisano: ostaje samo Admin default language (select sa opcijama). Uklonjeni default_language, enabled_languages, fallback_language, auto_detect_locale, admin_enabled_languages – ova polja pripadaju Store modulu i bila su duplikat. Dodat config/localization.php (available_admin_languages, admin_language_labels). LocaleService koristi config za getAdminEnabledLanguages().
+
 ## [1.1.0] - 2026-02-05
 
 ### Removed

@@ -17,7 +17,10 @@ class LocalizationSettingsController extends Controller
     public function index(): View
     {
         $settings = $this->service->getSettings();
-        return view('settings::localization.index', compact('settings'));
+        $codes = config('localization.available_admin_languages', ['en', 'sr']);
+        $labels = config('localization.admin_language_labels', ['en' => 'English', 'sr' => 'Srpski']);
+        $adminLanguageOptions = collect($codes)->mapWithKeys(fn (string $code) => [$code => $labels[$code] ?? $code])->all();
+        return view('settings::localization.index', compact('settings', 'adminLanguageOptions'));
     }
 
     public function update(UpdateLocalizationSettingsRequest $request): RedirectResponse

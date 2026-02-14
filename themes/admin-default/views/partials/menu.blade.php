@@ -89,6 +89,21 @@
 	</div>
 	@endcanany
 	<!--end:Menu item - User Management-->
+	<!--begin:Menu item - Stores (Multi-Store)-->
+	@can('stores.view')
+	<div class="menu-item">
+		<a class="menu-link {{ request()->is('admin/stores*') ? 'active' : '' }}" href="{{ route('admin.stores.index') }}">
+			<span class="menu-icon">
+				<i class="ki-duotone ki-shop fs-2">
+					<span class="path1"></span>
+					<span class="path2"></span>
+				</i>
+			</span>
+			<span class="menu-title">{{ __('store::store.stores') }}</span>
+		</a>
+	</div>
+	@endcan
+	<!--end:Menu item - Stores-->
 	<!--begin:Menu item - Settings-->
 	@canany(['settings.localization.*', 'settings.theme.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->routeIs('admin.settings*') ? 'here show' : '' }} menu-accordion">
@@ -165,20 +180,5 @@
 	</div>
 	@endcanany
 	<!--end:Menu item - Settings-->
-	<!--begin:Menu item - Stores (Multi-Store)-->
-	@can('stores.view')
-	<div class="menu-item">
-		<a class="menu-link {{ request()->is('admin/stores*') ? 'active' : '' }}" href="{{ route('admin.stores.index') }}">
-			<span class="menu-icon">
-				<i class="ki-duotone ki-shop fs-2">
-					<span class="path1"></span>
-					<span class="path2"></span>
-				</i>
-			</span>
-			<span class="menu-title">{{ __('store::store.stores') }}</span>
-		</a>
-	</div>
-	@endcan
-	<!--end:Menu item - Stores-->
 </div>
 <!--end::Menu-->

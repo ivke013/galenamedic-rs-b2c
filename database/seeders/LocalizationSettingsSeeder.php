@@ -22,14 +22,8 @@ class LocalizationSettingsSeeder extends Seeder
             return;
         }
         
-        // Storefront localization defaults
         $defaults = [
-            'default_language' => config('app.locale', 'en'),
-            'enabled_languages' => [config('app.locale', 'en')],
-            'fallback_language' => config('app.fallback_locale', 'en'),
-            'auto_detect_locale' => false,
             'admin_default_language' => config('app.locale', 'en'),
-            'admin_enabled_languages' => ['en', 'sr'],
         ];
         
         foreach ($defaults as $name => $value) {

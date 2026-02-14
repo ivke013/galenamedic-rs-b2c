@@ -28,7 +28,7 @@
                         <i class="ki-duotone ki-globe fs-2x text-primary me-4"><span class="path1"></span><span class="path2"></span></i>
                         <div>
                             <span class="fw-bold fs-5 text-gray-800 d-block">{{ __('settings::settings.localization') }}</span>
-                            <span class="text-gray-500 fs-7">Languages, locale, admin UI language</span>
+                            <span class="text-gray-500 fs-7">Admin default language</span>
                         </div>
                     </div>
                 </a>
