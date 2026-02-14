@@ -23,6 +23,7 @@ class Store extends Model
         'currency_symbol',
         'timezone',
         'locale',
+        'storefront_theme',
         'is_active',
         'is_default',
     ];

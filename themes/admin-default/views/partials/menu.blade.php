@@ -104,6 +104,21 @@
 	</div>
 	@endcan
 	<!--end:Menu item - Stores-->
+	<!--begin:Menu item - Appearance (Themes)-->
+	@can('themes.manage')
+	<div class="menu-item">
+		<a class="menu-link {{ request()->is('admin/themes*') ? 'active' : '' }}" href="{{ route('admin.themes.index') }}">
+			<span class="menu-icon">
+				<i class="ki-duotone ki-picture fs-2">
+					<span class="path1"></span>
+					<span class="path2"></span>
+				</i>
+			</span>
+			<span class="menu-title">{{ __('theme::theme.page_title') }}</span>
+		</a>
+	</div>
+	@endcan
+	<!--end:Menu item - Appearance-->
 	<!--begin:Menu item - Settings-->
 	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->routeIs('admin.settings*') ? 'here show' : '' }} menu-accordion">

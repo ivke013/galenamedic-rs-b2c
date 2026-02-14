@@ -19,7 +19,7 @@ use Modules\Settings\App\Http\Controllers\ShippingSettingsController;
 
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->group(function () {
     Route::get('settings', [SettingsController::class, 'index'])
-        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*')
+        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*,themes.manage')
         ->name('index');
 
     Route::middleware('can:settings.localization.*')->prefix('settings/localization')->name('localization.')->group(function () {

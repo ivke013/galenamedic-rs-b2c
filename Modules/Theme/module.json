@@ -1,0 +1,1 @@
+{"name":"Theme","alias":"theme","description":"Theme Manager - install, activate, customize storefront themes","keywords":["theme","appearance","storefront"],"priority":0,"providers":["Modules\\Theme\\App\\Providers\\ThemeServiceProvider"],"files":[]}

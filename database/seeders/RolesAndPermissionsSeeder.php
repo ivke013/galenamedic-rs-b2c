@@ -25,6 +25,11 @@ class RolesAndPermissionsSeeder extends Seeder
             $this->call(\Modules\Store\Database\Seeders\StorePermissionsSeeder::class);
         }
 
+        // Theme modul – permisije
+        if (class_exists(\Modules\Theme\Database\Seeders\ThemePermissionsSeeder::class)) {
+            $this->call(\Modules\Theme\Database\Seeders\ThemePermissionsSeeder::class);
+        }
+
         $permissions = [
             // Users (UserManager)
             'users.view',
@@ -58,6 +63,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'settings.seo.*',
             'settings.notifications.*',
             'settings.localization.*',
+
+            // Theme
+            'themes.manage',
         ];
 
         foreach ($permissions as $name) {
@@ -92,6 +100,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'permissions.view', 'permissions.create', 'permissions.update', 'permissions.delete',
             'settings.payments.*', 'settings.shipping.*',
             'settings.seo.*', 'settings.notifications.*', 'settings.localization.*',
+            'themes.manage',
         ];
         // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
         $storePermissions = Permission::where('guard_name', 'web')->where('name', 'like', 'stores.%')->pluck('name')->toArray();

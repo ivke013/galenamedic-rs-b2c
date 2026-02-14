@@ -21,6 +21,19 @@
             </div>
         @endif
         <div class="row g-5">
+            @can('themes.manage')
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ route('admin.themes.index') }}" class="card card-bordered card-hover h-100 text-decoration-none">
+                    <div class="card-body d-flex align-items-center">
+                        <i class="ki-duotone ki-picture fs-2x text-primary me-4"><span class="path1"></span><span class="path2"></span></i>
+                        <div>
+                            <span class="fw-bold fs-5 text-gray-800 d-block">{{ __('theme::theme.page_title') }}</span>
+                            <span class="text-gray-500 fs-7">Storefront i admin teme</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            @endcan
             @can('settings.localization.*')
             <div class="col-md-6 col-lg-4">
                 <a href="{{ route('admin.settings.localization.index') }}" class="card card-bordered card-hover h-100 text-decoration-none">
