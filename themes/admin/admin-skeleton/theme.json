@@ -1,0 +1,7 @@
+{
+  "name": "admin-skeleton",
+  "title": "Admin Skeleton",
+  "description": "Template for creating new admin themes. Not used directly – copied as base when creating a new theme (Admin → Themes → New theme from template).",
+  "version": "1.0.0",
+  "author": ""
+}

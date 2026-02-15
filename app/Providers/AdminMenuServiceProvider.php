@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Providers;
+
+use App\Services\AdminMenuService;
+use Illuminate\Support\ServiceProvider;
+
+class AdminMenuServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(AdminMenuService::class, fn () => new AdminMenuService());
+    }
+
+    public function boot(): void
+    {
+        $this->app->booted(function () {
+            try {
+                $this->registerMenuItems();
+            } catch (\Throwable) {
+                // Routes may not be loaded (e.g. during migrate)
+            }
+        });
+    }
+
+    protected function registerMenuItems(): void
+    {
+        $menu = $this->app->make(AdminMenuService::class);
+
+        $menu->add(__('admin.dashboard'), route('dashboard'), null, null, 0);
+
+        $menu->addGroup(__('admin.user_management'), [
+            ['label' => __('admin.users'), 'url' => route('admin.users.index'), 'permission' => 'users.view'],
+            ['label' => __('admin.roles'), 'url' => route('admin.roles.index'), 'permission' => 'roles.view'],
+            ['label' => __('admin.permissions'), 'url' => route('admin.permissions.index'), 'permission' => 'permissions.view'],
+        ], ['any' => ['users.view', 'roles.view', 'permissions.view']], null, 10);
+
+        $menu->add(__('store::store.stores'), route('admin.stores.index'), 'stores.view', null, 20);
+
+        $menu->addGroup(__('theme::theme.appearance'), [
+            ['label' => __('theme::theme.themes'), 'url' => route('admin.themes.index'), 'permission' => null],
+            ['label' => __('theme::theme.add_theme'), 'url' => route('admin.themes.create'), 'permission' => null],
+        ], 'themes.manage', null, 30);
+
+        $menu->addGroup(__('settings::settings.page_title'), [
+            ['label' => __('settings::settings.overview'), 'url' => route('admin.settings.index'), 'permission' => null],
+            ['label' => __('settings::settings.localization'), 'url' => route('admin.settings.localization.index'), 'permission' => 'settings.localization.*'],
+            ['label' => __('settings::settings.notifications'), 'url' => route('admin.settings.notifications.index'), 'permission' => 'settings.notifications.*'],
+            ['label' => __('settings::settings.payments'), 'url' => route('admin.settings.payments.index'), 'permission' => 'settings.payments.*'],
+            ['label' => __('settings::settings.seo'), 'url' => route('admin.settings.seo.index'), 'permission' => 'settings.seo.*'],
+            ['label' => __('settings::settings.shipping'), 'url' => route('admin.settings.shipping.index'), 'permission' => 'settings.shipping.*'],
+        ], ['any' => ['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*']], null, 40);
+    }
+}

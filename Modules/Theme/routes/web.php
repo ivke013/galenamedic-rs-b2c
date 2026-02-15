@@ -17,9 +17,20 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.themes.')->grou
     Route::middleware('can:themes.manage')->group(function () {
         Route::get('themes', [ThemeManagerController::class, 'index'])->name('index');
         Route::get('themes/thumbnail/{theme}', [ThemeManagerController::class, 'thumbnail'])->name('thumbnail');
+        Route::get('themes/export/{id}', [ThemeManagerController::class, 'export'])->name('export');
         Route::get('themes/create', [ThemeManagerController::class, 'create'])->name('create');
         Route::get('themes/create-from-skeleton', [ThemeManagerController::class, 'createFromSkeletonForm'])->name('create-from-skeleton');
+        Route::get('themes/create-blank', [ThemeManagerController::class, 'createBlankForm'])->name('create-blank');
+        Route::post('themes/create-blank', [ThemeManagerController::class, 'storeBlank'])->name('store-blank');
         Route::post('themes/create-from-skeleton', [ThemeManagerController::class, 'storeFromSkeleton'])->name('store-from-skeleton');
+        Route::get('themes/create-from-admin-skeleton', [ThemeManagerController::class, 'createFromAdminSkeletonForm'])->name('create-from-admin-skeleton');
+        Route::get('themes/create-blank-admin', [ThemeManagerController::class, 'createBlankAdminForm'])->name('create-blank-admin');
+        Route::post('themes/create-from-admin-skeleton', [ThemeManagerController::class, 'storeFromAdminSkeleton'])->name('store-from-admin-skeleton');
+        Route::post('themes/create-blank-admin', [ThemeManagerController::class, 'storeBlankAdmin'])->name('store-blank-admin');
+        Route::get('themes/duplicate/{id}', [ThemeManagerController::class, 'duplicateForm'])->name('duplicate');
+        Route::post('themes/duplicate/{id}', [ThemeManagerController::class, 'storeDuplicate'])->name('store-duplicate');
+        Route::get('themes/screenshot/{id}', [ThemeManagerController::class, 'uploadScreenshotForm'])->name('screenshot');
+        Route::post('themes/screenshot/{id}', [ThemeManagerController::class, 'uploadScreenshot'])->name('store-screenshot');
         Route::post('themes/activate/{id}', [ThemeManagerController::class, 'activate'])->name('activate');
         Route::get('themes/customize/{id}', [ThemeManagerController::class, 'customize'])->name('customize');
         Route::delete('themes/{id}', [ThemeManagerController::class, 'destroy'])->name('destroy');
@@ -29,6 +40,12 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.themes.')->grou
             ->name('customizer');
         Route::put('themes/customizer/{theme}', [ThemeCustomizerController::class, 'updateStorefront'])
             ->name('customizer.update');
+        Route::get('themes/admin-customizer/{theme}', [ThemeCustomizerController::class, 'adminCustomizer'])
+            ->name('admin-customizer');
+        Route::put('themes/admin-customizer/{theme}', [ThemeCustomizerController::class, 'updateAdminCustomizer'])
+            ->name('admin-customizer.update');
+        Route::get('themes/preview/{theme}', [ThemeCustomizerController::class, 'preview'])
+            ->name('preview');
 
         Route::get('themes/{theme}/files', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'index'])
             ->name('files');

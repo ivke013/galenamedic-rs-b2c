@@ -73,12 +73,16 @@ return [
 
 	'themes' => [
 		'admin-default' => [
-			'views-path' => 'admin-default/views',
+			'views-path' => 'admin/admin-default/views',
 			'asset-path' => 'admin-default/assets',
 		],
 		'storefront-clasic' => [
-			'views-path' => 'storefront-clasic/views',
+			'views-path' => 'storefront/storefront-clasic/views',
 			'asset-path' => 'storefront-clasic/assets',
+		],
+		'admin-simple' => [
+			'views-path' => 'admin/admin-simple/views',
+			'asset-path' => 'admin-simple/assets',
 		],
 
                 // Add your themes here. These settings will override theme.json settings defined for each theme

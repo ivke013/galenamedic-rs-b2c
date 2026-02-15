@@ -1,0 +1,8 @@
+{
+    "name": "admin-simple",
+    "title": "Admin Simple",
+    "version": "1.0.0",
+    "author": null,
+    "description": "Simple Bootstrap 5 admin theme with dynamic sidebar menu",
+    "type": "admin"
+}

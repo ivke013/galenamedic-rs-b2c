@@ -20,7 +20,7 @@ class ThemeFileManagerController extends Controller
 
     public function index(string $theme): View|JsonResponse
     {
-        $themeModel = Theme::where('name', $theme)->where('type', 'storefront')->firstOrFail();
+        $themeModel = Theme::where('name', $theme)->firstOrFail();
         $themePath = $this->resolveThemePath($theme);
 
         return view('theme::files.index', [
@@ -32,7 +32,7 @@ class ThemeFileManagerController extends Controller
 
     public function listFiles(string $theme, Request $request): JsonResponse
     {
-        $this->ensureStorefrontTheme($theme);
+        Theme::where('name', $theme)->firstOrFail();
         $themePath = $this->resolveThemePath($theme);
         $relativePath = $request->get('path', '');
 
@@ -48,7 +48,7 @@ class ThemeFileManagerController extends Controller
 
     public function getFile(string $theme, Request $request): JsonResponse
     {
-        $this->ensureStorefrontTheme($theme);
+        Theme::where('name', $theme)->firstOrFail();
         $themePath = $this->resolveThemePath($theme);
         $relativePath = $request->get('path', '');
 
@@ -69,7 +69,7 @@ class ThemeFileManagerController extends Controller
 
     public function saveFile(string $theme, Request $request): JsonResponse
     {
-        $this->ensureStorefrontTheme($theme);
+        Theme::where('name', $theme)->firstOrFail();
         $themePath = $this->resolveThemePath($theme);
         $relativePath = $request->input('path', '');
         $content = $request->input('content', '');
@@ -86,7 +86,7 @@ class ThemeFileManagerController extends Controller
 
     public function createFile(string $theme, Request $request): JsonResponse
     {
-        $this->ensureStorefrontTheme($theme);
+        Theme::where('name', $theme)->firstOrFail();
         $themePath = $this->resolveThemePath($theme);
         $relativePath = trim($request->input('path', ''), '/');
         $isDirectory = (bool) $request->input('is_directory', false);
@@ -117,7 +117,7 @@ class ThemeFileManagerController extends Controller
 
     public function deleteFile(string $theme, Request $request): JsonResponse
     {
-        $this->ensureStorefrontTheme($theme);
+        Theme::where('name', $theme)->firstOrFail();
         $themePath = $this->resolveThemePath($theme);
         $relativePath = $request->input('path', '');
 
@@ -139,11 +139,6 @@ class ThemeFileManagerController extends Controller
             : File::delete($fullPath);
 
         return response()->json(['success' => true]);
-    }
-
-    protected function ensureStorefrontTheme(string $theme): void
-    {
-        Theme::where('name', $theme)->where('type', 'storefront')->firstOrFail();
     }
 
     protected function resolveThemePath(string $theme): string

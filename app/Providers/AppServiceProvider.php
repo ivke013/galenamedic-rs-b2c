@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
 use Igaster\LaravelTheme\Facades\Theme;
+use Modules\Theme\App\Services\ThemeManagerService;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Models\UserSession;
 
@@ -19,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->booting(fn () => $this->mergeDbThemesIntoConfig());
     }
 
     /**
@@ -34,9 +35,10 @@ class AppServiceProvider extends ServiceProvider
             'App\Models\User' => User::class,
         ]);
 
-        // Set default theme based on route prefix
+        // Set theme based on route prefix (admin vs storefront)
         if (request()->is('admin*') || request()->is('dashboard*')) {
-            Theme::set('admin-default');
+            $adminTheme = $this->app->make(ThemeManagerService::class)->getAdminTheme();
+            Theme::set($adminTheme);
         } else {
             Theme::set('storefront-clasic');
         }
@@ -86,5 +88,26 @@ class AppServiceProvider extends ServiceProvider
 
         // Locale detection (handled by SetLocale middleware)
         // Additional locale setup can be added here if needed
+    }
+
+    protected function mergeDbThemesIntoConfig(): void
+    {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('themes')) {
+                return;
+            }
+            $themes = config('themes.themes', []);
+            foreach (\Modules\Theme\App\Models\Theme::all() as $theme) {
+                if (!isset($themes[$theme->name])) {
+                    $themes[$theme->name] = [
+                        'views-path' => $theme->path . '/views',
+                        'asset-path' => $theme->path . '/assets',
+                    ];
+                }
+            }
+            config(['themes.themes' => $themes]);
+        } catch (\Throwable) {
+            // DB may not be ready (e.g. during migrations)
+        }
     }
 }

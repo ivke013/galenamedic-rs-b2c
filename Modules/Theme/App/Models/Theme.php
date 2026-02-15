@@ -9,6 +9,9 @@ class Theme extends Model
     /** Default storefront theme slug – cannot be deleted. */
     public const DEFAULT_STOREFRONT_SLUG = 'storefront-clasic';
 
+    /** Default admin theme slug. */
+    public const DEFAULT_ADMIN_SLUG = 'admin-default';
+
     protected $fillable = [
         'name',
         'title',
@@ -38,6 +41,11 @@ class Theme extends Model
     public function isDefaultStorefront(): bool
     {
         return $this->isStorefront() && $this->name === self::DEFAULT_STOREFRONT_SLUG;
+    }
+
+    public function isDefaultAdmin(): bool
+    {
+        return $this->isAdmin() && $this->name === self::DEFAULT_ADMIN_SLUG;
     }
 
     public static function getDefaultStorefrontSlug(): string

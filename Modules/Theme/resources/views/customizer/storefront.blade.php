@@ -13,6 +13,8 @@
 @endsection
 
 @section('content')
+<div class="row">
+    <div class="col-lg-6">
 <div class="card">
     <div class="card-body">
         @if (session('success'))
@@ -41,8 +43,22 @@
             </div>
 
             <button type="submit" class="btn btn-primary">{{ __('theme::theme.save') }}</button>
+            <a href="{{ route('admin.themes.preview', ['theme' => $theme->name, 'store_id' => $store->id]) }}" target="_blank" class="btn btn-light">{{ __('theme::theme.preview') }}</a>
             <a href="{{ route('admin.themes.index', ['store_id' => $store->id]) }}" class="btn btn-light">{{ __('theme::theme.appearance') }}</a>
         </form>
+    </div>
+</div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">{{ __('theme::theme.live_preview') }}</h3>
+                <a href="{{ route('admin.themes.preview', ['theme' => $theme->name, 'store_id' => $store->id]) }}" target="_blank" class="btn btn-sm btn-light ms-auto">{{ __('theme::theme.open_in_new_tab') }}</a>
+            </div>
+            <div class="card-body p-0">
+                <iframe src="{{ route('admin.themes.preview', ['theme' => $theme->name, 'store_id' => $store->id]) }}" class="w-100 border-0" style="height: 600px;"></iframe>
+            </div>
+        </div>
     </div>
 </div>
 @endsection

@@ -8,13 +8,13 @@ return new class extends Migration
     public function up(): void
     {
         $builtin = [
-            ['storefront-clasic', 'Storefront Clasic', 'storefront'],
-            ['admin-default', 'Admin Default', 'admin'],
+            ['storefront-clasic', 'Storefront Clasic', 'storefront', 'storefront/storefront-clasic'],
+            ['admin-default', 'Admin Default', 'admin', 'admin/admin-default'],
         ];
 
         $now = now();
-        foreach ($builtin as [$name, $title, $type]) {
-            if (!is_dir(base_path('themes/' . $name))) {
+        foreach ($builtin as [$name, $title, $type, $path]) {
+            if (!is_dir(base_path('themes/' . $path))) {
                 continue;
             }
             $exists = DB::table('themes')->where('name', $name)->exists();
@@ -25,7 +25,7 @@ return new class extends Migration
                     'version' => '1.0.0',
                     'author' => null,
                     'description' => null,
-                    'path' => $name,
+                    'path' => $path,
                     'thumbnail' => null,
                     'type' => $type,
                     'created_at' => $now,

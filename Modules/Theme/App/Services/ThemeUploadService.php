@@ -11,13 +11,33 @@ use ZipArchive;
 class ThemeUploadService
 {
     protected string $themesBasePath;
+    private const STOREFRONT_PREFIX = 'storefront-';
+    private const ADMIN_PREFIX = 'admin-';
+    private const ADMIN_DIR = 'admin';
+    private const STOREFRONT_DIR = 'storefront';
+
+    protected function themePath(string $slug, string $type): string
+    {
+        $dir = $type === 'admin' ? self::ADMIN_DIR : self::STOREFRONT_DIR;
+        return $dir . '/' . $slug;
+    }
+
+    protected function ensureStorefrontPrefix(string $slug): string
+    {
+        return str_starts_with($slug, self::STOREFRONT_PREFIX) ? $slug : self::STOREFRONT_PREFIX . $slug;
+    }
+
+    protected function ensureAdminPrefix(string $slug): string
+    {
+        return str_starts_with($slug, self::ADMIN_PREFIX) ? $slug : self::ADMIN_PREFIX . $slug;
+    }
 
     public function __construct()
     {
         $this->themesBasePath = base_path('themes');
     }
 
-    public function upload(UploadedFile $file): Theme
+    public function upload(UploadedFile $file, string $type = 'storefront'): Theme
     {
         $tempPath = $file->getRealPath();
 
@@ -31,7 +51,9 @@ class ThemeUploadService
             $themeSlug = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
         }
         $slug = Str::slug($themeSlug);
-        $extractPath = $this->themesBasePath . '/' . $slug;
+        $slug = $type === 'admin' ? $this->ensureAdminPrefix($slug) : $this->ensureStorefrontPrefix($slug);
+        $path = $this->themePath($slug, $type);
+        $extractPath = $this->themesBasePath . '/' . $path;
 
         if (File::isDirectory($extractPath)) {
             File::deleteDirectory($extractPath);
@@ -58,9 +80,13 @@ class ThemeUploadService
         }
         File::deleteDirectory($tempPath);
 
-        $this->validateRequiredFiles($extractPath);
+        $this->validateRequiredFiles($extractPath, $type);
 
         $meta = $this->readThemeMeta($extractPath);
+        $themeType = $meta['type'] ?? $type;
+        if (!in_array($themeType, ['storefront', 'admin'])) {
+            $themeType = $type;
+        }
 
         $theme = Theme::updateOrCreate(
             ['name' => $meta['name'] ?? $slug],
@@ -69,9 +95,9 @@ class ThemeUploadService
                 'version' => $meta['version'] ?? '1.0.0',
                 'author' => $meta['author'] ?? null,
                 'description' => $meta['description'] ?? null,
-                'path' => $slug,
+                'path' => $path,
                 'thumbnail' => $this->findThumbnail($extractPath),
-                'type' => 'storefront',
+                'type' => $themeType,
             ]
         );
 
@@ -159,25 +185,27 @@ class ThemeUploadService
         return [];
     }
 
-    protected function validateRequiredFiles(string $extractPath): void
+    protected function validateRequiredFiles(string $extractPath, string $type = 'storefront'): void
     {
-        $required = [
-            'theme.json' => __('theme::theme.required_theme_json'),
-            'assets/css/app.css' => __('theme::theme.required_app_css'),
-            'assets/js/functions.js' => __('theme::theme.required_functions_js'),
-            'screenshot.png' => __('theme::theme.required_screenshot'),
-        ];
+        $found = File::exists($extractPath . '/theme.json')
+            || File::exists($extractPath . '/theme.yaml')
+            || File::exists($extractPath . '/theme.yml');
+        if (!$found) {
+            throw new \InvalidArgumentException(__('theme::theme.missing_required_file', [
+                'file' => 'theme.json',
+                'label' => __('theme::theme.required_theme_json'),
+            ]));
+        }
 
-        foreach ($required as $file => $label) {
-            if ($file === 'theme.json') {
-                $found = File::exists($extractPath . '/theme.json')
-                    || File::exists($extractPath . '/theme.yaml')
-                    || File::exists($extractPath . '/theme.yml');
-            } else {
-                $found = File::exists($extractPath . '/' . $file);
-            }
-            if (!$found) {
-                throw new \InvalidArgumentException(__('theme::theme.missing_required_file', ['file' => $file, 'label' => $label]));
+        if ($type === 'storefront') {
+            $required = [
+                'assets/css/app.css' => __('theme::theme.required_app_css'),
+                'assets/js/functions.js' => __('theme::theme.required_functions_js'),
+            ];
+            foreach ($required as $file => $label) {
+                if (!File::exists($extractPath . '/' . $file)) {
+                    throw new \InvalidArgumentException(__('theme::theme.missing_required_file', ['file' => $file, 'label' => $label]));
+                }
             }
         }
     }
