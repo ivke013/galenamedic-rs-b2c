@@ -47,6 +47,7 @@ return [
     'cannot_delete_default' => 'Podrazumevana kategorija se ne može obrisati',
     'cannot_delete_root' => 'Root kategorija se ne može obrisati',
     'cannot_move_store_root' => 'Root kategorija prodavnice se ne može pomeriti',
+    'cannot_move_to_different_root' => 'Ne može se premestiti kategoriju u drugi root stabla prodavnice',
     'context_create' => 'Kreiraj',
     'context_rename' => 'Preimenuj',
     'context_delete' => 'Obriši',

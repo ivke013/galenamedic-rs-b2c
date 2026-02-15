@@ -79,9 +79,10 @@ class CategoryController extends Controller
         }
     }
 
-    protected function buildTreeNodes($categories, ?int $storeId, bool $isRoot = true): array
+    protected function buildTreeNodes($categories, ?int $storeId, bool $isRoot = true, ?int $rootId = null): array
     {
-        return $categories->map(function (Category $cat) use ($storeId, $isRoot) {
+        return $categories->map(function (Category $cat) use ($storeId, $isRoot, $rootId) {
+            $currentRootId = $isRoot ? $cat->id : $rootId;
             $hasChildren = $cat->relationLoaded('children') && $cat->children->isNotEmpty();
             $nodeType = $isRoot ? 'root' : ($hasChildren ? 'folder' : 'default');
             $node = [
@@ -91,12 +92,13 @@ class CategoryController extends Controller
                 'state' => ['opened' => true],
                 'li_attr' => [
                     'data-type' => $nodeType,
+                    'data-root-id' => (string) $currentRootId,
                     'data-is-default' => $cat->is_default ? '1' : '0',
                     'data-parent-id' => (string) ($cat->parent_id ?? ''),
                 ],
             ];
             if ($hasChildren) {
-                $node['children'] = $this->buildTreeNodes($cat->children, $storeId, false);
+                $node['children'] = $this->buildTreeNodes($cat->children, $storeId, false, $currentRootId);
             }
             return $node;
         })->values()->all();
@@ -278,6 +280,15 @@ class CategoryController extends Controller
         $newParentId = isset($validated['parent_id']) && $validated['parent_id'] !== '' && $validated['parent_id'] !== '#' ? (int) $validated['parent_id'] : null;
         if ($newParentId !== null && $category->parent_id === null && Store::where('root_category_id', $category->id)->exists()) {
             return response()->json(['error' => __('catalog::catalog.cannot_move_store_root')], 422);
+        }
+
+        if ($newParentId !== null) {
+            $categoryRoot = $this->categoryService->getTreeRootForCategory($category);
+            $newParent = Category::find($newParentId);
+            $parentRoot = $newParent ? $this->categoryService->getTreeRootForCategory($newParent) : null;
+            if ($categoryRoot && $parentRoot && $categoryRoot->id !== $parentRoot->id) {
+                return response()->json(['error' => __('catalog::catalog.cannot_move_to_different_root')], 422);
+            }
         }
 
         $this->categoryService->move($category, [

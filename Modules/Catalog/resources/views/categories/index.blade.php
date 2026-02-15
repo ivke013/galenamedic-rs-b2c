@@ -420,7 +420,15 @@
             },
             check_callback: function(op, node, par, pos, more) {
                 if (op === 'delete_node' && node && node.type === 'root') return false;
-                if (op === 'move_node' && node && node.type === 'root') return false;
+                if (op === 'move_node') {
+                    if (node && node.type === 'root') return false;
+                    if (par && par !== '#') {
+                        var parNode = $tree.jstree('get_node', par);
+                        var nodeRoot = (node.li_attr && node.li_attr['data-root-id']) ? node.li_attr['data-root-id'] : null;
+                        var parRoot = (parNode && parNode.li_attr && parNode.li_attr['data-root-id']) ? parNode.li_attr['data-root-id'] : null;
+                        if (nodeRoot && parRoot && nodeRoot !== parRoot) return false;
+                    }
+                }
                 return true;
             }
         },
