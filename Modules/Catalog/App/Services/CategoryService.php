@@ -2,23 +2,121 @@
 
 namespace Modules\Catalog\App\Services;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Catalog\App\Models\Category;
+use Modules\Store\App\Models\Store;
 use App\Events\Catalog\CategoryCreated;
 use App\Events\Catalog\CategoryUpdated;
 use App\Events\Catalog\CategoryDeleted;
 
 /**
  * CategoryService - Business logika za kategorije
- * 
+ *
  * ARHITEKTONSKI PRINCIPI:
  * - Emituje evente: CategoryCreated, CategoryUpdated, CategoryDeleted
  * - Translatable content handling
  * - Hierarchical structure management
- * 
+ * - Multi-store: slug unique per store
+ *
  * @package Modules\Catalog\App\Services
  */
 class CategoryService
 {
+    /**
+     * Ensure slug is unique within a store. Appends -2, -3 etc. if conflict.
+     */
+    public function ensureUniqueSlugForStore(string $baseSlug, int $storeId, ?int $excludeCategoryId = null): string
+    {
+        $slug = \Illuminate\Support\Str::slug($baseSlug) ?: 'category';
+        $query = DB::table('category_store')
+            ->where('store_id', $storeId)
+            ->where('slug', $slug);
+        if ($excludeCategoryId !== null) {
+            $query->where('category_id', '!=', $excludeCategoryId);
+        }
+        if (!$query->exists()) {
+            return $slug;
+        }
+        $i = 2;
+        while (true) {
+            $candidate = $slug . '-' . $i;
+            $q = DB::table('category_store')->where('store_id', $storeId)->where('slug', $candidate);
+            if ($excludeCategoryId !== null) {
+                $q->where('category_id', '!=', $excludeCategoryId);
+            }
+            if (!$q->exists()) {
+                return $candidate;
+            }
+            $i++;
+        }
+    }
+
+    /**
+     * Attach category to a store with default pivot data. Uses unique slug.
+     */
+    public function attachToStore(Category $category, int $storeId, array $overrides = []): void
+    {
+        if ($category->stores()->where('stores.id', $storeId)->exists()) {
+            return;
+        }
+        $slug = $overrides['slug'] ?? $this->ensureUniqueSlugForStore($category->name, $storeId);
+        $maxPos = DB::table('category_store')->where('store_id', $storeId)->max('position') ?? 0;
+        $category->stores()->attach($storeId, array_merge([
+            'is_active' => true,
+            'include_in_menu' => true,
+            'slug' => $slug,
+            'position' => $maxPos + 1,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ], $overrides));
+    }
+
+    /**
+     * Get tree root for a category (walk parent_id up until null).
+     */
+    public function getTreeRootForCategory(Category $category): ?Category
+    {
+        $current = $category;
+        while ($current->parent_id) {
+            $current = $current->parent;
+        }
+        return $current;
+    }
+
+    /**
+     * Get store IDs that show the tree containing this category (Magento-style: stores whose root is this category's tree root).
+     */
+    public function getStoreIdsForCategoryTree(Category $category): array
+    {
+        try {
+            $root = $this->getTreeRootForCategory($category);
+            if (!$root) {
+                return [];
+            }
+            return Store::query()
+                ->where('root_category_id', $root->id)
+                ->where('is_active', true)
+                ->pluck('id')
+                ->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Get store IDs for a new category's parent - the parent is in those stores' trees.
+     */
+    public function getStoreIdsForNewCategory(?int $parentId): array
+    {
+        if (!$parentId) {
+            return Store::query()->whereNotNull('root_category_id')->where('is_active', true)->pluck('id')->all();
+        }
+        $parent = Category::find($parentId);
+        if (!$parent) {
+            return [];
+        }
+        return $this->getStoreIdsForCategoryTree($parent);
+    }
     /**
      * Create a new category
      * 
@@ -77,5 +175,51 @@ class CategoryService
     {
         // TODO: Implement hierarchical tree structure
         return Category::whereNull('parent_id')->with('children')->get();
+    }
+
+    /**
+     * Move category to new parent and/or position.
+     * parent_id is global; position is per store when store_id is set.
+     */
+    public function move(Category $category, array $data): void
+    {
+        $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : null;
+        $position = array_key_exists('position', $data) ? $data['position'] : null;
+        $storeId = isset($data['store_id']) ? (int) $data['store_id'] : null;
+
+        $newParentId = $parentId === '' || $parentId === '#' ? null : $parentId;
+        if ($newParentId !== null) {
+            $newParentId = (int) $newParentId;
+        }
+
+        $category->update(['parent_id' => $newParentId]);
+
+        if ($storeId) {
+            if (!$category->stores()->where('stores.id', $storeId)->exists()) {
+                $this->attachToStore($category, $storeId);
+            }
+            $children = Category::where('parent_id', $newParentId)->get();
+            $positions = DB::table('category_store')
+                ->where('store_id', $storeId)
+                ->whereIn('category_id', $children->pluck('id'))
+                ->pluck('position', 'category_id');
+            $ordered = $children->sortBy(fn ($c) => [$positions[$c->id] ?? 999, $c->id])->values();
+            $ids = $ordered->pluck('id')->all();
+            $movedId = $category->id;
+            $idx = array_search($movedId, $ids);
+            if ($idx !== false && $position !== null) {
+                $pos = (int) $position;
+                array_splice($ids, $idx, 1);
+                array_splice($ids, min($pos, count($ids)), 0, [$movedId]);
+            }
+            foreach ($ids as $i => $cid) {
+                if (Category::find($cid)?->stores()->where('stores.id', $storeId)->exists()) {
+                    DB::table('category_store')
+                        ->where('store_id', $storeId)
+                        ->where('category_id', $cid)
+                        ->update(['position' => $i]);
+                }
+            }
+        }
     }
 }

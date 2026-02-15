@@ -3,189 +3,135 @@
 namespace Modules\Catalog\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use App\Activity\LogNames;
 
-/**
- * Category Model
- * 
- * ARHITEKTONSKI PRINCIPI:
- * - Translatable content (JSON strukture po jeziku)
- * - ActivityLog ready (spatie/laravel-activitylog)
- * - Hierarchical structure (parent-child relationship)
- * 
- * @package Modules\Catalog\App\Models
- */
-class Category extends Model
+class Category extends Model implements HasMedia
 {
-    use LogsActivity;
+    use InteractsWithMedia, LogsActivity;
 
-    /**
-     * The attributes that are mass assignable.
-     * 
-     * @var array<int, string>
-     */
+    public const DISPLAY_PRODUCTS = 'products';
+    public const DISPLAY_PAGE = 'page';
+    public const DISPLAY_PRODUCTS_AND_PAGE = 'products_and_page';
+
+    public const SORT_POSITION = 'position';
+    public const SORT_NAME = 'name';
+    public const SORT_PRICE = 'price';
+    public const SORT_NEWEST = 'newest';
+
     protected $fillable = [
-        'name', // JSON structure for translations
-        'description', // JSON structure for translations
-        'slug', // JSON structure for translations (slug per language)
-        'parent_id', // For hierarchical structure
-        'status', // active, inactive
-        'meta_title', // JSON structure for translations (SEO - override-able per language)
-        'meta_description', // JSON structure for translations (SEO - override-able per language)
-        'seo_data', // JSON structure for additional SEO data per language
+        'parent_id', 'name', 'is_default', 'image_path',
     ];
 
-    /**
-     * The attributes that should be cast.
-     * 
-     * @var array<string, string>
-     */
     protected $casts = [
-        'name' => 'array',
-        'description' => 'array',
-        'slug' => 'array',
-        'meta_title' => 'array',
-        'meta_description' => 'array',
-        'seo_data' => 'array',
         'parent_id' => 'integer',
+        'is_default' => 'boolean',
     ];
 
-    /**
-     * Configure activity log
-     * 
-     * @return LogOptions
-     */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'slug', 'status', 'parent_id'])
+            ->logOnly(['name', 'parent_id'])
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+            ->dontSubmitEmptyLogs()
+            ->useLogName(LogNames::CATALOG);
     }
 
-    /**
-     * Get parent category
-     * 
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('image')
+            ->singleFile();
+    }
+
     public function parent()
     {
         return $this->belongsTo(Category::class, 'parent_id');
     }
 
-    /**
-     * Get child categories
-     * 
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     */
     public function children()
     {
         return $this->hasMany(Category::class, 'parent_id');
     }
 
-    /**
-     * Get products relationship
-     * 
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
-     */
+    public function stores()
+    {
+        return $this->belongsToMany(\Modules\Store\App\Models\Store::class, 'category_store')
+            ->using(CategoryStore::class)
+            ->withPivot([
+                'is_active', 'include_in_menu', 'slug', 'meta_title', 'meta_description',
+                'description_above', 'description_below', 'position', 'display_mode', 'sort_by',
+            ])
+            ->withTimestamps();
+    }
+
+    public function storePivot(?int $storeId)
+    {
+        if (!$storeId) {
+            return null;
+        }
+        return $this->stores()->where('stores.id', $storeId)->first()?->pivot;
+    }
+
     public function products()
     {
-        // TODO: Define many-to-many relationship with Product model
-        // return $this->belongsToMany(Product::class);
+        return $this->belongsToMany(Product::class, 'product_category')
+            ->withPivot('position')
+            ->orderBy('product_category.position');
     }
 
-    /**
-     * Get translatable name for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getName(?string $locale = null): ?string
+    public function getDescriptionAbove(?int $storeId = null, ?string $locale = null): ?string
     {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $arr = $pivot ? ($pivot->description_above ?? []) : [];
         $locale = $locale ?? app()->getLocale();
-        return $this->name[$locale] ?? $this->name[config('app.fallback_locale', 'en')] ?? null;
+        return $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
     }
 
-    /**
-     * Get translatable slug for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getSlug(?string $locale = null): ?string
+    public function getDescriptionBelow(?int $storeId = null, ?string $locale = null): ?string
     {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $arr = $pivot ? ($pivot->description_below ?? []) : [];
         $locale = $locale ?? app()->getLocale();
-        return $this->slug[$locale] ?? $this->slug[config('app.fallback_locale', 'en')] ?? null;
+        return $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
     }
 
-    /**
-     * Get SEO meta title for current locale (fallback to name if not set)
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getMetaTitle(?string $locale = null): ?string
+    public function getMetaTitle(?int $storeId = null, ?string $locale = null): ?string
     {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $arr = $pivot ? ($pivot->meta_title ?? []) : [];
         $locale = $locale ?? app()->getLocale();
-        $fallbackLocale = config('app.fallback_locale', 'en');
-        
-        // Try to get meta_title for current locale
-        if (isset($this->meta_title[$locale]) && !empty($this->meta_title[$locale])) {
-            return $this->meta_title[$locale];
+        $v = $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
+        return $v ?: $this->name;
+    }
+
+    public function getMetaDescription(?int $storeId = null, ?string $locale = null): ?string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $arr = $pivot ? ($pivot->meta_description ?? []) : [];
+        $locale = $locale ?? app()->getLocale();
+        return $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
+    }
+
+    public static function getDefault(): ?self
+    {
+        return static::where('is_default', true)->first();
+    }
+
+    /** Scope: categories that have a category_store row for the given store (optionally active only) */
+    public function scopeForStore($query, ?int $storeId, bool $activeOnly = true)
+    {
+        if (!$storeId) {
+            return $query;
         }
-        
-        // Try fallback locale
-        if (isset($this->meta_title[$fallbackLocale]) && !empty($this->meta_title[$fallbackLocale])) {
-            return $this->meta_title[$fallbackLocale];
-        }
-        
-        // Fallback to name
-        return $this->getName($locale);
-    }
-
-    /**
-     * Get SEO meta description for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getMetaDescription(?string $locale = null): ?string
-    {
-        $locale = $locale ?? app()->getLocale();
-        $fallbackLocale = config('app.fallback_locale', 'en');
-        
-        // Try to get meta_description for current locale
-        if (isset($this->meta_description[$locale]) && !empty($this->meta_description[$locale])) {
-            return $this->meta_description[$locale];
-        }
-        
-        // Try fallback locale
-        if (isset($this->meta_description[$fallbackLocale]) && !empty($this->meta_description[$fallbackLocale])) {
-            return $this->meta_description[$fallbackLocale];
-        }
-        
-        // Fallback to description
-        $description = $this->description[$locale] ?? $this->description[$fallbackLocale] ?? null;
-        return $description;
-    }
-
-    /**
-     * Get SEO data for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return array
-     */
-    public function getSeoData(?string $locale = null): array
-    {
-        $locale = $locale ?? app()->getLocale();
-        $fallbackLocale = config('app.fallback_locale', 'en');
-        
-        $seoData = $this->seo_data[$locale] ?? $this->seo_data[$fallbackLocale] ?? [];
-        
-        return array_merge([
-            'meta_title' => $this->getMetaTitle($locale),
-            'meta_description' => $this->getMetaDescription($locale),
-        ], $seoData);
+        $query->whereHas('stores', function ($q) use ($storeId, $activeOnly) {
+            $q->where('stores.id', $storeId);
+            if ($activeOnly) {
+                $q->where('category_store.is_active', true);
+            }
+        });
+        return $query;
     }
 }

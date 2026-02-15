@@ -23,5 +23,11 @@ Route::group([], function () {
 // Admin routes: Proizvodi, Katalog (categories)
 Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->group(function () {
     Route::resource('products', ProductController::class)->names('products');
-    Route::resource('categories', CategoryController::class)->names('categories');
+    Route::get('categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
+    Route::put('categories/{category}/move', [CategoryController::class, 'move'])->name('categories.move');
+    Route::patch('categories/{category}/rename', [CategoryController::class, 'rename'])->name('categories.rename');
+    Route::post('categories/{category}/products', [CategoryController::class, 'addProduct'])->name('categories.products.add');
+    Route::post('categories/{category}/products/{product}/remove', [CategoryController::class, 'removeProduct'])->name('categories.products.remove');
+    Route::put('categories/{category}/products/reorder', [CategoryController::class, 'reorderProducts'])->name('categories.products.reorder');
+    Route::resource('categories', CategoryController::class)->names('categories')->except(['create', 'edit']);
 });
