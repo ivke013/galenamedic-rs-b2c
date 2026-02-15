@@ -2,22 +2,49 @@
 $menu = app(\App\Services\AdminMenuService::class);
 $menuItems = $menu->getItems();
 $isActive = function ($url) { $p = trim(parse_url($url, PHP_URL_PATH) ?: '', '/'); return $p && request()->is($p . '*'); };
+$slug = function ($label) { return \Illuminate\Support\Str::slug($label); };
 @endphp
+<ul id="nav" role="menubar">
 @forelse($menuItems as $i => $item)
     @if(!empty($item['children']))
-        <a href="#" class="m2-nav-item {{ collect($item['children'])->contains(fn($c) => $isActive($c['url'] ?? '')) ? 'active' : '' }}" data-bs-toggle="offcanvas" data-bs-target="#m2-submenu-{{ $i }}" role="button" title="{{ $item['label'] }}" aria-controls="m2-submenu-{{ $i }}">
-            <i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i>
-            <span>{{ $item['label'] }}</span>
-        </a>
+    <li data-ui-id="menu-{{ $slug($item['label']) }}" class="item-{{ $slug($item['label']) }} parent level-0 {{ collect($item['children'])->contains(fn($c) => $isActive($c['url'] ?? '')) ? '_active' : '' }}" id="menu-{{ $slug($item['label']) }}-{{ $i }}" aria-haspopup="true" role="menu-item">
+        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-{{ $i }}" aria-expanded="false" title="{{ $item['label'] }}"><i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i></a>
+        <div class="submenu" id="m2-submenu-{{ $i }}" aria-labelledby="menu-{{ $slug($item['label']) }}-{{ $i }}" role="dialog" aria-label="{{ $item['label'] }}">
+            <strong class="submenu-title">{{ $item['label'] }}</strong>
+            <a href="#" class="action-close _close" data-role="close-submenu" aria-label="{{ __('Close') }}"></a>
+            <ul role="menu">
+                @foreach($item['children'] as $child)
+                <li class="level-1" role="menu-item">
+                    <a href="{{ $child['url'] }}" class="{{ $isActive($child['url'] ?? '') ? '_active' : '' }}"><span>{{ $child['label'] }}</span></a>
+                </li>
+                @endforeach
+            </ul>
+        </div>
+    </li>
     @else
-        <a href="{{ $item['url'] }}" class="m2-nav-item {{ $isActive($item['url']) ? 'active' : '' }}" title="{{ $item['label'] }}">
-            <i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i>
-            <span>{{ $item['label'] }}</span>
-        </a>
+    <li data-ui-id="menu-{{ $slug($item['label']) }}" class="item-{{ $slug($item['label']) }} level-0 {{ $isActive($item['url']) ? '_active' : '' }}" id="menu-{{ $slug($item['label']) }}-{{ $i }}" role="menu-item">
+        <a href="{{ $item['url'] }}" class="{{ $isActive($item['url']) ? '_active' : '' }}" title="{{ $item['label'] }}"><i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i></a>
+    </li>
     @endif
 @empty
-    <a href="{{ url('/dashboard') }}" class="m2-nav-item" title="{{ __('admin.dashboard') }}"><i class="bi bi-speedometer2"></i><span>{{ __('admin.dashboard') }}</span></a>
-    <a href="{{ url('/admin/users') }}" class="m2-nav-item" title="{{ __('admin.users') }}"><i class="bi bi-people"></i><span>{{ __('admin.users') }}</span></a>
-    <a href="{{ url('/admin/themes') }}" class="m2-nav-item" title="{{ __('theme::theme.themes') }}"><i class="bi bi-palette"></i><span>{{ __('theme::theme.themes') }}</span></a>
-    <a href="{{ url('/admin/settings') }}" class="m2-nav-item" title="{{ __('settings::settings.page_title') }}"><i class="bi bi-gear"></i><span>{{ __('settings::settings.page_title') }}</span></a>
+    <li class="item-dashboard level-0" role="menu-item">
+        <a href="{{ route('dashboard') }}" title="{{ __('admin.dashboard') }}"><i class="bi bi-speedometer2"></i></a>
+    </li>
+    <li class="item-users parent level-0" role="menu-item">
+        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-users" title="{{ __('admin.users') }}"><i class="bi bi-people"></i></a>
+        <div class="submenu" id="m2-submenu-users">
+            <strong class="submenu-title">{{ __('admin.users') }}</strong>
+            <a href="#" class="action-close _close" data-role="close-submenu"></a>
+            <ul role="menu">
+                <li class="level-1" role="menu-item"><a href="{{ route('admin.users.index') }}"><span>{{ __('admin.users') }}</span></a></li>
+            </ul>
+        </div>
+    </li>
+    <li class="item-themes level-0" role="menu-item">
+        <a href="{{ route('admin.themes.index') }}" title="{{ __('theme::theme.themes') }}"><i class="bi bi-palette"></i></a>
+    </li>
+    <li class="item-settings level-0" role="menu-item">
+        <a href="{{ route('admin.settings.index') }}" title="{{ __('settings::settings.page_title') }}"><i class="bi bi-gear"></i></a>
+    </li>
 @endforelse
+</ul>
