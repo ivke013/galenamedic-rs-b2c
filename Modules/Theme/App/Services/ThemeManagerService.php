@@ -69,6 +69,7 @@ class ThemeManagerService
     {
         return [
             'custom_css' => '',
+            'custom_js' => '',
         ];
     }
 
@@ -83,6 +84,19 @@ class ThemeManagerService
             ->first();
 
         return $setting?->settings['custom_css'] ?? '';
+    }
+
+    public function getCustomJsForStore(?Store $store): string
+    {
+        if (!$store) {
+            return '';
+        }
+        $themeSlug = $store->storefront_theme ?? Theme::getDefaultStorefrontSlug();
+        $setting = StoreThemeSetting::where('store_id', $store->id)
+            ->where('theme', $themeSlug)
+            ->first();
+
+        return $setting?->settings['custom_js'] ?? '';
     }
 
     public const SKELETON_SLUG = 'storefront-skeleton';
@@ -129,7 +143,7 @@ class ThemeManagerService
             'author' => null,
             'description' => null,
             'path' => $slug,
-            'thumbnail' => null,
+            'thumbnail' => 'screenshot.png',
             'type' => 'storefront',
         ]);
 

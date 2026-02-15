@@ -39,7 +39,8 @@ class ThemeCustomizerController extends Controller
         $store = Store::findOrFail($storeId);
 
         $customCss = $request->input('custom_css', '');
-        $settings = ['custom_css' => $customCss];
+        $customJs = $request->input('custom_js', '');
+        $settings = ['custom_css' => $customCss, 'custom_js' => $customJs];
 
         $this->manager->saveCustomizerSettings($storeId, $theme, $settings);
 

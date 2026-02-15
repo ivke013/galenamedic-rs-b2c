@@ -16,6 +16,7 @@ use Modules\Theme\App\Http\Controllers\ThemeCustomizerController;
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.themes.')->group(function () {
     Route::middleware('can:themes.manage')->group(function () {
         Route::get('themes', [ThemeManagerController::class, 'index'])->name('index');
+        Route::get('themes/thumbnail/{theme}', [ThemeManagerController::class, 'thumbnail'])->name('thumbnail');
         Route::get('themes/create', [ThemeManagerController::class, 'create'])->name('create');
         Route::get('themes/create-from-skeleton', [ThemeManagerController::class, 'createFromSkeletonForm'])->name('create-from-skeleton');
         Route::post('themes/create-from-skeleton', [ThemeManagerController::class, 'storeFromSkeleton'])->name('store-from-skeleton');
@@ -28,5 +29,18 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.themes.')->grou
             ->name('customizer');
         Route::put('themes/customizer/{theme}', [ThemeCustomizerController::class, 'updateStorefront'])
             ->name('customizer.update');
+
+        Route::get('themes/{theme}/files', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'index'])
+            ->name('files');
+        Route::get('themes/{theme}/files/list', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'listFiles'])
+            ->name('files.list');
+        Route::get('themes/{theme}/files/read', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'getFile'])
+            ->name('files.read');
+        Route::put('themes/{theme}/files/write', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'saveFile'])
+            ->name('files.write');
+        Route::post('themes/{theme}/files/create', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'createFile'])
+            ->name('files.create');
+        Route::post('themes/{theme}/files/delete', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'deleteFile'])
+            ->name('files.delete');
     });
 });

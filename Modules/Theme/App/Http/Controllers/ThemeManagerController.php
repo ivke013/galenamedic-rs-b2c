@@ -5,6 +5,7 @@ namespace Modules\Theme\App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\Store\App\Models\Store;
@@ -100,5 +101,26 @@ class ThemeManagerController extends Controller
         $theme = $this->uploader->upload($request->file('theme_zip'));
         return redirect()->route('admin.themes.index')
             ->with('success', __('theme::theme.uploaded', ['name' => $theme->title]));
+    }
+
+    public function thumbnail(string $theme)
+    {
+        $themeModel = Theme::where('name', $theme)->where('type', 'storefront')->firstOrFail();
+        $file = $themeModel->thumbnail ?? 'screenshot.png';
+        $file = basename($file);
+        $path = base_path('themes') . '/' . preg_replace('/[^a-zA-Z0-9_-]/', '', $themeModel->path) . '/' . $file;
+
+        if (!File::exists($path) || !File::isFile($path)) {
+            abort(404);
+        }
+
+        return response()->file($path, [
+            'Content-Type' => match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+                'jpg', 'jpeg' => 'image/jpeg',
+                'gif' => 'image/gif',
+                'webp' => 'image/webp',
+                default => 'image/png',
+            },
+        ]);
     }
 }

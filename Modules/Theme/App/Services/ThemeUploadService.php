@@ -43,13 +43,19 @@ class ThemeUploadService
         $zip->extractTo($tempPath);
         $zip->close();
 
-        $extractedRoot = $tempPath;
-        $entries = scandir($tempPath);
-        $directories = array_filter($entries, fn ($e) => $e !== '.' && $e !== '..' && is_dir($tempPath . '/' . $e));
-        if (count($directories) === 1 && count($entries) === 3) {
-            $extractedRoot = $tempPath . '/' . reset($directories);
+        $extractedRoot = $this->findThemeRootInExtracted($tempPath);
+        if (!$extractedRoot) {
+            File::deleteDirectory($tempPath);
+            throw new \InvalidArgumentException(__('theme::theme.missing_required_file', [
+                'file' => 'theme.json',
+                'label' => __('theme::theme.required_theme_json'),
+            ]));
         }
-        File::moveDirectory($extractedRoot, $extractPath);
+
+        if (!$this->moveOrCopyDirectory($extractedRoot, $extractPath)) {
+            File::deleteDirectory($tempPath);
+            throw new \RuntimeException('Failed to move theme files to destination.');
+        }
         File::deleteDirectory($tempPath);
 
         $this->validateRequiredFiles($extractPath);
@@ -70,6 +76,50 @@ class ThemeUploadService
         );
 
         return $theme;
+    }
+
+    /**
+     * Find the directory that contains theme.json (or yaml/yml) within extracted zip.
+     * Handles: root-level files, single wrapper folder, or nested structure (e.g. __MACOSX + theme folder).
+     */
+    protected function findThemeRootInExtracted(string $tempPath): ?string
+    {
+        foreach (['theme.json', 'theme.yaml', 'theme.yml'] as $metaFile) {
+            $path = $tempPath . '/' . $metaFile;
+            if (File::exists($path) && File::isFile($path)) {
+                return $tempPath;
+            }
+        }
+
+        $entries = array_filter(scandir($tempPath), fn ($e) => $e !== '.' && $e !== '..');
+        foreach ($entries as $entry) {
+            $subPath = $tempPath . '/' . $entry;
+            if (!is_dir($subPath)) {
+                continue;
+            }
+            foreach (['theme.json', 'theme.yaml', 'theme.yml'] as $metaFile) {
+                $fp = $subPath . '/' . $metaFile;
+                if (File::exists($fp) && File::isFile($fp)) {
+                    return $subPath;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Move directory; use copy+delete when rename fails (e.g. cross-drive on Windows).
+     */
+    protected function moveOrCopyDirectory(string $from, string $to): bool
+    {
+        if (@rename($from, $to) === true) {
+            return true;
+        }
+        if (File::copyDirectory($from, $to)) {
+            return File::deleteDirectory($from);
+        }
+        return false;
     }
 
     protected function extractThemeSlugFromZip(ZipArchive $zip): ?string
@@ -132,14 +182,17 @@ class ThemeUploadService
         }
     }
 
-    protected function findThumbnail(string $extractPath): ?string
+    protected function findThumbnail(string $extractPath): string
     {
-        $candidates = ['screenshot.png', 'screenshot.jpg', 'thumbnail.png', 'thumbnail.jpg', 'preview.png'];
-        foreach ($candidates as $file) {
+        if (File::exists($extractPath . '/screenshot.png')) {
+            return 'screenshot.png';
+        }
+        $fallbacks = ['screenshot.jpg', 'thumbnail.png', 'thumbnail.jpg', 'preview.png'];
+        foreach ($fallbacks as $file) {
             if (File::exists($extractPath . '/' . $file)) {
                 return $file;
             }
         }
-        return null;
+        return 'screenshot.png';
     }
 }

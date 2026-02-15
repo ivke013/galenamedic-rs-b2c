@@ -24,6 +24,9 @@
     @include('theme::partials.footer')
 
     @js('functions.js')
+    @if(!empty($storefrontCustomJs ?? ''))
+    <script>{!! $storefrontCustomJs !!}</script>
+    @endif
     @stack('scripts')
 </body>
 </html>

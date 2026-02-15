@@ -59,13 +59,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="card card-bordered h-100">
                     <div class="card-body p-0">
-                        @if($t->thumbnail)
-                            <img src="{{ asset('themes/' . $t->path . '/' . $t->thumbnail) }}" alt="{{ $t->title }}" class="card-img-top" style="height: 160px; object-fit: cover;" />
-                        @else
-                            <div class="bg-light d-flex align-items-center justify-content-center" style="height: 160px;">
-                                <i class="ki-duotone ki-picture fs-1 text-gray-400"><span class="path1"></span><span class="path2"></span></i>
-                            </div>
-                        @endif
+                        <img src="{{ route('admin.themes.thumbnail', $t->name) }}" alt="{{ $t->title }}" class="card-img-top" style="height: 160px; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling?.classList.remove('d-none');" />
+                        <div class="bg-light d-flex align-items-center justify-content-center d-none" style="height: 160px;">
+                            <i class="ki-duotone ki-picture fs-1 text-gray-400"><span class="path1"></span><span class="path2"></span></i>
+                        </div>
                         <div class="p-4">
                             <h5 class="card-title d-flex align-items-center gap-2">
                                 {{ $t->title }}
@@ -87,6 +84,7 @@
                                     </form>
                                 @endif
                                 <a href="{{ route('admin.themes.customizer', ['theme' => $t->name, 'store_id' => $currentStoreId]) }}" class="btn btn-sm btn-light">{{ __('theme::theme.customize') }}</a>
+                                <a href="{{ route('admin.themes.files', $t->name) }}" class="btn btn-sm btn-light">{{ __('theme::theme.edit_files') }}</a>
                                 @if(!$isActiveForAnyStore && !$t->isDefaultStorefront())
                                     <form action="{{ route('admin.themes.destroy', $t->id) }}" method="post" class="d-inline" onsubmit="return confirm('{{ __('theme::theme.delete') }}?');">
                                         @csrf

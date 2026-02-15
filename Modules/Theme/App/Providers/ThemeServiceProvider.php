@@ -27,9 +27,14 @@ class ThemeServiceProvider extends ServiceProvider
                 return;
             }
             $store = function_exists('currentStore') ? currentStore() : null;
-            $css = $this->app->make(ThemeManagerService::class)->getCustomCssForStore($store);
+            $manager = $this->app->make(ThemeManagerService::class);
+            $css = $manager->getCustomCssForStore($store);
+            $js = $manager->getCustomJsForStore($store);
             if ($css !== '') {
                 $view->with('storefrontCustomCss', $css);
+            }
+            if ($js !== '') {
+                $view->with('storefrontCustomJs', $js);
             }
         });
     }

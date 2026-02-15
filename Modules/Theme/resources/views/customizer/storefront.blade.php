@@ -31,7 +31,13 @@
 
             <div class="mb-4">
                 <label class="form-label">{{ __('theme::theme.custom_css') }}</label>
-                <textarea name="custom_css" class="form-control font-monospace" rows="20" placeholder=".my-class { color: red; }&#10;body { font-family: 'Inter', sans-serif; }">{{ old('custom_css', $settings['custom_css'] ?? '') }}</textarea>
+                <textarea name="custom_css" class="form-control font-monospace" rows="15" placeholder=".my-class { color: red; }&#10;body { font-family: 'Inter', sans-serif; }">{{ old('custom_css', $settings['custom_css'] ?? '') }}</textarea>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label">{{ __('theme::theme.custom_js') }}</label>
+                <textarea name="custom_js" class="form-control font-monospace" rows="15" placeholder="console.log('Custom JS');&#10;document.addEventListener('DOMContentLoaded', function() { /* ... */ });">{{ old('custom_js', $settings['custom_js'] ?? '') }}</textarea>
+                <div class="form-text">{{ __('theme::theme.custom_js_help') }}</div>
             </div>
 
             <button type="submit" class="btn btn-primary">{{ __('theme::theme.save') }}</button>
