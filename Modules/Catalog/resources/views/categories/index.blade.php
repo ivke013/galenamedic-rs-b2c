@@ -419,6 +419,7 @@
     }
 
     let slugManuallyEdited = false;
+    let slugAlreadySaved = false;  // true when slug exists in DB - don't auto-change from name (SEO/404)
     let slugCheckTimeout = null;
 
     function clearSlugFeedback() {
@@ -491,6 +492,7 @@
                 }
                 document.getElementById('slug').value = data.slug || '';
                 slugManuallyEdited = false;
+                slugAlreadySaved = !!(data.slug && String(data.slug).trim());
                 clearSlugFeedback();
                 document.getElementById('enabled').checked = data.enabled;
                 document.getElementById('include_in_menu').checked = data.include_in_menu;
@@ -910,7 +912,7 @@
 
     document.getElementById('name').addEventListener('input', function() {
         var slugInp = document.getElementById('slug');
-        if (!slugManuallyEdited && (!slugInp.value || slugInp.value.trim() === '')) {
+        if (!slugManuallyEdited && !slugAlreadySaved && slugInp) {
             slugInp.value = slugify(this.value);
             clearSlugFeedback();
         }
@@ -956,6 +958,8 @@
         }).then(function(res) {
             if (btn) btn.disabled = false;
             if (res.ok && res.data && res.data.saved) {
+                var slugVal = document.getElementById('slug')?.value?.trim();
+                if (slugVal) slugAlreadySaved = true;
                 if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: '{{ __("catalog::catalog.saved") }}', timer: 1500, showConfirmButton: false });
                 $tree.jstree('refresh');
             } else if (res.data && res.data.errors) {
