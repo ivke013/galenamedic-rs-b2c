@@ -72,6 +72,21 @@ class CategoryService
     }
 
     /**
+     * Check if $descendant is in the subtree of $ancestor (would create cycle if ancestor moved under descendant).
+     */
+    public function isDescendantOf(Category $descendant, Category $ancestor): bool
+    {
+        $current = $descendant;
+        while ($current->parent_id) {
+            $current = $current->parent;
+            if ($current->id === $ancestor->id) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Get tree root for a category (walk parent_id up until null).
      */
     public function getTreeRootForCategory(Category $category): ?Category

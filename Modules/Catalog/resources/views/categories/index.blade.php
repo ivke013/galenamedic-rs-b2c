@@ -426,7 +426,12 @@
                         var parNode = $tree.jstree('get_node', par);
                         var nodeRoot = (node.li_attr && node.li_attr['data-root-id']) ? node.li_attr['data-root-id'] : null;
                         var parRoot = (parNode && parNode.li_attr && parNode.li_attr['data-root-id']) ? parNode.li_attr['data-root-id'] : null;
-                        if (nodeRoot && parRoot && nodeRoot !== parRoot) return false;
+                        if (nodeRoot && parRoot && nodeRoot !== parRoot) {
+                            setTimeout(function() {
+                                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'warning', title: '{{ __("catalog::catalog.cannot_move_to_different_root") }}', timer: 2500, showConfirmButton: false });
+                            }, 150);
+                            return false;
+                        }
                     }
                 }
                 return true;
@@ -493,7 +498,8 @@
                     rename: {
                         label: '{{ __("catalog::catalog.context_rename") }}',
                         action: function(obj) {
-                            $tree.jstree('edit', obj.node);
+                            var n = $.jstree.reference(obj.reference).get_node(obj.reference);
+                            if (n) $tree.jstree('edit', n);
                         }
                     },
                     delete: {

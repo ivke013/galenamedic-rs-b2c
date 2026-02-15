@@ -283,11 +283,16 @@ class CategoryController extends Controller
         }
 
         if ($newParentId !== null) {
-            $categoryRoot = $this->categoryService->getTreeRootForCategory($category);
             $newParent = Category::find($newParentId);
-            $parentRoot = $newParent ? $this->categoryService->getTreeRootForCategory($newParent) : null;
-            if ($categoryRoot && $parentRoot && $categoryRoot->id !== $parentRoot->id) {
-                return response()->json(['error' => __('catalog::catalog.cannot_move_to_different_root')], 422);
+            if ($newParent) {
+                $categoryRoot = $this->categoryService->getTreeRootForCategory($category);
+                $parentRoot = $this->categoryService->getTreeRootForCategory($newParent);
+                if ($categoryRoot && $parentRoot && $categoryRoot->id !== $parentRoot->id) {
+                    return response()->json(['error' => __('catalog::catalog.cannot_move_to_different_root')], 422);
+                }
+                if ($this->categoryService->isDescendantOf($newParent, $category)) {
+                    return response()->json(['error' => __('catalog::catalog.cannot_move_creates_cycle')], 422);
+                }
             }
         }
 

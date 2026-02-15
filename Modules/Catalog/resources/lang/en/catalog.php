@@ -48,6 +48,7 @@ return [
     'cannot_delete_root' => 'Root category cannot be deleted',
     'cannot_move_store_root' => 'Store root category cannot be moved',
     'cannot_move_to_different_root' => 'Cannot move category to a different store root',
+    'cannot_move_creates_cycle' => 'Cannot move: would create circular reference',
     'context_create' => 'Create',
     'context_rename' => 'Rename',
     'context_delete' => 'Delete',
