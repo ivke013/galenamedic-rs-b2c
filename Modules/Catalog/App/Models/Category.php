@@ -115,9 +115,42 @@ class Category extends Model implements HasMedia
         return $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
     }
 
+    /**
+     * Whether this category is set to appear in the menu for the given store.
+     * Default is true when no explicit value is stored.
+     */
+    public function getIncludeInMenu(?int $storeId): bool
+    {
+        if (!$storeId) {
+            return true;
+        }
+        $pivot = $this->storePivot($storeId);
+        return $pivot ? (bool) ($pivot->include_in_menu ?? true) : true;
+    }
+
     public static function getDefault(): ?self
     {
         return static::where('is_default', true)->first();
+    }
+
+    /**
+     * Whether this category should appear in the storefront menu for the given store.
+     * Magento-style: category shows only if it AND all its ancestors have include_in_menu = true.
+     */
+    public function shouldShowInMenu(?int $storeId): bool
+    {
+        if (!$storeId) {
+            return false;
+        }
+        $cur = $this;
+        while ($cur) {
+            $pivot = $cur->storePivot($storeId);
+            if (!$pivot || !($pivot->include_in_menu ?? true)) {
+                return false;
+            }
+            $cur = $cur->parent;
+        }
+        return true;
     }
 
     /** Scope: categories that have a category_store row for the given store (optionally active only) */

@@ -24,6 +24,7 @@ Route::group([], function () {
 Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->group(function () {
     Route::resource('products', ProductController::class)->names('products');
     Route::get('categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
+    Route::get('categories/check-slug', [CategoryController::class, 'checkSlug'])->name('categories.check-slug');
     Route::put('categories/{category}/move', [CategoryController::class, 'move'])->name('categories.move');
     Route::patch('categories/{category}/rename', [CategoryController::class, 'rename'])->name('categories.rename');
     Route::post('categories/{category}/products', [CategoryController::class, 'addProduct'])->name('categories.products.add');

@@ -27,6 +27,50 @@
   #category-tree-wrapper { max-width: none; width: 100% !important; min-width: 0 !important; flex: none; }
 }
 #category-form-wrapper { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+#slug-field-wrap { min-width: 0; overflow: hidden; }
+#slug-field-wrap .form-control { width: 100%; max-width: 100%; box-sizing: border-box; }
+.store-scope-dependent.scope-disabled { opacity: 0.65; pointer-events: none; }
+/* Category breadcrumb with arrow separators */
+#category-breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0;
+  font-size: 0.925rem;
+}
+#category-breadcrumb-nav .breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  color: var(--bs-gray-600);
+  padding: 0.15rem 0;
+  white-space: nowrap;
+}
+#category-breadcrumb-nav .breadcrumb-item:not(:first-child)::before {
+  content: '';
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 1rem;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid var(--bs-gray-400);
+  vertical-align: middle;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+#category-breadcrumb-nav .breadcrumb-item a {
+  color: var(--bs-gray-600);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+#category-breadcrumb-nav .breadcrumb-item a:hover {
+  color: var(--bs-primary);
+}
+#category-breadcrumb-nav .breadcrumb-item.active {
+  color: var(--bs-gray-900);
+  font-weight: 600;
+}
 </style>
 @endpush
 
@@ -66,6 +110,14 @@
             <div class="card-header flex-column align-items-stretch gap-2">
                 <h3 class="card-title">{{ __('catalog::catalog.category_tree') }}</h3>
                 <div class="card-toolbar flex-wrap gap-1">
+                    <div class="input-group input-group-sm" style="width: 180px;">
+                        <span class="input-group-text"><i class="ki-duotone ki-magnifier fs-5"><span class="path1"></span><span class="path2"></span></i></span>
+                        <input type="text" class="form-control" id="category-tree-search" placeholder="{{ __('catalog::catalog.search_categories') }}" aria-label="{{ __('catalog::catalog.search_categories') }}">
+                    </div>
+                    <div class="form-check form-check-sm form-check-custom form-check-solid">
+                        <input class="form-check-input" type="checkbox" id="toggle-drag-drop" checked>
+                        <label class="form-check-label text-gray-600 small" for="toggle-drag-drop">{{ __('catalog::catalog.enable_drag_drop') }}</label>
+                    </div>
                     <button type="button" class="btn btn-icon btn-sm btn-light-primary" id="btn-add-root" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.add_root_category') }}"><i class="ki-duotone ki-plus fs-5"><span class="path1"></span><span class="path2"></span></i></button>
                     <button type="button" class="btn btn-icon btn-sm btn-light-primary" id="btn-add-sub" disabled data-bs-toggle="tooltip" title="{{ __('catalog::catalog.add_subcategory') }}"><i class="ki-duotone ki-element-plus fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i></button>
                     <button type="button" class="btn btn-icon btn-sm btn-light" id="btn-collapse" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.collapse_all') }}"><i class="ki-duotone ki-double-up fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
@@ -82,7 +134,7 @@
     <div id="category-form-wrapper" class="mb-0">
         <div id="category-content-wrapper">
             <div id="category-content-overlay" aria-hidden="true">
-                <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                <div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ __('catalog::catalog.loading') }}</span></div>
             </div>
             <div id="category-content-inner">
         <form id="category-form" class="d-none">
@@ -90,6 +142,11 @@
             <input type="hidden" name="_method" id="form-method" value="POST">
             <input type="hidden" name="category_id" id="category-id">
             <input type="hidden" name="store_id" id="form-store-id">
+
+            <nav id="category-breadcrumb" class="mb-4 d-none" aria-label="breadcrumb">
+                <ol id="category-breadcrumb-nav" class="mb-0 list-unstyled d-flex flex-wrap align-items-center">
+                </ol>
+            </nav>
 
             <div class="card card-flush mb-5">
                 <div class="card-header">
@@ -107,15 +164,18 @@
                         <input type="text" class="form-control" name="name" id="name" required>
                     </div>
                     <div class="mb-5">
-                        <label class="form-label">{{ __('catalog::catalog.slug') }}</label>
-                        <input type="text" class="form-control" name="slug" id="slug">
-                    </div>
-                    <div>
                         <div class="form-check form-switch">
-                            <input class="form-check-input" type="checkbox" name="include_in_menu" id="include_in_menu" value="1" checked>
+                            <input class="form-check-input" type="checkbox" name="include_in_menu" id="include_in_menu" value="1">
                             <label class="form-check-label" for="include_in_menu">{{ __('catalog::catalog.include_in_menu') }}</label>
                         </div>
+                        <p class="text-muted small mt-1 mb-0">{{ __('catalog::catalog.include_in_menu_children_hint') }}</p>
                     </div>
+                    <div class="mb-5" id="slug-field-wrap">
+                        <label class="form-label">{{ __('catalog::catalog.slug') }}</label>
+                        <input type="text" class="form-control" name="slug" id="slug" placeholder="">
+                        <div id="slug-feedback" class="feedback d-none"></div>
+                    </div>
+                    <p id="store-scope-hint" class="text-muted small mt-3 d-none">{{ __('catalog::catalog.scope_select_store_hint') }}</p>
                     <div class="mt-5">
                         <p class="text-muted small mb-0">{{ __('catalog::catalog.magento_style_hint') }}</p>
                     </div>
@@ -145,7 +205,7 @@
                 </div>
             </div>
 
-            <div class="card card-flush mb-5">
+            <div class="card card-flush mb-5 store-scope-dependent" id="card-description-above">
                 <div class="card-header">
                     <h3 class="card-title">{{ __('catalog::catalog.description_above_products') }}</h3>
                 </div>
@@ -154,7 +214,7 @@
                 </div>
             </div>
 
-            <div class="card card-flush mb-5">
+            <div class="card card-flush mb-5 store-scope-dependent" id="card-description-below">
                 <div class="card-header">
                     <h3 class="card-title">{{ __('catalog::catalog.description_below_products') }}</h3>
                 </div>
@@ -163,7 +223,7 @@
                 </div>
             </div>
 
-            <div class="card card-flush mb-5">
+            <div class="card card-flush mb-5 store-scope-dependent" id="card-display-settings">
                 <div class="card-header">
                     <h3 class="card-title">{{ __('catalog::catalog.display_settings') }}</h3>
                 </div>
@@ -190,7 +250,7 @@
                 </div>
             </div>
 
-            <div class="card card-flush mb-5">
+            <div class="card card-flush mb-5 store-scope-dependent" id="card-seo">
                 <div class="card-header">
                     <h3 class="card-title">{{ __('catalog::catalog.seo') }}</h3>
                 </div>
@@ -338,6 +398,67 @@
         return el && el.value ? el.value : '';
     }
 
+    function updateStoreScopeFields() {
+        var hasScope = !!getStoreId();
+        document.querySelectorAll('.store-scope-dependent').forEach(function(el) { el.classList.toggle('scope-disabled', !hasScope); });
+        var hint = document.getElementById('store-scope-hint');
+        if (hint) hint.classList.toggle('d-none', hasScope);
+    }
+
+    function slugify(s) {
+        if (!s) return '';
+        return String(s).toLowerCase()
+            .replace(/[\u0400-\u04FF]/g, function(ch) {
+                var map = {'а':'a','б':'b','в':'v','г':'g','д':'d','ђ':'d','е':'e','ж':'z','з':'z','и':'i','ј':'j','к':'k','л':'l','љ':'l','м':'m','н':'n','њ':'n','о':'o','п':'p','р':'r','с':'s','т':'t','ћ':'c','у':'u','ф':'f','х':'h','ц':'c','ч':'c','џ':'d','ш':'s'};
+                return map[ch] || ch;
+            })
+            .replace(/\s+/g, '-')
+            .replace(/[^\w\-]+/g, '')
+            .replace(/\-\-+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'category';
+    }
+
+    let slugManuallyEdited = false;
+    let slugCheckTimeout = null;
+
+    function clearSlugFeedback() {
+        var inp = document.getElementById('slug');
+        var fb = document.getElementById('slug-feedback');
+        if (inp) inp.classList.remove('is-invalid', 'is-valid');
+        if (fb) { fb.classList.add('d-none'); fb.textContent = ''; }
+    }
+
+    function checkSlugAvailability() {
+        var slugInp = document.getElementById('slug');
+        var storeId = getStoreId();
+        var slug = slugInp && slugInp.value ? slugInp.value.trim() : '';
+        var fb = document.getElementById('slug-feedback');
+        if (!slug || !storeId) { clearSlugFeedback(); return; }
+        var excludeId = document.getElementById('category-id').value || '';
+        var url = '{{ route("catalog.categories.check-slug") }}?slug=' + encodeURIComponent(slug) + '&store_id=' + encodeURIComponent(storeId);
+        if (excludeId) url += '&exclude_category_id=' + encodeURIComponent(excludeId);
+        fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (fb && slugInp) {
+                    if (data.available) {
+                        slugInp.classList.remove('is-invalid');
+                        slugInp.classList.add('is-valid');
+                        fb.className = 'valid-feedback';
+                        fb.textContent = '{{ __("catalog::catalog.slug_available") }}';
+                        fb.classList.remove('d-none');
+                    } else {
+                        slugInp.classList.remove('is-valid');
+                        slugInp.classList.add('is-invalid');
+                        fb.className = 'invalid-feedback';
+                        fb.textContent = '{{ __("catalog::catalog.slug_taken") }}';
+                        fb.classList.remove('d-none');
+                    }
+                }
+            })
+            .catch(function() { clearSlugFeedback(); });
+    }
+
     function loadCategory(id) {
         setContentLoading(true);
         const storeId = getStoreId();
@@ -351,7 +472,26 @@
                 document.getElementById('category-id').value = data.id;
                 document.getElementById('form-method').value = 'PUT';
                 document.getElementById('name').value = data.name;
+                var bc = document.getElementById('category-breadcrumb');
+                var ol = bc && document.getElementById('category-breadcrumb-nav');
+                if (ol && data.breadcrumb && data.breadcrumb.length) {
+                    ol.innerHTML = data.breadcrumb.map(function(item, i) {
+                        var isLast = i === data.breadcrumb.length - 1;
+                        var content = isLast
+                            ? '<span>' + (item.name || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>'
+                            : '<a href="#" data-cat-id="' + item.id + '">' + (item.name || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</a>';
+                        return '<li class="breadcrumb-item' + (isLast ? ' active' : '') + '">' + content + '</li>';
+                    }).join('');
+                    bc.classList.remove('d-none');
+                    ol.querySelectorAll('a[data-cat-id]').forEach(function(a) {
+                        a.addEventListener('click', function(e) { e.preventDefault(); var id = this.dataset.catId; if (id) { $tree.jstree('select_node', String(id)); } });
+                    });
+                } else {
+                    bc.classList.add('d-none');
+                }
                 document.getElementById('slug').value = data.slug || '';
+                slugManuallyEdited = false;
+                clearSlugFeedback();
                 document.getElementById('enabled').checked = data.enabled;
                 document.getElementById('include_in_menu').checked = data.include_in_menu;
                 document.getElementById('description_above').value = (data.description_above && data.description_above['{{ app()->getLocale() }}']) || '';
@@ -363,6 +503,7 @@
                 document.getElementById('image-preview').style.backgroundImage = data.image_url ? 'url(' + data.image_url + ')' : 'none';
                 document.getElementById('btn-delete-category').style.display = data.is_default ? 'none' : 'inline-block';
                 renderProducts(data.products || []);
+                updateStoreScopeFields();
                 showForm(true);
             })
             .catch(function(err) { console.error('loadCategory error:', err); showForm(false); })
@@ -411,6 +552,14 @@
 
     const moveUrl = '{{ url("admin/catalog/categories") }}';
     const renameUrl = (id) => moveUrl + '/' + id + '/rename';
+    const dndStorageKey = 'catalog_category_dnd_enabled';
+
+    function isDndEnabled() {
+        try {
+            var v = localStorage.getItem(dndStorageKey);
+            return v === null ? true : v === '1' || v === 'true';
+        } catch(e) { return true; }
+    }
 
     let $tree = $('#category-tree');
     $tree.jstree({
@@ -421,6 +570,7 @@
             check_callback: function(op, node, par, pos, more) {
                 if (op === 'delete_node' && node && node.type === 'root') return false;
                 if (op === 'move_node') {
+                    if (!isDndEnabled()) return false;
                     if (node && node.type === 'root') return false;
                     if (par && par !== '#') {
                         var parNode = $tree.jstree('get_node', par);
@@ -502,6 +652,52 @@
                             if (n) $tree.jstree('edit', n);
                         }
                     },
+                    duplicate: {
+                        label: '{{ __("catalog::catalog.context_duplicate") }}',
+                        _disabled: isRoot,
+                        action: function(obj) {
+                            var n = $.jstree.reference(obj.reference).get_node(obj.reference);
+                            if (!n || !n.id) return;
+                            var catName = n.text || '';
+                            var parentId = (n.parent && n.parent !== '#') ? n.parent : null;
+                            var parentName = parentId ? ($tree.jstree('get_node', parentId) || {}).text : '{{ __("catalog::catalog.root") }}';
+                            var newName = catName + '{{ __("catalog::catalog.duplicate_suffix") }}';
+                            var confirmMsg = '{{ __("catalog::catalog.duplicate_confirm") }}'.replace('{name}', catName || '');
+                            var doDuplicate = function() {
+                                var fd = new FormData();
+                                fd.append('name', newName);
+                                fd.append('_token', csrf);
+                                if (parentId) fd.append('parent_id', parentId);
+                                var storeId = getStoreId();
+                                if (storeId) fd.append('store_id', storeId);
+                                fetch(storeUrl, {
+                                    method: 'POST',
+                                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                    body: fd
+                                }).then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch(e) { d = {}; } return { ok: r.ok, data: d }; }); }).then(function(res) {
+                                    if (res.ok && res.data && res.data.id) {
+                                        var d = res.data;
+                                        $tree.jstree('refresh');
+                                        $tree.jstree('open_node', parentId || '#');
+                                        setTimeout(function() { $tree.jstree('select_node', String(d.id)); }, 400);
+                                        var successMsg = '{{ __("catalog::catalog.duplicate_success") }}'.replace('{name}', newName).replace('{parent}', parentName || '{{ __("catalog::catalog.root") }}');
+                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: successMsg, timer: 2500, showConfirmButton: false }); else alert(successMsg);
+                                    } else {
+                                        var err = (res.data.errors && Object.values(res.data.errors).flat().join(' ')) || res.data.message || '{{ __("catalog::catalog.save_error") }}';
+                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: err }); else alert(err);
+                                    }
+                                }).catch(function() {
+                                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: '{{ __("catalog::catalog.save_error") }}' }); else alert('{{ __("catalog::catalog.save_error") }}');
+                                });
+                            };
+                            var showConfirm = function() {
+                                if (typeof Swal !== 'undefined') {
+                                    Swal.fire({ icon: 'question', title: confirmMsg, showCancelButton: true, confirmButtonText: '{{ __("catalog::catalog.context_duplicate") }}', cancelButtonText: '{{ __("catalog::catalog.cancel") }}' }).then(function(r) { if (r.isConfirmed) doDuplicate(); });
+                                } else if (confirm(confirmMsg)) { doDuplicate(); }
+                            };
+                            setTimeout(showConfirm, 100);
+                        }
+                    },
                     delete: {
                         label: '{{ __("catalog::catalog.context_delete") }}',
                         _disabled: isRoot,
@@ -572,9 +768,43 @@
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(body)
-        }).then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); }).then(function(res) {
+        }).then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; });         }).then(function(res) {
             if (res.ok && res.data && res.data.moved) {
-                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: '{{ __("catalog::catalog.move_success") }}', timer: 2000, showConfirmButton: false });
+                var oldParent = dragState.oldParent;
+                var oldPosition = dragState.oldPosition;
+                var nodeId = data.node.id;
+                var nodeName = data.node.text;
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '{{ __("catalog::catalog.move_success") }}',
+                        showDenyButton: true,
+                        denyButtonText: '{{ __("catalog::catalog.move_undo") }}',
+                        timer: 5000,
+                        timerProgressBar: true
+                    }).then(function(r) {
+                        if (r.isDenied) {
+                            var body = { parent_id: oldParent === '#' ? null : oldParent, position: oldPosition, _token: csrf };
+                            var storeId = getStoreId();
+                            if (storeId) body.store_id = storeId;
+                            fetch(moveUrl + '/' + nodeId + '/move', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                body: JSON.stringify(body)
+                            }).then(function(r2) { return r2.text().then(function(t) { try { return { ok: r2.ok, data: JSON.parse(t) }; } catch(e) { return { ok: false, data: {} }; } }); }).then(function(res) {
+                                if (res.ok && res.data && res.data.moved) {
+                                    $tree.jstree('refresh');
+                                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: '{{ __("catalog::catalog.revert_success") }}', timer: 1500, showConfirmButton: false });
+                                } else {
+                                    var err = (res.data && res.data.error) || '{{ __("catalog::catalog.save_error") }}';
+                                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: err }); else alert(err);
+                                }
+                            }).catch(function() {
+                                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: '{{ __("catalog::catalog.save_error") }}' }); else alert('{{ __("catalog::catalog.save_error") }}');
+                            });
+                        }
+                    });
+                }
             } else {
                 if (res.data && res.data.error && typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: res.data.error });
                 $tree.jstree('move_node', data.node.id, dragState.oldParent, dragState.oldPosition);
@@ -586,9 +816,50 @@
 
     document.getElementById('scope-store').addEventListener('change', function() {
         $tree.jstree('refresh');
+        if (selectedNodeId) loadCategory(selectedNodeId);
+        updateStoreScopeFields();
     });
 
+    var toggleDnd = document.getElementById('toggle-drag-drop');
+    if (toggleDnd) {
+        var savedDnd = localStorage.getItem(dndStorageKey);
+        toggleDnd.checked = savedDnd === null ? true : (savedDnd === '1' || savedDnd === 'true');
+        toggleDnd.addEventListener('change', function() {
+            try { localStorage.setItem(dndStorageKey, this.checked ? '1' : '0'); } catch(e) {}
+        });
+    }
+
+    var searchInput = document.getElementById('category-tree-search');
+    if (searchInput) {
+        var searchTimeout;
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            var v = (this.value || '').trim().toLowerCase();
+            searchTimeout = setTimeout(function() {
+                var inst = $tree.jstree(true);
+                if (!inst) return;
+                if (!v) { inst.show_all(); return; }
+                var root = inst.get_node('#');
+                if (!root || !root.children_d) return;
+                var toShow = {};
+                root.children_d.forEach(function(id) {
+                    var n = inst.get_node(id);
+                    if (!n) return;
+                    if (n.text && n.text.toLowerCase().indexOf(v) >= 0) {
+                        toShow[id] = 1;
+                        (n.parents || []).forEach(function(pid) { if (pid && pid !== '#') toShow[pid] = 1; });
+                    }
+                });
+                root.children_d.forEach(function(id) {
+                    inst[toShow[id] ? 'show_node' : 'hide_node'](id);
+                });
+                Object.keys(toShow).forEach(function(id) { inst.open_node(id, false, 0); });
+            }, 250);
+        });
+    }
+
     $tree.on('ready.jstree', function() {
+        updateStoreScopeFields();
         if (defaultCategoryId) {
             $tree.jstree('select_node', String(defaultCategoryId));
         }
@@ -610,9 +881,9 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(body)
-        }).then(r => r.json()).then(d => {
+        }).then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch(e) { d = {}; } return { ok: r.ok, data: d }; }); }).then(function(res) {
             $tree.jstree('refresh');
-            if (d.id) $tree.jstree('select_node', String(d.id));
+            if (res.data && res.data.id) $tree.jstree('select_node', String(res.data.id));
         });
     });
 
@@ -627,15 +898,31 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(body)
-        }).then(r => r.json()).then(d => {
+        }).then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch(e) { d = {}; } return { ok: r.ok, data: d }; }); }).then(function(res) {
             $tree.jstree('refresh');
             $tree.jstree('open_node', selectedNodeId);
-            if (d.id) $tree.jstree('select_node', String(d.id));
+            if (res.data && res.data.id) $tree.jstree('select_node', String(res.data.id));
         });
     });
 
     document.getElementById('btn-collapse').addEventListener('click', function() { $tree.jstree('close_all'); });
     document.getElementById('btn-expand').addEventListener('click', function() { $tree.jstree('open_all'); });
+
+    document.getElementById('name').addEventListener('input', function() {
+        var slugInp = document.getElementById('slug');
+        if (!slugManuallyEdited && (!slugInp.value || slugInp.value.trim() === '')) {
+            slugInp.value = slugify(this.value);
+            clearSlugFeedback();
+        }
+    });
+    document.getElementById('slug').addEventListener('input', function() {
+        slugManuallyEdited = true;
+        clearSlugFeedback();
+    });
+    document.getElementById('slug').addEventListener('blur', function() {
+        if (slugCheckTimeout) clearTimeout(slugCheckTimeout);
+        slugCheckTimeout = setTimeout(checkSlugAvailability, 300);
+    });
 
     document.getElementById('btn-save-scope').addEventListener('click', function() {
         const form = document.getElementById('category-form');
@@ -651,6 +938,9 @@
 
     document.getElementById('category-form').addEventListener('submit', function(e) {
         e.preventDefault();
+        var btn = this.querySelector('button[type="submit"]');
+        if (btn && btn.disabled) return;
+        if (btn) btn.disabled = true;
         const storeId = getStoreId();
         document.getElementById('form-store-id').value = storeId;
         const id = document.getElementById('category-id').value;
@@ -664,6 +954,7 @@
         }).then(function(r) {
             return r.json().then(function(d) { return { ok: r.ok, status: r.status, data: d }; });
         }).then(function(res) {
+            if (btn) btn.disabled = false;
             if (res.ok && res.data && res.data.saved) {
                 if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: '{{ __("catalog::catalog.saved") }}', timer: 1500, showConfirmButton: false });
                 $tree.jstree('refresh');
@@ -675,7 +966,11 @@
                 if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: res.data.message });
                 else alert(res.data.message);
             }
-        }).catch(function(err) { console.error('Save error:', err); });
+        }).catch(function(err) {
+            console.error('Save error:', err);
+            var b = document.getElementById('category-form')?.querySelector('button[type="submit"]');
+            if (b) b.disabled = false;
+        });
     });
 
     document.getElementById('btn-delete-category').addEventListener('click', function() {

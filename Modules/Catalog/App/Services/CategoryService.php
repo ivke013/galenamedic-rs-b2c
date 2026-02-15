@@ -59,16 +59,25 @@ class CategoryService
         if ($category->stores()->where('stores.id', $storeId)->exists()) {
             return;
         }
-        $slug = $overrides['slug'] ?? $this->ensureUniqueSlugForStore($category->name, $storeId);
-        $maxPos = DB::table('category_store')->where('store_id', $storeId)->max('position') ?? 0;
-        $category->stores()->attach($storeId, array_merge([
-            'is_active' => true,
-            'include_in_menu' => true,
-            'slug' => $slug,
-            'position' => $maxPos + 1,
-            'display_mode' => 'products_and_page',
-            'sort_by' => 'position',
-        ], $overrides));
+        try {
+            $slug = $overrides['slug'] ?? $this->ensureUniqueSlugForStore($category->name, $storeId);
+            $maxPos = DB::table('category_store')->where('store_id', $storeId)->max('position') ?? 0;
+            $category->stores()->attach($storeId, array_merge([
+                'is_active' => true,
+                'include_in_menu' => false,
+                'slug' => $slug,
+                'position' => $maxPos + 1,
+                'display_mode' => 'products_and_page',
+                'sort_by' => 'position',
+            ], $overrides));
+        } catch (\Illuminate\Database\QueryException $e) {
+            $msg = $e->getMessage();
+            if (str_contains($msg, 'Duplicate') || str_contains($msg, 'UNIQUE constraint')) {
+                // Race: row was inserted by another request, ignore
+                return;
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -116,6 +125,25 @@ class CategoryService
         } catch (\Throwable $e) {
             return [];
         }
+    }
+
+    /**
+     * Build breadcrumb path for a category (root to current). Uses 2 queries: collect path IDs, then bulk load.
+     */
+    public function getBreadcrumb(Category $category): array
+    {
+        $chain = [];
+        $nextId = $category->id;
+        while ($nextId) {
+            $chain[] = $nextId;
+            $nextId = DB::table('categories')->where('id', $nextId)->value('parent_id');
+        }
+        if (empty($chain)) {
+            return [];
+        }
+        $categories = Category::whereIn('id', $chain)->get()->keyBy('id');
+        $ordered = array_reverse($chain);
+        return array_map(fn ($id) => ['id' => $id, 'name' => $categories->get($id)?->name ?? ''], $ordered);
     }
 
     /**
@@ -209,13 +237,17 @@ class CategoryService
 
         $category->update(['parent_id' => $newParentId]);
 
-        if ($storeId) {
-            if (!$category->stores()->where('stores.id', $storeId)->exists()) {
-                $this->attachToStore($category, $storeId);
+        $storeIds = $storeId ? [$storeId] : $this->getStoreIdsForCategoryTree($category);
+        if (empty($storeIds) && $category->parent_id === null) {
+            $storeIds = Store::query()->whereNotNull('root_category_id')->where('is_active', true)->pluck('id')->all();
+        }
+        foreach ($storeIds as $sid) {
+            if (!$category->stores()->where('stores.id', $sid)->exists()) {
+                $this->attachToStore($category, $sid);
             }
             $children = Category::where('parent_id', $newParentId)->get();
             $positions = DB::table('category_store')
-                ->where('store_id', $storeId)
+                ->where('store_id', $sid)
                 ->whereIn('category_id', $children->pluck('id'))
                 ->pluck('position', 'category_id');
             $ordered = $children->sortBy(fn ($c) => [$positions[$c->id] ?? 999, $c->id])->values();
@@ -228,9 +260,9 @@ class CategoryService
                 array_splice($ids, min($pos, count($ids)), 0, [$movedId]);
             }
             foreach ($ids as $i => $cid) {
-                if (Category::find($cid)?->stores()->where('stores.id', $storeId)->exists()) {
+                if (Category::find($cid)?->stores()->where('stores.id', $sid)->exists()) {
                     DB::table('category_store')
-                        ->where('store_id', $storeId)
+                        ->where('store_id', $sid)
                         ->where('category_id', $cid)
                         ->update(['position' => $i]);
                 }

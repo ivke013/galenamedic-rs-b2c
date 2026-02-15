@@ -19,6 +19,28 @@ class CategoryController extends Controller
         protected CategoryService $categoryService
     ) {}
 
+    public function checkSlug(Request $request): JsonResponse
+    {
+        $slug = $request->query('slug', '');
+        $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
+        $excludeCategoryId = $request->query('exclude_category_id') ? (int) $request->query('exclude_category_id') : null;
+
+        if (!$storeId || !$slug) {
+            return response()->json(['available' => true]);
+        }
+
+        $slug = \Illuminate\Support\Str::slug($slug) ?: 'category';
+        $query = DB::table('category_store')
+            ->where('store_id', $storeId)
+            ->where('slug', $slug);
+        if ($excludeCategoryId !== null) {
+            $query->where('category_id', '!=', $excludeCategoryId);
+        }
+        $taken = $query->exists();
+
+        return response()->json(['available' => !$taken]);
+    }
+
     public function index(): View
     {
         $defaultCategory = Category::getDefault();
@@ -110,6 +132,12 @@ class CategoryController extends Controller
         $category->load('products');
 
         $pivot = $category->storePivot($storeId);
+        if (!$pivot) {
+            $firstStore = $category->stores()->first();
+            if ($firstStore) {
+                $pivot = $category->storePivot($firstStore->id);
+            }
+        }
         $locale = app()->getLocale();
 
         $storeIds = [];
@@ -118,13 +146,16 @@ class CategoryController extends Controller
         } catch (\Throwable $e) {
         }
 
+        $breadcrumb = $this->categoryService->getBreadcrumb($category);
+
         return response()->json([
             'id' => $category->id,
+            'breadcrumb' => $breadcrumb,
             'name' => $category->name,
             'store_ids' => $storeIds,
             'slug' => $pivot?->slug,
             'enabled' => $pivot?->is_active ?? true,
-            'include_in_menu' => $pivot?->include_in_menu ?? true,
+            'include_in_menu' => (bool) ($pivot?->include_in_menu ?? false),
             'is_default' => $category->is_default,
             'image_url' => $category->getFirstMediaUrl('image'),
             'description_above' => $pivot?->description_above ?? [],
@@ -158,6 +189,11 @@ class CategoryController extends Controller
         $storeIds = $this->categoryService->getStoreIdsForNewCategory($category->parent_id);
         foreach ($storeIds as $sid) {
             $this->categoryService->attachToStore($category, $sid);
+        }
+        // Ensure attachment to requested store (e.g. when getStoreIdsForNewCategory returns empty)
+        $requestedStoreId = $request->input('store_id') ? (int) $request->input('store_id') : null;
+        if ($requestedStoreId && !$category->stores()->where('stores.id', $requestedStoreId)->exists()) {
+            $this->categoryService->attachToStore($category, $requestedStoreId);
         }
 
         if ($request->wantsJson()) {
@@ -193,7 +229,7 @@ class CategoryController extends Controller
             $slug = $this->categoryService->ensureUniqueSlugForStore($rawSlug ?: $category->name, $storeId, $category->id);
             $pivotData = [
                 'is_active' => $request->boolean('enabled', true),
-                'include_in_menu' => $request->boolean('include_in_menu', true),
+                'include_in_menu' => $request->boolean('include_in_menu', false),
                 'slug' => $slug,
                 'description_above' => $request->has('description_above') ? [$locale => $request->description_above] : [],
                 'description_below' => $request->has('description_below') ? [$locale => $request->description_below] : [],
@@ -206,6 +242,21 @@ class CategoryController extends Controller
                 $category->stores()->updateExistingPivot($storeId, $pivotData);
             } else {
                 $this->categoryService->attachToStore($category, $storeId, $pivotData);
+            }
+        } else {
+            // All Store Views: apply slug and include_in_menu to all stores this category belongs to
+            foreach ($category->stores->pluck('id') as $sid) {
+                $updates = [];
+                if ($request->has('slug')) {
+                    $rawSlug = $request->input('slug') ?: \Illuminate\Support\Str::slug($category->name);
+                    $updates['slug'] = $this->categoryService->ensureUniqueSlugForStore($rawSlug ?: $category->name, $sid, $category->id);
+                }
+                if ($request->has('include_in_menu')) {
+                    $updates['include_in_menu'] = $request->boolean('include_in_menu', false);
+                }
+                if (!empty($updates)) {
+                    $category->stores()->updateExistingPivot($sid, $updates);
+                }
             }
         }
 
@@ -271,13 +322,18 @@ class CategoryController extends Controller
 
     public function move(Request $request, Category $category): JsonResponse
     {
+        $parentId = $request->input('parent_id');
+        if ($parentId === '' || $parentId === '#' || $parentId === null) {
+            $request->merge(['parent_id' => null]);
+        }
+
         $validated = $request->validate([
-            'parent_id' => 'nullable|exists:categories,id',
+            'parent_id' => 'nullable|integer|exists:categories,id',
             'position' => 'nullable|integer|min:0',
-            'store_id' => 'nullable|exists:stores,id',
+            'store_id' => 'nullable|integer|exists:stores,id',
         ]);
 
-        $newParentId = isset($validated['parent_id']) && $validated['parent_id'] !== '' && $validated['parent_id'] !== '#' ? (int) $validated['parent_id'] : null;
+        $newParentId = isset($validated['parent_id']) ? (int) $validated['parent_id'] : null;
         if ($newParentId !== null && $category->parent_id === null && Store::where('root_category_id', $category->id)->exists()) {
             return response()->json(['error' => __('catalog::catalog.cannot_move_store_root')], 422);
         }
