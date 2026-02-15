@@ -55,6 +55,8 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.themes.')->grou
             ->name('files.read');
         Route::put('themes/{theme}/files/write', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'saveFile'])
             ->name('files.write');
+        Route::post('themes/{theme}/files/upload', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'uploadFile'])
+            ->name('files.upload');
         Route::post('themes/{theme}/files/create', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'createFile'])
             ->name('files.create');
         Route::post('themes/{theme}/files/delete', [\Modules\Theme\App\Http\Controllers\ThemeFileManagerController::class, 'deleteFile'])

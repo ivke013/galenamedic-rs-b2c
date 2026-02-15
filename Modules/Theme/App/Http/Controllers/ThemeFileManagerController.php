@@ -57,12 +57,32 @@ class ThemeFileManagerController extends Controller
             return response()->json(['error' => 'File not found'], 404);
         }
 
-        $content = File::get($fullPath);
-        $extension = pathinfo($fullPath, PATHINFO_EXTENSION);
+        $extension = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+        $imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico'];
+
+        if (in_array($extension, $imageExtensions)) {
+            $content = base64_encode(File::get($fullPath));
+            $mime = match ($extension) {
+                'jpg', 'jpeg' => 'image/jpeg',
+                'png' => 'image/png',
+                'gif' => 'image/gif',
+                'webp' => 'image/webp',
+                'svg' => 'image/svg+xml',
+                'ico' => 'image/x-icon',
+                default => 'application/octet-stream',
+            };
+            return response()->json([
+                'path' => $relativePath,
+                'content' => $content,
+                'extension' => $extension,
+                'isImage' => true,
+                'mime' => $mime,
+            ]);
+        }
 
         return response()->json([
             'path' => $relativePath,
-            'content' => $content,
+            'content' => File::get($fullPath),
             'extension' => $extension,
         ]);
     }
@@ -82,6 +102,49 @@ class ThemeFileManagerController extends Controller
         File::put($fullPath, $content);
 
         return response()->json(['success' => true]);
+    }
+
+    public function uploadFile(string $theme, Request $request): JsonResponse
+    {
+        Theme::where('name', $theme)->firstOrFail();
+        $themePath = $this->resolveThemePath($theme);
+        $relativePath = trim($request->input('path', ''), '/');
+        $uploadedFiles = $request->file('file');
+        $files = is_array($uploadedFiles) ? $uploadedFiles : ($uploadedFiles ? [$uploadedFiles] : []);
+
+        if (empty($files)) {
+            return response()->json(['error' => 'No valid file uploaded'], 400);
+        }
+
+        $targetDir = $relativePath
+            ? $this->resolvePath($themePath, $relativePath)
+            : $themePath;
+        if (!$targetDir) {
+            return response()->json(['error' => 'Invalid folder path'], 400);
+        }
+        if (!File::isDirectory($targetDir)) {
+            File::ensureDirectoryExists($targetDir);
+        }
+
+        $uploaded = [];
+        foreach ($files as $file) {
+            if (!$file || !$file->isValid()) {
+                continue;
+            }
+            $filename = $file->getClientOriginalName();
+            $fullPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+            if (File::exists($fullPath)) {
+                continue;
+            }
+            $file->move($targetDir, $filename);
+            $uploaded[] = $relativePath ? $relativePath . '/' . $filename : $filename;
+        }
+
+        if (empty($uploaded)) {
+            return response()->json(['error' => 'No files were uploaded (file may already exist)'], 400);
+        }
+
+        return response()->json(['success' => true, 'paths' => $uploaded]);
     }
 
     public function createFile(string $theme, Request $request): JsonResponse
@@ -143,7 +206,9 @@ class ThemeFileManagerController extends Controller
 
     protected function resolveThemePath(string $theme): string
     {
-        $path = $this->themesPath . '/' . preg_replace('/[^a-zA-Z0-9_-]/', '', $theme);
+        $model = Theme::where('name', $theme)->first();
+        $relativePath = $model ? $model->path : preg_replace('/[^a-zA-Z0-9_\-\/]/', '', $theme);
+        $path = $this->themesPath . '/' . $relativePath;
         return realpath($path) ?: $path;
     }
 
