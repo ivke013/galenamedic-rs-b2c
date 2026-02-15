@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Catalog\App\Http\Controllers\CatalogController;
+use Modules\Catalog\App\Http\Controllers\ProductController;
+use Modules\Catalog\App\Http\Controllers\CategoryController;
 
 /*
 |--------------------------------------------------------------------------
@@ -16,4 +18,10 @@ use Modules\Catalog\App\Http\Controllers\CatalogController;
 
 Route::group([], function () {
     Route::resource('catalog', CatalogController::class)->names('catalog');
+});
+
+// Admin routes: Proizvodi, Katalog (categories)
+Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->group(function () {
+    Route::resource('products', ProductController::class)->names('products');
+    Route::resource('categories', CategoryController::class)->names('categories');
 });

@@ -3,6 +3,7 @@
 return [
     'dashboard' => 'Dashboard',
     'products' => 'Products',
+    'catalog' => 'Catalog',
     'orders' => 'Orders',
     'customers' => 'Customers',
     'settings' => 'Settings',
