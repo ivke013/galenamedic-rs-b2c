@@ -5,23 +5,19 @@ $isActive = function ($url) { $p = trim(parse_url($url, PHP_URL_PATH) ?: '', '/'
 @endphp
 @forelse($menuItems as $i => $item)
     @if(!empty($item['children']))
-        @php $childActive = collect($item['children'])->contains(fn($c) => $isActive($c['url'] ?? '')); @endphp
-        <div class="mb-1">
-            <a class="nav-link {{ $childActive ? 'active' : '' }}" href="#asm-{{ $i }}" data-bs-toggle="collapse" role="button" aria-expanded="{{ $childActive ? 'true' : 'false' }}">
-                {{ $item['label'] }}
-            </a>
-            <div class="collapse {{ $childActive ? 'show' : '' }}" id="asm-{{ $i }}">
-                @foreach($item['children'] as $child)
-                <a class="nav-link py-2 ps-4 {{ $isActive($child['url'] ?? '') ? 'active' : '' }}" href="{{ $child['url'] }}">{{ $child['label'] }}</a>
-                @endforeach
-            </div>
-        </div>
+        <a href="#" class="m2-nav-item {{ collect($item['children'])->contains(fn($c) => $isActive($c['url'] ?? '')) ? 'active' : '' }}" data-bs-toggle="offcanvas" data-bs-target="#m2-submenu-{{ $i }}" role="button" title="{{ $item['label'] }}" aria-controls="m2-submenu-{{ $i }}">
+            <i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i>
+            <span>{{ $item['label'] }}</span>
+        </a>
     @else
-        <a class="nav-link {{ $isActive($item['url']) ? 'active' : '' }}" href="{{ $item['url'] }}">{{ $item['label'] }}</a>
+        <a href="{{ $item['url'] }}" class="m2-nav-item {{ $isActive($item['url']) ? 'active' : '' }}" title="{{ $item['label'] }}">
+            <i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i>
+            <span>{{ $item['label'] }}</span>
+        </a>
     @endif
 @empty
-    <a class="nav-link" href="{{ url('/dashboard') }}">{{ __('admin.dashboard') }}</a>
-    <a class="nav-link" href="{{ url('/admin/users') }}">{{ __('admin.users') }}</a>
-    <a class="nav-link" href="{{ url('/admin/themes') }}">{{ __('theme::theme.themes') }}</a>
-    <a class="nav-link" href="{{ url('/admin/settings') }}">{{ __('settings::settings.page_title') }}</a>
+    <a href="{{ url('/dashboard') }}" class="m2-nav-item" title="{{ __('admin.dashboard') }}"><i class="bi bi-speedometer2"></i><span>{{ __('admin.dashboard') }}</span></a>
+    <a href="{{ url('/admin/users') }}" class="m2-nav-item" title="{{ __('admin.users') }}"><i class="bi bi-people"></i><span>{{ __('admin.users') }}</span></a>
+    <a href="{{ url('/admin/themes') }}" class="m2-nav-item" title="{{ __('theme::theme.themes') }}"><i class="bi bi-palette"></i><span>{{ __('theme::theme.themes') }}</span></a>
+    <a href="{{ url('/admin/settings') }}" class="m2-nav-item" title="{{ __('settings::settings.page_title') }}"><i class="bi bi-gear"></i><span>{{ __('settings::settings.page_title') }}</span></a>
 @endforelse

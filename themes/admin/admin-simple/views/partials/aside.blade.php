@@ -1,14 +1,6 @@
-<aside class="sidebar position-fixed top-0 start-0 bottom-0 overflow-auto">
-    <div class="p-3 border-bottom border-dark">
-        <a href="{{ route('dashboard') }}" class="text-white text-decoration-none fw-bold">{{ config('app.name') }}</a>
-    </div>
-    @auth
-    <div class="p-3 small border-bottom border-dark">
-        <div class="text-white">{{ Auth::user()->name ?? 'User' }}</div>
-        <div class="text-secondary">{{ Auth::user()->email ?? '' }}</div>
-    </div>
-    @endauth
-    <nav class="nav flex-column py-3 px-2">
-        @include('partials.menu')
-    </nav>
-</aside>
+{{-- Magento 2 style: uska ikona traka + slide-out sub-menu (Bootstrap Offcanvas) --}}
+<nav class="m2-nav-bar">
+    <a href="{{ route('dashboard') }}" class="m2-logo">{{ substr(config('app.name'), 0, 1) }}</a>
+    @include('partials.menu')
+</nav>
+@include('partials.menu-slideout')
