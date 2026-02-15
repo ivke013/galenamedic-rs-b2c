@@ -19,6 +19,32 @@ class ThemeManagerController extends Controller
         protected ThemeUploadService $uploader
     ) {}
 
+    public function create(): View
+    {
+        return view('theme::manager.create');
+    }
+
+    public function createFromSkeletonForm(): View
+    {
+        return view('theme::manager.create-from-skeleton');
+    }
+
+    public function storeFromSkeleton(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'slug' => 'required|string|max:100',
+            'title' => 'required|string|max:255',
+        ]);
+
+        $theme = $this->manager->createFromSkeleton(
+            $request->input('slug'),
+            $request->input('title')
+        );
+
+        return redirect()->route('admin.themes.index')
+            ->with('success', __('theme::theme.theme_created_from_skeleton', ['name' => $theme->title, 'slug' => $theme->name]));
+    }
+
     public function index(Request $request): View
     {
         $storefrontThemes = Theme::where('type', 'storefront')->orderBy('title')->get();

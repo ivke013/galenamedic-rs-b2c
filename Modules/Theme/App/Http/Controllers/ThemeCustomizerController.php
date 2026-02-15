@@ -38,12 +38,10 @@ class ThemeCustomizerController extends Controller
         $storeId = (int) $request->get('store_id');
         $store = Store::findOrFail($storeId);
 
-        $settings = $this->manager->defaultCustomizerSettings();
-        $allowed = array_keys($settings);
-        $input = array_intersect_key($request->only($allowed), array_flip($allowed));
-        $merged = array_merge($settings, $input);
+        $customCss = $request->input('custom_css', '');
+        $settings = ['custom_css' => $customCss];
 
-        $this->manager->saveCustomizerSettings($storeId, $theme, $merged);
+        $this->manager->saveCustomizerSettings($storeId, $theme, $settings);
 
         return redirect()->route('admin.themes.customizer', ['theme' => $theme, 'store_id' => $storeId])
             ->with('success', __('theme::theme.customizer_saved'));

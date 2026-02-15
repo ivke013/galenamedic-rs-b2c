@@ -27,8 +27,8 @@
                     <div class="card-body d-flex align-items-center">
                         <i class="ki-duotone ki-picture fs-2x text-primary me-4"><span class="path1"></span><span class="path2"></span></i>
                         <div>
-                            <span class="fw-bold fs-5 text-gray-800 d-block">{{ __('theme::theme.page_title') }}</span>
-                            <span class="text-gray-500 fs-7">Storefront i admin teme</span>
+                            <span class="fw-bold fs-5 text-gray-800 d-block">{{ __('theme::theme.appearance') }}</span>
+                            <span class="text-gray-500 fs-7">{{ __('theme::theme.themes') }}</span>
                         </div>
                     </div>
                 </a>

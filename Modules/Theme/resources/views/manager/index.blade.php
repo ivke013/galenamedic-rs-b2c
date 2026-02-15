@@ -1,12 +1,13 @@
 @extends('layouts.app')
 
-@section('page-title', __('theme::theme.page_title'))
+@section('page-title', __('theme::theme.themes'))
 
 @section('toolbar')
 @include('partials.toolbar', [
-    'title' => __('theme::theme.page_title'),
+    'title' => __('theme::theme.themes'),
     'breadcrumbs' => [
-        ['label' => __('theme::theme.page_title'), 'url' => null],
+        ['label' => __('theme::theme.appearance'), 'url' => route('admin.themes.index')],
+        ['label' => __('theme::theme.themes'), 'url' => null],
     ],
 ])
 @endsection
@@ -44,16 +45,11 @@
         </div>
         @endif
 
-        {{-- Upload Theme --}}
-        <div class="mb-5">
-            <form action="{{ route('admin.themes.upload') }}" method="post" enctype="multipart/form-data" class="d-flex align-items-center gap-3">
-                @csrf
-                <input type="file" name="theme_zip" class="form-control form-control-sm w-auto" accept=".zip" required />
-                <button type="submit" class="btn btn-primary btn-sm">
-                    <i class="ki-duotone ki-cloud-add fs-4"><span class="path1"></span><span class="path2"></span></i>
-                    {{ __('theme::theme.upload_theme') }}
-                </button>
-            </form>
+        <div class="mb-4">
+            <a href="{{ route('admin.themes.create') }}" class="btn btn-primary">
+                <i class="ki-duotone ki-plus fs-4 me-2"><span class="path1"></span><span class="path2"></span></i>
+                {{ __('theme::theme.add_theme') }}
+            </a>
         </div>
 
         {{-- Storefront themes --}}

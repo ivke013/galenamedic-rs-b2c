@@ -52,6 +52,8 @@ class ThemeUploadService
         File::moveDirectory($extractedRoot, $extractPath);
         File::deleteDirectory($tempPath);
 
+        $this->validateRequiredFiles($extractPath);
+
         $meta = $this->readThemeMeta($extractPath);
 
         $theme = Theme::updateOrCreate(
@@ -105,6 +107,29 @@ class ThemeUploadService
         }
 
         return [];
+    }
+
+    protected function validateRequiredFiles(string $extractPath): void
+    {
+        $required = [
+            'theme.json' => __('theme::theme.required_theme_json'),
+            'assets/css/app.css' => __('theme::theme.required_app_css'),
+            'assets/js/functions.js' => __('theme::theme.required_functions_js'),
+            'screenshot.png' => __('theme::theme.required_screenshot'),
+        ];
+
+        foreach ($required as $file => $label) {
+            if ($file === 'theme.json') {
+                $found = File::exists($extractPath . '/theme.json')
+                    || File::exists($extractPath . '/theme.yaml')
+                    || File::exists($extractPath . '/theme.yml');
+            } else {
+                $found = File::exists($extractPath . '/' . $file);
+            }
+            if (!$found) {
+                throw new \InvalidArgumentException(__('theme::theme.missing_required_file', ['file' => $file, 'label' => $label]));
+            }
+        }
     }
 
     protected function findThumbnail(string $extractPath): ?string

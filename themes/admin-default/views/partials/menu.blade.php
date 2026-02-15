@@ -104,21 +104,42 @@
 	</div>
 	@endcan
 	<!--end:Menu item - Stores-->
-	<!--begin:Menu item - Appearance (Themes)-->
+	<!--begin:Menu item - Izgled (dropdown)-->
 	@can('themes.manage')
-	<div class="menu-item">
-		<a class="menu-link {{ request()->is('admin/themes*') ? 'active' : '' }}" href="{{ route('admin.themes.index') }}">
+	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/themes*') ? 'here show' : '' }} menu-accordion">
+		<span class="menu-link">
 			<span class="menu-icon">
 				<i class="ki-duotone ki-picture fs-2">
 					<span class="path1"></span>
 					<span class="path2"></span>
 				</i>
 			</span>
-			<span class="menu-title">{{ __('theme::theme.page_title') }}</span>
-		</a>
+			<span class="menu-title">{{ __('theme::theme.appearance') }}</span>
+			<span class="menu-arrow"></span>
+		</span>
+		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/themes*') ? 'show' : '' }}">
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('admin.themes.index') ? 'active' : '' }}" href="{{ route('admin.themes.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('theme::theme.themes') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('admin.themes.create') ? 'active' : '' }}" href="{{ route('admin.themes.create') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('theme::theme.add_theme') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('admin.themes.create-from-skeleton') ? 'active' : '' }}" href="{{ route('admin.themes.create-from-skeleton') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('theme::theme.create_from_skeleton') }}</span>
+				</a>
+			</div>
+		</div>
 	</div>
 	@endcan
-	<!--end:Menu item - Appearance-->
+	<!--end:Menu item - Izgled-->
 	<!--begin:Menu item - Settings-->
 	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->routeIs('admin.settings*') ? 'here show' : '' }} menu-accordion">

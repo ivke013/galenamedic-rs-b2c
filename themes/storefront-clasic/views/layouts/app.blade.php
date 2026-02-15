@@ -14,6 +14,9 @@
     <!-- Styles -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @css('app.css')
+    @if(!empty($storefrontCustomCss ?? ''))
+    <style>{!! $storefrontCustomCss !!}</style>
+    @endif
 </head>
 <body class="font-sans antialiased">
     <div class="min-h-screen bg-gray-50">
@@ -50,6 +53,6 @@
         </footer>
     </div>
 
-    @js('app.js')
+    @js('functions.js')
 </body>
 </html>

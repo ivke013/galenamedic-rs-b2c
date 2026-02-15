@@ -16,6 +16,9 @@ use Modules\Theme\App\Http\Controllers\ThemeCustomizerController;
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.themes.')->group(function () {
     Route::middleware('can:themes.manage')->group(function () {
         Route::get('themes', [ThemeManagerController::class, 'index'])->name('index');
+        Route::get('themes/create', [ThemeManagerController::class, 'create'])->name('create');
+        Route::get('themes/create-from-skeleton', [ThemeManagerController::class, 'createFromSkeletonForm'])->name('create-from-skeleton');
+        Route::post('themes/create-from-skeleton', [ThemeManagerController::class, 'storeFromSkeleton'])->name('store-from-skeleton');
         Route::post('themes/activate/{id}', [ThemeManagerController::class, 'activate'])->name('activate');
         Route::get('themes/customize/{id}', [ThemeManagerController::class, 'customize'])->name('customize');
         Route::delete('themes/{id}', [ThemeManagerController::class, 'destroy'])->name('destroy');

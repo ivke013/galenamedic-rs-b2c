@@ -2,7 +2,9 @@
 
 namespace Modules\Theme\App\Providers;
 
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Modules\Theme\App\Services\ThemeManagerService;
 
 class ThemeServiceProvider extends ServiceProvider
 {
@@ -15,6 +17,21 @@ class ThemeServiceProvider extends ServiceProvider
         $this->registerTranslations();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/migrations'));
+        $this->registerStorefrontCustomCssComposer();
+    }
+
+    protected function registerStorefrontCustomCssComposer(): void
+    {
+        View::composer('layouts.app', function ($view) {
+            if (request()->is('admin*') || request()->is('dashboard*')) {
+                return;
+            }
+            $store = function_exists('currentStore') ? currentStore() : null;
+            $css = $this->app->make(ThemeManagerService::class)->getCustomCssForStore($store);
+            if ($css !== '') {
+                $view->with('storefrontCustomCss', $css);
+            }
+        });
     }
 
     public function register(): void

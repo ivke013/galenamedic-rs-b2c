@@ -3,6 +3,8 @@
 namespace Modules\Theme\App\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Modules\Store\App\Models\Store;
 use Modules\Theme\App\Models\Theme;
 use Modules\Theme\App\Models\StoreThemeSetting;
@@ -66,15 +68,72 @@ class ThemeManagerService
     public function defaultCustomizerSettings(): array
     {
         return [
-            'logo' => null,
-            'favicon' => null,
-            'primary_color' => '#0d6efd',
-            'secondary_color' => '#6c757d',
-            'heading_font' => null,
-            'body_font' => null,
-            'header_style' => 'default',
-            'footer_style' => 'default',
+            'custom_css' => '',
         ];
+    }
+
+    public function getCustomCssForStore(?Store $store): string
+    {
+        if (!$store) {
+            return '';
+        }
+        $themeSlug = $store->storefront_theme ?? Theme::getDefaultStorefrontSlug();
+        $setting = StoreThemeSetting::where('store_id', $store->id)
+            ->where('theme', $themeSlug)
+            ->first();
+
+        return $setting?->settings['custom_css'] ?? '';
+    }
+
+    public const SKELETON_SLUG = 'storefront-skeleton';
+
+    public function createFromSkeleton(string $slug, string $title): Theme
+    {
+        $slug = Str::slug($slug);
+        if (empty($slug)) {
+            throw new \InvalidArgumentException(__('theme::theme.invalid_slug'));
+        }
+        if ($slug === self::SKELETON_SLUG) {
+            throw new \InvalidArgumentException(__('theme::theme.skeleton_reserved'));
+        }
+
+        $skeletonPath = base_path('themes') . '/' . self::SKELETON_SLUG;
+        $targetPath = base_path('themes') . '/' . $slug;
+
+        if (!is_dir($skeletonPath)) {
+            throw new \RuntimeException(__('theme::theme.skeleton_not_found'));
+        }
+
+        if (is_dir($targetPath)) {
+            throw new \InvalidArgumentException(__('theme::theme.theme_exists', ['slug' => $slug]));
+        }
+
+        if (Theme::where('name', $slug)->exists()) {
+            throw new \InvalidArgumentException(__('theme::theme.theme_exists', ['slug' => $slug]));
+        }
+
+        File::copyDirectory($skeletonPath, $targetPath);
+
+        $themeJsonPath = $targetPath . '/theme.json';
+        if (File::exists($themeJsonPath)) {
+            $meta = json_decode(File::get($themeJsonPath), true);
+            $meta['name'] = $slug;
+            $meta['title'] = $title ?: Str::title(str_replace('-', ' ', $slug));
+            File::put($themeJsonPath, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        }
+
+        $theme = Theme::create([
+            'name' => $slug,
+            'title' => $title ?: Str::title(str_replace('-', ' ', $slug)),
+            'version' => '1.0.0',
+            'author' => null,
+            'description' => null,
+            'path' => $slug,
+            'thumbnail' => null,
+            'type' => 'storefront',
+        ]);
+
+        return $theme;
     }
 
     public function getAdminTheme(): string

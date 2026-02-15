@@ -18,6 +18,11 @@ Klasična storefront tema za frontend aplikaciju. Aktivira se automatski za sve 
 - Views: `themes/storefront-clasic/views/`
 - Assets: `themes/storefront-clasic/assets/`
 
+### storefront-skeleton
+Prazan predložak za kreiranje novih tema. Ne aktivira se – koristi se kao osnova u admin panelu (Izgled → Nova tema iz predloška).
+
+**Lokacija:** `themes/storefront-skeleton/`
+
 ## Korištenje
 
 ### U kontrolerima
