@@ -1,0 +1,178 @@
+{{--
+	Menu 2 - Magento-style sidebar structure (refactored)
+	All items from menu.blade.php preserved.
+	To use: in aside.blade.php change @include('partials.menu') to @include('partials.menu2')
+--}}
+@push('styles')
+<link href="{{ asset('admin-default/assets/css/admin-menu-mage.css') }}" rel="stylesheet" type="text/css" />
+@endpush
+<div class="menu-wrapper admin-menu-wrapper" data-menu="sidebar">
+	<a href="{{ route('dashboard') }}" class="admin-menu-logo">
+		<img class="logo-img" src="{{ asset('admin-default/assets/media/logos/logo.png') }}" alt="{{ config('app.name') }} Admin" title="{{ config('app.name') }} Admin" onerror="this.style.display='none'; this.nextElementSibling?.classList.remove('d-none')">
+		<span class="logo-text d-none fs-6 fw-bold text-white">{{ config('app.name') }}</span>
+	</a>
+
+	<nav class="admin__menu">
+		<ul id="nav" class="admin-nav" role="menubar">
+			{{-- Dashboard --}}
+			<li class="item-dashboard level-0 {{ request()->routeIs('dashboard') ? '_active' : '' }}" role="menu-item">
+				<a href="{{ route('dashboard') }}">
+					<span>Dashboard</span>
+				</a>
+			</li>
+
+			{{-- User Management --}}
+			@canany(['users.view', 'roles.view', 'permissions.view'])
+			<li class="item-user-management parent level-0 {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
+				<a href="#" onclick="return false;" class="admin-menu-parent-link">
+					<span>{{ __('admin.user_management') }}</span>
+				</a>
+				<div class="submenu" aria-labelledby="menu-user-management">
+					<strong class="submenu-title">{{ __('admin.user_management') }}</strong>
+					<a href="#" class="action-close _close" data-role="close-submenu" aria-label="Close"></a>
+					<ul role="menu">
+						@can('users.view')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.users.index') }}" class="{{ request()->is('admin/users*') ? '_active' : '' }}">
+								<span>{{ __('admin.users') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('roles.view')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.roles.index') }}" class="{{ request()->is('admin/roles*') ? '_active' : '' }}">
+								<span>{{ __('admin.roles') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('permissions.view')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.permissions.index') }}" class="{{ request()->is('admin/permissions*') ? '_active' : '' }}">
+								<span>{{ __('admin.permissions') }}</span>
+							</a>
+						</li>
+						@endcan
+					</ul>
+				</div>
+			</li>
+			@endcanany
+
+			{{-- Stores --}}
+			@can('stores.view')
+			<li class="item-stores level-0 {{ request()->is('admin/stores*') ? '_active' : '' }}" role="menu-item">
+				<a href="{{ route('admin.stores.index') }}">
+					<span>{{ __('store::store.stores') }}</span>
+				</a>
+			</li>
+			@endcan
+
+			{{-- Catalog --}}
+			<li class="item-catalog parent level-0 {{ request()->is('admin/catalog*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
+				<a href="#" onclick="return false;" class="admin-menu-parent-link">
+					<span>{{ __('admin.catalog') }}</span>
+				</a>
+				<div class="submenu" aria-labelledby="menu-catalog">
+					<strong class="submenu-title">{{ __('admin.catalog') }}</strong>
+					<a href="#" class="action-close _close" data-role="close-submenu" aria-label="Close"></a>
+					<ul role="menu">
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('catalog.products.index') }}" class="{{ request()->is('admin/catalog/products*') ? '_active' : '' }}">
+								<span>{{ __('admin.products') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('catalog.categories.index') }}" class="{{ request()->is('admin/catalog/categories*') ? '_active' : '' }}">
+								<span>{{ __('admin.categories') }}</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+			</li>
+
+			{{-- Themes / Appearance --}}
+			@can('themes.manage')
+			<li class="item-themes parent level-0 {{ request()->is('admin/themes*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
+				<a href="#" onclick="return false;" class="admin-menu-parent-link">
+					<span>{{ __('theme::theme.appearance') }}</span>
+				</a>
+				<div class="submenu" aria-labelledby="menu-themes">
+					<strong class="submenu-title">{{ __('theme::theme.appearance') }}</strong>
+					<a href="#" class="action-close _close" data-role="close-submenu" aria-label="Close"></a>
+					<ul role="menu">
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.themes.index') }}" class="{{ request()->routeIs('admin.themes.index') ? '_active' : '' }}">
+								<span>{{ __('theme::theme.themes') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.themes.create') }}" class="{{ request()->routeIs('admin.themes.create') ? '_active' : '' }}">
+								<span>{{ __('theme::theme.add_theme') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.themes.create-from-skeleton') }}" class="{{ request()->routeIs('admin.themes.create-from-skeleton') ? '_active' : '' }}">
+								<span>{{ __('theme::theme.create_from_skeleton') }}</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+			</li>
+			@endcan
+
+			{{-- Settings --}}
+			@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
+			<li class="item-settings parent level-0 {{ request()->routeIs('admin.settings*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
+				<a href="#" onclick="return false;" class="admin-menu-parent-link">
+					<span>{{ __('settings::settings.page_title') }}</span>
+				</a>
+				<div class="submenu" aria-labelledby="menu-settings">
+					<strong class="submenu-title">{{ __('settings::settings.page_title') }}</strong>
+					<a href="#" class="action-close _close" data-role="close-submenu" aria-label="Close"></a>
+					<ul role="menu">
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.index') }}" class="{{ request()->routeIs('admin.settings.index') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.overview') }}</span>
+							</a>
+						</li>
+						@can('settings.localization.*')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.localization.index') }}" class="{{ request()->routeIs('admin.settings.localization.*') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.localization') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('settings.notifications.*')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.notifications.index') }}" class="{{ request()->routeIs('admin.settings.notifications.*') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.notifications') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('settings.payments.*')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.payments.index') }}" class="{{ request()->routeIs('admin.settings.payments.*') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.payments') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('settings.seo.*')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.seo.index') }}" class="{{ request()->routeIs('admin.settings.seo.*') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.seo') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('settings.shipping.*')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.shipping.index') }}" class="{{ request()->routeIs('admin.settings.shipping.*') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.shipping') }}</span>
+							</a>
+						</li>
+						@endcan
+					</ul>
+				</div>
+			</li>
+			@endcanany
+		</ul>
+	</nav>
+</div>

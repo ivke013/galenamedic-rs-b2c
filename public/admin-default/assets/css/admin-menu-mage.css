@@ -1,0 +1,245 @@
+/**
+ * Magento-style Admin Menu CSS
+ * Extracted from Magento admin for B2C admin-mage theme
+ */
+
+/* Font - Work Sans (corrected: use .css, not .less) */
+@import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;700&display=swap');
+
+/* Menu wrapper - fixed dark sidebar */
+.menu-wrapper {
+	display: inline-block;
+	position: relative;
+	width: 8.8rem;
+	z-index: 700;
+}
+.menu-wrapper:before {
+	background-color: #373330;
+	bottom: 0;
+	content: '';
+	left: 0;
+	position: fixed;
+	top: 0;
+	width: 8.8rem;
+	z-index: 699;
+}
+.menu-wrapper._fixed {
+	left: 0;
+	position: fixed;
+	top: 0;
+}
+.menu-wrapper._fixed ~ .page-wrapper {
+	margin-left: 8.8rem;
+}
+
+/* Logo */
+.menu-wrapper .logo,
+.menu-wrapper .admin-menu-logo {
+	display: block;
+	height: 7.5rem;
+	padding: 1.7rem 0 1.7rem;
+	position: relative;
+	text-align: center;
+	z-index: 700;
+}
+.menu-wrapper .logo .logo-img,
+.menu-wrapper .admin-menu-logo .logo-img {
+	height: 4.1rem;
+	transition: filter .2s linear, transform .1s linear;
+	width: auto;
+	max-width: 3.5rem;
+}
+.menu-wrapper .logo:hover .logo-img,
+.menu-wrapper .admin-menu-logo:hover .logo-img {
+	filter: brightness(1.1);
+}
+
+/* Menu separator */
+.admin__menu .level-0:first-child > a:after,
+.admin__menu .item-partners > a:after {
+	background-color: #736963;
+	content: '';
+	display: block;
+	height: 1px;
+	left: 0;
+	margin-left: 16%;
+	position: absolute;
+	top: 0;
+	width: 68%;
+}
+.admin__menu .level-0:first-child > a {
+	position: relative;
+}
+.admin__menu .level-0:first-child._active > a:after {
+	display: none;
+}
+
+/* Level 0 - main menu items */
+.admin__menu li {
+	display: block;
+}
+.admin__menu .level-0._active > a,
+.admin__menu .level-0:hover > a {
+	color: #f7f3eb;
+}
+.admin__menu .level-0._active > a {
+	background-color: #524d49;
+}
+.admin__menu .level-0:hover > a {
+	background-color: #4a4542;
+}
+.admin__menu .level-0 > a {
+	color: #aaa6a0;
+	display: block;
+	font-size: 1rem;
+	letter-spacing: .025em;
+	min-height: 6.2rem;
+	padding: 1.2rem .5rem .5rem;
+	position: relative;
+	text-align: center;
+	text-decoration: none;
+	text-transform: uppercase;
+	transition: background-color .1s linear;
+	word-wrap: break-word;
+	z-index: 700;
+}
+.admin__menu .level-0 > a:focus {
+	box-shadow: none;
+}
+.admin__menu .level-0 > a:before {
+	content: '\e63a';
+	display: block;
+	font-size: 2.2rem;
+	height: 2.2rem;
+	margin-bottom: .3rem;
+}
+
+/* Submenu panel */
+.admin__menu .level-0 > .submenu {
+	background-color: #4a4542;
+	box-shadow: 0 0 3px #000;
+	left: 100%;
+	padding: 2rem 0 0;
+	position: absolute;
+	top: 0;
+	transform: translateX(-100%);
+	transition-duration: .3s;
+	transition-property: transform, visibility;
+	transition-timing-function: ease-in-out;
+	visibility: hidden;
+	z-index: 697;
+}
+.admin__menu .level-0._show > .submenu {
+	transform: translateX(0);
+	visibility: visible;
+	z-index: 698;
+}
+
+/* Submenu inner */
+.admin__menu .level-1 {
+	margin-left: 1.5rem;
+	margin-right: 1.5rem;
+}
+.admin__menu [class*='level-']:not(.level-0) a {
+	display: block;
+	padding: 1.25rem 1.5rem;
+}
+.admin__menu [class*='level-']:not(.level-0) a:hover {
+	background-color: #403934;
+}
+.admin__menu [class*='level-']:not(.level-0) a:active {
+	background-color: #322c29;
+	padding-bottom: 1.15rem;
+	padding-top: 1.35rem;
+}
+.admin__menu .submenu li {
+	min-width: 23.8rem;
+}
+.admin__menu .submenu a {
+	color: #fcfcfc;
+	transition: background-color .1s linear;
+}
+.admin__menu .submenu a:hover,
+.admin__menu .submenu a:focus {
+	box-shadow: none;
+	text-decoration: none;
+}
+.admin__menu .submenu .parent {
+	margin-bottom: 4.5rem;
+}
+.admin__menu .submenu .parent .submenu-group-title {
+	color: #a79d95;
+	display: block;
+	font-size: 1.6rem;
+	font-weight: 600;
+	margin-bottom: .7rem;
+	padding: 1.25rem 1.5rem;
+	pointer-events: none;
+}
+.admin__menu .submenu-title {
+	color: #fff;
+	display: block;
+	font-size: 2.2rem;
+	font-weight: 600;
+	margin-bottom: 4.2rem;
+	margin-left: 3rem;
+	margin-right: 5.8rem;
+}
+.admin__menu .submenu-sub-title {
+	color: #fff;
+	display: block;
+	font-size: 1.2rem;
+	margin: -3.8rem 5.8rem 3.8rem 3rem;
+}
+.admin__menu .action-close {
+	padding: 2.4rem 2.8rem;
+	position: absolute;
+	right: 0;
+	top: 0;
+}
+.admin__menu .action-close:before {
+	color: #a79d95;
+	font-size: 1.7rem;
+}
+.admin__menu .action-close:hover:before {
+	color: #fff;
+}
+
+/* Item icons (Admin Icons font - fallback to text if not loaded) */
+.admin__menu .item-dashboard > a:before { content: '\e604'; font-size: 1.8rem; padding-top: .4rem; }
+.admin__menu .item-sales > a:before { content: '\e60b'; }
+.admin__menu .item-catalog > a:before { content: '\e608'; }
+.admin__menu .item-customer > a:before { content: '\e603'; font-size: 2.6rem; position: relative; top: -0.4rem; }
+.admin__menu .item-marketing > a:before { content: '\e609'; font-size: 2rem; padding-top: .2rem; }
+.admin__menu .item-content > a:before { content: '\e602'; font-size: 2.4rem; position: relative; top: -0.2rem; }
+.admin__menu .item-report > a:before { content: '\e60a'; }
+.admin__menu .item-stores > a:before { content: '\e60d'; font-size: 1.9rem; padding-top: .3rem; }
+.admin__menu .item-system > a:before { content: '\e610'; }
+.admin__menu .item-partners > a:before { content: '\e612'; }
+.admin__menu .item-partners > a { padding-bottom: 1rem; }
+.admin__menu .item-user-management > a:before { content: '\e603'; font-size: 2rem; }
+.admin__menu .item-themes > a:before { content: '\e602'; font-size: 2.2rem; }
+.admin__menu .item-settings > a:before { content: '\e610'; font-size: 2rem; }
+
+/* Overlay for submenu (mobile) */
+.admin__menu-overlay {
+	bottom: 0;
+	left: 0;
+	position: fixed;
+	right: 0;
+	top: 0;
+	z-index: 697;
+}
+
+/* Menu list reset */
+.admin__menu ul,
+.admin__menu .admin-nav {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.admin__menu .submenu ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
