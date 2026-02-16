@@ -480,7 +480,7 @@ BLADE;
 @can('themes.manage')
 <a class="nav-link {{ request()->routeIs('admin.themes.index') ? 'active' : '' }}" href="{{ route('admin.themes.index') }}">{{ __('theme::theme.themes') }}</a>
 @endcan
-@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
+@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*'])
 <a class="nav-link {{ request()->routeIs('admin.settings*') ? 'active' : '' }}" href="{{ route('admin.settings.index') }}">{{ __('settings::settings.page_title') }}</a>
 @endcanany
 BLADE;

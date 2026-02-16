@@ -99,6 +99,19 @@
                 </a>
             </div>
             @endcan
+            @can('settings.redirects.*')
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ route('admin.settings.redirects.index') }}" class="card card-bordered card-hover h-100 text-decoration-none">
+                    <div class="card-body d-flex align-items-center">
+                        <i class="ki-duotone ki-arrow-right fs-2x text-primary me-4"><span class="path1"></span><span class="path2"></span></i>
+                        <div>
+                            <span class="fw-bold fs-5 text-gray-800 d-block">{{ __('settings::settings.redirects') }}</span>
+                            <span class="text-gray-500 fs-7">301/302 URL redirects</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            @endcan
         </div>
     </div>
 </div>

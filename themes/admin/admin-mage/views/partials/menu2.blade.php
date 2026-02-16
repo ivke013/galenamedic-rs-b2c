@@ -120,7 +120,7 @@
 			@endcan
 
 			{{-- Settings --}}
-			@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
+			@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*'])
 			<li class="item-settings parent level-0 {{ request()->routeIs('admin.settings*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
 				<a href="#" onclick="return false;" class="admin-menu-parent-link">
 					<span>{{ __('settings::settings.page_title') }}</span>
@@ -166,6 +166,13 @@
 						<li class="level-1" role="menu-item">
 							<a href="{{ route('admin.settings.shipping.index') }}" class="{{ request()->routeIs('admin.settings.shipping.*') ? '_active' : '' }}">
 								<span>{{ __('settings::settings.shipping') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('settings.redirects.*')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.redirects.index') }}" class="{{ request()->routeIs('admin.settings.redirects.*') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.redirects') }}</span>
 							</a>
 						</li>
 						@endcan

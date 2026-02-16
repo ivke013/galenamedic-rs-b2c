@@ -5,6 +5,7 @@ use Modules\Settings\App\Http\Controllers\SettingsController;
 use Modules\Settings\App\Http\Controllers\LocalizationSettingsController;
 use Modules\Settings\App\Http\Controllers\NotificationSettingsController;
 use Modules\Settings\App\Http\Controllers\PaymentSettingsController;
+use Modules\Settings\App\Http\Controllers\RedirectSettingsController;
 use Modules\Settings\App\Http\Controllers\SEOSettingsController;
 use Modules\Settings\App\Http\Controllers\ShippingSettingsController;
 
@@ -19,7 +20,7 @@ use Modules\Settings\App\Http\Controllers\ShippingSettingsController;
 
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->group(function () {
     Route::get('settings', [SettingsController::class, 'index'])
-        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*,themes.manage')
+        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*,settings.redirects.*,themes.manage')
         ->name('index');
 
     Route::middleware('can:settings.localization.*')->prefix('settings/localization')->name('localization.')->group(function () {
@@ -45,5 +46,11 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->gr
     Route::middleware('can:settings.shipping.*')->prefix('settings/shipping')->name('shipping.')->group(function () {
         Route::get('/', [ShippingSettingsController::class, 'index'])->name('index');
         Route::put('/', [ShippingSettingsController::class, 'update'])->name('update');
+    });
+
+    Route::middleware('can:settings.redirects.*')->prefix('settings/redirects')->name('redirects.')->group(function () {
+        Route::get('/', [RedirectSettingsController::class, 'index'])->name('index');
+        Route::post('/', [RedirectSettingsController::class, 'store'])->name('store');
+        Route::delete('/{id}', [RedirectSettingsController::class, 'destroy'])->name('destroy');
     });
 });

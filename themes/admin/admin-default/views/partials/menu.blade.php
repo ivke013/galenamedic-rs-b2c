@@ -171,7 +171,7 @@
 	@endcan
 	<!--end:Menu item - Izgled-->
 	<!--begin:Menu item - Settings-->
-	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*'])
+	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->routeIs('admin.settings*') ? 'here show' : '' }} menu-accordion">
 		<!--begin:Menu link-->
 		<span class="menu-link">
@@ -230,6 +230,14 @@
 				<a class="menu-link {{ request()->routeIs('admin.settings.shipping.*') ? 'active' : '' }}" href="{{ route('admin.settings.shipping.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('settings::settings.shipping') }}</span>
+				</a>
+			</div>
+			@endcan
+			@can('settings.redirects.*')
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('admin.settings.redirects.*') ? 'active' : '' }}" href="{{ route('admin.settings.redirects.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('settings::settings.redirects') }}</span>
 				</a>
 			</div>
 			@endcan

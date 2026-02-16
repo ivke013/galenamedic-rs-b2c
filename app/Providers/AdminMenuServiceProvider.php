@@ -49,6 +49,7 @@ class AdminMenuServiceProvider extends ServiceProvider
             ['label' => __('settings::settings.payments'), 'url' => route('admin.settings.payments.index'), 'permission' => 'settings.payments.*'],
             ['label' => __('settings::settings.seo'), 'url' => route('admin.settings.seo.index'), 'permission' => 'settings.seo.*'],
             ['label' => __('settings::settings.shipping'), 'url' => route('admin.settings.shipping.index'), 'permission' => 'settings.shipping.*'],
-        ], ['any' => ['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*']], 'bi-gear', 40);
+            ['label' => __('settings::settings.redirects'), 'url' => route('admin.settings.redirects.index'), 'permission' => 'settings.redirects.*'],
+        ], ['any' => ['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*']], 'bi-gear', 40);
     }
 }

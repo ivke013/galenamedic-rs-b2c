@@ -63,6 +63,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'settings.seo.*',
             'settings.notifications.*',
             'settings.localization.*',
+            'settings.redirects.*',
 
             // Theme
             'themes.manage',
@@ -99,7 +100,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'roles.view', 'roles.create', 'roles.update', 'roles.delete',
             'permissions.view', 'permissions.create', 'permissions.update', 'permissions.delete',
             'settings.payments.*', 'settings.shipping.*',
-            'settings.seo.*', 'settings.notifications.*', 'settings.localization.*',
+            'settings.seo.*', 'settings.notifications.*', 'settings.localization.*', 'settings.redirects.*',
             'themes.manage',
         ];
         // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
