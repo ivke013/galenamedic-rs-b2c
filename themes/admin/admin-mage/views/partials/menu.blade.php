@@ -104,18 +104,18 @@
 	</div>
 	@endcan
 	<!--end:Menu item - Stores-->
-	<!--begin:Menu item - Proizvodi i Katalog (dropdown)-->
+	<!--begin:Menu item - Katalog (dropdown: Proizvodi, Kategorije)-->
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/catalog*') ? 'here show' : '' }} menu-accordion">
 		<span class="menu-link">
 			<span class="menu-icon">
-				<i class="ki-duotone ki-category fs-2">
+				<i class="ki-duotone ki-element-11 fs-2">
 					<span class="path1"></span>
 					<span class="path2"></span>
 					<span class="path3"></span>
 					<span class="path4"></span>
 				</i>
 			</span>
-			<span class="menu-title">{{ __('admin.products') }}</span>
+			<span class="menu-title">{{ __('admin.catalog') }}</span>
 			<span class="menu-arrow"></span>
 		</span>
 		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/catalog*') ? 'show' : '' }}">
@@ -128,12 +128,12 @@
 			<div class="menu-item">
 				<a class="menu-link {{ request()->is('admin/catalog/categories*') ? 'active' : '' }}" href="{{ route('catalog.categories.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-					<span class="menu-title">{{ __('admin.catalog') }}</span>
+					<span class="menu-title">{{ __('admin.categories') }}</span>
 				</a>
 			</div>
 		</div>
 	</div>
-	<!--end:Menu item - Proizvodi i Katalog-->
+	<!--end:Menu item - Katalog-->
 	<!--begin:Menu item - Izgled (dropdown)-->
 	@can('themes.manage')
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/themes*') ? 'here show' : '' }} menu-accordion">

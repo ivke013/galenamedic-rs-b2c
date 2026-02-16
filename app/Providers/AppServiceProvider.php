@@ -32,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
         // Morph map za Spatie Permission: model_has_roles/model_has_permissions sadrže model_type "App\Models\User"
         Relation::enforceMorphMap([
             'App\Models\User' => User::class,
+            'Modules\Catalog\App\Models\Category' => \Modules\Catalog\App\Models\Category::class,
+            'Modules\Catalog\App\Models\Product' => \Modules\Catalog\App\Models\Product::class,
         ]);
 
         // Set default theme based on route prefix
