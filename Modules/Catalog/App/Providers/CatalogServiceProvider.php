@@ -37,7 +37,9 @@ class CatalogServiceProvider extends ServiceProvider
      */
     protected function registerCommands(): void
     {
-        // $this->commands([]);
+        $this->commands([
+            \Modules\Catalog\App\Console\UrlRewriteSyncCommand::class,
+        ]);
     }
 
     /**

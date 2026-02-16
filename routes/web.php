@@ -20,6 +20,8 @@ use Igaster\LaravelTheme\Facades\Theme;
 
 Route::get('/', [\Modules\Catalog\App\Http\Controllers\StorefrontHomeController::class, 'index']);
 
+Route::redirect('/admin', '/dashboard')->name('admin');
+
 Route::get('/dashboard', function () {
     // Use theme view finder - Theme package automatically looks in active theme
     // The Theme package will automatically look in the active theme's views directory

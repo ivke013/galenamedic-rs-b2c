@@ -3,6 +3,7 @@
 namespace Modules\Catalog\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Catalog\App\Models\UrlRewrite;
@@ -21,8 +22,19 @@ class UrlRewriteDispatcherController extends Controller
     /**
      * Dispatch request path to the appropriate handler.
      */
+    private const RESERVED_FIRST_SEGMENTS = ['admin', 'dashboard', 'login', 'register', 'api', 'user-profile', 'profile', 'auth'];
+
     public function dispatch(Request $request, string $path): mixed
     {
+        if ($path !== '' && str_ends_with($path, '/')) {
+            return redirect()->to('/' . rtrim($path, '/'), 301);
+        }
+
+        $firstSegment = explode('/', $path)[0] ?? '';
+        if (in_array($firstSegment, self::RESERVED_FIRST_SEGMENTS, true)) {
+            abort(404);
+        }
+
         $store = function_exists('currentStore') ? currentStore() : null;
         if (!$store) {
             abort(404);
@@ -31,6 +43,10 @@ class UrlRewriteDispatcherController extends Controller
         $rewrite = $this->urlRewriteService->findByPath($path, $store->id);
         if (!$rewrite) {
             abort(404);
+        }
+
+        if (in_array($rewrite->redirect_type, [UrlRewrite::REDIRECT_301, UrlRewrite::REDIRECT_302], true)) {
+            return redirect()->to('/' . $rewrite->target_path, $rewrite->redirect_type);
         }
 
         return match ($rewrite->entity_type) {

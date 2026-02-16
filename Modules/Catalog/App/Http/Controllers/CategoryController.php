@@ -269,8 +269,9 @@ class CategoryController extends Controller
                 'sort_by' => $validated['sort_by'] ?? 'position',
             ];
             if ($category->stores()->where('stores.id', $storeId)->exists()) {
+                $oldSlug = $category->getSlugForStore($storeId);
                 $category->stores()->updateExistingPivot($storeId, $pivotData);
-                $this->categoryService->syncCategoryToUrlRewrite($category, $storeId, $slug);
+                $this->categoryService->syncCategoryToUrlRewrite($category, $storeId, $slug, $oldSlug);
             } else {
                 $this->categoryService->attachToStore($category, $storeId, $pivotData);
             }
@@ -286,9 +287,10 @@ class CategoryController extends Controller
                     $updates['include_in_menu'] = $request->boolean('include_in_menu', false);
                 }
                 if (!empty($updates)) {
+                    $oldSlug = $category->getSlugForStore($sid);
                     $category->stores()->updateExistingPivot($sid, $updates);
                     if (isset($updates['slug'])) {
-                        $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug']);
+                        $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug'], $oldSlug);
                     }
                 }
             }

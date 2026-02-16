@@ -46,44 +46,32 @@ class CategoryService
     }
 
     /**
-     * Check if slug is available (not taken by another category in this store).
+     * Check if slug is available (not taken by any entity in url_rewrite for this store).
      */
     public function isSlugAvailableForStore(string $slug, int $storeId, ?int $excludeCategoryId = null): bool
     {
         $slug = $this->normalizeSlug($slug);
-        $query = DB::table('category_store')
-            ->where('store_id', $storeId)
-            ->where('slug', $slug);
-        if ($excludeCategoryId !== null) {
-            $query->where('category_id', '!=', $excludeCategoryId);
-        }
-        return !$query->exists();
+        return $this->urlRewriteService->isPathAvailable(
+            $slug,
+            $storeId,
+            $excludeCategoryId !== null ? UrlRewrite::ENTITY_CATEGORY : null,
+            $excludeCategoryId
+        );
     }
 
     /**
-     * Ensure slug is unique within a store. Appends -2, -3 etc. if conflict.
-     * Preserves nested path (e.g. parent/child) when appending.
+     * Ensure slug is unique within a store (checks url_rewrite). Appends -2, -3 etc. if conflict.
      */
     public function ensureUniqueSlugForStore(string $baseSlug, int $storeId, ?int $excludeCategoryId = null): string
     {
         $slug = $this->normalizeSlug($baseSlug);
-        $query = DB::table('category_store')
-            ->where('store_id', $storeId)
-            ->where('slug', $slug);
-        if ($excludeCategoryId !== null) {
-            $query->where('category_id', '!=', $excludeCategoryId);
-        }
-        if (!$query->exists()) {
+        if ($this->urlRewriteService->isPathAvailable($slug, $storeId, UrlRewrite::ENTITY_CATEGORY, $excludeCategoryId)) {
             return $slug;
         }
         $i = 2;
         while (true) {
             $candidate = $slug . '-' . $i;
-            $q = DB::table('category_store')->where('store_id', $storeId)->where('slug', $candidate);
-            if ($excludeCategoryId !== null) {
-                $q->where('category_id', '!=', $excludeCategoryId);
-            }
-            if (!$q->exists()) {
+            if ($this->urlRewriteService->isPathAvailable($candidate, $storeId, UrlRewrite::ENTITY_CATEGORY, $excludeCategoryId)) {
                 return $candidate;
             }
             $i++;
@@ -127,10 +115,10 @@ class CategoryService
     /**
      * Generate nested slug for category in store: full path from root to leaf.
      */
-    public function generateNestedSlugForStore(Category $category, int $storeId): string
+    public function generateNestedSlugForStore(Category $category, int $storeId, ?int $excludeCategoryId = null): string
     {
         $fullSlug = $this->buildFullSlugPathFromTree($category);
-        return $this->ensureUniqueSlugForStore($fullSlug, $storeId);
+        return $this->ensureUniqueSlugForStore($fullSlug, $storeId, $excludeCategoryId ?? $category->id);
     }
 
     /**
@@ -167,8 +155,9 @@ class CategoryService
 
     /**
      * Sync category slug to url_rewrite for Magento-style routing.
+     * When oldSlug is provided and differs from slug, creates 301 redirect from old to new.
      */
-    public function syncCategoryToUrlRewrite(Category $category, int $storeId, ?string $slug = null): void
+    public function syncCategoryToUrlRewrite(Category $category, int $storeId, ?string $slug = null, ?string $oldSlug = null): void
     {
         $slug = $slug ?? $category->getSlugForStore($storeId);
         if (!$slug) {
@@ -178,12 +167,17 @@ class CategoryService
             return;
         }
         try {
+            $oldSlug = $oldSlug ? trim($oldSlug, '/') : null;
+            $newSlug = trim($slug, '/');
             $this->urlRewriteService->upsert(
                 UrlRewrite::ENTITY_CATEGORY,
                 $category->id,
                 $slug,
                 $storeId
             );
+            if ($oldSlug && $oldSlug !== $newSlug) {
+                $this->urlRewriteService->createRedirect($oldSlug, $newSlug, $storeId);
+            }
         } catch (\Throwable $e) {
             // Ignore if url_rewrite not yet migrated
         }
@@ -354,6 +348,10 @@ class CategoryService
         foreach ($storeIds as $sid) {
             if (!$category->stores()->where('stores.id', $sid)->exists()) {
                 $this->attachToStore($category, $sid);
+            } else {
+                $newSlug = $this->generateNestedSlugForStore($category, $sid, $category->id);
+                $category->stores()->updateExistingPivot($sid, ['slug' => $newSlug]);
+                $this->syncCategoryToUrlRewrite($category, $sid, $newSlug);
             }
             $children = Category::where('parent_id', $newParentId)->get();
             $positions = DB::table('category_store')
