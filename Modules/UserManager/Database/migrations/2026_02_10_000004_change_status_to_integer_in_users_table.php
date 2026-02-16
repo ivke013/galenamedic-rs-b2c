@@ -33,9 +33,7 @@ return new class extends Migration
             $table->dropColumn('status');
         });
 
-        Schema::table('users', function (Blueprint $table) {
-            $table->renameColumn('status_new', 'status');
-        });
+        DB::statement('ALTER TABLE `users` CHANGE `status_new` `status` TINYINT UNSIGNED NOT NULL DEFAULT 1');
     }
 
     public function down(): void
@@ -57,8 +55,6 @@ return new class extends Migration
             $table->dropColumn('status');
         });
 
-        Schema::table('users', function (Blueprint $table) {
-            $table->renameColumn('status_old', 'status');
-        });
+        DB::statement('ALTER TABLE `users` CHANGE `status_old` `status` VARCHAR(20) NOT NULL DEFAULT \'active\'');
     }
 };
