@@ -223,10 +223,24 @@ class CategoryController extends Controller
         $storeId = $request->input('store_id') ? (int) $request->input('store_id') : null;
         $locale = app()->getLocale();
 
+        $rawSlug = $validated['slug'] ?? \Illuminate\Support\Str::slug($validated['name']);
+        $slugToValidate = $rawSlug ?: \Illuminate\Support\Str::slug($category->name);
+
+        if ($slugToValidate) {
+            $checkStores = $storeId ? [$storeId] : $category->stores->pluck('id')->all();
+            foreach ($checkStores as $sid) {
+                if (!$this->categoryService->isSlugAvailableForStore($slugToValidate, $sid, $category->id)) {
+                    if ($request->wantsJson()) {
+                        return response()->json(['errors' => ['slug' => [__('catalog::catalog.slug_taken')]]], 422);
+                    }
+                    return redirect()->back()->withErrors(['slug' => __('catalog::catalog.slug_taken')])->withInput();
+                }
+            }
+        }
+
         // 1. Scope: update pivot for the selected store (slug, meta, descriptions, etc.)
         if ($storeId) {
-            $rawSlug = $validated['slug'] ?? \Illuminate\Support\Str::slug($validated['name']);
-            $slug = $this->categoryService->ensureUniqueSlugForStore($rawSlug ?: $category->name, $storeId, $category->id);
+            $slug = \Illuminate\Support\Str::slug($slugToValidate) ?: 'category';
             $pivotData = [
                 'is_active' => $request->boolean('enabled', true),
                 'include_in_menu' => $request->boolean('include_in_menu', false),
@@ -245,11 +259,11 @@ class CategoryController extends Controller
             }
         } else {
             // All Store Views: apply slug and include_in_menu to all stores this category belongs to
+            $slugForAll = \Illuminate\Support\Str::slug($slugToValidate) ?: 'category';
             foreach ($category->stores->pluck('id') as $sid) {
                 $updates = [];
-                if ($request->has('slug')) {
-                    $rawSlug = $request->input('slug') ?: \Illuminate\Support\Str::slug($category->name);
-                    $updates['slug'] = $this->categoryService->ensureUniqueSlugForStore($rawSlug ?: $category->name, $sid, $category->id);
+                if ($request->has('slug') && $slugForAll) {
+                    $updates['slug'] = $slugForAll;
                 }
                 if ($request->has('include_in_menu')) {
                     $updates['include_in_menu'] = $request->boolean('include_in_menu', false);

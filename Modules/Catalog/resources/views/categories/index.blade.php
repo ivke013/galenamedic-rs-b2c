@@ -397,6 +397,13 @@
         const el = document.getElementById('scope-store');
         return el && el.value ? el.value : '';
     }
+    function getStoreIdForSlugCheck() {
+        var id = getStoreId();
+        if (id) return id;
+        var sel = document.getElementById('scope-store');
+        if (sel && sel.options.length > 1) return sel.options[1].value || '';
+        return '';
+    }
 
     function updateStoreScopeFields() {
         var hasScope = !!getStoreId();
@@ -421,27 +428,39 @@
     let slugManuallyEdited = false;
     let slugAlreadySaved = false;  // true when slug exists in DB - don't auto-change from name (SEO/404)
     let slugCheckTimeout = null;
+    let slugCheckInFlight = null;  // abort controller for in-flight request
+    let slugLastAvailable = null;  // true=ok, false=taken, null=not checked
 
     function clearSlugFeedback() {
         var inp = document.getElementById('slug');
         var fb = document.getElementById('slug-feedback');
         if (inp) inp.classList.remove('is-invalid', 'is-valid');
         if (fb) { fb.classList.add('d-none'); fb.textContent = ''; }
+        slugLastAvailable = null;
     }
 
     function checkSlugAvailability() {
         var slugInp = document.getElementById('slug');
-        var storeId = getStoreId();
+        var storeId = getStoreIdForSlugCheck();
         var slug = slugInp && slugInp.value ? slugInp.value.trim() : '';
         var fb = document.getElementById('slug-feedback');
-        if (!slug || !storeId) { clearSlugFeedback(); return; }
+        if (!slug) { clearSlugFeedback(); slugLastAvailable = null; return; }
+        if (!storeId) {
+            clearSlugFeedback();
+            slugLastAvailable = null;
+            return;
+        }
+        if (slugCheckInFlight) slugCheckInFlight.abort();
+        slugCheckInFlight = new AbortController();
         var excludeId = document.getElementById('category-id').value || '';
         var url = '{{ route("catalog.categories.check-slug") }}?slug=' + encodeURIComponent(slug) + '&store_id=' + encodeURIComponent(storeId);
         if (excludeId) url += '&exclude_category_id=' + encodeURIComponent(excludeId);
-        fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, signal: slugCheckInFlight.signal })
             .then(function(r) { return r.json(); })
             .then(function(data) {
+                slugCheckInFlight = null;
                 if (fb && slugInp) {
+                    slugLastAvailable = !!data.available;
                     if (data.available) {
                         slugInp.classList.remove('is-invalid');
                         slugInp.classList.add('is-valid');
@@ -457,7 +476,15 @@
                     }
                 }
             })
-            .catch(function() { clearSlugFeedback(); });
+            .catch(function(err) {
+                slugCheckInFlight = null;
+                if (err.name !== 'AbortError') { clearSlugFeedback(); slugLastAvailable = null; }
+            });
+    }
+
+    function debouncedSlugCheck() {
+        if (slugCheckTimeout) clearTimeout(slugCheckTimeout);
+        slugCheckTimeout = setTimeout(checkSlugAvailability, 250);
     }
 
     function loadCategory(id) {
@@ -507,6 +534,7 @@
                 renderProducts(data.products || []);
                 updateStoreScopeFields();
                 showForm(true);
+                if (getStoreIdForSlugCheck() && (data.slug || document.getElementById('slug')?.value)) debouncedSlugCheck();
             })
             .catch(function(err) { console.error('loadCategory error:', err); showForm(false); })
             .finally(function() { setContentLoading(false); });
@@ -915,15 +943,18 @@
         if (!slugManuallyEdited && !slugAlreadySaved && slugInp) {
             slugInp.value = slugify(this.value);
             clearSlugFeedback();
+            debouncedSlugCheck();
         }
     });
     document.getElementById('slug').addEventListener('input', function() {
         slugManuallyEdited = true;
         clearSlugFeedback();
+        debouncedSlugCheck();
     });
     document.getElementById('slug').addEventListener('blur', function() {
         if (slugCheckTimeout) clearTimeout(slugCheckTimeout);
-        slugCheckTimeout = setTimeout(checkSlugAvailability, 300);
+        slugCheckTimeout = null;
+        checkSlugAvailability();
     });
 
     document.getElementById('btn-save-scope').addEventListener('click', function() {
@@ -942,9 +973,15 @@
         e.preventDefault();
         var btn = this.querySelector('button[type="submit"]');
         if (btn && btn.disabled) return;
+        var slugInp = document.getElementById('slug');
+        var storeId = getStoreIdForSlugCheck();
+        if (storeId && slugInp && slugInp.value && slugInp.value.trim() && slugLastAvailable === false) {
+            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: '{{ __("catalog::catalog.save_error") }}', text: '{{ __("catalog::catalog.slug_taken") }}' });
+            else alert('{{ __("catalog::catalog.slug_taken") }}');
+            return;
+        }
         if (btn) btn.disabled = true;
-        const storeId = getStoreId();
-        document.getElementById('form-store-id').value = storeId;
+        document.getElementById('form-store-id').value = getStoreId();
         const id = document.getElementById('category-id').value;
         const url = id ? '{{ url("admin/catalog/categories") }}/' + id : storeUrl;
         const formData = new FormData(this);

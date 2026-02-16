@@ -23,6 +23,21 @@ use App\Events\Catalog\CategoryDeleted;
 class CategoryService
 {
     /**
+     * Check if slug is available (not taken by another category in this store).
+     */
+    public function isSlugAvailableForStore(string $slug, int $storeId, ?int $excludeCategoryId = null): bool
+    {
+        $slug = \Illuminate\Support\Str::slug($slug) ?: 'category';
+        $query = DB::table('category_store')
+            ->where('store_id', $storeId)
+            ->where('slug', $slug);
+        if ($excludeCategoryId !== null) {
+            $query->where('category_id', '!=', $excludeCategoryId);
+        }
+        return !$query->exists();
+    }
+
+    /**
      * Ensure slug is unique within a store. Appends -2, -3 etc. if conflict.
      */
     public function ensureUniqueSlugForStore(string $baseSlug, int $storeId, ?int $excludeCategoryId = null): string
