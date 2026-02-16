@@ -37,12 +37,10 @@ class AppServiceProvider extends ServiceProvider
             'Modules\Catalog\App\Models\Product' => \Modules\Catalog\App\Models\Product::class,
         ]);
 
-        // Set theme based on route prefix (admin vs storefront)
+        // Set admin theme only here. Storefront theme is set by SetStorefrontTheme middleware (per store).
         if (request()->is('admin*') || request()->is('dashboard*')) {
             $adminTheme = $this->app->make(ThemeManagerService::class)->getAdminTheme();
             Theme::set($adminTheme);
-        } else {
-            Theme::set('storefront-clasic');
         }
         
         // Register theme view hint path after theme is set

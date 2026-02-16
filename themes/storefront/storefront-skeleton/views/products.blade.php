@@ -1,4 +1,4 @@
-@extends('theme::layouts.app')
+@extends('layouts.app')
 
 @section('title', __('theme::theme.products', [], 'Products') . ' - ' . config('app.name'))
 

@@ -1,0 +1,93 @@
+<?php
+
+namespace Modules\Catalog\App\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
+use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\Product;
+
+class StorefrontCategoryController extends Controller
+{
+    /**
+     * Show category page by slug for current store.
+     */
+    public function show(Request $request, string $slug): View
+    {
+        $store = function_exists('currentStore') ? currentStore() : null;
+        if (!$store) {
+            abort(404);
+        }
+
+        $slug = \Illuminate\Support\Str::slug($slug) ?: 'category';
+        $category = Category::query()
+            ->forStore($store->id)
+            ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id)->where('category_store.slug', $slug))
+            ->firstOrFail();
+        
+        // Load children with proper sorting by position
+        $children = Category::where('parent_id', $category->id)
+            ->forStore($store->id)
+            ->get();
+        
+        // Sort by position from category_store pivot
+        $positions = DB::table('category_store')
+            ->where('store_id', $store->id)
+            ->whereIn('category_id', $children->pluck('id'))
+            ->pluck('position', 'category_id');
+        
+        $children = $children->sortBy(fn ($c) => $positions[$c->id] ?? 999)->values();
+        
+        // Load grandchildren for each child category
+        foreach ($children as $child) {
+            $grandchildren = Category::where('parent_id', $child->id)
+                ->forStore($store->id)
+                ->get();
+            
+            if ($grandchildren->isNotEmpty()) {
+                $grandPositions = DB::table('category_store')
+                    ->where('store_id', $store->id)
+                    ->whereIn('category_id', $grandchildren->pluck('id'))
+                    ->pluck('position', 'category_id');
+                
+                $grandchildren = $grandchildren->sortBy(fn ($c) => $grandPositions[$c->id] ?? 999)->values();
+                $child->setRelation('children', $grandchildren);
+            }
+        }
+        
+        $category->setRelation('children', $children);
+
+        $pivot = $category->storePivot($store->id);
+        $displayMode = $pivot->display_mode ?? Category::DISPLAY_PRODUCTS_AND_PAGE;
+        
+        // Get sort from query parameter or use default
+        $sortBy = $request->query('sort', $pivot->sort_by ?? Category::SORT_POSITION);
+        $perPage = (int) $request->query('per_page', 12);
+
+        $products = collect();
+        if (in_array($displayMode, [Category::DISPLAY_PRODUCTS, Category::DISPLAY_PRODUCTS_AND_PAGE])) {
+            $q = $category->products()->where('products.status', 'active');
+            
+            // Apply sorting
+            $sortDirection = $request->query('dir', 'asc');
+            match ($sortBy) {
+                Category::SORT_PRICE => $q->orderBy('products.price', $sortDirection === 'desc' ? 'desc' : 'asc'),
+                Category::SORT_NEWEST => $q->orderByDesc('products.created_at'),
+                Category::SORT_NAME => $q->orderBy('products.name', $sortDirection === 'desc' ? 'desc' : 'asc'),
+                default => $q->orderBy('product_category.position'),
+            };
+            
+            // Paginate products
+            $products = $q->paginate($perPage > 0 ? $perPage : 12)->withQueryString();
+        }
+
+        return view('category', [
+            'category' => $category,
+            'products' => $products,
+            'displayMode' => $displayMode,
+            'sortBy' => $sortBy,
+        ]);
+    }
+}

@@ -1,4 +1,4 @@
-@extends('theme::layouts.app')
+@extends('layouts.app')
 
 @php
     $product = $product ?? (object)['name' => 'Sample Product', 'price' => '29.99', 'description' => __('theme::theme.product_placeholder_desc', [], 'Product detail placeholder. Connect to your catalog.')];

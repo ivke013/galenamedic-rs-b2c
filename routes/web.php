@@ -18,9 +18,7 @@ use Igaster\LaravelTheme\Facades\Theme;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [\Modules\Catalog\App\Http\Controllers\StorefrontHomeController::class, 'index']);
 
 Route::get('/dashboard', function () {
     // Use theme view finder - Theme package automatically looks in active theme

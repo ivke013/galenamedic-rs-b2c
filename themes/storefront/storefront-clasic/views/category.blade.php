@@ -1,0 +1,271 @@
+@extends('layouts.app')
+
+@php
+    $store = function_exists('currentStore') ? currentStore() : null;
+    $metaTitle = $category->getMetaTitle($store?->id);
+    $metaDescription = $category->getMetaDescription($store?->id);
+    $categoryImage = $category->getFirstMediaUrl('image');
+@endphp
+
+@section('title', $metaTitle)
+@section('meta_title', $metaTitle)
+@section('meta_description', $metaDescription)
+@section('canonical', url()->current())
+@section('og_type', 'website')
+@if($categoryImage)
+@section('og_image', url($categoryImage))
+@endif
+
+@push('head')
+@php
+    $breadcrumb = [];
+    $current = $category;
+    while ($current) {
+        $breadcrumb[] = [
+            'name' => $current->name,
+            'url' => $current->getSlugForStore($store?->id) ? route('storefront.category', ['slug' => $current->getSlugForStore($store?->id)]) : url('/')
+        ];
+        $current = $current->parent;
+    }
+    $breadcrumb = array_reverse($breadcrumb);
+@endphp
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "{{ $category->name }}",
+    "description": "{{ $metaDescription ?? $category->name }}",
+    "url": "{{ url()->current() }}",
+    @if($categoryImage)
+    "image": {
+        "@type": "ImageObject",
+        "url": "{{ url($categoryImage) }}"
+    },
+    @endif
+    "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            @foreach($breadcrumb as $index => $item)
+            {
+                "@type": "ListItem",
+                "position": {{ $index + 1 }},
+                "name": "{{ $item['name'] }}",
+                "item": "{{ $item['url'] }}"
+            }@if(!$loop->last),@endif
+            @endforeach
+        ]
+    }
+}
+</script>
+@endpush
+
+@section('content')
+<div class="bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {{-- Breadcrumb --}}
+        <nav class="mb-6" aria-label="Breadcrumb">
+            <ol class="flex items-center space-x-2 text-sm">
+                <li>
+                    <a href="{{ url('/') }}" class="text-gray-500 hover:text-gray-700 transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
+                        </svg>
+                    </a>
+                </li>
+                @foreach($breadcrumb as $index => $item)
+                <li>
+                    <div class="flex items-center">
+                        <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        @if($loop->last)
+                            <span class="ml-2 text-gray-900 font-medium">{{ $item['name'] }}</span>
+                        @else
+                            <a href="{{ $item['url'] }}" class="ml-2 text-gray-500 hover:text-gray-700 transition-colors">{{ $item['name'] }}</a>
+                        @endif
+                    </div>
+                </li>
+                @endforeach
+            </ol>
+        </nav>
+
+        <div class="flex flex-col lg:flex-row gap-8">
+            {{-- Left Sidebar - Subcategories --}}
+            @if($category->children->isNotEmpty())
+            <aside class="lg:w-64 flex-shrink-0">
+                <div class="bg-white border border-gray-200 rounded-lg p-6 sticky top-4">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ __('catalog::catalog.subcategories') }}</h3>
+                    <nav class="space-y-1">
+                        @foreach($category->children as $subcategory)
+                            @php
+                                $subSlug = $subcategory->getSlugForStore($store?->id);
+                                $subChildren = $subcategory->children ?? collect();
+                                $hasChildren = $subChildren->isNotEmpty();
+                                $isActive = request()->route('slug') === $subSlug;
+                            @endphp
+                            @if($subSlug)
+                            <div class="subcategory-item {{ $hasChildren ? 'has-children' : '' }}">
+                                <a href="{{ route('storefront.category', ['slug' => $subSlug]) }}" class="flex items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md transition-colors {{ $isActive ? 'bg-gray-100 font-medium text-gray-900' : '' }}">
+                                    <span>{{ $subcategory->name }}</span>
+                                    @if($hasChildren)
+                                    <svg class="w-4 h-4 subcategory-arrow transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                    @endif
+                                </a>
+                                @if($hasChildren)
+                                <div class="subcategory-children ml-4 mt-1 space-y-1 hidden">
+                                    @foreach($subChildren as $subChild)
+                                        @php
+                                            $subChildSlug = $subChild->getSlugForStore($store?->id);
+                                        @endphp
+                                        @if($subChildSlug)
+                                        <a href="{{ route('storefront.category', ['slug' => $subChildSlug]) }}" class="block px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-md transition-colors {{ request()->route('slug') === $subChildSlug ? 'bg-gray-100 font-medium text-gray-900' : '' }}">
+                                            {{ $subChild->name }}
+                                        </a>
+                                        @endif
+                                    @endforeach
+                                </div>
+                                @endif
+                            </div>
+                            @endif
+                        @endforeach
+                    </nav>
+                </div>
+            </aside>
+            @endif
+
+            {{-- Main Content --}}
+            <div class="flex-1">
+                {{-- Category Header --}}
+                <div class="mb-6">
+                    <h1 class="text-3xl font-bold text-gray-900 mb-4">{{ $category->name }}</h1>
+                    
+                    @if($categoryImage)
+                    <div class="mb-6">
+                        <img src="{{ $categoryImage }}" alt="{{ $category->name }}" class="w-full h-64 object-cover rounded-lg shadow-md">
+                    </div>
+                    @endif
+
+                    @if(in_array($displayMode ?? 'products_and_page', ['products_and_page', 'page']))
+                        @php
+                            $descAbove = $category->getDescriptionAbove($store?->id);
+                        @endphp
+                        @if($descAbove)
+                            <div class="prose max-w-none mb-6">{!! $descAbove !!}</div>
+                        @endif
+                    @endif
+                </div>
+
+                {{-- Products Section --}}
+                @if(in_array($displayMode ?? 'products_and_page', ['products', 'products_and_page']))
+                    @if($products->isEmpty())
+                        <div class="text-center py-12">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                            </svg>
+                            <p class="mt-4 text-gray-500">{{ __('catalog::catalog.no_products_in_category', [], 'No products in this category yet.') }}</p>
+                        </div>
+                    @else
+                        {{-- Sort and View Options --}}
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-gray-200">
+                            <div class="text-sm text-gray-600">
+                                {{ __('catalog::catalog.showing', [], 'Showing') }} 
+                                <span class="font-medium">{{ $products->firstItem() }}</span> - 
+                                <span class="font-medium">{{ $products->lastItem() }}</span> 
+                                {{ __('catalog::catalog.of', [], 'of') }} 
+                                <span class="font-medium">{{ $products->total() }}</span> 
+                                {{ __('catalog::catalog.products', [], 'products') }}
+                            </div>
+                            
+                            <div class="flex items-center gap-3">
+                                <label for="sort-select" class="text-sm text-gray-600">{{ __('catalog::catalog.sort_by', [], 'Sort by') }}:</label>
+                                <select id="sort-select" onchange="window.location.href = updateQueryParam('sort', this.value)" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-500 focus:border-transparent">
+                                    <option value="position" {{ $sortBy === 'position' ? 'selected' : '' }}>{{ __('catalog::catalog.sort_position', [], 'Position') }}</option>
+                                    <option value="name" {{ $sortBy === 'name' ? 'selected' : '' }}>{{ __('catalog::catalog.sort_name', [], 'Name A-Z') }}</option>
+                                    <option value="price" {{ $sortBy === 'price' ? 'selected' : '' }}>{{ __('catalog::catalog.sort_price', [], 'Price: Low to High') }}</option>
+                                    <option value="newest" {{ $sortBy === 'newest' ? 'selected' : '' }}>{{ __('catalog::catalog.sort_newest', [], 'Newest') }}</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {{-- Products Grid --}}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                            @foreach($products as $product)
+                                <a href="{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}" class="group block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
+                                    <div class="relative overflow-hidden bg-gray-100">
+                                        @if($product->getFirstMediaUrl('image'))
+                                            <img src="{{ $product->getFirstMediaUrl('image') }}" alt="{{ $product->getName() }}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200">
+                                        @else
+                                            <div class="w-full h-48 flex items-center justify-center text-gray-400">
+                                                <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                </svg>
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <div class="p-4">
+                                        <h3 class="font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-gray-600 transition-colors">{{ $product->getName() }}</h3>
+                                        <p class="text-lg font-bold text-gray-900">{{ number_format($product->price / 100, 2) }} {{ $store?->currency ?? 'RSD' }}</p>
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+
+                        {{-- Pagination --}}
+                        @if($products->hasPages())
+                        <div class="mt-8">
+                            {{ $products->links('pagination.default') }}
+                        </div>
+                        @endif
+                    @endif
+                @endif
+
+                {{-- Description Below --}}
+                @if(in_array($displayMode ?? 'products_and_page', ['products_and_page', 'page']))
+                    @php
+                        $descBelow = $category->getDescriptionBelow($store?->id);
+                    @endphp
+                    @if(!empty($descBelow))
+                        <div class="prose max-w-none mt-8 pt-8 border-t border-gray-200">{!! $descBelow !!}</div>
+                    @endif
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+function updateQueryParam(key, value) {
+    const url = new URL(window.location.href);
+    url.searchParams.set(key, value);
+    url.searchParams.delete('page'); // Reset to first page when sorting changes
+    return url.toString();
+}
+
+// Subcategory dropdown functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const subcategoryItems = document.querySelectorAll('.subcategory-item.has-children');
+    
+    subcategoryItems.forEach(item => {
+        const link = item.querySelector('a');
+        const children = item.querySelector('.subcategory-children');
+        const arrow = item.querySelector('.subcategory-arrow');
+        
+        if (link && children && arrow) {
+            link.addEventListener('click', function(e) {
+                // If clicking on a parent with children, toggle children instead of navigating
+                if (e.target === arrow || e.target.closest('svg') === arrow) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    children.classList.toggle('hidden');
+                    arrow.classList.toggle('rotate-90');
+                }
+            });
+        }
+    });
+});
+</script>
+@endpush
+@endsection
