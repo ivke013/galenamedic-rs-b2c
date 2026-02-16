@@ -79,7 +79,7 @@ class CategoryService
             $maxPos = DB::table('category_store')->where('store_id', $storeId)->max('position') ?? 0;
             $category->stores()->attach($storeId, array_merge([
                 'is_active' => true,
-                'include_in_menu' => false,
+                'include_in_menu' => true,
                 'slug' => $slug,
                 'position' => $maxPos + 1,
                 'display_mode' => 'products_and_page',

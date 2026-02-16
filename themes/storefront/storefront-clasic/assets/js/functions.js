@@ -21,14 +21,14 @@
             e.stopPropagation();
             const isVisible = categoriesMenu.style.display === 'block';
             
-            // Toggle current dropdown
             if (isVisible) {
                 categoriesMenu.style.display = 'none';
                 categoriesButton.setAttribute('aria-expanded', 'false');
+                categoriesMenu.classList.remove('categories-menu-open');
             } else {
                 categoriesMenu.style.display = 'block';
                 categoriesButton.setAttribute('aria-expanded', 'true');
-                // Initialize submenus when main menu is shown
+                categoriesMenu.classList.add('categories-menu-open');
                 setTimeout(initSubmenus, 10);
             }
         });
@@ -38,6 +38,7 @@
             if (!categoriesButton.contains(e.target) && !categoriesMenu.contains(e.target)) {
                 categoriesMenu.style.display = 'none';
                 categoriesButton.setAttribute('aria-expanded', 'false');
+                categoriesMenu.classList.remove('categories-menu-open');
             }
         });
 

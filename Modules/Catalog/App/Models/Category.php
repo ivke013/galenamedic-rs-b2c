@@ -120,57 +120,37 @@ class Category extends Model implements HasMedia
      */
     public static function getMenuTree(?int $storeId): \Illuminate\Support\Collection
     {
-        $log = function ($msg, $data = []) {
-            $line = json_encode(array_merge(['timestamp' => (int)(microtime(true)*1000), 'location' => 'Category::getMenuTree', 'message' => $msg], $data)) . "\n";
-            @file_put_contents(base_path('.cursor/debug.log'), $line, FILE_APPEND);
-        };
-
         if (!$storeId) {
-            $log('early_exit', ['reason' => 'no_storeId', 'hypothesisId' => 'H3']);
             return collect();
         }
         $store = \Modules\Store\App\Models\Store::find($storeId);
         $root = $store?->rootCategory ?? static::getDefault();
         if (!$root) {
-            $log('early_exit', ['reason' => 'no_root', 'storeId' => $storeId, 'rootCategoryId' => $store?->root_category_id, 'hypothesisId' => 'H3,H4']);
             return collect();
         }
         $root->loadMissing(['children' => fn ($q) => $q->forStore($storeId)]);
         $topLevel = $root->children
             ->sortBy(fn ($c) => $c->storePivot($storeId)?->position ?? 999);
 
-        // #region agent log
-        $log('root_loaded', ['rootId' => $root->id, 'rootName' => $root->name, 'topLevelCount' => $topLevel->count(), 'topLevelIds' => $topLevel->pluck('id')->all(), 'hypothesisId' => 'H4']);
-        // #endregion
-
         $items = $topLevel
             ->map(fn ($c) => static::buildMenuNode($c, $storeId))
             ->filter()
             ->values();
 
-        if ($items->isEmpty() && $topLevel->isNotEmpty()) {
-            $first = $topLevel->first();
-            $log('buildMenuNode_all_null', ['firstId' => $first->id, 'firstSlug' => $first->getSlugForStore($storeId), 'firstShouldShow' => $first->shouldShowInMenu($storeId), 'hypothesisId' => 'H5']);
-        }
-
         if ($items->isEmpty()) {
             $rootNode = static::buildMenuNode($root, $storeId);
-            $log('fallback', ['rootNodeResult' => $rootNode !== null, 'rootSlug' => $root->getSlugForStore($storeId), 'rootShouldShow' => $root->shouldShowInMenu($storeId), 'hypothesisId' => 'H3,H5']);
             if ($rootNode) {
                 return collect([$rootNode]);
             }
-            // Root has no pivot for this store but store explicitly chose it as root. Build fallback node.
             $slug = $root->getSlugForStore($storeId) ?: \Str::slug($root->name);
             if ($slug) {
-                $rootNode = [
+                return collect([[
                     'id' => $root->id,
                     'name' => $root->name,
                     'slug' => $slug,
                     'url' => route('storefront.category', ['slug' => $slug]),
                     'children' => [],
-                ];
-                $log('fallback_root_manual', ['slug' => $slug, 'hypothesisId' => 'H3']);
-                return collect([$rootNode]);
+                ]]);
             }
             return collect();
         }

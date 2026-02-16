@@ -35,6 +35,9 @@ class CatalogDatabaseSeeder extends Seeder
                 'display_mode' => Category::DISPLAY_PRODUCTS_AND_PAGE,
                 'sort_by' => Category::SORT_POSITION,
             ]);
+            if (\Illuminate\Support\Facades\Schema::hasColumn('stores', 'root_category_id')) {
+                $store->update(['root_category_id' => $category->id]);
+            }
         }
     }
 }

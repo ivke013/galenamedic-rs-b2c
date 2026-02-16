@@ -9,24 +9,16 @@
 }
 
 [role="menu"][aria-labelledby="categories-menu-button"].show,
+[role="menu"][aria-labelledby="categories-menu-button"].categories-menu-open,
 .group:hover [role="menu"][aria-labelledby="categories-menu-button"] {
     display: block !important;
     opacity: 1 !important;
     visibility: visible !important;
 }
 
-/* Nested submenu styles */
+/* Nested submenu styles - Alpine x-show handles visibility */
 .menu-item-has-children .submenu-dropdown {
-    display: none;
-    opacity: 0;
-    visibility: hidden;
-}
-
-.menu-item-has-children:hover .submenu-dropdown,
-.menu-item-has-children .submenu-dropdown.show {
-    display: block !important;
-    opacity: 1 !important;
-    visibility: visible !important;
+    min-width: 12rem;
 }
 
 /* Product Carousel Styles */
