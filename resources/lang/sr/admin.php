@@ -3,6 +3,8 @@
 return [
     'dashboard' => 'Kontrolna tabla',
     'products' => 'Proizvodi',
+    'catalog' => 'Katalog',
+    'categories' => 'Kategorije',
     'orders' => 'Porudžbine',
     'customers' => 'Kupci',
     'settings' => 'Podešavanja',
