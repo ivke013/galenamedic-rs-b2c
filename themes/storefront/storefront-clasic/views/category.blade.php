@@ -23,7 +23,7 @@
     while ($current) {
         $breadcrumb[] = [
             'name' => $current->name,
-            'url' => $current->getSlugForStore($store?->id) ? route('storefront.category', ['slug' => $current->getSlugForStore($store?->id)]) : url('/')
+            'url' => $current->getSlugForStore($store?->id) ? route('storefront.url', ['path' => $current->getSlugForStore($store?->id)]) : url('/')
         ];
         $current = $current->parent;
     }
@@ -101,11 +101,11 @@
                                 $subSlug = $subcategory->getSlugForStore($store?->id);
                                 $subChildren = $subcategory->children ?? collect();
                                 $hasChildren = $subChildren->isNotEmpty();
-                                $isActive = request()->route('slug') === $subSlug;
+                                $isActive = request()->route('path') === $subSlug;
                             @endphp
                             @if($subSlug)
                             <div class="subcategory-item {{ $hasChildren ? 'has-children' : '' }}">
-                                <a href="{{ route('storefront.category', ['slug' => $subSlug]) }}" class="flex items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md transition-colors {{ $isActive ? 'bg-gray-100 font-medium text-gray-900' : '' }}">
+                                <a href="{{ route('storefront.url', ['path' => $subSlug]) }}" class="flex items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md transition-colors {{ $isActive ? 'bg-gray-100 font-medium text-gray-900' : '' }}">
                                     <span>{{ $subcategory->name }}</span>
                                     @if($hasChildren)
                                     <svg class="w-4 h-4 subcategory-arrow transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -120,7 +120,7 @@
                                             $subChildSlug = $subChild->getSlugForStore($store?->id);
                                         @endphp
                                         @if($subChildSlug)
-                                        <a href="{{ route('storefront.category', ['slug' => $subChildSlug]) }}" class="block px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-md transition-colors {{ request()->route('slug') === $subChildSlug ? 'bg-gray-100 font-medium text-gray-900' : '' }}">
+                                        <a href="{{ route('storefront.url', ['path' => $subChildSlug]) }}" class="block px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-md transition-colors {{ request()->route('path') === $subChildSlug ? 'bg-gray-100 font-medium text-gray-900' : '' }}">
                                             {{ $subChild->name }}
                                         </a>
                                         @endif

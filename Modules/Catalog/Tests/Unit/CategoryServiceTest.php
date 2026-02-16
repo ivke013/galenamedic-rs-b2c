@@ -1,0 +1,186 @@
+<?php
+
+namespace Modules\Catalog\Tests\Unit;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Services\CategoryService;
+use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
+use Modules\Store\App\Models\Store;
+use Modules\Store\Database\Seeders\StoreDatabaseSeeder;
+use Modules\Catalog\Database\Seeders\CatalogDatabaseSeeder;
+use Tests\TestCase;
+
+class CategoryServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private CategoryService $service;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(CoreDatabaseSeeder::class);
+        $this->seed(StoreDatabaseSeeder::class);
+        $this->seed(CatalogDatabaseSeeder::class);
+        $this->service = $this->app->make(CategoryService::class);
+    }
+
+    public function test_normalize_slug_preserves_slashes_for_nested_path(): void
+    {
+        $result = $this->service->normalizeSlug('medicinska-oprema/aparati');
+        $this->assertSame('medicinska-oprema/aparati', $result);
+    }
+
+    public function test_normalize_slug_slugifies_each_segment(): void
+    {
+        $result = $this->service->normalizeSlug('Medicinska Oprema/Aparati');
+        $this->assertSame('medicinska-oprema/aparati', $result);
+    }
+
+    public function test_normalize_slug_returns_category_for_empty(): void
+    {
+        $this->assertSame('category', $this->service->normalizeSlug(''));
+        $this->assertSame('category', $this->service->normalizeSlug('   '));
+    }
+
+    public function test_ensure_unique_slug_for_store_with_simple_slug(): void
+    {
+        $store = Store::first();
+        $slug = $this->service->ensureUniqueSlugForStore('electronics', $store->id);
+        $this->assertSame('electronics', $slug);
+    }
+
+    public function test_ensure_unique_slug_for_store_appends_suffix_when_taken(): void
+    {
+        $store = Store::first();
+        $cat = Category::create(['name' => 'Existing', 'parent_id' => Category::where('is_default', true)->first()->id]);
+        $cat->stores()->attach($store->id, [
+            'slug' => 'electronics',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+        ]);
+
+        $slug = $this->service->ensureUniqueSlugForStore('electronics', $store->id);
+        $this->assertSame('electronics-2', $slug);
+    }
+
+    public function test_ensure_unique_slug_for_store_with_nested_slug_appends_suffix(): void
+    {
+        $store = Store::first();
+        $cat = Category::create(['name' => 'Aparati', 'parent_id' => Category::where('is_default', true)->first()->id]);
+        $cat->stores()->attach($store->id, [
+            'slug' => 'medicinska-oprema/aparati',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+        ]);
+
+        $slug = $this->service->ensureUniqueSlugForStore('medicinska-oprema/aparati', $store->id);
+        $this->assertSame('medicinska-oprema/aparati-2', $slug);
+    }
+
+    public function test_suggest_slug_for_store_root_without_parent(): void
+    {
+        $store = Store::first();
+        $slug = $this->service->suggestSlugForStore(null, 'Electronics', $store->id);
+        $this->assertSame('electronics', $slug);
+    }
+
+    public function test_suggest_slug_for_store_with_parent_returns_nested_slug(): void
+    {
+        $store = Store::first();
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Medicinska Oprema', 'parent_id' => $root->id]);
+        $parent->stores()->attach($store->id, [
+            'slug' => 'medicinska-oprema',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+        ]);
+
+        $slug = $this->service->suggestSlugForStore($parent->id, 'Aparati', $store->id);
+        $this->assertSame('medicinska-oprema/aparati', $slug);
+    }
+
+    public function test_generate_nested_slug_for_store_root_category(): void
+    {
+        $store = Store::first();
+        $root = Category::create(['name' => 'Root Cat', 'parent_id' => null]);
+
+        $slug = $this->service->generateNestedSlugForStore($root, $store->id);
+        $this->assertSame('root-cat', $slug);
+    }
+
+    public function test_attach_to_store_uses_nested_slug_when_has_parent(): void
+    {
+        $store = Store::first();
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Parent Cat', 'parent_id' => $root->id]);
+        $parent->stores()->attach($store->id, [
+            'slug' => 'parent-cat',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+        ]);
+
+        $child = Category::create(['name' => 'Child Cat', 'parent_id' => $parent->id]);
+        $this->service->attachToStore($child, $store->id);
+
+        $pivot = DB::table('category_store')
+            ->where('category_id', $child->id)
+            ->where('store_id', $store->id)
+            ->first();
+
+        $this->assertSame('parent-cat/child-cat', $pivot->slug);
+    }
+
+    public function test_suggest_slug_excludes_category_when_provided(): void
+    {
+        $store = Store::first();
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => $root->id]);
+        $parent->stores()->attach($store->id, [
+            'slug' => 'parent',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+        ]);
+
+        $child = Category::create(['name' => 'Child', 'parent_id' => $parent->id]);
+        $child->stores()->attach($store->id, [
+            'slug' => 'parent/child',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+        ]);
+
+        // Suggesting for same category (editing) should return same slug (excluded from uniqueness)
+        $slug = $this->service->suggestSlugForStore($parent->id, 'Child', $store->id, $child->id);
+        $this->assertSame('parent/child', $slug);
+    }
+
+    public function test_full_path_from_root_to_deep_nested_child(): void
+    {
+        $store = Store::first();
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => $root->id]);
+        $child = Category::create(['name' => 'Child', 'parent_id' => $parent->id]);
+        $subChild = Category::create(['name' => 'Sub Child', 'parent_id' => $child->id]);
+        $subSubChild = Category::create(['name' => 'Sub Sub Child', 'parent_id' => $subChild->id]);
+
+        $this->service->attachToStore($parent, $store->id);
+        $this->service->attachToStore($child, $store->id);
+        $this->service->attachToStore($subChild, $store->id);
+        $this->service->attachToStore($subSubChild, $store->id);
+
+        $pivot = DB::table('category_store')
+            ->where('category_id', $subSubChild->id)
+            ->where('store_id', $store->id)
+            ->first();
+
+        $this->assertSame('parent/child/sub-child/sub-sub-child', $pivot->slug);
+    }
+}

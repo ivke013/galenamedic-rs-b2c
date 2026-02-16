@@ -19,6 +19,21 @@ class CategoryController extends Controller
         protected CategoryService $categoryService
     ) {}
 
+    public function suggestSlug(Request $request): JsonResponse
+    {
+        $parentId = $request->query('parent_id') ? (int) $request->query('parent_id') : null;
+        $name = (string) $request->query('name', '');
+        $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
+        $excludeCategoryId = $request->query('exclude_category_id') ? (int) $request->query('exclude_category_id') : null;
+
+        if (!$storeId) {
+            return response()->json(['slug' => \Illuminate\Support\Str::slug($name) ?: 'category']);
+        }
+
+        $slug = $this->categoryService->suggestSlugForStore($parentId, $name, $storeId, $excludeCategoryId);
+        return response()->json(['slug' => $slug]);
+    }
+
     public function checkSlug(Request $request): JsonResponse
     {
         $slug = $request->query('slug', '');
@@ -29,7 +44,7 @@ class CategoryController extends Controller
             return response()->json(['available' => true]);
         }
 
-        $slug = \Illuminate\Support\Str::slug($slug) ?: 'category';
+        $slug = $this->categoryService->normalizeSlug($slug);
         $query = DB::table('category_store')
             ->where('store_id', $storeId)
             ->where('slug', $slug);
@@ -150,6 +165,7 @@ class CategoryController extends Controller
 
         return response()->json([
             'id' => $category->id,
+            'parent_id' => $category->parent_id,
             'breadcrumb' => $breadcrumb,
             'name' => $category->name,
             'store_ids' => $storeIds,
@@ -223,8 +239,8 @@ class CategoryController extends Controller
         $storeId = $request->input('store_id') ? (int) $request->input('store_id') : null;
         $locale = app()->getLocale();
 
-        $rawSlug = $validated['slug'] ?? \Illuminate\Support\Str::slug($validated['name']);
-        $slugToValidate = $rawSlug ?: \Illuminate\Support\Str::slug($category->name);
+        $rawSlug = $validated['slug'] ?? null;
+        $slugToValidate = $rawSlug ? $this->categoryService->normalizeSlug($rawSlug) : $this->categoryService->normalizeSlug($category->name);
 
         if ($slugToValidate) {
             $checkStores = $storeId ? [$storeId] : $category->stores->pluck('id')->all();
@@ -240,7 +256,7 @@ class CategoryController extends Controller
 
         // 1. Scope: update pivot for the selected store (slug, meta, descriptions, etc.)
         if ($storeId) {
-            $slug = \Illuminate\Support\Str::slug($slugToValidate) ?: 'category';
+            $slug = $slugToValidate ?: 'category';
             $pivotData = [
                 'is_active' => $request->boolean('enabled', true),
                 'include_in_menu' => $request->boolean('include_in_menu', false),
@@ -254,12 +270,13 @@ class CategoryController extends Controller
             ];
             if ($category->stores()->where('stores.id', $storeId)->exists()) {
                 $category->stores()->updateExistingPivot($storeId, $pivotData);
+                $this->categoryService->syncCategoryToUrlRewrite($category, $storeId, $slug);
             } else {
                 $this->categoryService->attachToStore($category, $storeId, $pivotData);
             }
         } else {
             // All Store Views: apply slug and include_in_menu to all stores this category belongs to
-            $slugForAll = \Illuminate\Support\Str::slug($slugToValidate) ?: 'category';
+            $slugForAll = $slugToValidate ?: 'category';
             foreach ($category->stores->pluck('id') as $sid) {
                 $updates = [];
                 if ($request->has('slug') && $slugForAll) {
@@ -270,6 +287,9 @@ class CategoryController extends Controller
                 }
                 if (!empty($updates)) {
                     $category->stores()->updateExistingPivot($sid, $updates);
+                    if (isset($updates['slug'])) {
+                        $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug']);
+                    }
                 }
             }
         }

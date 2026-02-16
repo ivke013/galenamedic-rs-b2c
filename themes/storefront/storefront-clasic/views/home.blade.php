@@ -81,7 +81,7 @@
                         $categoryImage = $category->getFirstMediaUrl('image');
                     @endphp
                     @if($categorySlug)
-                    <a href="{{ route('storefront.category', ['slug' => $categorySlug]) }}" class="group block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
+                    <a href="{{ route('storefront.url', ['path' => $categorySlug]) }}" class="group block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
                         @if($categoryImage)
                             <div class="relative overflow-hidden bg-gray-100">
                                 <img src="{{ $categoryImage }}" alt="{{ $category->name }}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200">

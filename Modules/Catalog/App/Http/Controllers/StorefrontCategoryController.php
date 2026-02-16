@@ -8,11 +8,33 @@ use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Services\CategoryService;
 
 class StorefrontCategoryController extends Controller
 {
+    public function __construct(
+        protected CategoryService $categoryService
+    ) {}
+
     /**
-     * Show category page by slug for current store.
+     * Show category page by ID (used by URL rewrite dispatcher).
+     */
+    public function showById(Request $request, int $categoryId): View
+    {
+        $store = function_exists('currentStore') ? currentStore() : null;
+        if (!$store) {
+            abort(404);
+        }
+
+        $category = Category::query()
+            ->forStore($store->id)
+            ->findOrFail($categoryId);
+
+        return $this->renderCategoryPage($request, $category);
+    }
+
+    /**
+     * Show category page by slug (legacy, used when URL rewrite not found).
      */
     public function show(Request $request, string $slug): View
     {
@@ -21,11 +43,18 @@ class StorefrontCategoryController extends Controller
             abort(404);
         }
 
-        $slug = \Illuminate\Support\Str::slug($slug) ?: 'category';
+        $slug = $this->categoryService->normalizeSlug($slug);
         $category = Category::query()
             ->forStore($store->id)
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id)->where('category_store.slug', $slug))
             ->firstOrFail();
+
+        return $this->renderCategoryPage($request, $category);
+    }
+
+    protected function renderCategoryPage(Request $request, Category $category): View
+    {
+        $store = currentStore();
         
         // Load children with proper sorting by position
         $children = Category::where('parent_id', $category->id)
@@ -91,3 +120,4 @@ class StorefrontCategoryController extends Controller
         ]);
     }
 }
+

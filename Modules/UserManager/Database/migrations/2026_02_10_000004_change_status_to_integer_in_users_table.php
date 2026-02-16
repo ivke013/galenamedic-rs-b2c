@@ -33,7 +33,11 @@ return new class extends Migration
             $table->dropColumn('status');
         });
 
-        DB::statement('ALTER TABLE `users` CHANGE `status_new` `status` TINYINT UNSIGNED NOT NULL DEFAULT 1');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('ALTER TABLE users RENAME COLUMN status_new TO status');
+        } else {
+            DB::statement('ALTER TABLE `users` CHANGE `status_new` `status` TINYINT UNSIGNED NOT NULL DEFAULT 1');
+        }
     }
 
     public function down(): void
@@ -55,6 +59,10 @@ return new class extends Migration
             $table->dropColumn('status');
         });
 
-        DB::statement('ALTER TABLE `users` CHANGE `status_old` `status` VARCHAR(20) NOT NULL DEFAULT \'active\'');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('ALTER TABLE users RENAME COLUMN status_old TO status');
+        } else {
+            DB::statement('ALTER TABLE `users` CHANGE `status_old` `status` VARCHAR(20) NOT NULL DEFAULT \'active\'');
+        }
     }
 };

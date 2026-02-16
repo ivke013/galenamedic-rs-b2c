@@ -142,6 +142,7 @@
             <input type="hidden" name="_method" id="form-method" value="POST">
             <input type="hidden" name="category_id" id="category-id">
             <input type="hidden" name="store_id" id="form-store-id">
+            <input type="hidden" name="parent_id" id="form-parent-id">
 
             <nav id="category-breadcrumb" class="mb-4 d-none" aria-label="breadcrumb">
                 <ol id="category-breadcrumb-nav" class="mb-0 list-unstyled d-flex flex-wrap align-items-center">
@@ -498,6 +499,7 @@
             })
             .then(function(data) {
                 document.getElementById('category-id').value = data.id;
+                document.getElementById('form-parent-id').value = (data.parent_id != null && data.parent_id !== '') ? data.parent_id : '';
                 document.getElementById('form-method').value = 'PUT';
                 document.getElementById('name').value = data.name;
                 var bc = document.getElementById('category-breadcrumb');
@@ -938,12 +940,40 @@
     document.getElementById('btn-collapse').addEventListener('click', function() { $tree.jstree('close_all'); });
     document.getElementById('btn-expand').addEventListener('click', function() { $tree.jstree('open_all'); });
 
+    var suggestSlugTimeout = null;
+    var suggestSlugInFlight = null;
+    function fetchSuggestSlug(parentId, name, storeId, excludeId, cb) {
+        if (suggestSlugInFlight) suggestSlugInFlight.abort();
+        suggestSlugInFlight = new AbortController();
+        var url = '{{ route("catalog.categories.suggest-slug") }}?name=' + encodeURIComponent(name) + '&store_id=' + encodeURIComponent(storeId);
+        if (parentId) url += '&parent_id=' + encodeURIComponent(parentId);
+        if (excludeId) url += '&exclude_category_id=' + encodeURIComponent(excludeId);
+        fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, signal: suggestSlugInFlight.signal })
+            .then(function(r) { return r.json(); })
+            .then(function(d) { suggestSlugInFlight = null; if (cb) cb(d.slug || slugify(name)); })
+            .catch(function(err) { suggestSlugInFlight = null; if (err.name !== 'AbortError' && cb) cb(slugify(name)); });
+    }
     document.getElementById('name').addEventListener('input', function() {
         var slugInp = document.getElementById('slug');
         if (!slugManuallyEdited && !slugAlreadySaved && slugInp) {
-            slugInp.value = slugify(this.value);
-            clearSlugFeedback();
-            debouncedSlugCheck();
+            var parentId = document.getElementById('form-parent-id')?.value || '';
+            var storeId = getStoreIdForSlugCheck();
+            var nameVal = (this.value || '').trim();
+            if (storeId && nameVal) {
+                if (suggestSlugTimeout) clearTimeout(suggestSlugTimeout);
+                suggestSlugTimeout = setTimeout(function() {
+                    var excludeId = document.getElementById('category-id')?.value || '';
+                    fetchSuggestSlug(parentId || null, nameVal, storeId, excludeId || null, function(suggested) {
+                        if (!slugManuallyEdited && !slugAlreadySaved && slugInp) slugInp.value = suggested;
+                        clearSlugFeedback();
+                        debouncedSlugCheck();
+                    });
+                }, 200);
+            } else {
+                slugInp.value = slugify(this.value);
+                clearSlugFeedback();
+                debouncedSlugCheck();
+            }
         }
     });
     document.getElementById('slug').addEventListener('input', function() {

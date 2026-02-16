@@ -4,6 +4,8 @@ namespace Modules\Catalog\App\Services;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\UrlRewrite;
+use Modules\Catalog\App\Services\UrlRewriteService;
 use Modules\Store\App\Models\Store;
 use App\Events\Catalog\CategoryCreated;
 use App\Events\Catalog\CategoryUpdated;
@@ -22,12 +24,33 @@ use App\Events\Catalog\CategoryDeleted;
  */
 class CategoryService
 {
+    public function __construct(
+        protected UrlRewriteService $urlRewriteService
+    ) {}
+
+    /**
+     * Normalize slug (preserves slashes for nested paths like parent/child).
+     */
+    public function normalizeSlug(string $slug): string
+    {
+        $slug = trim($slug);
+        if ($slug === '') {
+            return 'category';
+        }
+        if (str_contains($slug, '/')) {
+            $segments = explode('/', $slug);
+            $segments = array_map(fn ($s) => \Illuminate\Support\Str::slug(trim($s)) ?: 'category', $segments);
+            return implode('/', array_filter($segments)) ?: 'category';
+        }
+        return \Illuminate\Support\Str::slug($slug) ?: 'category';
+    }
+
     /**
      * Check if slug is available (not taken by another category in this store).
      */
     public function isSlugAvailableForStore(string $slug, int $storeId, ?int $excludeCategoryId = null): bool
     {
-        $slug = \Illuminate\Support\Str::slug($slug) ?: 'category';
+        $slug = $this->normalizeSlug($slug);
         $query = DB::table('category_store')
             ->where('store_id', $storeId)
             ->where('slug', $slug);
@@ -39,10 +62,11 @@ class CategoryService
 
     /**
      * Ensure slug is unique within a store. Appends -2, -3 etc. if conflict.
+     * Preserves nested path (e.g. parent/child) when appending.
      */
     public function ensureUniqueSlugForStore(string $baseSlug, int $storeId, ?int $excludeCategoryId = null): string
     {
-        $slug = \Illuminate\Support\Str::slug($baseSlug) ?: 'category';
+        $slug = $this->normalizeSlug($baseSlug);
         $query = DB::table('category_store')
             ->where('store_id', $storeId)
             ->where('slug', $slug);
@@ -67,7 +91,51 @@ class CategoryService
     }
 
     /**
-     * Attach category to a store with default pivot data. Uses unique slug.
+     * Build full slug path from first real category (skip default root) to current category.
+     */
+    protected function buildFullSlugPathFromTree(Category $category): string
+    {
+        $segments = [];
+        $current = $category;
+        while ($current) {
+            if (!$current->is_default) {
+                array_unshift($segments, \Illuminate\Support\Str::slug($current->name) ?: 'category');
+            }
+            $current = $current->parent;
+        }
+        return implode('/', $segments) ?: 'category';
+    }
+
+    /**
+     * Suggest slug for a category (by parent_id, name, store). Used by admin when typing name.
+     */
+    public function suggestSlugForStore(?int $parentId, string $name, int $storeId, ?int $excludeCategoryId = null): string
+    {
+        $segment = \Illuminate\Support\Str::slug($name) ?: 'category';
+        if (!$parentId) {
+            return $this->ensureUniqueSlugForStore($segment, $storeId, $excludeCategoryId);
+        }
+        $parent = Category::find($parentId);
+        if (!$parent) {
+            return $this->ensureUniqueSlugForStore($segment, $storeId, $excludeCategoryId);
+        }
+        $parentPath = $this->buildFullSlugPathFromTree($parent);
+        $fullSlug = $parentPath ? $parentPath . '/' . $segment : $segment;
+        return $this->ensureUniqueSlugForStore($fullSlug, $storeId, $excludeCategoryId);
+    }
+
+    /**
+     * Generate nested slug for category in store: full path from root to leaf.
+     */
+    public function generateNestedSlugForStore(Category $category, int $storeId): string
+    {
+        $fullSlug = $this->buildFullSlugPathFromTree($category);
+        return $this->ensureUniqueSlugForStore($fullSlug, $storeId);
+    }
+
+    /**
+     * Attach category to a store with default pivot data. Uses unique nested slug.
+     * Also syncs to url_rewrite for Magento-style routing.
      */
     public function attachToStore(Category $category, int $storeId, array $overrides = []): void
     {
@@ -75,7 +143,7 @@ class CategoryService
             return;
         }
         try {
-            $slug = $overrides['slug'] ?? $this->ensureUniqueSlugForStore($category->name, $storeId);
+            $slug = $overrides['slug'] ?? $this->generateNestedSlugForStore($category, $storeId);
             $maxPos = DB::table('category_store')->where('store_id', $storeId)->max('position') ?? 0;
             $category->stores()->attach($storeId, array_merge([
                 'is_active' => true,
@@ -85,6 +153,8 @@ class CategoryService
                 'display_mode' => 'products_and_page',
                 'sort_by' => 'position',
             ], $overrides));
+
+            $this->syncCategoryToUrlRewrite($category, $storeId, $slug);
         } catch (\Illuminate\Database\QueryException $e) {
             $msg = $e->getMessage();
             if (str_contains($msg, 'Duplicate') || str_contains($msg, 'UNIQUE constraint')) {
@@ -92,6 +162,30 @@ class CategoryService
                 return;
             }
             throw $e;
+        }
+    }
+
+    /**
+     * Sync category slug to url_rewrite for Magento-style routing.
+     */
+    public function syncCategoryToUrlRewrite(Category $category, int $storeId, ?string $slug = null): void
+    {
+        $slug = $slug ?? $category->getSlugForStore($storeId);
+        if (!$slug) {
+            return;
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasTable('url_rewrite')) {
+            return;
+        }
+        try {
+            $this->urlRewriteService->upsert(
+                UrlRewrite::ENTITY_CATEGORY,
+                $category->id,
+                $slug,
+                $storeId
+            );
+        } catch (\Throwable $e) {
+            // Ignore if url_rewrite not yet migrated
         }
     }
 
@@ -215,6 +309,7 @@ class CategoryService
     public function delete(Category $category): bool
     {
         $categoryId = $category->id;
+        $this->urlRewriteService->deleteForEntity(UrlRewrite::ENTITY_CATEGORY, $categoryId);
         $deleted = $category->delete();
 
         if ($deleted) {

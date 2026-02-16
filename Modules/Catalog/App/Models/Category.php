@@ -108,7 +108,7 @@ class Category extends Model implements HasMedia
             'id' => $category->id,
             'name' => $category->name,
             'slug' => $slug,
-            'url' => route('storefront.category', ['slug' => $slug]),
+            'url' => route('storefront.url', ['path' => $slug]),
             'children' => $childNodes,
         ];
     }
@@ -148,7 +148,7 @@ class Category extends Model implements HasMedia
                     'id' => $root->id,
                     'name' => $root->name,
                     'slug' => $slug,
-                    'url' => route('storefront.category', ['slug' => $slug]),
+                    'url' => route('storefront.url', ['path' => $slug]),
                     'children' => [],
                 ]]);
             }
