@@ -45,9 +45,8 @@ class StoreController extends Controller
         $countries = Country::active()->sorted()->get();
         $currencies = Currency::active()->sorted()->get();
         $timezones = \DateTimeZone::listIdentifiers();
-        $rootCategories = $this->getRootCategories();
 
-        return view('store::create', compact('countries', 'currencies', 'timezones', 'rootCategories'));
+        return view('store::create', compact('countries', 'currencies', 'timezones'));
     }
 
     public function store(StoreStoreRequest $request): RedirectResponse
@@ -55,7 +54,6 @@ class StoreController extends Controller
         $validated = $request->validated();
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['is_default'] = $request->boolean('is_default', false);
-        $validated['root_category_id'] = $request->filled('root_category_id') ? (int) $request->input('root_category_id') : null;
         $this->storeService->create($validated);
 
         return redirect()->route('admin.stores.index')->with('success', __('store::store.created'));
@@ -66,9 +64,8 @@ class StoreController extends Controller
         $countries = Country::active()->sorted()->get();
         $currencies = Currency::active()->sorted()->get();
         $timezones = \DateTimeZone::listIdentifiers();
-        $rootCategories = $this->getRootCategories();
 
-        return view('store::edit', compact('store', 'countries', 'currencies', 'timezones', 'rootCategories'));
+        return view('store::edit', compact('store', 'countries', 'currencies', 'timezones'));
     }
 
     public function update(UpdateStoreRequest $request, Store $store): RedirectResponse
@@ -76,19 +73,9 @@ class StoreController extends Controller
         $validated = $request->validated();
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['is_default'] = $request->boolean('is_default', false);
-        $validated['root_category_id'] = $request->filled('root_category_id') ? (int) $request->input('root_category_id') : null;
         $this->storeService->update($store, $validated);
 
         return redirect()->route('admin.stores.index')->with('success', __('store::store.updated'));
-    }
-
-    private function getRootCategories(): \Illuminate\Support\Collection
-    {
-        try {
-            return \Modules\Catalog\App\Models\Category::whereNull('parent_id')->orderBy('name')->get();
-        } catch (\Throwable $e) {
-            return collect();
-        }
     }
 
     public function destroy(Store $store): RedirectResponse

@@ -25,7 +25,6 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             \Modules\Core\Database\Seeders\CoreDatabaseSeeder::class,
             \Modules\Store\Database\Seeders\StoreDatabaseSeeder::class,
-            \Modules\Catalog\Database\Seeders\CatalogDatabaseSeeder::class,
             DefaultUsersSeeder::class,
         ]);
     }

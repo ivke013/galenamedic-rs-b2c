@@ -26,19 +26,12 @@ class Store extends Model
         'storefront_theme',
         'is_active',
         'is_default',
-        'root_category_id',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'is_default' => 'boolean',
-        'root_category_id' => 'integer',
     ];
-
-    public function rootCategory()
-    {
-        return $this->belongsTo(\Modules\Catalog\App\Models\Category::class, 'root_category_id');
-    }
 
     public function scopeActive($query)
     {

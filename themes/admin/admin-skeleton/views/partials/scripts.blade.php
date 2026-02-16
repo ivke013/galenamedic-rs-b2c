@@ -2,7 +2,6 @@
 		<script>var hostUrl = "{{ asset('admin-default/assets/') }}/";</script>
 		<!--begin::Global Javascript Bundle(mandatory for all pages)-->
 		<script src="{{ asset('admin-default/assets/plugins/global/plugins.bundle.js') }}"></script>
-		@stack('vendor-scripts')
 		<script src="{{ asset('admin-default/assets/js/scripts.bundle.js') }}"></script>
 		<!--end::Global Javascript Bundle-->
 		<!--begin::SweetAlert2 (toast poruke)-->

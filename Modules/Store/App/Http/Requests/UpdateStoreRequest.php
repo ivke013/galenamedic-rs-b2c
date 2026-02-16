@@ -40,7 +40,6 @@ class UpdateStoreRequest extends FormRequest
             'locale' => ['nullable', 'string', 'max:10', 'regex:/^[a-z]{2}(_[A-Z]{2})?$/'],
             'is_active' => ['sometimes', 'boolean'],
             'is_default' => ['sometimes', 'boolean'],
-            'root_category_id' => ['nullable', 'integer', 'exists:categories,id'],
         ];
     }
 
