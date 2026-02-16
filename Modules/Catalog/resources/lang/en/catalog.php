@@ -85,4 +85,10 @@ return [
     'loading' => 'Loading...',
     'scope_select_store_hint' => 'Select a store to edit slug, meta, and descriptions.',
     'include_in_menu_children_hint' => 'If the parent is excluded from menu, its children will not appear in the menu either.',
+    'subcategories' => 'Subcategories',
+    'showing' => 'Showing',
+    'of' => 'of',
+    'products' => 'products',
+    'view_product' => 'View Product',
+    'no_image' => 'No image',
 ];

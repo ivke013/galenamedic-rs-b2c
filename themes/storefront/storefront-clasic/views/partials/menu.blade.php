@@ -8,7 +8,7 @@
             {{ __('catalog::catalog.categories', [], 'Categories') }}
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </button>
-        <div class="absolute left-0 mt-1 min-w-[14rem] rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 focus:outline-none z-50 py-1" role="menu" aria-orientation="vertical" aria-labelledby="categories-menu-button">
+        <div id="categories-menu" class="absolute left-0 mt-1 min-w-[14rem] rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50 py-1" role="menu" aria-orientation="vertical" aria-labelledby="categories-menu-button" style="display: none;">
             @include('partials.menu-items', ['items' => $menuCategories])
         </div>
     </div>

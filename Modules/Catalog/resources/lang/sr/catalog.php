@@ -85,4 +85,10 @@ return [
     'loading' => 'Učitavanje...',
     'scope_select_store_hint' => 'Izaberite prodavnicu da biste uređivali slug, meta i opise.',
     'include_in_menu_children_hint' => 'Ako je roditelj isključen iz menija, njegove podkategorije takođe neće biti prikazane.',
+    'subcategories' => 'Podkategorije',
+    'showing' => 'Prikazano',
+    'of' => 'od',
+    'products' => 'proizvoda',
+    'view_product' => 'Pogledaj proizvod',
+    'no_image' => 'Nema slike',
 ];
