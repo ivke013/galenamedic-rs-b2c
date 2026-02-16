@@ -21,6 +21,29 @@
 				</a>
 			</li>
 
+			{{-- Catalog --}}
+			<li class="item-catalog parent level-0 {{ request()->is('admin/catalog*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
+				<a href="#" onclick="return false;" class="admin-menu-parent-link">
+					<span>{{ __('admin.catalog') }}</span>
+				</a>
+				<div class="submenu" aria-labelledby="menu-catalog">
+					<strong class="submenu-title">{{ __('admin.catalog') }}</strong>
+					<a href="#" class="action-close _close" data-role="close-submenu" aria-label="Close"></a>
+					<ul role="menu">
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('catalog.products.index') }}" class="{{ request()->is('admin/catalog/products*') ? '_active' : '' }}">
+								<span>{{ __('admin.products') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('catalog.categories.index') }}" class="{{ request()->is('admin/catalog/categories*') ? '_active' : '' }}">
+								<span>{{ __('admin.categories') }}</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+			</li>
+
 			{{-- User Management --}}
 			@canany(['users.view', 'roles.view', 'permissions.view'])
 			<li class="item-user-management parent level-0 {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
@@ -65,29 +88,6 @@
 				</a>
 			</li>
 			@endcan
-
-			{{-- Catalog --}}
-			<li class="item-catalog parent level-0 {{ request()->is('admin/catalog*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
-				<a href="#" onclick="return false;" class="admin-menu-parent-link">
-					<span>{{ __('admin.catalog') }}</span>
-				</a>
-				<div class="submenu" aria-labelledby="menu-catalog">
-					<strong class="submenu-title">{{ __('admin.catalog') }}</strong>
-					<a href="#" class="action-close _close" data-role="close-submenu" aria-label="Close"></a>
-					<ul role="menu">
-						<li class="level-1" role="menu-item">
-							<a href="{{ route('catalog.products.index') }}" class="{{ request()->is('admin/catalog/products*') ? '_active' : '' }}">
-								<span>{{ __('admin.products') }}</span>
-							</a>
-						</li>
-						<li class="level-1" role="menu-item">
-							<a href="{{ route('catalog.categories.index') }}" class="{{ request()->is('admin/catalog/categories*') ? '_active' : '' }}">
-								<span>{{ __('admin.categories') }}</span>
-							</a>
-						</li>
-					</ul>
-				</div>
-			</li>
 
 			{{-- Themes / Appearance --}}
 			@can('themes.manage')
