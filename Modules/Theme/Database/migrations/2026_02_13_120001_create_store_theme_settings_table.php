@@ -6,6 +6,10 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     * Must run after create_stores_table (2026_02_12_000000) because of store_id foreign key.
+     */
     public function up(): void
     {
         if (!Schema::hasTable('stores')) {
