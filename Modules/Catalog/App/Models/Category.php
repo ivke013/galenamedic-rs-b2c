@@ -75,6 +75,109 @@ class Category extends Model implements HasMedia
         return $this->stores()->where('stores.id', $storeId)->first()?->pivot;
     }
 
+    /** Slug for this category in the given store (from category_store pivot). */
+    public function getSlugForStore(?int $storeId): ?string
+    {
+        $pivot = $this->storePivot($storeId);
+        return $pivot?->slug ?? null;
+    }
+
+    /**
+     * Build recursive menu node for a category.
+     */
+    protected static function buildMenuNode(self $category, int $storeId): ?array
+    {
+        if (!$category->shouldShowInMenu($storeId)) {
+            return null;
+        }
+        $slug = $category->getSlugForStore($storeId);
+        if (!$slug) {
+            return null;
+        }
+        $children = $category->children()
+            ->forStore($storeId)
+            ->get()
+            ->sortBy(fn ($c) => $c->storePivot($storeId)?->position ?? 999)
+            ->values();
+        $childNodes = $children
+            ->map(fn ($c) => static::buildMenuNode($c, $storeId))
+            ->filter()
+            ->values()
+            ->all();
+        return [
+            'id' => $category->id,
+            'name' => $category->name,
+            'slug' => $slug,
+            'url' => route('storefront.category', ['slug' => $slug]),
+            'children' => $childNodes,
+        ];
+    }
+
+    /**
+     * Menu tree for the given store. Uses store's root_category_id (Magento-style).
+     * Top-level items = direct children of store's root. Supports unlimited nesting.
+     * If root has no children, the root itself is shown (e.g. Default Category).
+     */
+    public static function getMenuTree(?int $storeId): \Illuminate\Support\Collection
+    {
+        $log = function ($msg, $data = []) {
+            $line = json_encode(array_merge(['timestamp' => (int)(microtime(true)*1000), 'location' => 'Category::getMenuTree', 'message' => $msg], $data)) . "\n";
+            @file_put_contents(base_path('.cursor/debug.log'), $line, FILE_APPEND);
+        };
+
+        if (!$storeId) {
+            $log('early_exit', ['reason' => 'no_storeId', 'hypothesisId' => 'H3']);
+            return collect();
+        }
+        $store = \Modules\Store\App\Models\Store::find($storeId);
+        $root = $store?->rootCategory ?? static::getDefault();
+        if (!$root) {
+            $log('early_exit', ['reason' => 'no_root', 'storeId' => $storeId, 'rootCategoryId' => $store?->root_category_id, 'hypothesisId' => 'H3,H4']);
+            return collect();
+        }
+        $root->loadMissing(['children' => fn ($q) => $q->forStore($storeId)]);
+        $topLevel = $root->children
+            ->sortBy(fn ($c) => $c->storePivot($storeId)?->position ?? 999);
+
+        // #region agent log
+        $log('root_loaded', ['rootId' => $root->id, 'rootName' => $root->name, 'topLevelCount' => $topLevel->count(), 'topLevelIds' => $topLevel->pluck('id')->all(), 'hypothesisId' => 'H4']);
+        // #endregion
+
+        $items = $topLevel
+            ->map(fn ($c) => static::buildMenuNode($c, $storeId))
+            ->filter()
+            ->values();
+
+        if ($items->isEmpty() && $topLevel->isNotEmpty()) {
+            $first = $topLevel->first();
+            $log('buildMenuNode_all_null', ['firstId' => $first->id, 'firstSlug' => $first->getSlugForStore($storeId), 'firstShouldShow' => $first->shouldShowInMenu($storeId), 'hypothesisId' => 'H5']);
+        }
+
+        if ($items->isEmpty()) {
+            $rootNode = static::buildMenuNode($root, $storeId);
+            $log('fallback', ['rootNodeResult' => $rootNode !== null, 'rootSlug' => $root->getSlugForStore($storeId), 'rootShouldShow' => $root->shouldShowInMenu($storeId), 'hypothesisId' => 'H3,H5']);
+            if ($rootNode) {
+                return collect([$rootNode]);
+            }
+            // Root has no pivot for this store but store explicitly chose it as root. Build fallback node.
+            $slug = $root->getSlugForStore($storeId) ?: \Str::slug($root->name);
+            if ($slug) {
+                $rootNode = [
+                    'id' => $root->id,
+                    'name' => $root->name,
+                    'slug' => $slug,
+                    'url' => route('storefront.category', ['slug' => $slug]),
+                    'children' => [],
+                ];
+                $log('fallback_root_manual', ['slug' => $slug, 'hypothesisId' => 'H3']);
+                return collect([$rootNode]);
+            }
+            return collect();
+        }
+
+        return $items;
+    }
+
     public function products()
     {
         return $this->belongsToMany(Product::class, 'product_category')

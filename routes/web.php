@@ -19,7 +19,7 @@ use Igaster\LaravelTheme\Facades\Theme;
 */
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('home');
 });
 
 Route::get('/dashboard', function () {

@@ -2,6 +2,7 @@
 
 return [
     'name' => 'Katalog',
+    'home' => 'Početna',
     'categories' => 'Kategorije',
     'category_tree' => 'Stablo kategorija',
     'add_root_category' => 'Dodaj root kategoriju',

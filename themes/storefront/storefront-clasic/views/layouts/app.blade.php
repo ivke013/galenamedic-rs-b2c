@@ -13,7 +13,7 @@
 
     <!-- Styles -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @css('app.css')
+    <link rel="stylesheet" href="{{ theme_url('css/app.css') }}">
     @if(!empty($storefrontCustomCss ?? ''))
     <style>{!! $storefrontCustomCss !!}</style>
     @endif
@@ -24,10 +24,11 @@
         <nav class="bg-white shadow-sm">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex justify-between h-16">
-                    <div class="flex">
-                        <div class="flex-shrink-0 flex items-center">
+                    <div class="flex items-center gap-8">
+                        <a href="{{ url('/') }}" class="flex-shrink-0">
                             <h1 class="text-xl font-bold text-gray-900">{{ config('app.name', 'Laravel') }}</h1>
-                        </div>
+                        </a>
+                        @include('partials.menu')
                     </div>
                     <div class="flex items-center">
                         <a href="{{ route('login') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
@@ -53,7 +54,7 @@
         </footer>
     </div>
 
-    @js('functions.js')
+    <script src="{{ theme_url('js/functions.js') }}"></script>
     @if(!empty($storefrontCustomJs ?? ''))
     <script>{!! $storefrontCustomJs !!}</script>
     @endif

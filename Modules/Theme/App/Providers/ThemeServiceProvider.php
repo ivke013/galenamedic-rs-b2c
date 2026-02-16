@@ -22,7 +22,7 @@ class ThemeServiceProvider extends ServiceProvider
 
     protected function registerStorefrontCustomCssComposer(): void
     {
-        View::composer('layouts.app', function ($view) {
+        View::composer(['layouts.app', 'theme::layouts.app'], function ($view) {
             if (request()->is('admin*') || request()->is('dashboard*')) {
                 return;
             }

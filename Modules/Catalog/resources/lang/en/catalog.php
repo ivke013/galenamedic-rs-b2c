@@ -2,6 +2,7 @@
 
 return [
     'name' => 'Catalog',
+    'home' => 'Home',
     'categories' => 'Categories',
     'category_tree' => 'Category Tree',
     'add_root_category' => 'Add Root Category',

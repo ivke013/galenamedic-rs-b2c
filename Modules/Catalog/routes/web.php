@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Catalog\App\Http\Controllers\CatalogController;
 use Modules\Catalog\App\Http\Controllers\ProductController;
 use Modules\Catalog\App\Http\Controllers\CategoryController;
+use Modules\Catalog\App\Http\Controllers\StorefrontCategoryController;
 
 /*
 |--------------------------------------------------------------------------
@@ -19,6 +20,11 @@ use Modules\Catalog\App\Http\Controllers\CategoryController;
 Route::group([], function () {
     Route::resource('catalog', CatalogController::class)->names('catalog');
 });
+
+// Storefront: category page by slug
+Route::get('/category/{slug}', [StorefrontCategoryController::class, 'show'])
+    ->where('slug', '[a-z0-9\-]+')
+    ->name('storefront.category');
 
 // Admin routes: Proizvodi, Katalog (categories)
 Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->group(function () {
