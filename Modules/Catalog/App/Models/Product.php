@@ -79,8 +79,9 @@ class Product extends Model implements HasMedia
      */
     public function categories()
     {
-        // TODO: Define many-to-many relationship with Category model
-        // return $this->belongsToMany(Category::class);
+        return $this->belongsToMany(Category::class, 'product_category')
+            ->withPivot('position')
+            ->orderBy('product_category.position');
     }
 
     /**

@@ -16,6 +16,7 @@ class StoreService
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
         return Store::query()
+            ->with('rootCategory')
             ->when(! empty($filters['search']), fn ($q) => $q->where(function ($q) use ($filters) {
                 $term = '%' . $filters['search'] . '%';
                 $q->where('name', 'like', $term)
@@ -43,6 +44,8 @@ class StoreService
 
         $store = Store::create($data);
         $this->invalidateStoreCache($store->domain);
+
+        $this->assignDefaultRootCategoryToStore($store);
 
         return $store;
     }
@@ -89,6 +92,26 @@ class StoreService
         }
 
         return $data;
+    }
+
+    private function assignDefaultRootCategoryToStore(Store $store): void
+    {
+        try {
+            $rootCategory = $store->rootCategory;
+            if (!$rootCategory) {
+                $defaultCategory = \Modules\Catalog\App\Models\Category::getDefault();
+                if ($defaultCategory) {
+                    $store->update(['root_category_id' => $defaultCategory->id]);
+                    $rootCategory = $defaultCategory;
+                }
+            }
+            if ($rootCategory) {
+                $categoryService = app(\Modules\Catalog\App\Services\CategoryService::class);
+                $categoryService->attachToStore($rootCategory, $store->id);
+            }
+        } catch (\Throwable $e) {
+            // Catalog module may not be installed
+        }
     }
 
     private function invalidateStoreCache(?string $domain = null, ?string $oldDomain = null): void

@@ -47,6 +47,7 @@
                         <th class="min-w-100px">{{ __('store::store.currency') }}</th>
                         <th class="min-w-80px">{{ __('store::store.is_active') }}</th>
                         <th class="min-w-80px">{{ __('store::store.is_default') }}</th>
+                        <th class="min-w-150px">{{ __('store::store.root_category') }}</th>
                         <th class="text-end min-w-100px">{{ __('store::store.actions') }}</th>
                     </tr>
                 </thead>
@@ -72,6 +73,7 @@
                                 <span class="badge badge-light-secondary">-</span>
                             @endif
                         </td>
+                        <td>{{ $store->rootCategory?->name ?? '—' }}</td>
                         <td class="text-end">
                             @can('stores.update')
                             <a href="{{ route('admin.stores.edit', $store) }}" class="btn btn-sm btn-light btn-active-primary me-2">{{ __('store::store.edit') }}</a>
@@ -87,7 +89,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="text-center py-10 text-muted">{{ __('store::store.no_stores') }}</td>
+                        <td colspan="9" class="text-center py-10 text-muted">{{ __('store::store.no_stores') }}</td>
                     </tr>
                     @endforelse
                 </tbody>
