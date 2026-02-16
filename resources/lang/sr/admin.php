@@ -14,7 +14,7 @@ return [
     'activity_logs' => 'Dnevnik aktivnosti',
     'search_placeholder' => 'Pretraži…',
     'search_no_results' => 'Nema rezultata.',
-    'user_management' => 'Upravljanje korisnicima',
+    'user_management' => 'Korisnici',
     'users' => 'Korisnici',
     'users_list' => 'Lista korisnika',
     'view_user' => 'Pregled korisnika',
