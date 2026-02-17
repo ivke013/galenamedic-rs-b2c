@@ -38,6 +38,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
 
 // Storefront: Magento-style URL rewrite - catch-all (MUST be last)
 // Resolves /{path} for categories, products, pages, blog, etc.
+// Exclude admin/* so admin routes (settings, catalog, etc.) are matched first.
 Route::get('/{path}', [UrlRewriteDispatcherController::class, 'dispatch'])
-    ->where('path', '.+')
+    ->where('path', '(?!admin($|/)).+')
     ->name('storefront.url');

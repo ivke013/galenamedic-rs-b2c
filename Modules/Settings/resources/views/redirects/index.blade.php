@@ -35,15 +35,19 @@
                 <label class="form-label required">{{ __('settings::settings.redirect_from') }}</label>
                 <input type="text" name="from_path" class="form-control" value="{{ old('from_path') }}" placeholder="stara-putanja" required />
             </div>
-            <div class="col-md-3">
-                <label class="form-label required">{{ __('settings::settings.redirect_to') }}</label>
-                <input type="text" name="to_path" class="form-control" value="{{ old('to_path') }}" placeholder="nova-putanja" required />
+            <div class="col-md-3" id="to-path-col">
+                <label class="form-label" id="to-path-label">{{ __('settings::settings.redirect_to') }}</label>
+                <input type="text" name="to_path" id="to_path_input" class="form-control" value="{{ old('to_path') }}" placeholder="nova-putanja" />
             </div>
             <div class="col-md-2">
                 <label class="form-label required">{{ __('settings::settings.redirect_type') }}</label>
-                <select name="redirect_type" class="form-select" required>
+                <select name="redirect_type" id="redirect_type_select" class="form-select" required>
                     <option value="301" {{ old('redirect_type', 301) == 301 ? 'selected' : '' }}>301 (Permanent)</option>
                     <option value="302" {{ old('redirect_type') == 302 ? 'selected' : '' }}>302 (Temporary)</option>
+                    <option value="307" {{ old('redirect_type') == 307 ? 'selected' : '' }}>307 (Temporary, keep method)</option>
+                    <option value="308" {{ old('redirect_type') == 308 ? 'selected' : '' }}>308 (Permanent, keep method)</option>
+                    <option value="404" {{ old('redirect_type') == 404 ? 'selected' : '' }}>404 (Not Found)</option>
+                    <option value="410" {{ old('redirect_type') == 410 ? 'selected' : '' }}>410 (Gone)</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -101,10 +105,19 @@
                     @forelse($redirects as $r)
                         <tr>
                             <td><code>/{{ $r->request_path }}</code></td>
-                            <td><code>/{{ $r->target_path }}</code></td>
+                            <td>
+                                @if(in_array($r->redirect_type, [404, 410]))
+                                    <span class="text-muted">—</span>
+                                @else
+                                    <code>/{{ $r->target_path }}</code>
+                                @endif
+                            </td>
                             <td><span class="badge badge-light-primary">{{ $r->redirect_type }}</span></td>
                             <td>{{ $r->store?->name ?? '-' }}</td>
                             <td>
+                                <a href="{{ route('admin.settings.redirects.edit', $r->id) }}" class="btn btn-sm btn-icon btn-light-primary me-1" title="{{ __('settings::settings.edit') }}">
+                                    <i class="ki-duotone ki-pencil fs-5"><span class="path1"></span><span class="path2"></span></i>
+                                </a>
                                 <form action="{{ route('admin.settings.redirects.destroy', $r->id) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('settings::settings.confirm_delete_redirect') }}');">
                                     @csrf
                                     @method('DELETE')
@@ -130,4 +143,16 @@
 <p class="text-muted fs-7 mt-3">
     <a href="{{ route('admin.settings.index') }}" class="text-primary">{{ __('settings::settings.back_to_settings') }}</a>
 </p>
+@push('scripts')
+<script>
+document.getElementById('redirect_type_select')?.addEventListener('change', function() {
+    var toInput = document.getElementById('to_path_input');
+    var statusOnly = ['404', '410'].includes(this.value);
+    toInput.required = !statusOnly;
+    toInput.placeholder = statusOnly ? '{{ __('settings::settings.redirect_type_404_410_hint') }}' : 'nova-putanja';
+});
+// Trigger on load for initial state
+document.getElementById('redirect_type_select')?.dispatchEvent(new Event('change'));
+</script>
+@endpush
 @endsection

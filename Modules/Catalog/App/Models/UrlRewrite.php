@@ -17,6 +17,16 @@ class UrlRewrite extends Model
     public const REDIRECT_NONE = 0;
     public const REDIRECT_301 = 301;
     public const REDIRECT_302 = 302;
+    public const REDIRECT_307 = 307;
+    public const REDIRECT_308 = 308;
+    public const REDIRECT_404 = 404;
+    public const REDIRECT_410 = 410;
+
+    /** Redirect types that perform HTTP redirect (require target_path). */
+    public const REDIRECT_TYPES_WITH_TARGET = [301, 302, 307, 308];
+
+    /** Status-only types (no redirect, just return status). */
+    public const REDIRECT_TYPES_STATUS_ONLY = [404, 410];
 
     protected $table = 'url_rewrite';
 

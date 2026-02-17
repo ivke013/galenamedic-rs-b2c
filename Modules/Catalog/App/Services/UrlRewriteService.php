@@ -82,12 +82,18 @@ class UrlRewriteService
         return $row;
     }
 
+    /** All redirect/status types that can be managed in admin. */
+    private static function managedRedirectTypes(): array
+    {
+        return array_merge(UrlRewrite::REDIRECT_TYPES_WITH_TARGET, UrlRewrite::REDIRECT_TYPES_STATUS_ONLY);
+    }
+
     /**
      * Delete a redirect by id.
      */
     public function deleteRedirectById(int $id): bool
     {
-        $row = UrlRewrite::whereIn('redirect_type', [UrlRewrite::REDIRECT_301, UrlRewrite::REDIRECT_302])
+        $row = UrlRewrite::whereIn('redirect_type', self::managedRedirectTypes())
             ->find($id);
         if (!$row) {
             return false;
@@ -108,7 +114,7 @@ class UrlRewriteService
         }
         $row = UrlRewrite::where('store_id', $storeId)
             ->where('request_path', $path)
-            ->whereIn('redirect_type', [UrlRewrite::REDIRECT_301, UrlRewrite::REDIRECT_302])
+            ->whereIn('redirect_type', self::managedRedirectTypes())
             ->first();
         if (!$row) {
             return false;
@@ -119,19 +125,63 @@ class UrlRewriteService
     }
 
     /**
-     * Create redirect from old path to new path (301 or 302).
+     * Update a redirect by id. Clears cache for both old and new paths.
      */
-    public function createRedirect(string $fromPath, string $toPath, int $storeId, int $redirectType = UrlRewrite::REDIRECT_301): void
+    public function updateRedirect(int $id, string $fromPath, ?string $toPath, int $storeId, int $redirectType): bool
+    {
+        $row = UrlRewrite::whereIn('redirect_type', self::managedRedirectTypes())->find($id);
+        if (!$row) {
+            return false;
+        }
+
+        $oldStoreId = $row->store_id;
+        $oldPath = $row->request_path;
+
+        $from = trim($fromPath, '/');
+        if ($from === '') {
+            return false;
+        }
+
+        $validTypes = array_merge(UrlRewrite::REDIRECT_TYPES_WITH_TARGET, UrlRewrite::REDIRECT_TYPES_STATUS_ONLY);
+        $validType = in_array($redirectType, $validTypes, true) ? $redirectType : UrlRewrite::REDIRECT_301;
+        $needsTarget = in_array($validType, UrlRewrite::REDIRECT_TYPES_WITH_TARGET, true);
+        $to = $needsTarget ? trim((string) $toPath, '/') : $from;
+        if ($needsTarget && ($to === '' || $to === $from)) {
+            return false;
+        }
+
+        $row->update([
+            'store_id' => $storeId,
+            'request_path' => $from,
+            'target_path' => $to,
+            'redirect_type' => $validType,
+        ]);
+
+        $this->forgetPath($oldStoreId, $oldPath);
+        $this->forgetPath($storeId, $from);
+        return true;
+    }
+
+    /**
+     * Create redirect or status rule.
+     * For 301, 302, 307, 308: toPath is required (redirect target).
+     * For 404, 410: toPath is ignored (returns status only).
+     */
+    public function createRedirect(string $fromPath, ?string $toPath, int $storeId, int $redirectType = UrlRewrite::REDIRECT_301): void
     {
         $from = trim($fromPath, '/');
-        $to = trim($toPath, '/');
-        if ($from === '' || $to === '' || $from === $to) {
+        if ($from === '') {
             return;
         }
 
-        $validType = in_array($redirectType, [UrlRewrite::REDIRECT_301, UrlRewrite::REDIRECT_302], true)
-            ? $redirectType
-            : UrlRewrite::REDIRECT_301;
+        $validTypes = array_merge(UrlRewrite::REDIRECT_TYPES_WITH_TARGET, UrlRewrite::REDIRECT_TYPES_STATUS_ONLY);
+        $validType = in_array($redirectType, $validTypes, true) ? $redirectType : UrlRewrite::REDIRECT_301;
+
+        $needsTarget = in_array($validType, UrlRewrite::REDIRECT_TYPES_WITH_TARGET, true);
+        $to = $needsTarget ? trim((string) $toPath, '/') : $from;
+        if ($needsTarget && ($to === '' || $to === $from)) {
+            return;
+        }
 
         UrlRewrite::updateOrCreate(
             [

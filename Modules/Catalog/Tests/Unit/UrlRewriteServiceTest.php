@@ -89,4 +89,123 @@ class UrlRewriteServiceTest extends TestCase
         $this->assertSame(UrlRewrite::REDIRECT_301, $found->redirect_type);
         $this->assertSame('new-path', $found->target_path);
     }
+
+    public function test_create_redirect_with_302(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('from-302', 'to-302', $store->id, UrlRewrite::REDIRECT_302);
+        $found = $this->service->findByPath('from-302', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(UrlRewrite::REDIRECT_302, $found->redirect_type);
+        $this->assertSame('to-302', $found->target_path);
+    }
+
+    public function test_create_redirect_with_307(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('from-307', 'to-307', $store->id, UrlRewrite::REDIRECT_307);
+        $found = $this->service->findByPath('from-307', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(UrlRewrite::REDIRECT_307, $found->redirect_type);
+        $this->assertSame('to-307', $found->target_path);
+    }
+
+    public function test_create_redirect_with_308(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('from-308', 'to-308', $store->id, UrlRewrite::REDIRECT_308);
+        $found = $this->service->findByPath('from-308', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(UrlRewrite::REDIRECT_308, $found->redirect_type);
+        $this->assertSame('to-308', $found->target_path);
+    }
+
+    public function test_create_redirect_404_status_only(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('gone-page', null, $store->id, UrlRewrite::REDIRECT_404);
+        $found = $this->service->findByPath('gone-page', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(UrlRewrite::REDIRECT_404, $found->redirect_type);
+        $this->assertSame('gone-page', $found->target_path);
+    }
+
+    public function test_create_redirect_410_status_only(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('removed-page', null, $store->id, UrlRewrite::REDIRECT_410);
+        $found = $this->service->findByPath('removed-page', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(UrlRewrite::REDIRECT_410, $found->redirect_type);
+        $this->assertSame('removed-page', $found->target_path);
+    }
+
+    public function test_delete_redirect_by_id(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('to-remove', 'target', $store->id);
+        $found = $this->service->findByPath('to-remove', $store->id);
+        $this->assertNotNull($found);
+
+        $deleted = $this->service->deleteRedirectById($found->id);
+        $this->assertTrue($deleted);
+        $this->assertNull($this->service->findByPath('to-remove', $store->id));
+    }
+
+    public function test_delete_redirect_by_id_returns_false_for_non_redirect(): void
+    {
+        $store = Store::first();
+        $cat = Category::first();
+        $rewrite = $this->service->upsert(UrlRewrite::ENTITY_CATEGORY, $cat->id, 'category-path', $store->id);
+
+        $deleted = $this->service->deleteRedirectById($rewrite->id);
+        $this->assertFalse($deleted);
+        $this->assertNotNull($this->service->findByPath('category-path', $store->id));
+    }
+
+    public function test_delete_redirect_by_store_and_path(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('old', 'new', $store->id);
+        $this->assertTrue($this->service->deleteRedirect($store->id, 'old'));
+        $this->assertNull($this->service->findByPath('old', $store->id));
+    }
+
+    public function test_delete_redirect_by_path_returns_false_when_not_found(): void
+    {
+        $store = Store::first();
+        $this->assertFalse($this->service->deleteRedirect($store->id, 'non-existent'));
+    }
+
+    public function test_update_redirect_clears_cache_for_old_and_new_path(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('old-path', 'target', $store->id);
+        $row = UrlRewrite::where('request_path', 'old-path')->first();
+
+        $updated = $this->service->updateRedirect($row->id, 'new-path', 'new-target', $store->id, UrlRewrite::REDIRECT_302);
+        $this->assertTrue($updated);
+
+        $this->assertNull($this->service->findByPath('old-path', $store->id));
+        $found = $this->service->findByPath('new-path', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(UrlRewrite::REDIRECT_302, $found->redirect_type);
+        $this->assertSame('new-target', $found->target_path);
+    }
+
+    public function test_update_redirect_clears_cache_when_store_changes(): void
+    {
+        $stores = Store::all();
+        if ($stores->count() < 2) {
+            $this->markTestSkipped('Need at least 2 stores');
+        }
+        $this->service->createRedirect('movable', 'target', $stores[0]->id);
+        $row = UrlRewrite::where('request_path', 'movable')->first();
+
+        $updated = $this->service->updateRedirect($row->id, 'movable', 'target', $stores[1]->id, UrlRewrite::REDIRECT_301);
+        $this->assertTrue($updated);
+
+        $this->assertNull($this->service->findByPath('movable', $stores[0]->id));
+        $this->assertNotNull($this->service->findByPath('movable', $stores[1]->id));
+    }
 }

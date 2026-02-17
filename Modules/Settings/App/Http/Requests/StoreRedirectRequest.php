@@ -33,9 +33,17 @@ class StoreRedirectRequest extends FormRequest
                     }
                 },
             ],
-            'to_path' => ['required', 'string', 'max:500', 'regex:/^[a-z0-9\-\/]+$/i', 'different:from_path'],
+            'to_path' => [
+                'required_unless:redirect_type,404,410',
+                'nullable',
+                'string',
+                'max:500',
+                'regex:/^[a-z0-9\-\/]*$/i',
+                Rule::excludeIf(fn () => in_array((int) $this->redirect_type, [404, 410], true)),
+                'different:from_path',
+            ],
             'store_id' => ['required', 'integer', Rule::exists('stores', 'id')],
-            'redirect_type' => ['required', 'integer', Rule::in([301, 302])],
+            'redirect_type' => ['required', 'integer', Rule::in([301, 302, 307, 308, 404, 410])],
         ];
     }
 
@@ -47,9 +55,10 @@ class StoreRedirectRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $toPath = $this->input('to_path');
         $this->merge([
             'from_path' => trim($this->input('from_path', ''), '/'),
-            'to_path' => trim($this->input('to_path', ''), '/'),
+            'to_path' => $toPath !== null && $toPath !== '' ? trim($toPath, '/') : null,
         ]);
     }
 }

@@ -45,8 +45,12 @@ class UrlRewriteDispatcherController extends Controller
             abort(404);
         }
 
-        if (in_array($rewrite->redirect_type, [UrlRewrite::REDIRECT_301, UrlRewrite::REDIRECT_302], true)) {
+        if (in_array($rewrite->redirect_type, UrlRewrite::REDIRECT_TYPES_WITH_TARGET, true)) {
             return redirect()->to('/' . $rewrite->target_path, $rewrite->redirect_type);
+        }
+
+        if (in_array($rewrite->redirect_type, UrlRewrite::REDIRECT_TYPES_STATUS_ONLY, true)) {
+            abort((int) $rewrite->redirect_type);
         }
 
         return match ($rewrite->entity_type) {

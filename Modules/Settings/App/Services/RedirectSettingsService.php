@@ -18,8 +18,9 @@ class RedirectSettingsService
      */
     public function getRedirects(?int $storeId = null, int $perPage = 15): LengthAwarePaginator
     {
+        $redirectTypes = array_merge(UrlRewrite::REDIRECT_TYPES_WITH_TARGET, UrlRewrite::REDIRECT_TYPES_STATUS_ONLY);
         $query = UrlRewrite::query()
-            ->whereIn('redirect_type', [UrlRewrite::REDIRECT_301, UrlRewrite::REDIRECT_302])
+            ->whereIn('redirect_type', $redirectTypes)
             ->with('store')
             ->orderBy('request_path');
 
@@ -31,11 +32,31 @@ class RedirectSettingsService
     }
 
     /**
-     * Create a new redirect.
+     * Get a redirect by id.
      */
-    public function createRedirect(string $fromPath, string $toPath, int $storeId, int $redirectType = UrlRewrite::REDIRECT_301): void
+    public function getRedirect(int $id): ?UrlRewrite
     {
-        $this->urlRewriteService->createRedirect($fromPath, $toPath, $storeId, $redirectType);
+        $types = array_merge(UrlRewrite::REDIRECT_TYPES_WITH_TARGET, UrlRewrite::REDIRECT_TYPES_STATUS_ONLY);
+        return UrlRewrite::whereIn('redirect_type', $types)
+            ->with('store')
+            ->find($id);
+    }
+
+    /**
+     * Update a redirect. Clears cache for both old and new paths.
+     */
+    public function updateRedirect(int $id, string $fromPath, ?string $toPath, int $storeId, int $redirectType): bool
+    {
+        return $this->urlRewriteService->updateRedirect($id, $fromPath, $toPath ?? '', $storeId, $redirectType);
+    }
+
+    /**
+     * Create a new redirect or status rule.
+     * For 404/410, toPath can be empty.
+     */
+    public function createRedirect(string $fromPath, ?string $toPath, int $storeId, int $redirectType = UrlRewrite::REDIRECT_301): void
+    {
+        $this->urlRewriteService->createRedirect($fromPath, $toPath ?? '', $storeId, $redirectType);
     }
 
     /**

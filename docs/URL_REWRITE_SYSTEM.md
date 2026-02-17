@@ -12,7 +12,7 @@ Jedinstven sistem za rutiranje URL-ova (kategorije, proizvodi, stranice, blog) b
 | request_path | URL putanja (npr. `medicinska-oprema/instrumenti/kardiologija`) |
 | entity_type | Tip entiteta: `category`, `product`, `cms_page`, `blog_post`, `redirect` |
 | entity_id | ID entiteta |
-| redirect_type | 0=bez redirecta, 301, 302 |
+| redirect_type | 0=bez redirecta, 301, 302, 307, 308 (redirect), 404, 410 (status) |
 
 - Unique constraint: `(store_id, request_path)` – svaka putanja je jedinstvena po prodavnici
 
@@ -38,9 +38,18 @@ Jedinstven sistem za rutiranje URL-ova (kategorije, proizvodi, stranice, blog) b
 
 Prvi segment URL-a ne sme biti: `admin`, `dashboard`, `login`, `register`, `api`, `user-profile`, `profile`, `auth`. Zahtevi za te putanje vraćaju 404.
 
-### 5. 301 Redirect
+### 5. Redirect tipovi
 
-Kada se slug kategorije promeni (npr. sa `stara-putanja` na `nova-putanja`), kreira se redirect:
+| Tip | Opis |
+|-----|------|
+| 301 | Permanent redirect |
+| 302 | Temporary redirect |
+| 307 | Temporary, čuva HTTP metodu |
+| 308 | Permanent, čuva HTTP metodu |
+| 404 | Vraća 404 Not Found (bez redirecta) |
+| 410 | Vraća 410 Gone (trajno uklonjeno) |
+
+Kada se slug kategorije promeni, automatski se kreira 301 redirect:
 - Stari URL `/stara-putanja` → 301 redirect na `/nova-putanja`
 - Korisno za SEO (link juice) i stare bookmark-ove
 
