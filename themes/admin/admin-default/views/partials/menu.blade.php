@@ -64,6 +64,19 @@
 		</div>
 	</div>
 	<!--end:Menu item - Katalog-->
+	<!--begin:Menu item - Media-->
+	<div class="menu-item">
+		<a class="menu-link {{ request()->is('admin/media*') ? 'active' : '' }}" href="{{ route('media.index') }}">
+			<span class="menu-icon">
+				<i class="ki-duotone ki-picture fs-2">
+					<span class="path1"></span>
+					<span class="path2"></span>
+				</i>
+			</span>
+			<span class="menu-title">{{ __('admin.media') }}</span>
+		</a>
+	</div>
+	<!--end:Menu item - Media-->
 	<!--begin:Menu item - User Management-->
 	@canany(['users.view', 'roles.view', 'permissions.view'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? 'here show' : '' }} menu-accordion">

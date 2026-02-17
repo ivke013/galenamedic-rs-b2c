@@ -3,7 +3,11 @@
 namespace Modules\Media\App\Providers;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
+use Modules\Media\App\Models\MediaItem;
+use Modules\Media\Support\PathGenerator\MediaPathGenerator;
+use Modules\Media\Support\UrlGenerator\MediaUrlGenerator;
 
 class MediaServiceProvider extends ServiceProvider
 {
@@ -16,6 +20,7 @@ class MediaServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->registerMediaLibraryConfig();
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();
@@ -70,6 +75,15 @@ class MediaServiceProvider extends ServiceProvider
     /**
      * Register config.
      */
+    protected function registerMediaLibraryConfig(): void
+    {
+        Config::set('media-library.custom_path_generators', array_merge(
+            Config::get('media-library.custom_path_generators', []),
+            [MediaItem::class => MediaPathGenerator::class]
+        ));
+        Config::set('media-library.url_generator', MediaUrlGenerator::class);
+    }
+
     protected function registerConfig(): void
     {
         $this->publishes([module_path($this->moduleName, 'config/config.php') => config_path($this->moduleNameLower.'.php')], 'config');

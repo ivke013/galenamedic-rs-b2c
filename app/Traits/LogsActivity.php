@@ -58,6 +58,7 @@ trait LogsActivity
             'Customer' => LogNames::CUSTOMER,
             'Plugin' => LogNames::PLUGINS,
             'Review' => LogNames::REVIEWS,
+            'MediaItem' => LogNames::MEDIA,
         ];
 
         return $logNameMap[$modelName] ?? LogNames::SYSTEM;

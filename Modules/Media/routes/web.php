@@ -5,15 +5,23 @@ use Modules\Media\App\Http\Controllers\MediaController;
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes
+| Media Module Web Routes
 |--------------------------------------------------------------------------
 |
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
+| Admin Media Library - WordPress-style. Routes under /admin/media.
 |
 */
 
-Route::group([], function () {
-    Route::resource('media', MediaController::class)->names('media');
+Route::prefix('admin/media')->middleware(['web', 'auth'])->name('media.')->group(function () {
+    Route::get('/', [MediaController::class, 'index'])->name('index');
+    Route::post('/upload', [MediaController::class, 'upload'])->name('upload');
+    Route::post('/folders', [MediaController::class, 'storeFolder'])->name('folders.store');
+    Route::patch('/folders/{id}', [MediaController::class, 'updateFolder'])->name('folders.update');
+    Route::delete('/folders/{id}', [MediaController::class, 'destroyFolder'])->name('folders.destroy');
+    Route::post('/bulk-destroy', [MediaController::class, 'bulkDestroy'])->name('bulk-destroy');
+    Route::post('/move', [MediaController::class, 'moveToFolder'])->name('move');
+    Route::patch('/{id}', [MediaController::class, 'update'])->name('update');
+    Route::delete('/{id}', [MediaController::class, 'destroy'])->name('destroy');
+    Route::get('/picker', [MediaController::class, 'picker'])->name('picker');
+    Route::post('/attach', [MediaController::class, 'attach'])->name('attach');
 });

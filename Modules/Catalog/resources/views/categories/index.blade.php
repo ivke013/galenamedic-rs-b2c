@@ -306,6 +306,7 @@
         </div>
     </div>
 </div>
+@include('media::partials.picker-modal')
 <script>
 (function() {
     var treeWrap = document.getElementById('category-tree-wrapper');
@@ -364,6 +365,7 @@
 @endpush
 
 @push('scripts')
+@include('media::partials.picker-script')
 <script>
 (function() {
     const treeUrl = '{{ route("catalog.categories.tree") }}';
@@ -1102,7 +1104,26 @@
     });
 
     document.getElementById('btn-select-gallery').addEventListener('click', function() {
-        alert('{{ __("catalog::catalog.gallery_coming_soon") }}');
+        var cid = document.getElementById('category-id').value;
+        if (!cid) {
+            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'warning', title: '{{ __("catalog::catalog.select_category_first") }}' });
+            else alert('{{ __("catalog::catalog.select_category_first") }}');
+            return;
+        }
+        if (typeof MediaPicker !== 'undefined') {
+            MediaPicker.open({
+                modelType: 'category',
+                modelId: cid,
+                collection: 'image',
+                onAttach: function(res) {
+                    var preview = document.getElementById('image-preview');
+                    if (preview && res.url) preview.style.backgroundImage = 'url(' + res.url + ')';
+                    loadCategory(cid);
+                }
+            });
+        } else {
+            alert('{{ __("catalog::catalog.gallery_coming_soon") }}');
+        }
     });
 
     document.getElementById('btn-add-product').addEventListener('click', function() {

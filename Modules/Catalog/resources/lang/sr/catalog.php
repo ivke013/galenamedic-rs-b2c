@@ -61,6 +61,7 @@ return [
     'root' => 'Koren',
     'move_success' => 'Kategorija je uspešno premestena',
     'gallery_coming_soon' => 'Izbor iz galerije uskoro',
+    'select_category_first' => 'Izaberite kategoriju prvo',
     'enter_product_id' => 'Unesite ID proizvoda',
     'remove_product_confirm' => 'Ukloniti ovaj proizvod iz kategorije?',
     'scope' => 'Obuhvat',

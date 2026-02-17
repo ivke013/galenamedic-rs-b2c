@@ -61,6 +61,7 @@ return [
     'root' => 'Root',
     'move_success' => 'Category moved successfully',
     'gallery_coming_soon' => 'Gallery selection coming soon',
+    'select_category_first' => 'Please select a category first',
     'enter_product_id' => 'Enter product ID',
     'remove_product_confirm' => 'Remove this product from category?',
     'scope' => 'Scope',

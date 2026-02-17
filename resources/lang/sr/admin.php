@@ -5,6 +5,7 @@ return [
     'products' => 'Proizvodi',
     'catalog' => 'Katalog',
     'categories' => 'Kategorije',
+    'media' => 'Media',
     'orders' => 'Porudžbine',
     'customers' => 'Kupci',
     'settings' => 'Podešavanja',
