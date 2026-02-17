@@ -163,6 +163,30 @@ class UrlRewriteService
     }
 
     /**
+     * Consolidate redirect chains for SEO: update all redirects that point to oldTargetPath
+     * to point directly to newTargetPath. E.g. aparati→aparati1, aparati1→aparati2 becomes
+     * aparati→aparati2, aparati1→aparati2 (direct redirects, no chain).
+     */
+    public function consolidateRedirectsToTarget(int $storeId, string $oldTargetPath, string $newTargetPath): void
+    {
+        $oldTarget = trim($oldTargetPath, '/');
+        $newTarget = trim($newTargetPath, '/');
+        if ($oldTarget === '' || $newTarget === '' || $oldTarget === $newTarget) {
+            return;
+        }
+
+        $rows = UrlRewrite::where('store_id', $storeId)
+            ->where('target_path', $oldTarget)
+            ->whereIn('redirect_type', UrlRewrite::REDIRECT_TYPES_WITH_TARGET)
+            ->get();
+
+        foreach ($rows as $row) {
+            $row->update(['target_path' => $newTarget]);
+            $this->forgetPath($row->store_id, $row->request_path);
+        }
+    }
+
+    /**
      * Create redirect or status rule.
      * For 301, 302, 307, 308: toPath is required (redirect target).
      * For 404, 410: toPath is ignored (returns status only).

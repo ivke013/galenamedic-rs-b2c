@@ -91,4 +91,12 @@ return [
     'products' => 'products',
     'view_product' => 'View Product',
     'no_image' => 'No image',
+    'redirect_confirm_title' => 'Create 301 redirect?',
+    'redirect_confirm_text' => 'URL will change. Create a 301 redirect from the old URL to the new one?',
+    'redirect_from' => 'From',
+    'redirect_to' => 'To',
+    'redirect_created' => 'Redirect created: /{from} → /{to}',
+    'saved_no_redirect' => 'Saved (no redirect created)',
+    'redirect_yes' => 'Yes, create redirect',
+    'redirect_no' => 'No',
 ];

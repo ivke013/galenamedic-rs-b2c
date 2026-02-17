@@ -208,4 +208,80 @@ class UrlRewriteServiceTest extends TestCase
         $this->assertNull($this->service->findByPath('movable', $stores[0]->id));
         $this->assertNotNull($this->service->findByPath('movable', $stores[1]->id));
     }
+
+    public function test_consolidate_redirects_updates_chain_to_direct_target(): void
+    {
+        $store = Store::first();
+
+        // Chain: aparati -> aparati1
+        $this->service->createRedirect('aparati', 'aparati1', $store->id);
+
+        $r1 = $this->service->findByPath('aparati', $store->id);
+        $this->assertNotNull($r1);
+        $this->assertSame('aparati1', $r1->target_path);
+
+        // Consolidate: redirects pointing to aparati1 should now point to aparati2
+        $this->service->consolidateRedirectsToTarget($store->id, 'aparati1', 'aparati2');
+
+        $r1After = UrlRewrite::where('store_id', $store->id)->where('request_path', 'aparati')->first();
+        $this->assertNotNull($r1After);
+        $this->assertSame('aparati2', $r1After->target_path);
+    }
+
+    public function test_consolidate_redirects_updates_multiple_redirects_pointing_to_same_target(): void
+    {
+        $store = Store::first();
+
+        $this->service->createRedirect('old-a', 'intermediate', $store->id);
+        $this->service->createRedirect('old-b', 'intermediate', $store->id);
+
+        $this->service->consolidateRedirectsToTarget($store->id, 'intermediate', 'final');
+
+        $ra = UrlRewrite::where('store_id', $store->id)->where('request_path', 'old-a')->first();
+        $rb = UrlRewrite::where('store_id', $store->id)->where('request_path', 'old-b')->first();
+        $this->assertNotNull($ra);
+        $this->assertNotNull($rb);
+        $this->assertSame('final', $ra->target_path);
+        $this->assertSame('final', $rb->target_path);
+    }
+
+    public function test_consolidate_redirects_does_nothing_when_no_matches(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('some-path', 'some-target', $store->id);
+
+        $this->service->consolidateRedirectsToTarget($store->id, 'other-target', 'new-target');
+
+        $row = UrlRewrite::where('store_id', $store->id)->where('request_path', 'some-path')->first();
+        $this->assertSame('some-target', $row->target_path);
+    }
+
+    /**
+     * Slug revert: when reverting to a previous URL, that path may be owned by a redirect.
+     * Deleting the redirect first frees the path so the category can reclaim it.
+     */
+    public function test_delete_redirect_allows_category_to_claim_path_on_slug_revert(): void
+    {
+        $store = Store::first();
+        $cat = Category::where('is_default', false)->first()
+            ?? Category::create(['name' => 'Test', 'parent_id' => Category::where('is_default', true)->first()->id]);
+
+        // After slug change A→B: category at B, redirect A→B
+        $this->service->upsert(UrlRewrite::ENTITY_CATEGORY, $cat->id, 'aparati1', $store->id);
+        $this->service->createRedirect('aparati', 'aparati1', $store->id);
+
+        $this->assertNotNull($this->service->findByPath('aparati', $store->id));
+        $this->assertSame('redirect', $this->service->findByPath('aparati', $store->id)->entity_type ?? null);
+
+        // Revert: category will claim 'aparati'. Delete redirect first.
+        $this->service->deleteRedirect($store->id, 'aparati');
+        $this->assertNull($this->service->findByPath('aparati', $store->id));
+
+        // Upsert category at 'aparati' succeeds (no unique constraint violation)
+        $this->service->upsert(UrlRewrite::ENTITY_CATEGORY, $cat->id, 'aparati', $store->id);
+        $found = $this->service->findByPath('aparati', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(UrlRewrite::ENTITY_CATEGORY, $found->entity_type);
+        $this->assertSame('aparati', $found->request_path);
+    }
 }

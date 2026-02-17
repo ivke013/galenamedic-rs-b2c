@@ -268,14 +268,17 @@ class CategoryController extends Controller
                 'display_mode' => $validated['display_mode'] ?? 'products_and_page',
                 'sort_by' => $validated['sort_by'] ?? 'position',
             ];
+            $redirectInfo = null;
             if ($category->stores()->where('stores.id', $storeId)->exists()) {
                 $oldSlug = $category->getSlugForStore($storeId);
                 $category->stores()->updateExistingPivot($storeId, $pivotData);
-                $this->categoryService->syncCategoryToUrlRewrite($category, $storeId, $slug, $oldSlug);
+                $createRedirect = (bool) $request->input('create_redirect', true);
+                $redirectInfo = $this->categoryService->syncCategoryToUrlRewrite($category, $storeId, $slug, $oldSlug, $createRedirect);
             } else {
                 $this->categoryService->attachToStore($category, $storeId, $pivotData);
             }
         } else {
+            $redirectInfo = null;
             // All Store Views: apply slug and include_in_menu to all stores this category belongs to
             $slugForAll = $slugToValidate ?: 'category';
             foreach ($category->stores->pluck('id') as $sid) {
@@ -290,7 +293,9 @@ class CategoryController extends Controller
                     $oldSlug = $category->getSlugForStore($sid);
                     $category->stores()->updateExistingPivot($sid, $updates);
                     if (isset($updates['slug'])) {
-                        $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug'], $oldSlug);
+                        $createRedirect = (bool) $request->input('create_redirect', true);
+                        $r = $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug'], $oldSlug, $createRedirect);
+                        if ($r) $redirectInfo = $r;
                     }
                 }
             }
@@ -302,7 +307,13 @@ class CategoryController extends Controller
         }
 
         if ($request->wantsJson()) {
-            return response()->json(['saved' => true]);
+            $res = ['saved' => true];
+            if (!empty($redirectInfo)) {
+                $res['redirect_created'] = true;
+                $res['redirect_from'] = $redirectInfo['redirect_from'] ?? '';
+                $res['redirect_to'] = $redirectInfo['redirect_to'] ?? '';
+            }
+            return response()->json($res);
         }
         return redirect()->route('catalog.categories.index');
     }

@@ -91,4 +91,12 @@ return [
     'products' => 'proizvoda',
     'view_product' => 'Pogledaj proizvod',
     'no_image' => 'Nema slike',
+    'redirect_confirm_title' => 'Kreirati 301 redirekciju?',
+    'redirect_confirm_text' => 'URL će se promeniti. Kreirati 301 redirekciju sa starog na novi URL?',
+    'redirect_from' => 'Od',
+    'redirect_to' => 'Ka',
+    'redirect_created' => 'Redirekcija kreirana: /{from} → /{to}',
+    'saved_no_redirect' => 'Sačuvano (bez redirekcije)',
+    'redirect_yes' => 'Da, kreiraj redirekciju',
+    'redirect_no' => 'Ne',
 ];

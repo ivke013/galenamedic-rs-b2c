@@ -53,6 +53,8 @@ Kada se slug kategorije promeni, automatski se kreira 301 redirect:
 - Stari URL `/stara-putanja` → 301 redirect na `/nova-putanja`
 - Korisno za SEO (link juice) i stare bookmark-ove
 
+**Detaljna dokumentacija redirekcija:** [REDIRECT_SYSTEM.md](./REDIRECT_SYSTEM.md) – SEO konsolidacija, slug revert, konfirmacija u adminu, API reference, unit testovi
+
 ### 6. Keširanje
 
 `findByPath()` kešira rezultat 5 minuta. Keš se invalidira pri upsert, delete, createRedirect.

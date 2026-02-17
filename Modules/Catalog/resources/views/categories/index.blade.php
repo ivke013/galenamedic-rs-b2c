@@ -143,6 +143,7 @@
             <input type="hidden" name="category_id" id="category-id">
             <input type="hidden" name="store_id" id="form-store-id">
             <input type="hidden" name="parent_id" id="form-parent-id">
+            <input type="hidden" name="create_redirect" id="create-redirect" value="1">
 
             <nav id="category-breadcrumb" class="mb-4 d-none" aria-label="breadcrumb">
                 <ol id="category-breadcrumb-nav" class="mb-0 list-unstyled d-flex flex-wrap align-items-center">
@@ -428,6 +429,7 @@
 
     let slugManuallyEdited = false;
     let slugAlreadySaved = false;  // true when slug exists in DB - don't auto-change from name (SEO/404)
+    let originalSlug = null;  // slug from loadCategory - used for redirect confirmation
     let slugCheckTimeout = null;
     let slugCheckInFlight = null;  // abort controller for in-flight request
     let slugLastAvailable = null;  // true=ok, false=taken, null=not checked
@@ -520,6 +522,7 @@
                     bc.classList.add('d-none');
                 }
                 document.getElementById('slug').value = data.slug || '';
+                originalSlug = (data.slug && String(data.slug).trim()) || null;
                 slugManuallyEdited = false;
                 slugAlreadySaved = !!(data.slug && String(data.slug).trim());
                 clearSlugFeedback();
@@ -1010,26 +1013,37 @@
             else alert('{{ __("catalog::catalog.slug_taken") }}');
             return;
         }
-        if (btn) btn.disabled = true;
-        document.getElementById('form-store-id').value = getStoreId();
-        const id = document.getElementById('category-id').value;
-        const url = id ? '{{ url("admin/catalog/categories") }}/' + id : storeUrl;
-        const formData = new FormData(this);
-        if (id) formData.set('_method', 'PUT');
-        fetch(url, {
-            method: 'POST',
-            body: formData,
-            headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-        }).then(function(r) {
-            return r.json().then(function(d) { return { ok: r.ok, status: r.status, data: d }; });
-        }).then(function(res) {
-            if (btn) btn.disabled = false;
-            if (res.ok && res.data && res.data.saved) {
-                var slugVal = document.getElementById('slug')?.value?.trim();
-                if (slugVal) slugAlreadySaved = true;
-                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: '{{ __("catalog::catalog.saved") }}', timer: 1500, showConfirmButton: false });
-                $tree.jstree('refresh');
-            } else if (res.data && res.data.errors) {
+        var newSlug = slugInp && slugInp.value ? slugInp.value.trim() : '';
+        var slugChanged = originalSlug !== null && newSlug !== '' && newSlug !== originalSlug;
+        var doSubmit = function(createRedirect) {
+            if (btn) btn.disabled = true;
+            document.getElementById('form-store-id').value = getStoreId();
+            document.getElementById('create-redirect').value = createRedirect ? '1' : '0';
+            const id = document.getElementById('category-id').value;
+            const url = id ? '{{ url("admin/catalog/categories") }}/' + id : storeUrl;
+            const formData = new FormData(document.getElementById('category-form'));
+            if (id) formData.set('_method', 'PUT');
+            fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function(r) {
+                return r.json().then(function(d) { return { ok: r.ok, status: r.status, data: d }; });
+            }).then(function(res) {
+                if (btn) btn.disabled = false;
+                if (res.ok && res.data && res.data.saved) {
+                    var slugVal = document.getElementById('slug')?.value?.trim();
+                    if (slugVal) { slugAlreadySaved = true; originalSlug = slugVal; }
+                    var successMsg = '{{ __("catalog::catalog.saved") }}';
+                    if (res.data.redirect_created && res.data.redirect_from && res.data.redirect_to) {
+                        successMsg = '{{ __("catalog::catalog.saved") }}\n{{ __("catalog::catalog.redirect_created") }}'
+                            .replace('{from}', res.data.redirect_from).replace('{to}', res.data.redirect_to);
+                    } else if (slugChanged && !res.data.redirect_created) {
+                        successMsg = '{{ __("catalog::catalog.saved_no_redirect") }}';
+                    }
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: successMsg, timer: 2500, showConfirmButton: false });
+                    $tree.jstree('refresh');
+                } else if (res.data && res.data.errors) {
                 var msg = Object.values(res.data.errors).flat().join(' ');
                 if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: '{{ __("catalog::catalog.save_error") }}', text: msg });
                 else alert(msg);
@@ -1042,6 +1056,33 @@
             var b = document.getElementById('category-form')?.querySelector('button[type="submit"]');
             if (b) b.disabled = false;
         });
+        };
+        if (slugChanged && storeId && typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'question',
+                title: '{{ __("catalog::catalog.redirect_confirm_title") }}',
+                html: '<p>{{ __("catalog::catalog.redirect_confirm_text") }}</p><p class="mt-3"><strong>{{ __("catalog::catalog.redirect_from") }}:</strong> /' + (originalSlug || '').replace(/</g, '&lt;') + '</p><p><strong>{{ __("catalog::catalog.redirect_to") }}:</strong> /' + (newSlug || '').replace(/</g, '&lt;') + '</p>',
+                showCancelButton: true,
+                confirmButtonText: '{{ __("catalog::catalog.redirect_yes") }}',
+                cancelButtonText: '{{ __("catalog::catalog.redirect_no") }}'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    doSubmit(true);
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    doSubmit(false);
+                }
+            });
+            return;
+        }
+        if (slugChanged && storeId && typeof Swal === 'undefined') {
+            if (confirm('{{ __("catalog::catalog.redirect_confirm_text") }}\n\n/{{ __("catalog::catalog.redirect_from") }}: ' + (originalSlug || '') + '\n/{{ __("catalog::catalog.redirect_to") }}: ' + (newSlug || ''))) {
+                doSubmit(true);
+            } else {
+                doSubmit(false);
+            }
+            return;
+        }
+        doSubmit(true);
     });
 
     document.getElementById('btn-delete-category').addEventListener('click', function() {

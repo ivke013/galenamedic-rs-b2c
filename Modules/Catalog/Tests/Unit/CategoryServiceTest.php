@@ -5,6 +5,7 @@ namespace Modules\Catalog\Tests\Unit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Catalog\App\Services\CategoryService;
 use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
 use Modules\Store\App\Models\Store;
@@ -182,5 +183,48 @@ class CategoryServiceTest extends TestCase
             ->first();
 
         $this->assertSame('parent/child/sub-child/sub-sub-child', $pivot->slug);
+    }
+
+    public function test_sync_category_to_url_rewrite_slug_revert_deletes_redirect_before_claiming_path(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('url_rewrite')) {
+            $this->markTestSkipped('url_rewrite table not migrated');
+        }
+        $store = Store::first();
+        $root = Category::where('is_default', true)->first();
+        $cat = Category::create(['name' => 'Aparati', 'parent_id' => $root->id]);
+        $this->service->attachToStore($cat, $store->id);
+
+        // Step 1: initial slug aparati
+        $this->service->syncCategoryToUrlRewrite($cat, $store->id, 'aparati', null, true);
+        $row1 = UrlRewrite::where('store_id', $store->id)->where('entity_type', 'category')->where('entity_id', $cat->id)->first();
+        $this->assertNotNull($row1);
+        $this->assertSame('aparati', $row1->request_path);
+
+        // Step 2: change slug aparati -> aparati1 (creates redirect aparati -> aparati1)
+        $this->service->syncCategoryToUrlRewrite($cat, $store->id, 'aparati1', 'aparati', true);
+        $row2 = UrlRewrite::where('store_id', $store->id)->where('entity_type', 'category')->where('entity_id', $cat->id)->first();
+        $this->assertSame('aparati1', $row2->request_path);
+        $redirect = UrlRewrite::where('store_id', $store->id)->where('request_path', 'aparati')->first();
+        $this->assertNotNull($redirect);
+        $this->assertSame('aparati1', $redirect->target_path);
+
+        // Step 3: revert slug aparati1 -> aparati (must delete redirect first to avoid unique constraint)
+        $result = $this->service->syncCategoryToUrlRewrite($cat, $store->id, 'aparati', 'aparati1', true);
+        $this->assertNotNull($result);
+        $this->assertTrue($result['redirect_created']);
+        $this->assertSame('aparati1', $result['redirect_from']);
+        $this->assertSame('aparati', $result['redirect_to']);
+
+        $row3 = UrlRewrite::where('store_id', $store->id)->where('entity_type', 'category')->where('entity_id', $cat->id)->first();
+        $this->assertNotNull($row3);
+        $this->assertSame('aparati', $row3->request_path);
+
+        $redirectOld = UrlRewrite::where('store_id', $store->id)->where('request_path', 'aparati')->where('entity_type', 'redirect')->first();
+        $this->assertNull($redirectOld);
+
+        $redirectNew = UrlRewrite::where('store_id', $store->id)->where('request_path', 'aparati1')->first();
+        $this->assertNotNull($redirectNew);
+        $this->assertSame('aparati', $redirectNew->target_path);
     }
 }

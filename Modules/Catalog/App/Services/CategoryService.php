@@ -155,32 +155,41 @@ class CategoryService
 
     /**
      * Sync category slug to url_rewrite for Magento-style routing.
-     * When oldSlug is provided and differs from slug, creates 301 redirect from old to new.
+     * When oldSlug is provided, createRedirect is true and slug differs, creates 301 redirect from old to new.
+     * Returns ['redirect_created' => bool, 'redirect_from' => string, 'redirect_to' => string] or null.
      */
-    public function syncCategoryToUrlRewrite(Category $category, int $storeId, ?string $slug = null, ?string $oldSlug = null): void
+    public function syncCategoryToUrlRewrite(Category $category, int $storeId, ?string $slug = null, ?string $oldSlug = null, bool $createRedirect = true): ?array
     {
         $slug = $slug ?? $category->getSlugForStore($storeId);
         if (!$slug) {
-            return;
+            return null;
         }
         if (!\Illuminate\Support\Facades\Schema::hasTable('url_rewrite')) {
-            return;
+            return null;
         }
         try {
             $oldSlug = $oldSlug ? trim($oldSlug, '/') : null;
             $newSlug = trim($slug, '/');
+
+            // Slug revert: if newSlug is owned by a redirect (user reverting to old URL), delete it first
+            $this->urlRewriteService->deleteRedirect($storeId, $newSlug);
+
             $this->urlRewriteService->upsert(
                 UrlRewrite::ENTITY_CATEGORY,
                 $category->id,
                 $slug,
                 $storeId
             );
-            if ($oldSlug && $oldSlug !== $newSlug) {
+            if ($createRedirect && $oldSlug && $oldSlug !== $newSlug) {
+                // SEO: consolidate chains – redirects that point to oldSlug now point to newSlug
+                $this->urlRewriteService->consolidateRedirectsToTarget($storeId, $oldSlug, $newSlug);
                 $this->urlRewriteService->createRedirect($oldSlug, $newSlug, $storeId);
+                return ['redirect_created' => true, 'redirect_from' => $oldSlug, 'redirect_to' => $newSlug];
             }
         } catch (\Throwable $e) {
             // Ignore if url_rewrite not yet migrated
         }
+        return null;
     }
 
     /**
