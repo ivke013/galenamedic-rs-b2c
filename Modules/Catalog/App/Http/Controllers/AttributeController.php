@@ -55,18 +55,40 @@ class AttributeController extends Controller
         $validated = $request->validate([
             'name.en' => 'required|string|max:255',
             'name.sr' => 'nullable|string|max:255',
+            'code' => 'nullable|string|max:255|unique:attributes,code',
             'type' => 'required|in:text,number,select',
+            'required' => 'boolean',
+            'system' => 'boolean',
+            'visible' => 'boolean',
+            'scope' => 'nullable|in:global,store,website',
             'is_filterable' => 'boolean',
+            'searchable' => 'boolean',
+            'default_value' => 'nullable|string|max:255',
         ]);
+
+        // Generate code from name if not provided
+        $code = $validated['code'] ?? $this->generateCodeFromName($validated['name']['en']);
 
         $attribute = Attribute::create([
             'name' => [
                 'en' => $validated['name']['en'],
                 'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
             ],
+            'code' => $code,
             'type' => $validated['type'],
+            'required' => $request->has('required'),
+            'system' => $request->has('system'),
+            'visible' => $request->has('visible') ? true : ($request->has('visible') === false ? false : true),
+            'scope' => $validated['scope'] ?? 'global',
             'is_filterable' => $request->has('is_filterable'),
+            'searchable' => $request->has('searchable'),
+            'default_value' => $validated['default_value'] ?? null,
         ]);
+
+        if ($request->has('continue_edit')) {
+            return redirect()->route('catalog.attributes.edit', $attribute)
+                ->with('success', __('catalog::catalog.attribute_created'));
+        }
 
         return redirect()->route('catalog.attributes.index')
             ->with('success', __('catalog::catalog.attribute_created'));
@@ -83,21 +105,38 @@ class AttributeController extends Controller
         $validated = $request->validate([
             'name.en' => 'required|string|max:255',
             'name.sr' => 'nullable|string|max:255',
+            'code' => 'nullable|string|max:255|unique:attributes,code,' . $attribute->id,
             'type' => 'required|in:text,number,select',
+            'required' => 'boolean',
+            'system' => 'boolean',
+            'visible' => 'boolean',
+            'scope' => 'nullable|in:global,store,website',
             'is_filterable' => 'boolean',
+            'searchable' => 'boolean',
+            'default_value' => 'nullable|string|max:255',
             'new_values' => 'nullable|array',
             'new_values.*.en' => 'required_with:new_values|string|max:255',
             'new_values.*.sr' => 'nullable|string|max:255',
             'new_values.*.sort_order' => 'nullable|integer|min:0',
         ]);
 
+        // Generate code from name if not provided and code is empty
+        $code = $validated['code'] ?? ($attribute->code ?: $this->generateCodeFromName($validated['name']['en']));
+
         $attribute->update([
             'name' => [
                 'en' => $validated['name']['en'],
                 'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
             ],
+            'code' => $code,
             'type' => $validated['type'],
+            'required' => $request->has('required'),
+            'system' => $request->has('system'),
+            'visible' => $request->has('visible') ? true : ($request->has('visible') === false ? false : $attribute->visible ?? true),
+            'scope' => $validated['scope'] ?? $attribute->scope ?? 'global',
             'is_filterable' => $request->has('is_filterable'),
+            'searchable' => $request->has('searchable'),
+            'default_value' => $validated['default_value'] ?? null,
         ]);
 
         // Add new values if provided
@@ -123,6 +162,11 @@ class AttributeController extends Controller
                         ->log('Attribute value added via update: ' . $newValue->getValue() . ' to attribute: ' . $attribute->getName());
                 }
             }
+        }
+
+        if ($request->has('continue_edit')) {
+            return redirect()->route('catalog.attributes.edit', $attribute)
+                ->with('success', __('catalog::catalog.attribute_updated'));
         }
 
         return redirect()->route('catalog.attributes.index')
@@ -337,5 +381,29 @@ class AttributeController extends Controller
                 'name' => $newAttribute->getName(),
             ],
         ]);
+    }
+
+    /**
+     * Generate code from name (replace spaces with underscores, lowercase)
+     * 
+     * @param string $name
+     * @return string
+     */
+    private function generateCodeFromName(string $name): string
+    {
+        $code = strtolower($name);
+        $code = preg_replace('/[^a-z0-9_]/', '_', $code);
+        $code = preg_replace('/_+/', '_', $code);
+        $code = trim($code, '_');
+        
+        // Ensure uniqueness
+        $originalCode = $code;
+        $counter = 1;
+        while (Attribute::where('code', $code)->exists()) {
+            $code = $originalCode . '_' . $counter;
+            $counter++;
+        }
+        
+        return $code;
     }
 }

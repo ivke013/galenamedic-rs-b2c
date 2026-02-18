@@ -27,8 +27,15 @@ class Attribute extends Model
      */
     protected $fillable = [
         'name', // JSON structure for translations (e.g., "boja", "veličina", "materijal", "zapremina")
+        'code', // API code (space replaced with _) - for API, filters, etc.
         'type', // text, number, select, etc.
+        'required', // Required field (product cannot be saved without this value)
+        'system', // System attribute (Magento uses internally)
+        'visible', // Visible in admin form and/or frontend
+        'scope', // Scope: global, store, website
         'is_filterable', // Whether attribute can be used for filtering
+        'searchable', // Participates in product search
+        'default_value', // Default value if nothing is entered
     ];
 
     /**
@@ -38,7 +45,11 @@ class Attribute extends Model
      */
     protected $casts = [
         'name' => 'array',
+        'required' => 'boolean',
+        'system' => 'boolean',
+        'visible' => 'boolean',
         'is_filterable' => 'boolean',
+        'searchable' => 'boolean',
     ];
 
     /**
@@ -49,7 +60,7 @@ class Attribute extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'type', 'is_filterable'])
+            ->logOnly(['name', 'code', 'type', 'required', 'system', 'visible', 'scope', 'is_filterable', 'searchable', 'default_value'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
             ->useLogName(\App\Activity\LogNames::CATALOG)

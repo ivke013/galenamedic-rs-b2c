@@ -103,47 +103,71 @@
     </div>
 </div>
 
-@if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-        {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
 
 <div class="table-responsive" style="background: #fff; padding: 0; margin: 0;">
     <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-4" style="margin: 0;">
         <thead style="background: #d0d0d0;">
             <tr class="fw-bold text-muted">
-                <th class="min-w-150px">{{ __('catalog::catalog.attribute_name') }}</th>
-                <th class="min-w-100px">{{ __('catalog::catalog.type') }}</th>
-                <th class="min-w-100px">{{ __('catalog::catalog.values') }}</th>
-                <th class="min-w-80px">{{ __('catalog::catalog.filterable') }}</th>
-                <th class="text-end min-w-100px">{{ __('catalog::catalog.actions') }}</th>
+                <th class="min-w-150px" style="color: #333;">{{ __('catalog::catalog.attribute_name') }}</th>
+                <th class="min-w-100px" style="color: #333;">Code</th>
+                <th class="min-w-100px" style="color: #333;">{{ __('catalog::catalog.type') }}</th>
+                <th class="min-w-80px" style="color: #333;">Required</th>
+                <th class="min-w-80px" style="color: #333;">System</th>
+                <th class="min-w-80px" style="color: #333;">Visible</th>
+                <th class="min-w-80px" style="color: #333;">Scope</th>
+                <th class="min-w-80px" style="color: #333;">{{ __('catalog::catalog.filterable') }}</th>
+                <th class="min-w-80px" style="color: #333;">Searchable</th>
+                <th class="min-w-100px" style="color: #333;">{{ __('catalog::catalog.values') }}</th>
+                <th class="text-end min-w-100px" style="color: #333;">{{ __('catalog::catalog.actions') }}</th>
             </tr>
         </thead>
                 <tbody id="attributes-tbody">
                     @forelse ($attributes as $attribute)
                     <tr data-attribute-id="{{ $attribute->id }}">
-                        <td>
+                        <td style="padding: 1rem 1.5rem;">
                             <a href="{{ route('catalog.attributes.edit', $attribute) }}" class="text-gray-800 fw-bold text-hover-primary" style="text-decoration: none; cursor: pointer;" title="Click to edit attribute and manage values">
                                 {{ $attribute->getName() ?? '—' }}
                             </a>
                         </td>
-                        <td>
+                        <td style="padding: 1rem 1.5rem;">
+                            <code style="font-size: 0.9rem; color: #666;">{{ $attribute->code ?? '—' }}</code>
+                        </td>
+                        <td style="padding: 1rem 1.5rem;">
                             <span class="editable-cell badge badge-light-info" data-field="type" data-original-value="{{ $attribute->type }}" style="cursor: pointer;" title="Double-click to edit">
                                 {{ ucfirst($attribute->type) }}
                             </span>
                         </td>
-                        <td>
-                            <button type="button" class="btn btn-sm btn-light btn-active-info manage-values-btn" 
-                                data-attribute-id="{{ $attribute->id }}" 
-                                data-attribute-name="{{ htmlspecialchars($attribute->getName() ?? '', ENT_QUOTES) }}"
-                                data-attribute-type="{{ $attribute->type }}"
-                                title="Manage values">
-                                <span class="badge badge-light-info">{{ $attribute->values_count ?? 0 }}</span>
-                            </button>
+                        <td style="padding: 1rem 1.5rem;">
+                            <span class="editable-cell" data-field="required" data-original-value="{{ $attribute->required ? '1' : '0' }}" style="cursor: pointer;" title="Double-click to edit">
+                                @if($attribute->required ?? false)
+                                    <span class="badge badge-light-success">{{ __('catalog::catalog.yes') }}</span>
+                                @else
+                                    <span class="badge badge-light-secondary">{{ __('catalog::catalog.no') }}</span>
+                                @endif
+                            </span>
                         </td>
-                        <td>
+                        <td style="padding: 1rem 1.5rem;">
+                            <span class="editable-cell" data-field="system" data-original-value="{{ $attribute->system ? '1' : '0' }}" style="cursor: pointer;" title="Double-click to edit">
+                                @if($attribute->system ?? false)
+                                    <span class="badge badge-light-warning">{{ __('catalog::catalog.yes') }}</span>
+                                @else
+                                    <span class="badge badge-light-secondary">{{ __('catalog::catalog.no') }}</span>
+                                @endif
+                            </span>
+                        </td>
+                        <td style="padding: 1rem 1.5rem;">
+                            <span class="editable-cell" data-field="visible" data-original-value="{{ ($attribute->visible ?? true) ? '1' : '0' }}" style="cursor: pointer;" title="Double-click to edit">
+                                @if($attribute->visible ?? true)
+                                    <span class="badge badge-light-success">{{ __('catalog::catalog.yes') }}</span>
+                                @else
+                                    <span class="badge badge-light-secondary">{{ __('catalog::catalog.no') }}</span>
+                                @endif
+                            </span>
+                        </td>
+                        <td style="padding: 1rem 1.5rem;">
+                            <span class="badge badge-light-primary">{{ ucfirst($attribute->scope ?? 'global') }}</span>
+                        </td>
+                        <td style="padding: 1rem 1.5rem;">
                             <span class="editable-cell" data-field="is_filterable" data-original-value="{{ $attribute->is_filterable ? '1' : '0' }}" style="cursor: pointer;" title="Double-click to edit">
                                 @if($attribute->is_filterable)
                                     <span class="badge badge-light-success">{{ __('catalog::catalog.yes') }}</span>
@@ -151,6 +175,24 @@
                                     <span class="badge badge-light-secondary">{{ __('catalog::catalog.no') }}</span>
                                 @endif
                             </span>
+                        </td>
+                        <td style="padding: 1rem 1.5rem;">
+                            <span class="editable-cell" data-field="searchable" data-original-value="{{ $attribute->searchable ? '1' : '0' }}" style="cursor: pointer;" title="Double-click to edit">
+                                @if($attribute->searchable ?? false)
+                                    <span class="badge badge-light-success">{{ __('catalog::catalog.yes') }}</span>
+                                @else
+                                    <span class="badge badge-light-secondary">{{ __('catalog::catalog.no') }}</span>
+                                @endif
+                            </span>
+                        </td>
+                        <td style="padding: 1rem 1.5rem;">
+                            <button type="button" class="btn btn-sm btn-light btn-active-info manage-values-btn" 
+                                data-attribute-id="{{ $attribute->id }}" 
+                                data-attribute-name="{{ htmlspecialchars($attribute->getName() ?? '', ENT_QUOTES) }}"
+                                data-attribute-type="{{ $attribute->type }}"
+                                title="Manage values">
+                                <span class="badge badge-light-info">{{ $attribute->values_count ?? 0 }}</span>
+                            </button>
                         </td>
                         <td class="text-end" style="padding: 1rem 1.5rem;">
                             <a href="{{ route('catalog.attributes.edit', $attribute) }}" class="btn btn-sm btn-light btn-active-primary me-2" title="{{ __('catalog::catalog.edit') }}">
@@ -166,7 +208,7 @@
                     </tr>
                     @empty
                     <tr id="empty-row">
-                        <td colspan="5" class="text-center py-10 text-muted">{{ __('admin.search_no_results') }}</td>
+                        <td colspan="11" class="text-center py-10 text-muted" style="padding: 1rem 1.5rem;">{{ __('admin.search_no_results') }}</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -425,6 +467,32 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Show toast notification function
+    function showNotification(message, type) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: type === 'success' ? 'success' : 'error',
+                title: message,
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+            });
+        } else {
+            alert(message);
+        }
+    }
+
+    // Show toast notification from session message
+    @if(session('success'))
+        showNotification('{{ session('success') }}', 'success');
+    @endif
+
+    @if(session('error'))
+        showNotification('{{ session('error') }}', 'error');
+    @endif
+
     // Update selected count
     function updateSelectedCount() {
         const checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]:checked');
@@ -551,21 +619,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    function showNotification(message, type) {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: type === 'success' ? 'success' : 'error',
-                title: message,
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-            });
-        } else {
-            alert(message);
-        }
-    }
 
     // Inline editing functionality
     let editingCell = null;
@@ -761,23 +814,6 @@ document.addEventListener('DOMContentLoaded', function() {
             alert('Error updating attribute. Please try again.');
             if (input) input.disabled = false;
         });
-    }
-
-    function showNotification(message, type) {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: type === 'success' ? 'success' : 'error',
-                title: message,
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-            });
-        } else {
-            // Fallback ako SweetAlert2 nije učitano
-            alert(message);
-        }
     }
 
     // Manage Values Modal Functions

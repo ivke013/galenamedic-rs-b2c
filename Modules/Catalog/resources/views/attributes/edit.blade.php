@@ -34,8 +34,9 @@
         <h3 class="card-title">{{ __('catalog::catalog.edit_attribute') }}</h3>
     </div>
     <div class="card-body">
-        <form id="attribute-edit-form">
-            <input type="hidden" name="_method" value="PUT">
+        <form id="attribute-edit-form" method="POST" action="{{ route('catalog.attributes.update', $attribute) }}">
+            @csrf
+            @method('PUT')
             <div class="row">
                 <div class="col-md-6">
                     <div class="mb-5">
@@ -59,6 +60,16 @@
             <div class="row">
                 <div class="col-md-6">
                     <div class="mb-5">
+                        <label class="form-label">Code</label>
+                        <input type="text" name="code" class="form-control" value="{{ old('code', $attribute->code ?? '') }}" placeholder="Auto-generated from name if empty">
+                        <small class="form-text text-muted">Leave empty to auto-generate from name (spaces will be replaced with _)</small>
+                        @error('code')
+                            <div class="text-danger mt-1">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-5">
                         <label class="form-label required">{{ __('catalog::catalog.type') }}</label>
                         <select name="type" class="form-select" required>
                             <option value="text" {{ old('type', $attribute->type) === 'text' ? 'selected' : '' }}>Text</option>
@@ -70,13 +81,75 @@
                         @enderror
                     </div>
                 </div>
+            </div>
+            <div class="row">
                 <div class="col-md-6">
                     <div class="mb-5">
-                        <div class="form-check form-switch form-check-custom form-check-solid mt-9">
-                            <input class="form-check-input" type="checkbox" name="is_filterable" id="is_filterable" value="1" {{ old('is_filterable', $attribute->is_filterable) ? 'checked' : '' }}>
-                            <label class="form-check-label" for="is_filterable">
-                                {{ __('catalog::catalog.is_filterable') }}
-                            </label>
+                        <label class="form-label">Scope</label>
+                        <select name="scope" class="form-select">
+                            <option value="global" {{ old('scope', $attribute->scope ?? 'global') === 'global' ? 'selected' : '' }}>Global</option>
+                            <option value="store" {{ old('scope', $attribute->scope ?? 'global') === 'store' ? 'selected' : '' }}>Store</option>
+                            <option value="website" {{ old('scope', $attribute->scope ?? 'global') === 'website' ? 'selected' : '' }}>Website</option>
+                        </select>
+                        @error('scope')
+                            <div class="text-danger mt-1">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-5">
+                        <label class="form-label">Default Value</label>
+                        <input type="text" name="default_value" class="form-control" value="{{ old('default_value', $attribute->default_value ?? '') }}">
+                        @error('default_value')
+                            <div class="text-danger mt-1">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="mb-5">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="form-check form-switch form-check-custom form-check-solid">
+                                    <input class="form-check-input" type="checkbox" name="required" id="required" value="1" {{ old('required', $attribute->required ?? false) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="required">
+                                        Required
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-check form-switch form-check-custom form-check-solid">
+                                    <input class="form-check-input" type="checkbox" name="system" id="system" value="1" {{ old('system', $attribute->system ?? false) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="system">
+                                        System
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-check form-switch form-check-custom form-check-solid">
+                                    <input class="form-check-input" type="checkbox" name="visible" id="visible" value="1" {{ old('visible', $attribute->visible ?? true) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="visible">
+                                        Visible
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-check form-switch form-check-custom form-check-solid">
+                                    <input class="form-check-input" type="checkbox" name="is_filterable" id="is_filterable" value="1" {{ old('is_filterable', $attribute->is_filterable) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="is_filterable">
+                                        {{ __('catalog::catalog.is_filterable') }}
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-check form-switch form-check-custom form-check-solid">
+                                    <input class="form-check-input" type="checkbox" name="searchable" id="searchable" value="1" {{ old('searchable', $attribute->searchable ?? false) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="searchable">
+                                        Searchable
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -202,6 +275,32 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Show toast notification function
+    function showNotification(message, type) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: type === 'success' ? 'success' : 'error',
+                title: message,
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+            });
+        } else {
+            alert(message);
+        }
+    }
+
+    // Show toast notification from session message
+    @if(session('success'))
+        showNotification('{{ session('success') }}', 'success');
+    @endif
+
+    @if(session('error'))
+        showNotification('{{ session('error') }}', 'error');
+    @endif
+
     const form = document.getElementById('attribute-edit-form');
     const saveBtn = document.getElementById('save-attribute-btn');
     const saveAndContinueBtn = document.getElementById('save-and-continue-btn');
@@ -252,115 +351,20 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Save attribute function
-    function saveAttribute(redirectAfterSave = true) {
-        const formData = new FormData(form);
-        const data = {
-            name: {
-                en: formData.get('name[en]'),
-                sr: formData.get('name[sr]') || formData.get('name[en]')
-            },
-            type: formData.get('type'),
-            is_filterable: formData.has('is_filterable'),
-            new_values: []
-        };
-
-        // Collect new values from the table
-        const newValueRows = valuesContainer.querySelectorAll('tr.value-row:not([data-value-id])');
-        newValueRows.forEach(row => {
-            const enInput = row.querySelector('input[name*="[en]"]');
-            const srInput = row.querySelector('input[name*="[sr]"]');
-            const sortOrderInput = row.querySelector('input[name*="[sort_order]"]');
-            
-            if (enInput && enInput.value.trim()) {
-                data.new_values.push({
-                    en: enInput.value.trim(),
-                    sr: srInput ? srInput.value.trim() : enInput.value.trim(),
-                    sort_order: sortOrderInput ? parseInt(sortOrderInput.value) || 0 : 0
-                });
-            }
-        });
-
-        // Disable save buttons during request
-        saveBtn.disabled = true;
-        saveBtn.textContent = 'Saving...';
-        if (saveAndContinueBtn) {
-            saveAndContinueBtn.disabled = true;
-            saveAndContinueBtn.textContent = 'Saving...';
-        }
-
-        fetch(`{{ url('/admin/catalog/attributes') }}/${attributeId}/ajax`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-            },
-            body: JSON.stringify(data)
-        })
-        .then(response => response.json())
-        .then(result => {
-            if (result.success) {
-                // Show success notification
-                showNotification('Attribute updated successfully!', 'success');
-                
-                if (redirectAfterSave) {
-                    // Redirect to index page after a short delay
-                    setTimeout(() => {
-                        window.location.href = '{{ route('catalog.attributes.index') }}';
-                    }, 1000);
-                } else {
-                    // Reload page to show updated data
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1000);
-                }
-            } else {
-                alert('Error updating attribute: ' + (result.message || 'Unknown error'));
-                saveBtn.disabled = false;
-                saveBtn.textContent = 'Save Attribute';
-                if (saveAndContinueBtn) {
-                    saveAndContinueBtn.disabled = false;
-                    saveAndContinueBtn.textContent = 'Save and Continue Edit';
-                }
-            }
-        })
-        .catch(error => {
-            console.error('Error updating attribute:', error);
-            alert('Error updating attribute. Please try again.');
-            saveBtn.disabled = false;
-            saveBtn.textContent = 'Save Attribute';
-            if (saveAndContinueBtn) {
-                saveAndContinueBtn.disabled = false;
-                saveAndContinueBtn.textContent = 'Save and Continue Edit';
-            }
-        });
-    }
-
-    // Save attribute via AJAX
+    // Use regular form submission
     saveBtn.addEventListener('click', function() {
-        saveAttribute(true);
+        form.submit();
     });
 
-    // Save and continue edit
-    saveAndContinueBtn.addEventListener('click', function() {
-        saveAttribute(false);
-    });
-
-    function showNotification(message, type) {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: type === 'success' ? 'success' : 'error',
-                title: message,
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-            });
-        } else {
-            // Fallback ako SweetAlert2 nije učitano
-            alert(message);
-        }
+    if (saveAndContinueBtn) {
+        saveAndContinueBtn.addEventListener('click', function() {
+            const continueInput = document.createElement('input');
+            continueInput.type = 'hidden';
+            continueInput.name = 'continue_edit';
+            continueInput.value = '1';
+            form.appendChild(continueInput);
+            form.submit();
+        });
     }
 
     addValueBtn.addEventListener('click', function() {
