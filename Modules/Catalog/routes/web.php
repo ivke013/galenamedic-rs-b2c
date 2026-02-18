@@ -26,6 +26,11 @@ Route::group([], function () {
 
 // Admin routes: Proizvodi, Katalog (categories)
 Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->group(function () {
+    Route::get('products/suggest-slug', [ProductController::class, 'suggestSlug'])->name('products.suggest-slug');
+    Route::get('products/check-slug', [ProductController::class, 'checkSlug'])->name('products.check-slug');
+    Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
+    Route::delete('products/mass-delete', [ProductController::class, 'massDelete'])->name('products.mass-delete');
+    Route::patch('products/mass-update-status', [ProductController::class, 'massUpdateStatus'])->name('products.mass-update-status');
     Route::resource('products', ProductController::class)->names('products');
     Route::get('brands/suggest-slug', [BrandController::class, 'suggestSlug'])->name('brands.suggest-slug');
     Route::get('brands/check-slug', [BrandController::class, 'checkSlug'])->name('brands.check-slug');

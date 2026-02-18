@@ -3,10 +3,13 @@
 namespace Modules\Catalog\App\Services;
 
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\UrlRewrite;
+use Modules\Store\App\Models\Store;
 use App\Services\Core\MoneyService;
 use App\Events\Catalog\ProductCreated;
 use App\Events\Catalog\ProductUpdated;
 use App\Events\Catalog\ProductDeleted;
+use Illuminate\Support\Str;
 
 /**
  * ProductService - Business logika za proizvode
@@ -216,5 +219,45 @@ class ProductService
         // Otherwise return null (stock not tracked at product level)
         // This is a hook for InventoryService integration
         return null;
+    }
+
+    /**
+     * Check if slug is available for a given locale
+     */
+    public function isSlugAvailable(string $slug, string $locale, ?int $excludeProductId = null): bool
+    {
+        $slug = Str::slug($slug);
+        if (!$slug) {
+            return true;
+        }
+
+        $query = Product::whereRaw("JSON_EXTRACT(slug, '$.\"$locale\"') = ?", [$slug]);
+        
+        if ($excludeProductId) {
+            $query->where('id', '!=', $excludeProductId);
+        }
+
+        return !$query->exists();
+    }
+
+    /**
+     * Ensure unique slug for suggestion (adds number suffix if needed)
+     */
+    public function ensureUniqueSlugForSuggestion(string $base): string
+    {
+        $slug = Str::slug($base) ?: 'product';
+        $locale = config('app.fallback_locale', 'en');
+        
+        if ($this->isSlugAvailable($slug, $locale)) {
+            return $slug;
+        }
+
+        $counter = 1;
+        do {
+            $newSlug = $slug . '-' . $counter;
+            $counter++;
+        } while (!$this->isSlugAvailable($newSlug, $locale) && $counter < 1000);
+
+        return $newSlug;
     }
 }

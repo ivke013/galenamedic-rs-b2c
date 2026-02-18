@@ -1,0 +1,1527 @@
+@extends('layouts.app')
+
+@push('styles')
+<style>
+/* Magento-style Products Admin - Smaller fonts */
+.page-main-actions {
+    background: #fff;
+    border-bottom: 1px solid #e3e3e3;
+    padding: 1rem 1.5rem;
+    margin: 0 0 1rem 0;
+}
+
+@media (max-width: 768px) {
+    .page-main-actions {
+        margin: -1.5rem -1rem 1rem -1rem;
+        padding: 0.8rem;
+    }
+}
+
+.page-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.page-actions-buttons {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+}
+
+.page-actions-left {
+    margin-right: auto;
+}
+
+.active-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #e8f4f8;
+    border: 1px solid #007bdb;
+    border-radius: 0.3rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 1.1rem;
+    color: #303030;
+}
+
+.filter-chip .filter-label {
+    font-weight: 500;
+}
+
+.filter-chip .filter-value {
+    color: #007bdb;
+}
+
+.filter-chip .filter-remove {
+    background: none;
+    border: none;
+    color: #666;
+    cursor: pointer;
+    padding: 0;
+    width: 1.6rem;
+    height: 1.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background 0.2s;
+}
+
+.filter-chip .filter-remove:hover {
+    background: #fff;
+    color: #303030;
+}
+
+.actions-split {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    border-radius: 0.3rem;
+    overflow: visible;
+    z-index: 100;
+}
+
+.action-default.primary {
+    background: #1e1e2d;
+    border: 1px solid #1e1e2d;
+    color: #fff;
+    padding: 0.5rem 1rem;
+    font-size: 1.1rem;
+    font-weight: normal;
+    border-radius: 0;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: background 0.2s, border-color 0.2s;
+    height: 2.5rem;
+    border-right: 1px solid rgba(255,255,255,0.2);
+}
+
+.action-default.primary:hover {
+    background: #2a2a3d;
+    border-color: #2a2a3d;
+    color: #fff;
+}
+
+.action-default.primary:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(30, 30, 45, 0.2);
+}
+
+.action-toggle {
+    background: #1e1e2d;
+    border: 1px solid #1e1e2d;
+    color: #fff;
+    padding: 0.5rem 0.7rem;
+    font-size: 1.1rem;
+    border-left: 1px solid rgba(255,255,255,0.2);
+    border-radius: 0;
+    cursor: pointer;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    transition: transform 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.action-toggle::after {
+    content: '▼';
+    font-size: 0.8rem;
+    margin-left: 0;
+    transition: transform 0.2s;
+}
+
+.actions-split.show .action-toggle::after {
+    transform: rotate(180deg);
+}
+
+.action-toggle:hover {
+    background: #2a2a3d;
+    border-color: #2a2a3d;
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: auto;
+    z-index: 1001;
+    display: none;
+    min-width: 20rem;
+    max-width: 25rem;
+    padding: 0.5rem 0;
+    margin: 0.2rem 0 0;
+    background: #fff;
+    border: 1px solid #adadad;
+    border-radius: 0.3rem;
+    box-shadow: 0 3px 3px rgba(0,0,0,0.15);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.actions-split:hover .dropdown-menu,
+.actions-split.show .dropdown-menu {
+    display: block !important;
+}
+
+.dropdown-menu .item {
+    display: block;
+    padding: 0.6rem 1.2rem;
+    color: #303030;
+    text-decoration: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.dropdown-menu .item:hover {
+    background: #e8f4f8;
+    color: #303030;
+}
+
+.admin__data-grid-header {
+    background: #fff;
+    border-bottom: 1px solid #e3e3e3;
+    padding: 1rem 1.5rem;
+    margin: 0;
+}
+
+.admin__data-grid-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.admin__action-dropdown-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.admin__action-dropdown {
+    background: #fff;
+    border: 1px solid #adadad;
+    padding: 0.5rem 1rem;
+    font-size: 1.1rem;
+    color: #303030;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.admin__action-dropdown:hover {
+    border-color: #007bdb;
+    color: #007bdb;
+}
+
+.admin__action-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: auto;
+    z-index: 1000;
+    display: none;
+    min-width: 25rem;
+    max-width: 90vw;
+    max-height: 50rem;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #adadad;
+    border-radius: 0.3rem;
+    box-shadow: 0 3px 3px rgba(0,0,0,0.15);
+    padding: 1rem;
+    margin-top: 0.2rem;
+}
+
+.admin__data-grid-action-columns-menu {
+    min-width: 50rem;
+}
+
+.admin__action-dropdown-wrap.show .admin__action-dropdown-menu {
+    display: block;
+}
+
+.admin__field-option {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.5rem 0;
+}
+
+.admin__control-checkbox {
+    width: 1.6rem;
+    height: 1.6rem;
+    cursor: pointer;
+}
+
+.admin__field-label {
+    font-size: 1.1rem;
+    color: #303030;
+    cursor: pointer;
+    margin: 0;
+}
+
+.data-grid-filters-actions-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.data-grid-filters-action-wrap {
+    width: 100%;
+}
+
+.data-grid-filters-action-wrap button {
+    background: #fff;
+    border: 1px solid #adadad;
+    padding: 0.5rem 1rem;
+    font-size: 1.1rem;
+    color: #303030;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.data-grid-filters-action-wrap button::after {
+    content: '▼';
+    font-size: 0.8rem;
+    transition: transform 0.2s;
+}
+
+.data-grid-filters-actions-wrap.show .data-grid-filters-action-wrap button::after {
+    transform: rotate(180deg);
+}
+
+.data-grid-filters-action-wrap button:hover,
+.data-grid-filters-action-wrap button._active {
+    border-color: #007bdb;
+    color: #007bdb;
+}
+
+.admin__data-grid-filters-wrap {
+    position: relative;
+    width: 100%;
+    z-index: 1000;
+    display: none;
+    background: #fff;
+    border: 1px solid #adadad;
+    border-top: none;
+    border-radius: 0 0 0.3rem 0.3rem;
+    box-shadow: 0 3px 3px rgba(0,0,0,0.15);
+    padding: 2rem;
+    margin-top: -0.3rem;
+}
+
+.data-grid-filters-actions-wrap.show .admin__data-grid-filters-wrap {
+    display: block;
+}
+
+#filters-container {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+    visibility: hidden;
+}
+
+#filters-container.show {
+    max-height: 2000px;
+    opacity: 1;
+    transform: translateY(0);
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: auto !important;
+    overflow: visible;
+    visibility: visible;
+}
+
+.admin__form-field {
+    margin-bottom: 1.5rem;
+}
+
+.admin__form-field-legend {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #303030;
+    margin-bottom: 0.8rem;
+    display: block;
+}
+
+.admin__form-field-label {
+    font-size: 1.1rem;
+    color: #303030;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.admin__control-text,
+.admin__control-select {
+    width: 100%;
+    padding: 0.5rem 0.8rem;
+    font-size: 1.1rem;
+    border: 1px solid #adadad;
+    border-radius: 0.3rem;
+}
+
+.admin__data-grid-filters-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e3e3e3;
+}
+
+.action-tertiary,
+.action-secondary {
+    padding: 0.5rem 1.2rem;
+    font-size: 1.1rem;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    border: 1px solid #adadad;
+    background: #fff;
+    color: #303030;
+}
+
+.action-secondary {
+    background: #1e1e2d;
+    border-color: #1e1e2d;
+    color: #fff;
+}
+
+.action-secondary:hover {
+    background: #2a2a3d;
+    border-color: #2a2a3d;
+}
+
+.admin__data-grid {
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    border-radius: 0.3rem;
+    overflow: hidden;
+    margin-top: 1rem;
+    clear: both;
+}
+
+.admin__data-grid-wrapper {
+    max-height: 60rem;
+    overflow-y: auto;
+    overflow-x: auto;
+    position: relative;
+}
+
+.admin__data-grid-wrapper::-webkit-scrollbar {
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+.admin__data-grid-wrapper::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.admin__data-grid-wrapper::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 0.6rem;
+}
+
+.admin__data-grid-wrapper::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+.admin__data-grid table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.1rem;
+}
+
+.admin__data-grid thead {
+    background: #f5f5f5;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-bottom: 2px solid #e3e3e3;
+}
+
+.admin__data-grid th {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 500;
+    font-size: 1rem;
+    color: #303030;
+    border-bottom: 1px solid #e3e3e3;
+    white-space: nowrap;
+}
+
+.admin__data-grid th._sortable {
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+}
+
+.admin__data-grid th._sortable a {
+    color: #303030;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.admin__data-grid th._sortable:hover {
+    background: #e8e8e8;
+}
+
+.admin__data-grid th._sortable a::after {
+    content: '⇅';
+    font-size: 0.9rem;
+    color: rgba(48, 48, 48, 0.5);
+    opacity: 0.5;
+    margin-left: 0.5rem;
+}
+
+.admin__data-grid th._sortable._ascend a::after {
+    content: '↑';
+    opacity: 1;
+    color: #303030;
+}
+
+.admin__data-grid th._sortable._descend a::after {
+    content: '↓';
+    opacity: 1;
+    color: #303030;
+}
+
+.admin__data-grid td {
+    padding: 1rem;
+    border-bottom: 1px solid #e3e3e3;
+    color: #303030;
+}
+
+.admin__data-grid tbody tr:hover {
+    background: #f8f8f8;
+}
+
+.data-grid-multicheck-cell {
+    width: 3rem;
+}
+
+.admin__control-checkbox {
+    width: 1.6rem;
+    height: 1.6rem;
+    cursor: pointer;
+}
+
+.product-thumbnail {
+    width: 5rem;
+    height: 5rem;
+    object-fit: cover;
+    border-radius: 0.3rem;
+    background: #f8f8f8;
+}
+
+.admin__data-grid-pager-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 2rem;
+    background: #fff;
+    border-top: 1px solid #e3e3e3;
+}
+
+.admin__control-support-text {
+    font-size: 1.1rem;
+    color: #666;
+}
+
+.admin__data-grid-pager {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.action-previous,
+.action-next {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid #adadad;
+    background: #fff;
+    color: #303030;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    font-size: 1.1rem;
+}
+
+.action-previous:hover:not(:disabled),
+.action-next:hover:not(:disabled) {
+    border-color: #007bdb;
+    color: #007bdb;
+}
+
+.action-previous:disabled,
+.action-next:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.action-select-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.action-select {
+    background: #fff;
+    border: 1px solid #adadad;
+    padding: 0.5rem 1rem;
+    font-size: 1.1rem;
+    color: #303030;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    justify-content: space-between;
+    position: relative;
+}
+
+.action-select::after {
+    content: '▼';
+    font-size: 0.8rem;
+    margin-left: 0.5rem;
+    transition: transform 0.2s;
+}
+
+.action-select-wrap._active .action-select::after {
+    transform: rotate(180deg);
+}
+
+.action-select:hover,
+.action-select-wrap._active .action-select {
+    border-color: #007bdb;
+    color: #007bdb;
+}
+
+.action-menu-items {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1000;
+    display: none;
+    min-width: 20rem;
+    background: #fff;
+    border: 1px solid #007bdb;
+    border-radius: 0.3rem;
+    box-shadow: 0 3px 3px rgba(0,0,0,0.15);
+    margin-top: 0.2rem;
+}
+
+.action-select-wrap._active .action-menu-items {
+    display: block;
+}
+
+.action-menu {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0;
+}
+
+.action-menu li {
+    margin: 0;
+    position: relative;
+}
+
+.action-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1.2rem;
+    color: #303030;
+    text-decoration: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.action-menu-item:hover {
+    background: #f0f0f0;
+}
+
+.action-menu li._parent > .action-menu-item::after {
+    content: '▶';
+    font-size: 0.7rem;
+    margin-left: 0.5rem;
+    color: #666;
+}
+
+.action-submenu {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    border: 1px solid #007bdb;
+    border-radius: 0.3rem;
+    box-shadow: 0 3px 3px rgba(0,0,0,0.15);
+    position: absolute;
+    left: 100%;
+    top: 0;
+    min-width: 15rem;
+    margin-left: 0.2rem;
+    z-index: 1001;
+}
+
+.action-menu li._parent._active > .action-submenu {
+    display: block;
+}
+
+.action-menu li._parent._active > .action-menu-item {
+    background: #f0f0f0;
+}
+
+.action-menu-item {
+    display: block;
+    padding: 0.6rem 1.2rem;
+    color: #303030;
+    text-decoration: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.action-menu-item:hover {
+    background: #e8f4f8;
+    color: #303030;
+}
+
+.action-menu li._parent {
+    position: relative;
+}
+
+.action-submenu {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: #f8f8f8;
+    border-top: 1px solid #e3e3e3;
+}
+
+.action-menu li._parent._active .action-submenu {
+    display: block;
+}
+
+.action-dropdown-menu-link {
+    display: block;
+    padding: 0.6rem 1.2rem;
+    color: #303030;
+    text-decoration: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.action-dropdown-menu-link:hover {
+    background: #e8f4f8;
+    color: #303030;
+}
+
+.admin__action-dropdown-menu-header {
+    padding: 0.8rem 1.2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #303030;
+    border-bottom: 1px solid #e3e3e3;
+}
+
+.admin__action-dropdown-menu-content {
+    max-height: 30rem;
+    overflow-y: auto;
+    padding: 0.5rem 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem 1rem;
+}
+
+.admin__action-dropdown-menu-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    border-top: 1px solid #e3e3e3;
+    margin-top: 0.5rem;
+}
+
+.data-grid-search-label {
+    font-size: 1.1rem;
+    color: #303030;
+    margin-right: 0.5rem;
+}
+</style>
+@endpush
+
+@section('page-title', __('catalog::catalog.products'))
+
+@section('toolbar')
+@include('partials.toolbar', [
+    'title' => __('catalog::catalog.products'),
+    'breadcrumbs' => [
+        ['label' => __('admin.catalog'), 'url' => route('catalog.products.index')],
+        ['label' => __('catalog::catalog.products'), 'url' => null],
+    ],
+])
+@endsection
+
+@section('content')
+@if (session('success'))
+    <div class="alert alert-success alert-dismissible fade show mb-4" role="alert" style="background: #d4edda; border: 1px solid #c3e6cb; color: #155724; padding: 1rem; border-radius: 0.3rem; margin-bottom: 1.5rem;">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="float: right; background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+@endif
+
+@if (session('error'))
+    <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert" style="background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 1rem; border-radius: 0.3rem; margin-bottom: 1.5rem;">
+        {{ session('error') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="float: right; background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+@endif
+
+{{-- Page Main Actions - Row 1: Active Filters (left) + Actions (right) --}}
+<div class="page-main-actions">
+    <div class="page-actions">
+        {{-- Active Filters (Left) --}}
+        <div class="active-filters">
+            @php
+                $activeFilters = [];
+                if (!empty($filters['search'])) $activeFilters[] = ['label' => 'Name', 'value' => $filters['search'], 'key' => 'search'];
+                if (!empty($filters['status'])) $activeFilters[] = ['label' => 'Status', 'value' => ucfirst($filters['status']), 'key' => 'status'];
+                if (!empty($filters['brand_id'])) {
+                    $brand = $brands->firstWhere('id', $filters['brand_id']);
+                    if ($brand) $activeFilters[] = ['label' => 'Brand', 'value' => $brand->getName(), 'key' => 'brand_id'];
+                }
+                if (!empty($filters['category_id'])) {
+                    $category = $categories->firstWhere('id', $filters['category_id']);
+                    if ($category) $activeFilters[] = ['label' => 'Category', 'value' => $category->name, 'key' => 'category_id'];
+                }
+                if (!empty($filters['sku'])) $activeFilters[] = ['label' => 'SKU', 'value' => $filters['sku'], 'key' => 'sku'];
+                if (!empty($filters['price_from']) || !empty($filters['price_to'])) {
+                    $priceRange = '';
+                    if (!empty($filters['price_from'])) $priceRange .= $filters['price_from'];
+                    $priceRange .= ' - ';
+                    if (!empty($filters['price_to'])) $priceRange .= $filters['price_to'];
+                    $activeFilters[] = ['label' => 'Price', 'value' => $priceRange, 'key' => 'price'];
+                }
+            @endphp
+            @foreach($activeFilters as $filter)
+                <div class="filter-chip">
+                    <span class="filter-label">{{ $filter['label'] }}:</span>
+                    <span class="filter-value">{{ $filter['value'] }}</span>
+                    <a href="{{ route('catalog.products.index', array_merge(request()->except([$filter['key'], 'page']), ($filter['key'] === 'price' ? ['price_from' => '', 'price_to' => ''] : []))) }}" class="filter-remove" title="Remove filter">×</a>
+                </div>
+            @endforeach
+        </div>
+
+        {{-- Store View Selector (Left side of actions) --}}
+        <div class="page-actions-left" style="display: flex; align-items: center; gap: 0.5rem;">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0; color: #666;">
+                <path d="M2 2.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11zM3 3v10h10V3H3zm2 1h6v1H5V4zm0 2h6v1H5V6zm0 2h6v1H5V8zm0 2h4v1H5v-1z" fill="currentColor"/>
+            </svg>
+            <select class="admin__control-select" style="width: auto; min-width: 12rem; padding: 0.5rem 1rem; font-size: 1.1rem; border: 1px solid #adadad; border-radius: 0.3rem;">
+                <option>All Store Views</option>
+                @if(function_exists('currentStore'))
+                    @php $store = currentStore(); @endphp
+                    @if($store)
+                        <option value="{{ $store->id }}" selected>{{ $store->name }}</option>
+                    @endif
+                @endif
+            </select>
+        </div>
+
+        {{-- Actions (Right) --}}
+        <div class="page-actions-buttons">
+            <div id="add_new_product" title="Add Product" class="actions-split">
+                <a href="{{ route('catalog.products.create') }}" id="add_new_product-button" title="Add Product" class="action-default primary add">
+                    <span>Add Product</span>
+                </a>
+                <button title="Add Product" class="action-toggle primary add" onclick="this.closest('.actions-split').classList.toggle('show')">
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a href="{{ route('catalog.products.create', ['type' => 'simple']) }}" class="item item-default">Simple Product</a></li>
+                    <li><a href="{{ route('catalog.products.create', ['type' => 'configurable']) }}" class="item">Configurable Product</a></li>
+                    <li><a href="{{ route('catalog.products.create', ['type' => 'grouped']) }}" class="item">Grouped Product</a></li>
+                    <li><a href="{{ route('catalog.products.create', ['type' => 'virtual']) }}" class="item">Virtual Product</a></li>
+                    <li><a href="{{ route('catalog.products.create', ['type' => 'bundle']) }}" class="item">Bundle Product</a></li>
+                    <li><a href="{{ route('catalog.products.create', ['type' => 'downloadable']) }}" class="item">Downloadable Product</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Search Row with Store View, Columns, and Filters --}}
+<div class="admin__data-grid-header" style="padding: 1rem 1.5rem; margin: 0 0 0 0; background: #fff; border-bottom: 1px solid #e3e3e3; display: block !important; visibility: visible !important;">
+    <div class="data-grid-search-control-wrap" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+        <form method="GET" action="{{ route('catalog.products.index') }}" style="display: flex; gap: 0.5rem; align-items: center; flex: 1;">
+            @foreach(request()->except('search', 'page') as $key => $value)
+                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+            @endforeach
+            <label class="data-grid-search-label" style="font-size: 1.1rem; color: #303030;">Search</label>
+            <input class="admin__control-text data-grid-search-control" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search by keyword" style="width: 20rem; padding: 0.5rem 0.8rem; font-size: 1.1rem;">
+            <button class="action-submit" type="submit" style="padding: 0.5rem 1rem; font-size: 1.1rem; background: #fff; border: 1px solid #adadad; color: #303030; border-radius: 0.3rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;" title="Search">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
+                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04 0.062.078 0.098 0.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" fill="currentColor"/>
+                </svg>
+            </button>
+        </form>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+            {{-- Filters Toggle Button (First) --}}
+            <button class="action-default" data-action="grid-filter-expand" type="button" id="filters-toggle-btn" onclick="toggleFilters()" style="background: #e3e3e3; border: 1px solid #adadad; padding: 0.5rem 1rem; font-size: 1.1rem; color: #514943; border-radius: 0.3rem; cursor: pointer; position: relative; display: inline-flex; align-items: center; gap: 0.5rem;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
+                    <path d="M1.5 3.5a.5.5 0 0 1 .5-.5h12a.5.5 0 0 1 0 1H2a.5.5 0 0 1-.5-.5zM3 7.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zm2 4a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5z" fill="currentColor"/>
+                </svg>
+                <span>Filters</span>
+                <span style="display: inline-block; margin-left: 0; transition: transform 0.2s ease-in-out;">▼</span>
+            </button>
+
+            {{-- Columns Selector (Second) --}}
+            <div class="admin__action-dropdown-wrap admin__data-grid-action-columns" id="columns-dropdown-wrap" style="position: relative;">
+                <button class="admin__action-dropdown" type="button" onclick="document.getElementById('columns-dropdown-wrap').classList.toggle('show')" style="background: #fff; border: 1px solid #adadad; padding: 0.5rem 1rem; font-size: 1.1rem; color: #303030; border-radius: 0.3rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
+                        <path d="M2 2.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5zm0 3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5zm0 3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5zm0 3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5z" fill="currentColor"/>
+                    </svg>
+                    <span class="admin__action-dropdown-text">Columns</span>
+                </button>
+                <div class="admin__action-dropdown-menu admin__data-grid-action-columns-menu _overflow" onclick="event.stopPropagation()" style="position: absolute; top: 100%; right: 0; left: auto; min-width: 50rem; max-width: 90vw; z-index: 1000;">
+                    <div class="admin__action-dropdown-menu-header">{{ $visibleColumnsCount }} out of {{ $totalColumnsCount }} visible</div>
+                    <div class="admin__action-dropdown-menu-content" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem 1rem; max-height: 30rem; overflow-y: auto;">
+                        @foreach($availableColumns as $column)
+                        <div class="admin__field-option">
+                            <input class="admin__control-checkbox" type="checkbox" id="col-{{ $column['key'] }}" name="visible_columns[]" value="{{ $column['key'] }}" {{ $column['visible'] ? 'checked' : '' }} onchange="updateVisibleColumnsCount()" onclick="event.stopPropagation()">
+                            <label class="admin__field-label" for="col-{{ $column['key'] }}" onclick="event.stopPropagation()">{{ $column['label'] }}</label>
+                        </div>
+                        @endforeach
+                    </div>
+                    <div class="admin__action-dropdown-menu-footer">
+                        <div class="admin__action-dropdown-footer-secondary-actions"><button class="action-tertiary" type="button">Reset</button></div>
+                        <div class="admin__action-dropdown-footer-main-actions"><button class="action-tertiary" type="button" onclick="this.closest('.admin__action-dropdown-wrap').classList.remove('show')">Cancel</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Filters Section - Full Width Below Search Row --}}
+<div id="filters-container" class="admin__data-grid-header" style="padding: 0; margin: 0 0 1rem 0; background: #fff; border-bottom: 1px solid #e3e3e3;">
+    <div class="data-grid-filters-actions-wrap">
+        {{-- Filters Panel --}}
+        <div class="admin__data-grid-filters-wrap" data-part="filter-form" style="display: block; position: relative; width: 100%; border: none; border-radius: 0; box-shadow: none; padding: 2rem; margin: 0;">
+                <fieldset class="admin__fieldset admin__data-grid-filters">
+                    <legend class="admin__filters-legend">
+                        <span>Advanced filter</span>
+                    </legend>
+                    <form method="GET" action="{{ route('catalog.products.index') }}">
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                            {{-- Row 1: ID, Price, Quantity, Store View --}}
+                            
+                            {{-- ID Range --}}
+                            <fieldset class="admin__form-field" style="margin: 0;">
+                                <legend class="admin__form-field-legend" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">ID</legend>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <div style="flex: 1;">
+                                        <label class="admin__form-field-label" style="font-size: 0.9rem; margin-bottom: 0.25rem;">from</label>
+                                        <input class="admin__control-text" type="number" name="id_from" value="{{ $filters['id_from'] ?? '' }}" placeholder="" style="width: 100%;">
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <label class="admin__form-field-label" style="font-size: 0.9rem; margin-bottom: 0.25rem;">to</label>
+                                        <input class="admin__control-text" type="number" name="id_to" value="{{ $filters['id_to'] ?? '' }}" placeholder="" style="width: 100%;">
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            {{-- Price Range --}}
+                            <fieldset class="admin__form-field" style="margin: 0;">
+                                <legend class="admin__form-field-legend" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Price</legend>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <div style="flex: 1;">
+                                        <label class="admin__form-field-label" style="font-size: 0.9rem; margin-bottom: 0.25rem;">from</label>
+                                        <input class="admin__control-text" type="number" name="price_from" value="{{ $filters['price_from'] ?? '' }}" step="0.01" placeholder="" style="width: 100%;">
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <label class="admin__form-field-label" style="font-size: 0.9rem; margin-bottom: 0.25rem;">to</label>
+                                        <input class="admin__control-text" type="number" name="price_to" value="{{ $filters['price_to'] ?? '' }}" step="0.01" placeholder="" style="width: 100%;">
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            {{-- Quantity Range --}}
+                            <fieldset class="admin__form-field" style="margin: 0;">
+                                <legend class="admin__form-field-legend" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Quantity</legend>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <div style="flex: 1;">
+                                        <label class="admin__form-field-label" style="font-size: 0.9rem; margin-bottom: 0.25rem;">from</label>
+                                        <input class="admin__control-text" type="number" name="quantity_from" value="{{ $filters['quantity_from'] ?? '' }}" placeholder="" style="width: 100%;">
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <label class="admin__form-field-label" style="font-size: 0.9rem; margin-bottom: 0.25rem;">to</label>
+                                        <input class="admin__control-text" type="number" name="quantity_to" value="{{ $filters['quantity_to'] ?? '' }}" placeholder="" style="width: 100%;">
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            {{-- Store View --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Store View</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="store_id" style="width: 100%;">
+                                        <option value="">All Store Views</option>
+                                        @if(function_exists('currentStore'))
+                                            @php $store = currentStore(); @endphp
+                                            @if($store)
+                                                <option value="{{ $store->id }}" selected>{{ $store->name }}</option>
+                                            @endif
+                                        @endif
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                            {{-- Row 2: Name, Type, Attribute Set, SKU --}}
+                            
+                            {{-- Name --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Name</label>
+                                <div class="admin__form-field-control">
+                                    <input class="admin__control-text" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="" style="width: 100%;">
+                                </div>
+                            </div>
+
+                            {{-- Type --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Type</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="type" style="width: 100%;">
+                                        <option value=""> </option>
+                                        <option value="simple">Simple Product</option>
+                                        <option value="configurable">Configurable Product</option>
+                                        <option value="grouped">Grouped Product</option>
+                                        <option value="virtual">Virtual Product</option>
+                                        <option value="bundle">Bundle Product</option>
+                                        <option value="downloadable">Downloadable Product</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {{-- Attribute Set --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Attribute Set</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="attribute_set" style="width: 100%;">
+                                        <option value=""> </option>
+                                        <option value="default">Default</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {{-- SKU --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">SKU</label>
+                                <div class="admin__form-field-control">
+                                    <input class="admin__control-text" type="text" name="sku" value="{{ $filters['sku'] ?? '' }}" placeholder="" style="width: 100%;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                            {{-- Row 3: Visibility, Status, Brand, Category --}}
+                            
+                            {{-- Visibility --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Visibility</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="visibility" style="width: 100%;">
+                                        <option value=""> </option>
+                                        <option value="catalog">Catalog</option>
+                                        <option value="search">Search</option>
+                                        <option value="both">Catalog, Search</option>
+                                        <option value="not_visible">Not Visible Individually</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {{-- Status --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Status</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="status" style="width: 100%;">
+                                        <option value=""> </option>
+                                        <option value="active" {{ ($filters['status'] ?? '') === 'active' ? 'selected' : '' }}>Enabled</option>
+                                        <option value="inactive" {{ ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' }}>Disabled</option>
+                                        <option value="draft" {{ ($filters['status'] ?? '') === 'draft' ? 'selected' : '' }}>Draft</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {{-- Brand --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Brand</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="brand_id" style="width: 100%;">
+                                        <option value=""> </option>
+                                        @foreach($brands as $brand)
+                                            <option value="{{ $brand->id }}" {{ ($filters['brand_id'] ?? '') == $brand->id ? 'selected' : '' }}>{{ $brand->getName() }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+
+                            {{-- Category --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Category</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="category_id" style="width: 100%;">
+                                        <option value=""> </option>
+                                        @foreach($categories as $category)
+                                            <option value="{{ $category->id }}" {{ ($filters['category_id'] ?? '') == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="admin__data-grid-filters-footer">
+                            <button class="action-tertiary" type="button" onclick="toggleFilters()">Cancel</button>
+                            <button class="action-secondary" type="submit">Apply Filters</button>
+                        </div>
+                    </form>
+                </fieldset>
+        </div>
+    </div>
+</div>
+
+
+{{-- Actions & Pagination Row --}}
+<div class="admin__data-grid-header" style="padding: 1rem 1.5rem; margin: 0 0 1rem 0; background: #fff; border-bottom: 1px solid #e3e3e3;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div class="action-select-wrap" style="position: relative;">
+                <button class="action-select" type="button" title="Select Items" onclick="this.closest('.action-select-wrap').classList.toggle('_active')">
+                    <span>Actions</span>
+                </button>
+                <div class="action-menu-items">
+                    <ul class="action-menu">
+                        <li>
+                            <form method="POST" action="{{ route('catalog.products.mass-delete') }}" id="mass-delete-form" style="display: none;">
+                                @csrf
+                                @method('DELETE')
+                                <input type="hidden" name="ids" id="mass-delete-ids">
+                            </form>
+                            <span class="action-menu-item" onclick="massAction('delete')">Delete</span>
+                        </li>
+                        <li class="_parent">
+                            <span class="action-menu-item" onclick="this.closest('li').classList.toggle('_active')">Change status</span>
+                            <ul class="action-submenu">
+                                <li>
+                                    <form method="POST" action="{{ route('catalog.products.mass-update-status') }}" id="mass-enable-form" style="display: none;">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="ids" id="mass-enable-ids">
+                                        <input type="hidden" name="status" value="active">
+                                    </form>
+                                    <span class="action-menu-item" onclick="massAction('enable')">Enable</span>
+                                </li>
+                                <li>
+                                    <form method="POST" action="{{ route('catalog.products.mass-update-status') }}" id="mass-disable-form" style="display: none;">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="ids" id="mass-disable-ids">
+                                        <input type="hidden" name="status" value="inactive">
+                                    </form>
+                                    <span class="action-menu-item" onclick="massAction('disable')">Disable</span>
+                                </li>
+                            </ul>
+                        </li>
+                        <li>
+                            <span class="action-menu-item" onclick="alert('Update attributes functionality coming soon')">Update attributes</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="admin__control-support-text" style="font-size: 1.1rem; color: #303030; font-weight: normal;">
+                <span>{{ $products->total() }} records found</span>
+            </div>
+            <div class="admin__control-support-text" id="selected-count-container" style="font-size: 1.1rem; color: #666; display: none;">
+                <span id="selected-count">0</span> selected
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div>
+                    <div class="admin__data-grid-pager-wrap">
+                        <div class="selectmenu">
+                            <form method="GET" action="{{ route('catalog.products.index') }}" style="display: inline;">
+                                @foreach(request()->except('per_page', 'page') as $key => $value)
+                                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                                @endforeach
+                                <select class="admin__control-select" name="per_page" onchange="this.form.submit()" style="width: auto; display: inline-block;">
+                                    @foreach([20, 30, 50, 100, 200] as $n)
+                                        <option value="{{ $n }}" {{ ($filters['per_page'] ?? 20) == $n ? 'selected' : '' }}>{{ $n }}</option>
+                                    @endforeach
+                                </select>
+                            </form>
+                            <label class="admin__control-support-text" style="margin-left: 0.5rem;">per page</label>
+                        </div>
+                        <div class="admin__data-grid-pager">
+                            @if($products->onFirstPage())
+                                <button class="action-previous" type="button" disabled>Previous</button>
+                            @else
+                                <a href="{{ $products->previousPageUrl() }}" class="action-previous">Previous</a>
+                            @endif
+                            <input class="admin__control-text" type="number" value="{{ $products->currentPage() }}" style="width: 4rem; text-align: center;" readonly>
+                            <label class="admin__control-support-text">of {{ $products->lastPage() }}</label>
+                            @if($products->hasMorePages())
+                                <a href="{{ $products->nextPageUrl() }}" class="action-next">Next</a>
+                            @else
+                                <button class="action-next" type="button" disabled>Next</button>
+                            @endif
+                        </div>
+                    </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Data Grid Table --}}
+<div class="admin__data-grid" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
+    <div class="admin__data-grid-wrapper" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
+        <table class="admin__data-grid-table">
+            <thead>
+                <tr>
+                    <th class="data-grid-multicheck-cell">
+                        <input class="admin__control-checkbox" type="checkbox" id="select-all">
+                        <label for="select-all"></label>
+                    </th>
+                    @php
+                        $currentSort = $filters['sort_by'] ?? 'id';
+                        $currentDir = $filters['sort_dir'] ?? 'desc';
+                        $getSortUrl = function($column) use ($currentSort, $currentDir, $filters) {
+                            $params = $filters;
+                            if ($currentSort === $column) {
+                                $params['sort_dir'] = $currentDir === 'asc' ? 'desc' : 'asc';
+                            } else {
+                                $params['sort_by'] = $column;
+                                $params['sort_dir'] = 'asc';
+                            }
+                            $params['page'] = 1; // Reset to first page
+                            return route('catalog.products.index', $params);
+                        };
+                        $getSortClass = function($column) use ($currentSort, $currentDir) {
+                            if ($currentSort !== $column) return '';
+                            return $currentDir === 'asc' ? '_ascend' : '_descend';
+                        };
+                    @endphp
+                    <th class="data-grid-th _sortable {{ $getSortClass('id') }}" data-column="id">
+                        <a href="{{ $getSortUrl('id') }}">
+                            <span class="data-grid-cell-content">ID</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _draggable" data-column="thumbnail">
+                        <span class="data-grid-cell-content">Thumbnail</span>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('name') }}" data-column="name">
+                        <a href="{{ $getSortUrl('name') }}">
+                            <span class="data-grid-cell-content">Name</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('type') }}" data-column="type">
+                        <a href="{{ $getSortUrl('type') }}">
+                            <span class="data-grid-cell-content">Type</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('attribute_set') }}" data-column="attribute_set">
+                        <a href="{{ $getSortUrl('attribute_set') }}">
+                            <span class="data-grid-cell-content">Attribute Set</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('sku') }}" data-column="sku">
+                        <a href="{{ $getSortUrl('sku') }}">
+                            <span class="data-grid-cell-content">SKU</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('price') }}" data-column="price">
+                        <a href="{{ $getSortUrl('price') }}">
+                            <span class="data-grid-cell-content">Price</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('quantity') }}" data-column="quantity">
+                        <a href="{{ $getSortUrl('quantity') }}">
+                            <span class="data-grid-cell-content">Quantity</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _draggable" data-column="salable_quantity">
+                        <span class="data-grid-cell-content">Salable Quantity</span>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('visibility') }}" data-column="visibility">
+                        <a href="{{ $getSortUrl('visibility') }}">
+                            <span class="data-grid-cell-content">Visibility</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('status') }}" data-column="status">
+                        <a href="{{ $getSortUrl('status') }}">
+                            <span class="data-grid-cell-content">Status</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('websites') }}" data-column="websites">
+                        <a href="{{ $getSortUrl('websites') }}">
+                            <span class="data-grid-cell-content">Websites</span>
+                        </a>
+                    </th>
+                    <th class="data-grid-th" data-column="action">
+                        <span class="data-grid-cell-content">Action</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($products as $product)
+                <tr>
+                    <td class="data-grid-multicheck-cell">
+                        <input class="admin__control-checkbox" type="checkbox" name="selected[]" value="{{ $product->id }}">
+                    </td>
+                    <td data-column="id">{{ $product->id }}</td>
+                    <td data-column="thumbnail">
+                        @if($product->getFirstMediaUrl('image'))
+                            <img src="{{ $product->getFirstMediaUrl('image') }}" alt="{{ $product->getName() }}" class="product-thumbnail">
+                        @else
+                            <div class="product-thumbnail" style="display: flex; align-items: center; justify-content: center; color: #999; font-size: 1.1rem;">No image</div>
+                        @endif
+                    </td>
+                    <td data-column="name">
+                        <a href="{{ route('catalog.products.edit', $product) }}" style="color: #007bdb; text-decoration: none; font-weight: 500; font-size: 1.1rem;">{{ $product->getName() }}</a>
+                    </td>
+                    <td data-column="type">Simple Product</td>
+                    <td data-column="attribute_set">Default</td>
+                    <td data-column="sku">{{ $product->sku ?? '-' }}</td>
+                    <td data-column="price">{{ number_format($product->price / 100, 2) }} {{ function_exists('currentStore') && currentStore() ? currentStore()->currency : 'RSD' }}</td>
+                    <td data-column="quantity">-</td>
+                    <td data-column="salable_quantity">-</td>
+                    <td data-column="visibility">Catalog, Search</td>
+                    <td data-column="status">
+                        <span style="padding: 0.3rem 0.8rem; border-radius: 0.3rem; font-size: 1.1rem; background: {{ $product->status === 'active' ? '#d4edda' : ($product->status === 'inactive' ? '#f8d7da' : '#fff3cd') }}; color: {{ $product->status === 'active' ? '#155724' : ($product->status === 'inactive' ? '#721c24' : '#856404') }}; display: inline-block;">
+                            {{ ucfirst($product->status) }}
+                        </span>
+                    </td>
+                    <td data-column="websites">Main Website</td>
+                    <td data-column="action">
+                        <a href="{{ route('catalog.products.edit', $product) }}" style="color: #007bdb; text-decoration: none; font-weight: 500;">Edit</a>
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="14" style="text-align: center; padding: 3rem; color: #666; font-size: 1.1rem;">
+                        No products found
+                    </td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+function toggleFilters() {
+    const filtersContainer = document.getElementById('filters-container');
+    const filtersBtn = document.getElementById('filters-toggle-btn');
+    
+    if (!filtersContainer || !filtersBtn) return;
+    
+    const spans = filtersBtn.querySelectorAll('span');
+    const arrow = spans.length > 1 ? spans[1] : null; // Get the second span (arrow)
+    
+    if (filtersContainer.classList.contains('show')) {
+        filtersContainer.classList.remove('show');
+        if (arrow) arrow.style.transform = 'rotate(0deg)';
+    } else {
+        filtersContainer.classList.add('show');
+        if (arrow) arrow.style.transform = 'rotate(180deg)';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Close dropdowns when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.actions-split')) {
+            document.querySelectorAll('.actions-split').forEach(el => el.classList.remove('show'));
+        }
+        if (!e.target.closest('.admin__action-dropdown-wrap')) {
+            document.querySelectorAll('.admin__action-dropdown-wrap').forEach(el => el.classList.remove('show'));
+        }
+        if (!e.target.closest('.data-grid-filters-actions-wrap')) {
+            document.querySelectorAll('.data-grid-filters-actions-wrap').forEach(el => el.classList.remove('show'));
+        }
+        if (!e.target.closest('.action-select-wrap')) {
+            document.querySelectorAll('.action-select-wrap').forEach(el => {
+                el.classList.remove('_active');
+                // Close all submenus
+                el.querySelectorAll('li._parent').forEach(li => li.classList.remove('_active'));
+            });
+        }
+    });
+    
+    // Close submenu when clicking on another parent item
+    document.querySelectorAll('.action-menu li._parent > .action-menu-item').forEach(item => {
+        item.addEventListener('click', function(e) {
+            const currentParent = this.closest('li._parent');
+            document.querySelectorAll('.action-menu li._parent').forEach(li => {
+                if (li !== currentParent) {
+                    li.classList.remove('_active');
+                }
+            });
+        });
+    });
+
+    // Select all checkbox
+    const selectAll = document.getElementById('select-all');
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]');
+            checkboxes.forEach(cb => cb.checked = this.checked);
+            updateSelectedCount();
+        });
+    }
+
+    // Individual checkbox change
+    const checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]');
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            const allChecked = Array.from(checkboxes).every(c => c.checked);
+            const someChecked = Array.from(checkboxes).some(c => c.checked);
+            if (selectAll) {
+                selectAll.checked = allChecked;
+                selectAll.indeterminate = someChecked && !allChecked;
+            }
+            updateSelectedCount();
+        });
+    });
+
+    function updateSelectedCount() {
+        const selected = Array.from(checkboxes).filter(cb => cb.checked);
+        const countEl = document.getElementById('selected-count');
+        const containerEl = document.getElementById('selected-count-container');
+        if (countEl) {
+            countEl.textContent = selected.length;
+        }
+        if (containerEl) {
+            if (selected.length > 0) {
+                containerEl.style.display = '';
+            } else {
+                containerEl.style.display = 'none';
+            }
+        }
+    }
+
+    // Initialize count
+    updateSelectedCount();
+    updateVisibleColumnsCount();
+    
+    // Close columns dropdown when clicking outside
+    document.addEventListener('click', function(event) {
+        const columnsDropdown = document.getElementById('columns-dropdown-wrap');
+        if (columnsDropdown && !columnsDropdown.contains(event.target)) {
+            columnsDropdown.classList.remove('show');
+        }
+    });
+});
+
+function massAction(action) {
+    const checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]:checked');
+    const ids = Array.from(checkboxes).map(cb => cb.value);
+
+    if (ids.length === 0) {
+        alert('Please select at least one product.');
+        return;
+    }
+
+    let formId, confirmMsg;
+    switch(action) {
+        case 'delete':
+            formId = 'mass-delete-form';
+            confirmMsg = `Are you sure you want to delete ${ids.length} product(s)?`;
+            break;
+        case 'enable':
+            formId = 'mass-enable-form';
+            confirmMsg = `Are you sure you want to enable ${ids.length} product(s)?`;
+            break;
+        case 'disable':
+            formId = 'mass-disable-form';
+            confirmMsg = `Are you sure you want to disable ${ids.length} product(s)?`;
+            break;
+        default:
+            return;
+    }
+
+    if (!confirm(confirmMsg)) {
+        return;
+    }
+
+    const form = document.getElementById(formId);
+    const idsInput = document.getElementById(formId.replace('-form', '-ids'));
+    if (form && idsInput) {
+        idsInput.value = ids.join(',');
+        // Close dropdown and submenu
+        document.querySelectorAll('.action-select-wrap').forEach(el => {
+            el.classList.remove('_active');
+            el.querySelectorAll('li._parent').forEach(li => li.classList.remove('_active'));
+        });
+        form.submit();
+    }
+}
+
+function updateVisibleColumnsCount() {
+    const menu = document.querySelector('.admin__data-grid-action-columns-menu');
+    if (!menu) return;
+    
+    const allCheckboxes = menu.querySelectorAll('.admin__action-dropdown-menu-content input[type="checkbox"]');
+    const checkedCheckboxes = menu.querySelectorAll('.admin__action-dropdown-menu-content input[type="checkbox"]:checked');
+    const header = menu.querySelector('.admin__action-dropdown-menu-header');
+    if (header) {
+        header.textContent = `${checkedCheckboxes.length} out of ${allCheckboxes.length} visible`;
+    }
+    
+    // Toggle table columns visibility based on all checkboxes
+    allCheckboxes.forEach(checkbox => {
+        const columnKey = checkbox.value;
+        const tableHeaders = document.querySelectorAll(`th[data-column="${columnKey}"]`);
+        const tableCells = document.querySelectorAll(`td[data-column="${columnKey}"]`);
+        const isVisible = checkbox.checked;
+        
+        tableHeaders.forEach(th => {
+            th.style.display = isVisible ? '' : 'none';
+        });
+        tableCells.forEach(td => {
+            td.style.display = isVisible ? '' : 'none';
+        });
+    });
+}
+</script>
+@endpush
+@endsection
