@@ -125,8 +125,13 @@ class MediaService
             return false;
         }
 
-        $url = $media->getUrl();
-        $newMedia = $model->addMediaFromUrl($url)->toMediaCollection($collection);
+        $path = $media->getPath();
+        if ($path && file_exists($path) && is_readable($path)) {
+            $newMedia = $model->addMedia($path)->preservingOriginal()->toMediaCollection($collection);
+        } else {
+            $url = $media->getUrl();
+            $newMedia = $model->addMediaFromUrl($url)->toMediaCollection($collection);
+        }
         $props = $newMedia->custom_properties ?? [];
         $props['source_media_id'] = $mediaId;
         $newMedia->custom_properties = $props;

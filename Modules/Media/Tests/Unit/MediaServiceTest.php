@@ -5,7 +5,6 @@ namespace Modules\Media\Tests\Unit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Modules\Catalog\App\Models\Category;
 use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
@@ -14,7 +13,6 @@ use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
 use Modules\Store\Database\Seeders\StoreDatabaseSeeder;
 use Modules\Catalog\Database\Seeders\CatalogDatabaseSeeder;
-use Modules\Media\Tests\Stubs\HttpMediaDownloader;
 use Modules\UserManager\App\Models\User;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -150,30 +148,15 @@ class MediaServiceTest extends TestCase
     }
 
     /**
-     * Attach media to category - requires valid HTTP URL for addMediaFromUrl.
-     * May be skipped on environments where Storage::fake produces URLs that cause pathinfo issues.
+     * Attach media to category - uses local file path when available (avoids HTTP self-request deadlock).
      */
     public function test_attach_media_to_model_attaches_to_category_and_logs_activity(): void
     {
-        $this->markTestSkipped(
-            'addMediaFromUrl + Storage::fake causes "Path cannot be empty" - ' .
-            'test manually or run with real storage (requires GD/Imagick for conversions)'
-        );
-
-        config(['media-library.media_downloader' => HttpMediaDownloader::class]);
-
         $file = $this->createFakeImage('category-img.png');
         $media = $this->service->uploadToGallery($file);
-        $imageContent = file_get_contents($file->getRealPath());
-        $url = $media->getUrl();
-        Http::fake([
-            $url => Http::response($imageContent, 200, [
-                'Content-Type' => 'image/png',
-                'Content-Disposition' => 'inline; filename="category-img.png"',
-            ]),
-        ]);
 
-        $category = Category::where('is_default', true)->first();
+        $root = Category::where('is_default', true)->first();
+        $category = Category::create(['name' => 'Test Cat', 'parent_id' => $root->id]);
         $category->stores()->attach(Store::first()->id, [
             'is_active' => true,
             'include_in_menu' => true,

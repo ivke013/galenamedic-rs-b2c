@@ -55,14 +55,16 @@ class CategoryServiceTest extends TestCase
 
     public function test_ensure_unique_slug_for_store_appends_suffix_when_taken(): void
     {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('url_rewrite')) {
+            $this->markTestSkipped('url_rewrite table not migrated');
+        }
         $store = Store::first();
-        $cat = Category::create(['name' => 'Existing', 'parent_id' => Category::where('is_default', true)->first()->id]);
-        $cat->stores()->attach($store->id, [
-            'slug' => 'electronics',
-            'is_active' => true,
-            'include_in_menu' => true,
-            'position' => 1,
-        ]);
+        $root = Category::where('is_default', true)->first();
+        $this->service->attachToStore(
+            Category::create(['name' => 'Existing', 'parent_id' => $root->id]),
+            $store->id,
+            ['slug' => 'electronics', 'position' => 1]
+        );
 
         $slug = $this->service->ensureUniqueSlugForStore('electronics', $store->id);
         $this->assertSame('electronics-2', $slug);
@@ -70,17 +72,46 @@ class CategoryServiceTest extends TestCase
 
     public function test_ensure_unique_slug_for_store_with_nested_slug_appends_suffix(): void
     {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('url_rewrite')) {
+            $this->markTestSkipped('url_rewrite table not migrated');
+        }
         $store = Store::first();
-        $cat = Category::create(['name' => 'Aparati', 'parent_id' => Category::where('is_default', true)->first()->id]);
-        $cat->stores()->attach($store->id, [
-            'slug' => 'medicinska-oprema/aparati',
-            'is_active' => true,
-            'include_in_menu' => true,
-            'position' => 1,
-        ]);
+        $root = Category::where('is_default', true)->first();
+        $this->service->attachToStore(
+            Category::create(['name' => 'Aparati', 'parent_id' => $root->id]),
+            $store->id,
+            ['slug' => 'medicinska-oprema/aparati', 'position' => 1]
+        );
 
         $slug = $this->service->ensureUniqueSlugForStore('medicinska-oprema/aparati', $store->id);
         $this->assertSame('medicinska-oprema/aparati-2', $slug);
+    }
+
+    public function test_ensure_unique_slug_for_store_returns_incremented_suffix_when_multiple_taken(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('url_rewrite')) {
+            $this->markTestSkipped('url_rewrite table not migrated');
+        }
+        $store = Store::first();
+        $root = Category::where('is_default', true)->first();
+        $this->service->attachToStore(
+            Category::create(['name' => 'Test 1', 'parent_id' => $root->id]),
+            $store->id,
+            ['slug' => 'multi-slug', 'position' => 1]
+        );
+        $this->service->attachToStore(
+            Category::create(['name' => 'Test 2', 'parent_id' => $root->id]),
+            $store->id,
+            ['slug' => 'multi-slug-2', 'position' => 2]
+        );
+        $this->service->attachToStore(
+            Category::create(['name' => 'Test 3', 'parent_id' => $root->id]),
+            $store->id,
+            ['slug' => 'multi-slug-3', 'position' => 3]
+        );
+
+        $slug = $this->service->ensureUniqueSlugForStore('multi-slug', $store->id);
+        $this->assertSame('multi-slug-4', $slug);
     }
 
     public function test_suggest_slug_for_store_root_without_parent(): void

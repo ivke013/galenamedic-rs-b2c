@@ -4,6 +4,7 @@
 
 @push('vendor-styles')
 <link href="{{ asset('admin-default/assets/plugins/custom/jstree/jstree.bundle.css') }}" rel="stylesheet" type="text/css" />
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
 <style>
 #category-content-wrapper { position: relative; min-height: 200px; }
 #category-content-inner { transition: filter 0.2s; }
@@ -30,6 +31,7 @@
 #slug-field-wrap { min-width: 0; overflow: hidden; }
 #slug-field-wrap .form-control { width: 100%; max-width: 100%; box-sizing: border-box; }
 .store-scope-dependent.scope-disabled { opacity: 0.65; pointer-events: none; }
+#description_above, #description_below { min-height: 150px; }
 /* Category breadcrumb with arrow separators */
 #category-breadcrumb-nav {
   display: flex;
@@ -144,6 +146,8 @@
             <input type="hidden" name="store_id" id="form-store-id">
             <input type="hidden" name="parent_id" id="form-parent-id">
             <input type="hidden" name="create_redirect" id="create-redirect" value="1">
+            <input type="hidden" name="image_media_id" id="image-media-id" value="">
+            <input type="hidden" name="remove_image" id="remove-image" value="0">
 
             <nav id="category-breadcrumb" class="mb-4 d-none" aria-label="breadcrumb">
                 <ol id="category-breadcrumb-nav" class="mb-0 list-unstyled d-flex flex-wrap align-items-center">
@@ -189,19 +193,22 @@
                     <h3 class="card-title">{{ __('catalog::catalog.image') }}</h3>
                 </div>
                 <div class="card-body pt-0">
-                    <div class="d-flex gap-3 align-items-start">
-                        <div class="image-input image-input-outline" data-kt-image-input="true" style="background-image: url('{{ asset('admin-default/assets/media/svg/files/blank-image.svg') }}')">
-                            <div class="image-input-wrapper w-125px h-125px" id="image-preview"></div>
-                            <label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change">
-                                <i class="ki-duotone ki-pencil fs-7"><span class="path1"></span><span class="path2"></span></i>
-                                <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp">
-                            </label>
-                            <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel"><i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i></span>
-                            <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="remove"><i class="ki-duotone ki-cross fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+                    <p class="text-muted small mb-3">{{ __('catalog::catalog.image_upload_help') }}</p>
+                    <div class="d-flex gap-3 align-items-start flex-wrap">
+                        <div id="category-image-zone" class="position-relative" style="width: 125px; height: 125px; border: 2px dashed var(--bs-gray-400); border-radius: 8px; overflow: hidden; cursor: pointer; transition: border-color 0.2s;">
+                            <div id="image-preview" class="w-100 h-100 bg-light d-flex align-items-center justify-content-center" style="background-size: cover; background-position: center; background-repeat: no-repeat;"></div>
+                            <div id="image-upload-placeholder" class="position-absolute inset-0 d-flex flex-column align-items-center justify-content-center text-gray-500 p-1 text-center">
+                                <i class="ki-duotone ki-picture fs-2x mb-1"><span class="path1"></span><span class="path2"></span></i>
+                                <small>{{ __('catalog::catalog.image_upload_click') }}</small>
+                            </div>
+                            <input type="file" id="category-image-input" accept=".png,.jpg,.jpeg,.webp" class="d-none">
                         </div>
-                        <div>
-                            <p class="text-muted small">{{ __('catalog::catalog.image_upload_help') }}</p>
-                            <button type="button" class="btn btn-sm btn-light" id="btn-select-gallery">{{ __('catalog::catalog.select_from_gallery') }}</button>
+                        <div class="d-flex flex-column gap-1">
+                            <button type="button" class="btn btn-sm btn-light-danger d-none" id="btn-remove-image">
+                                <i class="ki-duotone ki-trash fs-5 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
+                                {{ __('media::media.delete') }}
+                            </button>
+                            <small id="image-upload-status" class="text-muted d-none"></small>
                         </div>
                     </div>
                 </div>
@@ -306,7 +313,6 @@
         </div>
     </div>
 </div>
-@include('media::partials.picker-modal')
 <script>
 (function() {
     var treeWrap = document.getElementById('category-tree-wrapper');
@@ -362,10 +368,10 @@
 @push('vendor-scripts')
 <script src="{{ asset('admin-default/assets/plugins/custom/jstree/jstree.bundle.js') }}"></script>
 <script src="{{ asset('admin-default/assets/plugins/custom/draggable/draggable.bundle.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
 @endpush
 
 @push('scripts')
-@include('media::partials.picker-script')
 <script>
 (function() {
     const treeUrl = '{{ route("catalog.categories.tree") }}';
@@ -376,6 +382,46 @@
     let selectedNodeId = null;
     let categoryForm = document.getElementById('category-form');
     let noSelected = document.getElementById('no-category-selected');
+    let descAboveEditor = null;
+    let descBelowEditor = null;
+
+    function initDescriptionEditors() {
+        if (descAboveEditor) return;
+        if (typeof $ === 'undefined' || !$.fn.summernote) return;
+        var $above = $('#description_above');
+        var $below = $('#description_below');
+        if (!$above.length || !$below.length) return;
+        var toolbar = [['style',['style','bold','italic','underline','clear']],['para',['ul','ol','paragraph']],['insert',['link','picture']],['view',['codeview']]];
+        var uploadImg = function($editor, files) {
+            if (!files || !files[0]) return;
+            var fd = new FormData();
+            fd.append('file', files[0]);
+            fd.append('_token', csrf);
+            fetch('{{ url(route("media.upload")) }}', { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success && data.media && data.media.url) $editor.summernote('insertImage', data.media.url);
+                })
+                .catch(function() {});
+        };
+        $above.summernote({ height: 200, toolbar: toolbar, callbacks: { onImageUpload: function(files) { uploadImg($above, files); } } });
+        $below.summernote({ height: 200, toolbar: toolbar, callbacks: { onImageUpload: function(files) { uploadImg($below, files); } } });
+        descAboveEditor = true;
+        descBelowEditor = true;
+    }
+
+    function setDescriptionEditorsData(above, below) {
+        var $a = $('#description_above');
+        var $b = $('#description_below');
+        try {
+            if ($a.data('summernote')) $a.summernote('code', above || '');
+            else $a.val(above || '');
+        } catch(e) { $a.val(above || ''); }
+        try {
+            if ($b.data('summernote')) $b.summernote('code', below || '');
+            else $b.val(below || '');
+        } catch(e) { $b.val(below || ''); }
+    }
 
     function showForm(show) {
         categoryForm.classList.toggle('d-none', !show);
@@ -411,9 +457,9 @@
 
     function updateStoreScopeFields() {
         var hasScope = !!getStoreId();
-        document.querySelectorAll('.store-scope-dependent').forEach(function(el) { el.classList.toggle('scope-disabled', !hasScope); });
+        document.querySelectorAll('.store-scope-dependent').forEach(function(el) { el.classList.remove('scope-disabled'); });
         var hint = document.getElementById('store-scope-hint');
-        if (hint) hint.classList.toggle('d-none', hasScope);
+        if (hint) hint.classList.toggle('d-none', true);
     }
 
     function slugify(s) {
@@ -530,17 +576,22 @@
                 clearSlugFeedback();
                 document.getElementById('enabled').checked = data.enabled;
                 document.getElementById('include_in_menu').checked = data.include_in_menu;
-                document.getElementById('description_above').value = (data.description_above && data.description_above['{{ app()->getLocale() }}']) || '';
-                document.getElementById('description_below').value = (data.description_below && data.description_below['{{ app()->getLocale() }}']) || '';
+                var loc = '{{ app()->getLocale() }}';
+                var descAbove = (data.description_above && data.description_above[loc]) || '';
+                var descBelow = (data.description_below && data.description_below[loc]) || '';
+                setDescriptionEditorsData(descAbove, descBelow);
                 document.getElementById('display_mode').value = data.display_mode || 'products_and_page';
                 document.getElementById('sort_by').value = data.sort_by || 'position';
                 document.getElementById('meta_title').value = (data.meta_title && data.meta_title['{{ app()->getLocale() }}']) || '';
                 document.getElementById('meta_description').value = (data.meta_description && data.meta_description['{{ app()->getLocale() }}']) || '';
-                document.getElementById('image-preview').style.backgroundImage = data.image_url ? 'url(' + data.image_url + ')' : 'none';
+                updateCategoryImageUI(data.image_url || null);
+                document.getElementById('image-media-id').value = '';
+                document.getElementById('remove-image').value = '0';
                 document.getElementById('btn-delete-category').style.display = data.is_default ? 'none' : 'inline-block';
                 renderProducts(data.products || []);
                 updateStoreScopeFields();
                 showForm(true);
+                initDescriptionEditors();
                 if (getStoreIdForSlugCheck() && (data.slug || document.getElementById('slug')?.value)) debouncedSlugCheck();
             })
             .catch(function(err) { console.error('loadCategory error:', err); showForm(false); })
@@ -994,13 +1045,12 @@
 
     document.getElementById('btn-save-scope').addEventListener('click', function() {
         const form = document.getElementById('category-form');
-        if (!form.classList.contains('d-none')) {
+        if (form.classList.contains('d-none')) return;
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
             var sb = form.querySelector('button[type="submit"]');
-            if (typeof form.requestSubmit === 'function') {
-                form.requestSubmit();
-            } else if (sb) {
-                sb.click();
-            }
+            if (sb && !sb.disabled) sb.click();
         }
     });
 
@@ -1032,7 +1082,6 @@
             }).then(function(r) {
                 return r.json().then(function(d) { return { ok: r.ok, status: r.status, data: d }; });
             }).then(function(res) {
-                if (btn) btn.disabled = false;
                 if (res.ok && res.data && res.data.saved) {
                     var slugVal = document.getElementById('slug')?.value?.trim();
                     if (slugVal) { slugAlreadySaved = true; originalSlug = slugVal; }
@@ -1046,18 +1095,24 @@
                     if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: successMsg, timer: 2500, showConfirmButton: false });
                     $tree.jstree('refresh');
                 } else if (res.data && res.data.errors) {
-                var msg = Object.values(res.data.errors).flat().join(' ');
-                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: '{{ __("catalog::catalog.save_error") }}', text: msg });
-                else alert(msg);
-            } else if (res.data && res.data.message) {
-                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: res.data.message });
-                else alert(res.data.message);
-            }
-        }).catch(function(err) {
-            console.error('Save error:', err);
-            var b = document.getElementById('category-form')?.querySelector('button[type="submit"]');
-            if (b) b.disabled = false;
-        });
+                    var msg = Object.values(res.data.errors).flat().join(' ');
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: '{{ __("catalog::catalog.save_error") }}', text: msg });
+                    else alert(msg);
+                } else if (res.data && res.data.message) {
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: res.data.message });
+                    else alert(res.data.message);
+                } else {
+                    var errMsg = res.data && res.data.error ? res.data.error : '{{ __("catalog::catalog.save_error") }}';
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: errMsg }); else alert(errMsg);
+                }
+            }).catch(function(err) {
+                console.error('Save error:', err);
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: '{{ __("catalog::catalog.save_error") }}', text: err.message || '' });
+                else alert('{{ __("catalog::catalog.save_error") }}');
+            }).finally(function() {
+                var b = document.getElementById('category-form')?.querySelector('button[type="submit"]');
+                if (b) b.disabled = false;
+            });
         };
         if (slugChanged && storeId && typeof Swal !== 'undefined') {
             Swal.fire({
@@ -1103,28 +1158,81 @@
         });
     });
 
-    document.getElementById('btn-select-gallery').addEventListener('click', function() {
-        var cid = document.getElementById('category-id').value;
-        if (!cid) {
-            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'warning', title: '{{ __("catalog::catalog.select_category_first") }}' });
-            else alert('{{ __("catalog::catalog.select_category_first") }}');
-            return;
-        }
-        if (typeof MediaPicker !== 'undefined') {
-            MediaPicker.open({
-                modelType: 'category',
-                modelId: cid,
-                collection: 'image',
-                onAttach: function(res) {
-                    var preview = document.getElementById('image-preview');
-                    if (preview && res.url) preview.style.backgroundImage = 'url(' + res.url + ')';
-                    loadCategory(cid);
-                }
-            });
+    function updateCategoryImageUI(url) {
+        var preview = document.getElementById('image-preview');
+        var placeholder = document.getElementById('image-upload-placeholder');
+        var btnRemove = document.getElementById('btn-remove-image');
+        if (url) {
+            preview.style.backgroundImage = 'url(' + url + ')';
+            preview.style.backgroundSize = 'cover';
+            if (placeholder) placeholder.classList.add('d-none');
+            if (btnRemove) btnRemove.classList.remove('d-none');
         } else {
-            alert('{{ __("catalog::catalog.gallery_coming_soon") }}');
+            preview.style.backgroundImage = '';
+            preview.style.backgroundSize = '';
+            if (placeholder) placeholder.classList.remove('d-none');
+            if (btnRemove) btnRemove.classList.add('d-none');
         }
+    }
+
+    var uploadUrl = '{{ route("media.upload") }}';
+    var imageZone = document.getElementById('category-image-zone');
+    var imageInput = document.getElementById('category-image-input');
+    var imageUploadStatus = document.getElementById('image-upload-status');
+    var imageMediaIdInput = document.getElementById('image-media-id');
+    var removeImageInput = document.getElementById('remove-image');
+
+    if (imageZone) {
+        imageZone.addEventListener('click', function() { imageInput && imageInput.click(); });
+        imageZone.addEventListener('dragover', function(e) { e.preventDefault(); this.style.borderColor = 'var(--bs-primary)'; });
+        imageZone.addEventListener('dragleave', function(e) { this.style.borderColor = ''; });
+        imageZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.style.borderColor = '';
+            var files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files[0] && files[0].type.startsWith('image/')) uploadCategoryImage(files[0]);
+        });
+    }
+    if (imageInput) {
+        imageInput.addEventListener('change', function() {
+            var f = this.files && this.files[0];
+            if (f) uploadCategoryImage(f);
+            this.value = '';
+        });
+    }
+    document.getElementById('btn-remove-image').addEventListener('click', function() {
+        updateCategoryImageUI(null);
+        if (imageMediaIdInput) imageMediaIdInput.value = '';
+        if (removeImageInput) removeImageInput.value = '1';
     });
+
+    function uploadCategoryImage(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        var statusEl = imageUploadStatus;
+        if (statusEl) { statusEl.classList.remove('d-none'); statusEl.textContent = '{{ __("catalog::catalog.loading") }}...'; }
+        var fd = new FormData();
+        fd.append('file', file);
+        fd.append('_token', csrf);
+        fetch(uploadUrl, {
+            method: 'POST',
+            body: fd,
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success && data.media) {
+                updateCategoryImageUI(data.media.url);
+                if (imageMediaIdInput) imageMediaIdInput.value = data.media.id || '';
+                if (removeImageInput) removeImageInput.value = '0';
+                if (statusEl) { statusEl.textContent = '{{ __("media::media.uploaded") }}'; statusEl.classList.add('text-success'); setTimeout(function() { statusEl.classList.add('d-none'); }, 1500); }
+            } else {
+                if (statusEl) { statusEl.textContent = data.message || '{{ __("media::media.upload_error") }}'; statusEl.classList.add('text-danger'); }
+            }
+        })
+        .catch(function() {
+            if (statusEl) { statusEl.textContent = '{{ __("media::media.upload_error") }}'; statusEl.classList.add('text-danger'); }
+        });
+    }
 
     document.getElementById('btn-add-product').addEventListener('click', function() {
         const cid = document.getElementById('category-id').value;

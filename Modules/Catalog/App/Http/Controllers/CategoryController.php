@@ -11,12 +11,14 @@ use Illuminate\Support\Facades\DB;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Services\CategoryService;
+use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
 
 class CategoryController extends Controller
 {
     public function __construct(
-        protected CategoryService $categoryService
+        protected CategoryService $categoryService,
+        protected MediaService $mediaService
     ) {}
 
     public function suggestSlug(Request $request): JsonResponse
@@ -194,6 +196,7 @@ class CategoryController extends Controller
             'parent_id' => 'nullable|exists:categories,id',
             'name' => 'required|string|max:255',
             'store_id' => 'nullable|exists:stores,id',
+            'image_media_id' => 'nullable|integer|exists:media,id',
         ]);
 
         $category = $this->categoryService->create([
@@ -212,6 +215,11 @@ class CategoryController extends Controller
             $this->categoryService->attachToStore($category, $requestedStoreId);
         }
 
+        $mediaId = $request->input('image_media_id') ? (int) $request->input('image_media_id') : null;
+        if ($mediaId && $this->mediaService->attachMediaToModel($category, $mediaId, 'image')) {
+            // Image attached from gallery
+        }
+
         if ($request->wantsJson()) {
             return response()->json(['id' => $category->id, 'redirect' => false]);
         }
@@ -220,6 +228,10 @@ class CategoryController extends Controller
 
     public function update(Request $request, Category $category): JsonResponse|RedirectResponse
     {
+        $request->merge([
+            'store_id' => $request->input('store_id') ? (int) $request->input('store_id') : null,
+        ]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'store_id' => 'nullable|exists:stores,id',
@@ -232,6 +244,8 @@ class CategoryController extends Controller
             'sort_by' => 'nullable|in:position,name,price,newest',
             'meta_title' => 'nullable|string',
             'meta_description' => 'nullable|string',
+            'image_media_id' => 'nullable|integer|exists:media,id',
+            'remove_image' => 'boolean',
         ]);
 
         $category->update(['name' => $validated['name']]);
@@ -279,31 +293,53 @@ class CategoryController extends Controller
             }
         } else {
             $redirectInfo = null;
-            // All Store Views: apply slug and include_in_menu to all stores this category belongs to
+            // All Store Views: apply all store-scope fields to every store this category belongs to
             $slugForAll = $slugToValidate ?: 'category';
             foreach ($category->stores->pluck('id') as $sid) {
-                $updates = [];
+                $updates = [
+                    'is_active' => $request->boolean('enabled', true),
+                    'include_in_menu' => $request->boolean('include_in_menu', false),
+                    'display_mode' => $validated['display_mode'] ?? 'products_and_page',
+                    'sort_by' => $validated['sort_by'] ?? 'position',
+                ];
                 if ($request->has('slug') && $slugForAll) {
                     $updates['slug'] = $slugForAll;
                 }
-                if ($request->has('include_in_menu')) {
-                    $updates['include_in_menu'] = $request->boolean('include_in_menu', false);
+                if ($request->has('description_above')) {
+                    $updates['description_above'] = [$locale => $request->description_above];
                 }
-                if (!empty($updates)) {
-                    $oldSlug = $category->getSlugForStore($sid);
-                    $category->stores()->updateExistingPivot($sid, $updates);
-                    if (isset($updates['slug'])) {
-                        $createRedirect = (bool) $request->input('create_redirect', true);
-                        $r = $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug'], $oldSlug, $createRedirect);
-                        if ($r) $redirectInfo = $r;
+                if ($request->has('description_below')) {
+                    $updates['description_below'] = [$locale => $request->description_below];
+                }
+                if ($request->has('meta_title')) {
+                    $updates['meta_title'] = [$locale => $request->meta_title];
+                }
+                if ($request->has('meta_description')) {
+                    $updates['meta_description'] = [$locale => $request->meta_description];
+                }
+                $oldSlug = $category->getSlugForStore($sid);
+                $category->stores()->updateExistingPivot($sid, $updates);
+                if (isset($updates['slug'])) {
+                    $createRedirect = (bool) $request->input('create_redirect', true);
+                    $r = $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug'], $oldSlug, $createRedirect);
+                    if ($r) {
+                        $redirectInfo = $r;
                     }
                 }
             }
         }
 
-        if ($request->hasFile('image')) {
+        if ($request->boolean('remove_image')) {
+            $category->clearMediaCollection('image');
+        } elseif ($request->hasFile('image')) {
             $category->clearMediaCollection('image');
             $category->addMediaFromRequest('image')->toMediaCollection('image');
+        } elseif ($request->filled('image_media_id')) {
+            $mediaId = (int) $request->input('image_media_id');
+            if ($mediaId) {
+                $category->clearMediaCollection('image');
+                $this->mediaService->attachMediaToModel($category, $mediaId, 'image');
+            }
         }
 
         if ($request->wantsJson()) {

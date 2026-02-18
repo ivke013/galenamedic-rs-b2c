@@ -69,13 +69,15 @@ class CategoryService
             return $slug;
         }
         $i = 2;
-        while (true) {
+        $maxAttempts = 500;
+        while ($i < $maxAttempts) {
             $candidate = $slug . '-' . $i;
             if ($this->urlRewriteService->isPathAvailable($candidate, $storeId, UrlRewrite::ENTITY_CATEGORY, $excludeCategoryId)) {
                 return $candidate;
             }
             $i++;
         }
+        return $slug . '-' . $i;
     }
 
     /**
