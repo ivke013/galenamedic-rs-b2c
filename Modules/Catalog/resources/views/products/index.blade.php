@@ -253,7 +253,7 @@
 }
 
 .admin__action-dropdown-wrap.show .admin__action-dropdown-menu {
-    display: block;
+    display: block !important;
 }
 
 .admin__field-option {
@@ -262,6 +262,17 @@
     gap: 0.8rem;
     padding: 0.5rem 0;
 }
+
+.admin__field-option.column-item {
+    cursor: move;
+    transition: background 0.2s;
+}
+
+.admin__field-option.column-item:hover {
+    background: #f0f0f0;
+}
+
+/* Drag & drop CSS removed - only sort remains */
 
 .admin__control-checkbox {
     width: 1.6rem;
@@ -904,7 +915,18 @@
 
             {{-- Columns Selector (Second) --}}
             <div class="admin__action-dropdown-wrap admin__data-grid-action-columns" id="columns-dropdown-wrap" style="position: relative;">
-                <button class="admin__action-dropdown" type="button" onclick="document.getElementById('columns-dropdown-wrap').classList.toggle('show')" style="background: #fff; border: 1px solid #adadad; padding: 0.5rem 1rem; font-size: 1.1rem; color: #303030; border-radius: 0.3rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
+                <button class="admin__action-dropdown" type="button" onclick="
+                    const dropdown = document.getElementById('columns-dropdown-wrap');
+                    const isOpen = dropdown.classList.contains('show');
+                    dropdown.classList.toggle('show');
+                    if (!isOpen) {
+                        setTimeout(() => {
+                            const menu = dropdown.querySelector('.admin__action-dropdown-menu');
+                            // Removed drag & drop from dropdown - now in thead
+                            // No need to initialize dropdown drag & drop anymore
+                        }, 50);
+                    }
+                " style="background: #fff; border: 1px solid #adadad; padding: 0.5rem 1rem; font-size: 1.1rem; color: #303030; border-radius: 0.3rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem;">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
                         <path d="M2 2.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5zm0 3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5zm0 3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5zm0 3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5z" fill="currentColor"/>
                     </svg>
@@ -912,9 +934,9 @@
                 </button>
                 <div class="admin__action-dropdown-menu admin__data-grid-action-columns-menu _overflow" onclick="event.stopPropagation()" style="position: absolute; top: 100%; right: 0; left: auto; min-width: 50rem; max-width: 90vw; z-index: 1000;">
                     <div class="admin__action-dropdown-menu-header">{{ $visibleColumnsCount }} out of {{ $totalColumnsCount }} visible</div>
-                    <div class="admin__action-dropdown-menu-content" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem 1rem; max-height: 30rem; overflow-y: auto;">
+                    <div class="admin__action-dropdown-menu-content" id="columns-list" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem 1rem; max-height: 30rem; overflow-y: auto;">
                         @foreach($availableColumns as $column)
-                        <div class="admin__field-option">
+                        <div class="admin__field-option column-item" data-column-key="{{ $column['key'] }}">
                             <input class="admin__control-checkbox" type="checkbox" id="col-{{ $column['key'] }}" name="visible_columns[]" value="{{ $column['key'] }}" {{ $column['visible'] ? 'checked' : '' }} onchange="updateVisibleColumnsCount()" onclick="event.stopPropagation()">
                             <label class="admin__field-label" for="col-{{ $column['key'] }}" onclick="event.stopPropagation()">{{ $column['label'] }}</label>
                         </div>
@@ -1443,6 +1465,8 @@ document.addEventListener('DOMContentLoaded', function() {
     updateSelectedCount();
     updateVisibleColumnsCount();
     
+    // Drag & drop functionality removed - only sort remains
+    
     // Close columns dropdown when clicking outside
     document.addEventListener('click', function(event) {
         const columnsDropdown = document.getElementById('columns-dropdown-wrap');
@@ -1521,6 +1545,284 @@ function updateVisibleColumnsCount() {
             td.style.display = isVisible ? '' : 'none';
         });
     });
+}
+
+// Drag & drop functionality removed - only sort remains
+
+// Old function for dropdown - keep for compatibility but don't use
+function initColumnDragDrop() {
+    const columnsList = document.getElementById('columns-list');
+    if (!columnsList) return;
+    
+    const columnItems = columnsList.querySelectorAll('.column-item');
+    
+    columnItems.forEach((item) => {
+        const columnKey = item.getAttribute('data-column-key');
+        
+        // Make only non-fixed columns draggable
+        if (columnKey !== 'id' && columnKey !== 'action') {
+            // Ensure draggable attribute is set
+            item.setAttribute('draggable', 'true');
+            
+            // Make drag handle non-interactive so it doesn't block drag events
+            const dragHandle = item.querySelector('.drag-handle');
+            if (dragHandle) {
+                dragHandle.style.pointerEvents = 'none';
+            }
+            
+            // Remove existing listeners by cloning (to avoid duplicates)
+            const dragStartHandler = function(e) {
+                draggedElement = this;
+                this.classList.add('dragging');
+                this.style.opacity = '0.5';
+                e.dataTransfer.effectAllowed = 'move';
+            };
+            
+            const dragEndHandler = function(e) {
+                this.classList.remove('dragging');
+                this.style.opacity = '';
+                draggedElement = null;
+            };
+            
+            const dragOverHandler = function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                
+                if (this === draggedElement) return;
+                
+                const afterElement = getDragAfterElement(columnsList, e.clientY);
+                
+                if (afterElement == null) {
+                    columnsList.appendChild(draggedElement);
+                } else {
+                    columnsList.insertBefore(draggedElement, afterElement);
+                }
+            };
+            
+            const dragEnterHandler = function(e) {
+                e.preventDefault();
+                if (this !== draggedElement) {
+                    this.classList.add('drag-over');
+                }
+            };
+            
+            const dragLeaveHandler = function(e) {
+                this.classList.remove('drag-over');
+            };
+            
+            const dropHandler = function(e) {
+                e.preventDefault();
+                this.classList.remove('drag-over');
+                
+                if (this !== draggedElement) {
+                    saveColumnOrder();
+                    // Reorder both dropdown and table after user drag & drop
+                    reorderTableColumns();
+                }
+            };
+            
+            // Remove old listeners if they exist
+            item.removeEventListener('dragstart', dragStartHandler);
+            item.removeEventListener('dragend', dragEndHandler);
+            item.removeEventListener('dragover', dragOverHandler);
+            item.removeEventListener('dragenter', dragEnterHandler);
+            item.removeEventListener('dragleave', dragLeaveHandler);
+            item.removeEventListener('drop', dropHandler);
+            
+            // Add new listeners
+            item.addEventListener('dragstart', dragStartHandler);
+            item.addEventListener('dragend', dragEndHandler);
+            item.addEventListener('dragover', dragOverHandler);
+            item.addEventListener('dragenter', dragEnterHandler);
+            item.addEventListener('dragleave', dragLeaveHandler);
+            item.addEventListener('drop', dropHandler);
+        } else {
+            // Make sure fixed columns are not draggable
+            item.setAttribute('draggable', 'false');
+        }
+    });
+}
+
+function getDragAfterElement(container, y) {
+    const draggableElements = [...container.querySelectorAll('.column-item:not(.dragging)')];
+    
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        
+        if (offset < 0 && offset > closest.offset) {
+            return { offset: offset, element: child };
+        } else {
+            return closest;
+        }
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+function reorderTableColumns() {
+    const columnsList = document.getElementById('columns-list');
+    if (!columnsList) return;
+    
+    const columnItems = columnsList.querySelectorAll('.column-item');
+    const columnOrder = Array.from(columnItems).map(item => item.getAttribute('data-column-key'));
+    
+    // Reorder thead
+    const thead = document.querySelector('.admin__data-grid-table thead tr');
+    if (!thead) return;
+    
+    const checkboxTh = thead.querySelector('.data-grid-multicheck-cell');
+    const thElements = Array.from(thead.querySelectorAll('th[data-column]'));
+    
+    // Store references to all th elements (not cloned, actual references)
+    const originalThs = {};
+    thElements.forEach(th => {
+        const key = th.getAttribute('data-column');
+        originalThs[key] = th;
+    });
+    
+    // Remove all th elements except checkbox
+    thElements.forEach(th => {
+        if (th !== checkboxTh) {
+            th.remove();
+        }
+    });
+    
+    // Add checkbox first (if it exists and is not already first)
+    if (checkboxTh && thead.firstChild !== checkboxTh) {
+        thead.insertBefore(checkboxTh, thead.firstChild);
+    }
+    
+    // Add ID first (if exists)
+    if (originalThs['id']) {
+        thead.appendChild(originalThs['id']);
+    }
+    
+    // Add reorderable columns in new order (excluding id and action)
+    const fixedColumns = ['id', 'action'];
+    const reorderableColumns = columnOrder.filter(key => !fixedColumns.includes(key));
+    reorderableColumns.forEach(columnKey => {
+        if (originalThs[columnKey] && originalThs[columnKey] !== checkboxTh) {
+            thead.appendChild(originalThs[columnKey]);
+        }
+    });
+    
+    // Add Action last (if exists)
+    if (originalThs['action']) {
+        thead.appendChild(originalThs['action']);
+    }
+    
+    // Reorder tbody cells
+    const tbody = document.querySelector('.admin__data-grid-table tbody');
+    if (!tbody) return;
+    
+    const rows = tbody.querySelectorAll('tr');
+    rows.forEach(row => {
+        const checkboxTd = row.querySelector('.data-grid-multicheck-cell');
+        const tdElements = Array.from(row.querySelectorAll('td[data-column]'));
+        
+        // Store references to all td elements (not cloned, actual references)
+        const originalTds = {};
+        tdElements.forEach(td => {
+            const key = td.getAttribute('data-column');
+            originalTds[key] = td;
+        });
+        
+        // Remove all td elements except checkbox
+        tdElements.forEach(td => {
+            if (td !== checkboxTd) {
+                td.remove();
+            }
+        });
+        
+        // Add checkbox first (if it exists and is not already first)
+        if (checkboxTd && row.firstChild !== checkboxTd) {
+            row.insertBefore(checkboxTd, row.firstChild);
+        }
+        
+        // Add ID first (if exists)
+        if (originalTds['id']) {
+            row.appendChild(originalTds['id']);
+        }
+        
+        // Add reorderable columns in new order (excluding id and action)
+        const fixedColumns = ['id', 'action'];
+        const reorderableColumns = columnOrder.filter(key => !fixedColumns.includes(key));
+        reorderableColumns.forEach(columnKey => {
+            if (originalTds[columnKey] && originalTds[columnKey] !== checkboxTd) {
+                row.appendChild(originalTds[columnKey]);
+            }
+        });
+        
+        // Add Action last (if exists)
+        if (originalTds['action']) {
+            row.appendChild(originalTds['action']);
+        }
+    });
+}
+
+function saveColumnOrder() {
+    const columnsList = document.getElementById('columns-list');
+    if (!columnsList) return;
+    
+    const columnItems = columnsList.querySelectorAll('.column-item');
+    const columnOrder = Array.from(columnItems).map(item => item.getAttribute('data-column-key'));
+    
+    localStorage.setItem('products_table_column_order', JSON.stringify(columnOrder));
+}
+
+function loadColumnOrder(reorderTable = false) {
+    const savedOrder = localStorage.getItem('products_table_column_order');
+    if (!savedOrder) return;
+    
+    try {
+        const columnOrder = JSON.parse(savedOrder);
+        const columnsList = document.getElementById('columns-list');
+        if (!columnsList) return;
+        
+        const columnItems = Array.from(columnsList.querySelectorAll('.column-item'));
+        const columnMap = {};
+        columnItems.forEach(item => {
+            const key = item.getAttribute('data-column-key');
+            columnMap[key] = item;
+        });
+        
+        // Only reorder if we have a saved order and it's different from current
+        const currentOrder = columnItems.map(item => item.getAttribute('data-column-key'));
+        const orderChanged = JSON.stringify(currentOrder) !== JSON.stringify(columnOrder);
+        
+        // Only reorder if order actually changed
+        if (orderChanged) {
+            // Clear current order
+            columnItems.forEach(item => item.remove());
+            
+            // Add id first (if exists)
+            if (columnMap['id']) {
+                columnsList.appendChild(columnMap['id']);
+            }
+            
+            // Add reorderable columns in saved order
+            const fixedColumns = ['id', 'action'];
+            const reorderableColumns = columnOrder.filter(key => !fixedColumns.includes(key));
+            reorderableColumns.forEach(key => {
+                if (columnMap[key]) {
+                    columnsList.appendChild(columnMap[key]);
+                }
+            });
+            
+            // Add action last (if exists)
+            if (columnMap['action']) {
+                columnsList.appendChild(columnMap['action']);
+            }
+        }
+        
+        // Reorder table columns ONLY if explicitly requested (e.g., after drag & drop)
+        if (reorderTable) {
+            setTimeout(() => {
+                reorderTableColumns();
+            }, 100);
+        }
+    } catch (e) {
+        console.error('Error loading column order:', e);
+    }
 }
 </script>
 @endpush
