@@ -120,4 +120,13 @@ return [
     'brand_has_products' => 'Cannot delete brand: it has products assigned.',
     'inactive' => 'Inactive',
     'actions' => 'Actions',
+    'export' => 'Export',
+    'export_excel' => 'Export Excel',
+    'export_csv' => 'Export CSV',
+    'export_json' => 'Export JSON',
+    'status' => 'Status',
+    'all' => 'All',
+    'per_page' => 'Per page',
+    'filter' => 'Filter',
+    'reset' => 'Reset',
 ];

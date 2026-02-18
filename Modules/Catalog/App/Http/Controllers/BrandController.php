@@ -5,11 +5,15 @@ namespace Modules\Catalog\App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Services\BrandService;
 use Modules\Media\App\Services\MediaService;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BrandController extends Controller
 {
@@ -17,6 +21,31 @@ class BrandController extends Controller
         protected BrandService $brandService,
         protected MediaService $mediaService
     ) {}
+
+    protected function buildBrandsQuery(Request $request)
+    {
+        $query = Brand::query()->withCount('products');
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $like = '%' . $search . '%';
+                $q->where('name->en', 'like', $like)
+                    ->orWhere('name->sr', 'like', $like)
+                    ->orWhere('slug->en', 'like', $like)
+                    ->orWhere('slug->sr', 'like', $like);
+            });
+        }
+
+        $status = $request->input('status', '');
+        if (in_array($status, ['active', 'inactive'], true)) {
+            $query->where('status', $status);
+        }
+
+        $query->orderBy('id');
+
+        return $query;
+    }
 
     public function suggestSlug(Request $request): JsonResponse
     {
@@ -36,13 +65,120 @@ class BrandController extends Controller
 
     public function index(Request $request): View
     {
-        $brands = Brand::query()
-            ->withCount('products')
-            ->orderBy('id')
-            ->paginate($request->input('per_page', 25));
+        $perPage = (int) $request->input('per_page', 25);
+        $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
+
+        $brands = $this->buildBrandsQuery($request)
+            ->paginate($perPage)
+            ->withQueryString();
 
         return view('catalog::brands.index', [
             'brands' => $brands,
+            'filters' => [
+                'search' => $request->input('search', ''),
+                'status' => $request->input('status', ''),
+                'per_page' => $perPage,
+            ],
+        ]);
+    }
+
+    public function export(Request $request): Response|StreamedResponse|\Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $format = $request->input('format', 'excel');
+        if (!in_array($format, ['excel', 'csv', 'json'], true)) {
+            $format = 'excel';
+        }
+
+        $brands = $this->buildBrandsQuery($request)->get();
+        $filename = 'brands_' . now()->format('Y-m-d_His');
+
+        return match ($format) {
+            'excel' => $this->exportExcel($brands, $filename),
+            'csv' => $this->exportCsv($brands, $filename),
+            'json' => $this->exportJson($brands, $filename),
+        };
+    }
+
+    protected function exportExcel($brands, string $filename): \Symfony\Component\HttpFoundation\Response
+    {
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle(__('catalog::catalog.brands'));
+
+        $headers = [
+            __('catalog::catalog.brand_name'),
+            __('catalog::catalog.slug'),
+            __('catalog::catalog.products'),
+            __('catalog::catalog.enabled'),
+            __('catalog::catalog.brand_website'),
+        ];
+        $sheet->fromArray($headers, null, 'A1');
+
+        $row = 2;
+        foreach ($brands as $brand) {
+            $sheet->fromArray([
+                $brand->getName() ?? '',
+                $brand->getSlug() ?? '',
+                $brand->products_count ?? 0,
+                ($brand->status ?? 'active') === 'active' ? __('catalog::catalog.enabled') : __('catalog::catalog.inactive'),
+                $brand->website_url ?? '',
+            ], null, 'A' . $row);
+            $row++;
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        $tempFile = tempnam(sys_get_temp_dir(), 'brands_export_');
+        $writer->save($tempFile);
+
+        return response()->download($tempFile, $filename . '.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    protected function exportCsv($brands, string $filename): StreamedResponse
+    {
+        $filename .= '.csv';
+        return new StreamedResponse(function () use ($brands) {
+            $out = fopen('php://output', 'w');
+            fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
+            fputcsv($out, [
+                __('catalog::catalog.brand_name'),
+                __('catalog::catalog.slug'),
+                __('catalog::catalog.products'),
+                __('catalog::catalog.enabled'),
+                __('catalog::catalog.brand_website'),
+            ]);
+            foreach ($brands as $brand) {
+                fputcsv($out, [
+                    $brand->getName() ?? '',
+                    $brand->getSlug() ?? '',
+                    $brand->products_count ?? 0,
+                    ($brand->status ?? 'active') === 'active' ? __('catalog::catalog.enabled') : __('catalog::catalog.inactive'),
+                    $brand->website_url ?? '',
+                ]);
+            }
+            fclose($out);
+        }, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
+    }
+
+    protected function exportJson($brands, string $filename): Response
+    {
+        $data = $brands->map(fn ($b) => [
+            'name' => $b->getName(),
+            'slug' => $b->getSlug(),
+            'products_count' => $b->products_count ?? 0,
+            'status' => $b->status ?? 'active',
+            'website_url' => $b->website_url,
+        ])->values();
+
+        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+
+        return response($json, 200, [
+            'Content-Type' => 'application/json',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '.json"',
         ]);
     }
 

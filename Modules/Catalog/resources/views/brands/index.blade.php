@@ -13,19 +13,66 @@
 @endsection
 
 @section('content')
+@php
+    $filters = $filters ?? ['search' => '', 'status' => '', 'per_page' => 25];
+    $exportBase = route('catalog.brands.export');
+    $exportParams = array_filter(['search' => $filters['search'] ?? '', 'status' => $filters['status'] ?? '']);
+@endphp
 <div class="card card-flush">
     <div class="card-header align-items-center py-5 gap-2 gap-md-5">
         <div class="card-title">
             <h2>{{ __('catalog::catalog.brands') }}</h2>
         </div>
         <div class="card-toolbar">
-            <a href="{{ route('catalog.brands.create') }}" class="btn btn-primary">
-                <i class="ki-duotone ki-plus fs-2"><span class="path1"></span><span class="path2"></span></i>
-                {{ __('catalog::catalog.add_brand') }}
-            </a>
+            <div class="d-flex align-items-center gap-2">
+                <div class="dropdown">
+                    <button type="button" class="btn btn-light-primary dropdown-toggle" data-bs-toggle="dropdown">
+                        {{ __('catalog::catalog.export') }}
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ $exportBase . '?' . http_build_query(array_merge($exportParams, ['format' => 'excel'])) }}">{{ __('catalog::catalog.export_excel') }}</a></li>
+                        <li><a class="dropdown-item" href="{{ $exportBase . '?' . http_build_query(array_merge($exportParams, ['format' => 'csv'])) }}">{{ __('catalog::catalog.export_csv') }}</a></li>
+                        <li><a class="dropdown-item" href="{{ $exportBase . '?' . http_build_query(array_merge($exportParams, ['format' => 'json'])) }}">{{ __('catalog::catalog.export_json') }}</a></li>
+                    </ul>
+                </div>
+                <a href="{{ route('catalog.brands.create') }}" class="btn btn-primary">
+                    <i class="ki-duotone ki-plus fs-2"><span class="path1"></span><span class="path2"></span></i>
+                    {{ __('catalog::catalog.add_brand') }}
+                </a>
+            </div>
         </div>
     </div>
     <div class="card-body py-4">
+        {{-- Filter --}}
+        <form method="GET" action="{{ route('catalog.brands.index') }}" class="mb-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">{{ __('catalog::catalog.brand_name') }}</label>
+                    <input type="text" name="search" class="form-control" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('admin.search_placeholder') }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">{{ __('catalog::catalog.status') }}</label>
+                    <select name="status" class="form-select">
+                        <option value="">{{ __('catalog::catalog.all') }}</option>
+                        <option value="active" {{ ($filters['status'] ?? '') === 'active' ? 'selected' : '' }}>{{ __('catalog::catalog.enabled') }}</option>
+                        <option value="inactive" {{ ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' }}>{{ __('catalog::catalog.inactive') }}</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">{{ __('catalog::catalog.per_page') }}</label>
+                    <select name="per_page" class="form-select">
+                        @foreach([10, 25, 50, 100] as $n)
+                        <option value="{{ $n }}" {{ ($filters['per_page'] ?? 25) == $n ? 'selected' : '' }}>{{ $n }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-auto">
+                    <button type="submit" class="btn btn-light-primary">{{ __('catalog::catalog.filter') }}</button>
+                    <a href="{{ route('catalog.brands.index') }}" class="btn btn-light">{{ __('catalog::catalog.reset') }}</a>
+                </div>
+            </div>
+        </form>
+
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
                 {{ session('success') }}

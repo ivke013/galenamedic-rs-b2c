@@ -120,4 +120,13 @@ return [
     'brand_has_products' => 'Nije moguće obrisati brend: ima dodeljene proizvode.',
     'inactive' => 'Neaktivan',
     'actions' => 'Akcije',
+    'export' => 'Izvoz',
+    'export_excel' => 'Izvoz Excel',
+    'export_csv' => 'Izvoz CSV',
+    'export_json' => 'Izvoz JSON',
+    'status' => 'Status',
+    'all' => 'Svi',
+    'per_page' => 'Po stranici',
+    'filter' => 'Filtriraj',
+    'reset' => 'Resetuj',
 ];

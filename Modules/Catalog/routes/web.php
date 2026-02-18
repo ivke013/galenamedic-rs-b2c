@@ -29,6 +29,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::resource('products', ProductController::class)->names('products');
     Route::get('brands/suggest-slug', [BrandController::class, 'suggestSlug'])->name('brands.suggest-slug');
     Route::get('brands/check-slug', [BrandController::class, 'checkSlug'])->name('brands.check-slug');
+    Route::get('brands/export', [BrandController::class, 'export'])->name('brands.export');
     Route::resource('brands', BrandController::class)->names('brands');
     Route::get('categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
     Route::get('categories/suggest-slug', [CategoryController::class, 'suggestSlug'])->name('categories.suggest-slug');
