@@ -843,10 +843,16 @@
                 }
             @endphp
             @foreach($activeFilters as $filter)
+                @php
+                    $removeFilterParams = array_merge(request()->except([$filter['key'], 'page']), ($filter['key'] === 'price' ? ['price_from' => '', 'price_to' => ''] : []));
+                    $removeFilterParams = array_filter($removeFilterParams, function($value) {
+                        return $value !== '' && $value !== null;
+                    });
+                @endphp
                 <div class="filter-chip">
                     <span class="filter-label">{{ $filter['label'] }}:</span>
                     <span class="filter-value">{{ $filter['value'] }}</span>
-                    <a href="{{ route('catalog.products.index', array_merge(request()->except([$filter['key'], 'page']), ($filter['key'] === 'price' ? ['price_from' => '', 'price_to' => ''] : []))) }}" class="filter-remove" title="Remove filter">×</a>
+                    <a href="{{ route('catalog.products.index', $removeFilterParams) }}" class="filter-remove" title="Remove filter">×</a>
                 </div>
             @endforeach
         </div>
@@ -1075,8 +1081,24 @@
                         </div>
 
                         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
-                            {{-- Row 3: Visibility, Status, Brand, Category --}}
+                            {{-- Row 3: Type, Visibility, Status, Brand --}}
                             
+                            {{-- Type --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Type</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="type" style="width: 100%;">
+                                        <option value=""> </option>
+                                        <option value="simple" {{ ($filters['type'] ?? '') === 'simple' ? 'selected' : '' }}>Simple Product</option>
+                                        <option value="configurable" {{ ($filters['type'] ?? '') === 'configurable' ? 'selected' : '' }}>Configurable Product</option>
+                                        <option value="grouped" {{ ($filters['type'] ?? '') === 'grouped' ? 'selected' : '' }}>Grouped Product</option>
+                                        <option value="virtual" {{ ($filters['type'] ?? '') === 'virtual' ? 'selected' : '' }}>Virtual Product</option>
+                                        <option value="bundle" {{ ($filters['type'] ?? '') === 'bundle' ? 'selected' : '' }}>Bundle Product</option>
+                                        <option value="downloadable" {{ ($filters['type'] ?? '') === 'downloadable' ? 'selected' : '' }}>Downloadable Product</option>
+                                    </select>
+                                </div>
+                            </div>
+
                             {{-- Visibility --}}
                             <div class="admin__form-field" style="margin: 0;">
                                 <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Visibility</label>
@@ -1116,7 +1138,11 @@
                                     </select>
                                 </div>
                             </div>
+                        </div>
 
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                            {{-- Row 4: Category --}}
+                            
                             {{-- Category --}}
                             <div class="admin__form-field" style="margin: 0;">
                                 <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Category</label>
@@ -1202,7 +1228,9 @@
                         <div class="selectmenu">
                             <form method="GET" action="{{ route('catalog.products.index') }}" style="display: inline;">
                                 @foreach(request()->except('per_page', 'page') as $key => $value)
-                                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                                    @if($value !== '' && $value !== null)
+                                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                                    @endif
                                 @endforeach
                                 <select class="admin__control-select" name="per_page" onchange="this.form.submit()" style="width: auto; display: inline-block;">
                                     @foreach([20, 30, 50, 100, 200] as $n)
@@ -1213,15 +1241,38 @@
                             <label class="admin__control-support-text" style="margin-left: 0.5rem;">per page</label>
                         </div>
                         <div class="admin__data-grid-pager">
+                            @php
+                                // Helper function to clean URL parameters
+                                $cleanUrl = function($url) {
+                                    if (!$url) return $url;
+                                    $parsed = parse_url($url);
+                                    if (!isset($parsed['query'])) return $url;
+                                    
+                                    parse_str($parsed['query'], $params);
+                                    $params = array_filter($params, function($value) {
+                                        return $value !== '' && $value !== null;
+                                    });
+                                    
+                                    $query = http_build_query($params);
+                                    $cleanUrl = $parsed['path'];
+                                    if ($query) {
+                                        $cleanUrl .= '?' . $query;
+                                    }
+                                    if (isset($parsed['fragment'])) {
+                                        $cleanUrl .= '#' . $parsed['fragment'];
+                                    }
+                                    return $cleanUrl;
+                                };
+                            @endphp
                             @if($products->onFirstPage())
                                 <button class="action-previous" type="button" disabled>Previous</button>
                             @else
-                                <a href="{{ $products->previousPageUrl() }}" class="action-previous">Previous</a>
+                                <a href="{{ $cleanUrl($products->previousPageUrl()) }}" class="action-previous">Previous</a>
                             @endif
                             <input class="admin__control-text" type="number" value="{{ $products->currentPage() }}" style="width: 4rem; text-align: center;" readonly>
                             <label class="admin__control-support-text">of {{ $products->lastPage() }}</label>
                             @if($products->hasMorePages())
-                                <a href="{{ $products->nextPageUrl() }}" class="action-next">Next</a>
+                                <a href="{{ $cleanUrl($products->nextPageUrl()) }}" class="action-next">Next</a>
                             @else
                                 <button class="action-next" type="button" disabled>Next</button>
                             @endif
@@ -1243,17 +1294,42 @@
                         <label for="select-all"></label>
                     </th>
                     @php
+                        // Helper function to filter out empty parameters
+                        $filterEmptyParams = function($params) {
+                            return array_filter($params, function($value) {
+                                return $value !== '' && $value !== null;
+                            });
+                        };
+                        
                         $currentSort = $filters['sort_by'] ?? 'id';
                         $currentDir = $filters['sort_dir'] ?? 'desc';
-                        $getSortUrl = function($column) use ($currentSort, $currentDir, $filters) {
-                            $params = $filters;
+                        $getSortUrl = function($column) use ($currentSort, $currentDir, $filters, $filterEmptyParams) {
+                            $params = [];
+                            
+                            // Add only non-empty filter values
+                            foreach ($filters as $key => $value) {
+                                if ($key === 'sort_by' || $key === 'sort_dir' || $key === 'page') {
+                                    continue; // Will be set separately
+                                }
+                                if ($value !== '' && $value !== null) {
+                                    $params[$key] = $value;
+                                }
+                            }
+                            
+                            // Set sort parameters
                             if ($currentSort === $column) {
                                 $params['sort_dir'] = $currentDir === 'asc' ? 'desc' : 'asc';
                             } else {
                                 $params['sort_by'] = $column;
                                 $params['sort_dir'] = 'asc';
                             }
-                            $params['page'] = 1; // Reset to first page
+                            
+                            // Reset to first page
+                            $params['page'] = 1;
+                            
+                            // Filter out empty params before generating URL
+                            $params = $filterEmptyParams($params);
+                            
                             return route('catalog.products.index', $params);
                         };
                         $getSortClass = function($column) use ($currentSort, $currentDir) {
@@ -1339,7 +1415,19 @@
                     <td data-column="name">
                         <a href="{{ route('catalog.products.edit', $product) }}" style="color: #007bdb; text-decoration: none; font-weight: 500; font-size: 1.1rem;">{{ $product->getName() }}</a>
                     </td>
-                    <td data-column="type">Simple Product</td>
+                    <td data-column="type">
+                        @php
+                            $typeLabels = [
+                                'simple' => 'Simple Product',
+                                'configurable' => 'Configurable Product',
+                                'grouped' => 'Grouped Product',
+                                'virtual' => 'Virtual Product',
+                                'bundle' => 'Bundle Product',
+                                'downloadable' => 'Downloadable Product',
+                            ];
+                        @endphp
+                        {{ $typeLabels[$product->type ?? 'simple'] ?? 'Simple Product' }}
+                    </td>
                     <td data-column="attribute_set">Default</td>
                     <td data-column="sku">{{ $product->sku ?? '-' }}</td>
                     <td data-column="price">{{ number_format($product->price / 100, 2) }} {{ function_exists('currentStore') && currentStore() ? currentStore()->currency : 'RSD' }}</td>

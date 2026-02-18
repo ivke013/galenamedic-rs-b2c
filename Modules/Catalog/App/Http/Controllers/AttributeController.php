@@ -1,0 +1,341 @@
+<?php
+
+namespace Modules\Catalog\App\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\View\View;
+use Illuminate\Http\RedirectResponse;
+use Modules\Catalog\App\Models\Attribute;
+use Modules\Catalog\App\Models\AttributeValue;
+
+class AttributeController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $perPage = (int) $request->input('per_page', 25);
+        $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
+
+        $query = Attribute::query()->withCount('values');
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $like = '%' . $search . '%';
+                $q->whereRaw("JSON_EXTRACT(name, '$.en') LIKE ?", [$like])
+                    ->orWhereRaw("JSON_EXTRACT(name, '$.sr') LIKE ?", [$like]);
+            });
+        }
+
+        $type = $request->input('type', '');
+        if (in_array($type, ['text', 'number', 'select'], true)) {
+            $query->where('type', $type);
+        }
+
+        $attributes = $query->orderBy('id')->paginate($perPage)->withQueryString();
+
+        return view('catalog::attributes.index', [
+            'attributes' => $attributes,
+            'filters' => [
+                'search' => $search,
+                'type' => $type,
+                'per_page' => $perPage,
+            ],
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('catalog::attributes.create');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name.en' => 'required|string|max:255',
+            'name.sr' => 'nullable|string|max:255',
+            'type' => 'required|in:text,number,select',
+            'is_filterable' => 'boolean',
+        ]);
+
+        $attribute = Attribute::create([
+            'name' => [
+                'en' => $validated['name']['en'],
+                'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
+            ],
+            'type' => $validated['type'],
+            'is_filterable' => $request->has('is_filterable'),
+        ]);
+
+        return redirect()->route('catalog.attributes.index')
+            ->with('success', __('catalog::catalog.attribute_created'));
+    }
+
+    public function edit(Attribute $attribute): View
+    {
+        $attribute->load('values');
+        return view('catalog::attributes.edit', compact('attribute'));
+    }
+
+    public function update(Request $request, Attribute $attribute): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name.en' => 'required|string|max:255',
+            'name.sr' => 'nullable|string|max:255',
+            'type' => 'required|in:text,number,select',
+            'is_filterable' => 'boolean',
+            'new_values' => 'nullable|array',
+            'new_values.*.en' => 'required_with:new_values|string|max:255',
+            'new_values.*.sr' => 'nullable|string|max:255',
+            'new_values.*.sort_order' => 'nullable|integer|min:0',
+        ]);
+
+        $attribute->update([
+            'name' => [
+                'en' => $validated['name']['en'],
+                'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
+            ],
+            'type' => $validated['type'],
+            'is_filterable' => $request->has('is_filterable'),
+        ]);
+
+        // Add new values if provided
+        if ($request->has('new_values') && is_array($request->input('new_values'))) {
+            foreach ($request->input('new_values') as $valueData) {
+                if (!empty($valueData['en'])) {
+                    $newValue = AttributeValue::create([
+                        'attribute_id' => $attribute->id,
+                        'value' => [
+                            'en' => $valueData['en'],
+                            'sr' => $valueData['sr'] ?? $valueData['en'],
+                        ],
+                        'sort_order' => $valueData['sort_order'] ?? 0,
+                    ]);
+                    
+                    // Log value creation
+                    activity()
+                        ->performedOn($newValue)
+                        ->withProperties([
+                            'attribute_name' => $attribute->getName(),
+                            'value' => $newValue->getValue(),
+                        ])
+                        ->log('Attribute value added via update: ' . $newValue->getValue() . ' to attribute: ' . $attribute->getName());
+                }
+            }
+        }
+
+        return redirect()->route('catalog.attributes.index')
+            ->with('success', __('catalog::catalog.attribute_updated'));
+    }
+
+    public function destroy(Attribute $attribute): RedirectResponse
+    {
+        $attribute->delete();
+        return redirect()->route('catalog.attributes.index')
+            ->with('success', __('catalog::catalog.attribute_deleted'));
+    }
+
+    /**
+     * AJAX endpoint for creating attribute from modal
+     */
+    public function storeAjax(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name.en' => 'required|string|max:255',
+            'name.sr' => 'nullable|string|max:255',
+            'type' => 'required|in:text,number,select',
+            'is_filterable' => 'boolean',
+        ]);
+
+        $attribute = Attribute::create([
+            'name' => [
+                'en' => $validated['name']['en'],
+                'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
+            ],
+            'type' => $validated['type'],
+            'is_filterable' => $request->has('is_filterable'),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'attribute' => [
+                'id' => $attribute->id,
+                'name' => $attribute->getName(),
+            ],
+        ]);
+    }
+
+    /**
+     * Get values for attribute (AJAX)
+     */
+    public function getValues(Attribute $attribute): JsonResponse
+    {
+        $values = $attribute->values()->orderBy('sort_order')->get()->map(function ($value) {
+            return [
+                'id' => $value->id,
+                'value' => $value->value,
+                'sort_order' => $value->sort_order,
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'values' => $values,
+        ]);
+    }
+
+    /**
+     * Add value to attribute (AJAX)
+     */
+    public function addValue(Request $request, Attribute $attribute): JsonResponse
+    {
+        $validated = $request->validate([
+            'value.en' => 'required|string|max:255',
+            'value.sr' => 'nullable|string|max:255',
+            'sort_order' => 'nullable|integer|min:0',
+        ]);
+
+        $value = AttributeValue::create([
+            'attribute_id' => $attribute->id,
+            'value' => [
+                'en' => $validated['value']['en'],
+                'sr' => $validated['value']['sr'] ?? $validated['value']['en'],
+            ],
+            'sort_order' => $validated['sort_order'] ?? 0,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'value' => [
+                'id' => $value->id,
+                'value' => $value->getValue(),
+            ],
+        ]);
+    }
+
+    /**
+     * Delete attribute value (AJAX)
+     */
+    public function deleteValue(Attribute $attribute, AttributeValue $value): JsonResponse
+    {
+        if ($value->attribute_id !== $attribute->id) {
+            return response()->json(['success' => false, 'message' => 'Value does not belong to this attribute'], 400);
+        }
+
+        $value->delete();
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Update attribute via AJAX
+     */
+    public function updateAjax(Request $request, Attribute $attribute): JsonResponse
+    {
+        $validated = $request->validate([
+            'name.en' => 'required|string|max:255',
+            'name.sr' => 'nullable|string|max:255',
+            'type' => 'required|in:text,number,select',
+            'is_filterable' => 'boolean',
+            'new_values' => 'nullable|array',
+            'new_values.*.en' => 'required_with:new_values|string|max:255',
+            'new_values.*.sr' => 'nullable|string|max:255',
+            'new_values.*.sort_order' => 'nullable|integer|min:0',
+        ]);
+
+        $attribute->update([
+            'name' => [
+                'en' => $validated['name']['en'],
+                'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
+            ],
+            'type' => $validated['type'],
+            'is_filterable' => $request->has('is_filterable'),
+        ]);
+
+        // Add new values if provided
+        if ($request->has('new_values') && is_array($request->input('new_values'))) {
+            foreach ($request->input('new_values') as $valueData) {
+                if (!empty($valueData['en'])) {
+                    $newValue = AttributeValue::create([
+                        'attribute_id' => $attribute->id,
+                        'value' => [
+                            'en' => $valueData['en'],
+                            'sr' => $valueData['sr'] ?? $valueData['en'],
+                        ],
+                        'sort_order' => $valueData['sort_order'] ?? 0,
+                    ]);
+                    
+                    // Log value creation
+                    activity()
+                        ->performedOn($newValue)
+                        ->withProperties([
+                            'attribute_name' => $attribute->getName(),
+                            'value' => $newValue->getValue(),
+                        ])
+                        ->log('Attribute value added via AJAX update: ' . $newValue->getValue() . ' to attribute: ' . $attribute->getName());
+                }
+            }
+        }
+
+        $attribute->refresh();
+        $attribute->load('values');
+
+        return response()->json([
+            'success' => true,
+            'attribute' => [
+                'id' => $attribute->id,
+                'name' => $attribute->getName(),
+            ],
+        ]);
+    }
+
+    /**
+     * Duplicate attribute
+     */
+    public function duplicate(Attribute $attribute): JsonResponse
+    {
+        $newAttribute = $attribute->replicate();
+        $newAttribute->name = [
+            'en' => ($attribute->name['en'] ?? '') . ' (Copy)',
+            'sr' => ($attribute->name['sr'] ?? $attribute->name['en'] ?? '') . ' (Copy)',
+        ];
+        $newAttribute->save();
+
+        // Log duplication
+        activity()
+            ->performedOn($newAttribute)
+            ->withProperties([
+                'original_attribute_id' => $attribute->id,
+                'original_attribute_name' => $attribute->getName(),
+            ])
+            ->log('Attribute duplicated from: ' . $attribute->getName());
+
+        // Duplicate attribute values if they exist
+        if ($attribute->type === 'select') {
+            foreach ($attribute->values as $value) {
+                $newValue = AttributeValue::create([
+                    'attribute_id' => $newAttribute->id,
+                    'value' => $value->value,
+                    'sort_order' => $value->sort_order,
+                ]);
+                
+                // Log value duplication
+                activity()
+                    ->performedOn($newValue)
+                    ->withProperties([
+                        'original_value_id' => $value->id,
+                        'attribute_name' => $newAttribute->getName(),
+                    ])
+                    ->log('Attribute value duplicated: ' . $newValue->getValue());
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'attribute' => [
+                'id' => $newAttribute->id,
+                'name' => $newAttribute->getName(),
+            ],
+        ]);
+    }
+}

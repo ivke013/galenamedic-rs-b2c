@@ -5,6 +5,7 @@ use Modules\Catalog\App\Http\Controllers\CatalogController;
 use Modules\Catalog\App\Http\Controllers\ProductController;
 use Modules\Catalog\App\Http\Controllers\CategoryController;
 use Modules\Catalog\App\Http\Controllers\BrandController;
+use Modules\Catalog\App\Http\Controllers\AttributeController;
 use Modules\Catalog\App\Http\Controllers\StorefrontBrandController;
 use Modules\Catalog\App\Http\Controllers\StorefrontCategoryController;
 use Modules\Catalog\App\Http\Controllers\UrlRewriteDispatcherController;
@@ -31,6 +32,16 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
     Route::delete('products/mass-delete', [ProductController::class, 'massDelete'])->name('products.mass-delete');
     Route::patch('products/mass-update-status', [ProductController::class, 'massUpdateStatus'])->name('products.mass-update-status');
+    
+    // Configurable product attributes and variants
+    Route::get('products/{product}/configurable-attributes', [ProductController::class, 'getConfigurableAttributes'])->name('products.configurable-attributes');
+    Route::post('products/{product}/configurable-attributes', [ProductController::class, 'saveConfigurableAttributes'])->name('products.save-configurable-attributes');
+    Route::get('products/{product}/attribute-values', [ProductController::class, 'getAttributeValues'])->name('products.attribute-values');
+    Route::get('products/{product}/variants', [ProductController::class, 'getVariants'])->name('products.variants');
+    Route::post('products/{product}/generate-variants', [ProductController::class, 'generateVariants'])->name('products.generate-variants');
+    Route::post('products/{product}/variants', [ProductController::class, 'saveVariant'])->name('products.save-variant');
+    Route::delete('products/{product}/variants/{variant}', [ProductController::class, 'deleteVariant'])->name('products.delete-variant');
+    
     Route::resource('products', ProductController::class)->names('products');
     Route::get('brands/suggest-slug', [BrandController::class, 'suggestSlug'])->name('brands.suggest-slug');
     Route::get('brands/check-slug', [BrandController::class, 'checkSlug'])->name('brands.check-slug');
@@ -45,6 +56,22 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::post('categories/{category}/products/{product}/remove', [CategoryController::class, 'removeProduct'])->name('categories.products.remove');
     Route::put('categories/{category}/products/reorder', [CategoryController::class, 'reorderProducts'])->name('categories.products.reorder');
     Route::resource('categories', CategoryController::class)->names('categories')->except(['create', 'edit']);
+    
+    // Attributes routes
+    Route::get('attributes', [AttributeController::class, 'index'])->name('attributes.index');
+    Route::get('attributes/create', [AttributeController::class, 'create'])->name('attributes.create');
+    Route::post('attributes', [AttributeController::class, 'store'])->name('attributes.store');
+    Route::get('attributes/{attribute}/edit', [AttributeController::class, 'edit'])->name('attributes.edit');
+    Route::put('attributes/{attribute}', [AttributeController::class, 'update'])->name('attributes.update');
+    Route::delete('attributes/{attribute}', [AttributeController::class, 'destroy'])->name('attributes.destroy');
+    
+    // AJAX routes for attributes
+    Route::post('attributes/ajax', [AttributeController::class, 'storeAjax'])->name('attributes.store-ajax');
+    Route::put('attributes/{attribute}/ajax', [AttributeController::class, 'updateAjax'])->name('attributes.update-ajax');
+    Route::post('attributes/{attribute}/duplicate', [AttributeController::class, 'duplicate'])->name('attributes.duplicate');
+    Route::get('attributes/{attribute}/values', [AttributeController::class, 'getValues'])->name('attributes.get-values');
+    Route::post('attributes/{attribute}/values', [AttributeController::class, 'addValue'])->name('attributes.add-value');
+    Route::delete('attributes/{attribute}/values/{value}', [AttributeController::class, 'deleteValue'])->name('attributes.delete-value');
 });
 
 // Storefront: brands index page (before catch-all)

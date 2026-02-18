@@ -37,6 +37,13 @@ class AdminMenuServiceProvider extends ServiceProvider
 
         $menu->add(__('store::store.stores'), route('admin.stores.index'), 'stores.view', 'bi-shop', 20);
 
+        $menu->addGroup(__('admin.catalog'), [
+            ['label' => __('admin.products'), 'url' => route('catalog.products.index'), 'permission' => null],
+            ['label' => __('admin.brands'), 'url' => route('catalog.brands.index'), 'permission' => null],
+            ['label' => __('admin.categories'), 'url' => route('catalog.categories.index'), 'permission' => null],
+            ['label' => __('admin.attributes'), 'url' => route('catalog.attributes.index'), 'permission' => null],
+        ], null, 'bi-box', 15);
+
         $menu->addGroup(__('theme::theme.appearance'), [
             ['label' => __('theme::theme.themes'), 'url' => route('admin.themes.index'), 'permission' => null],
             ['label' => __('theme::theme.add_theme'), 'url' => route('admin.themes.create'), 'permission' => null],

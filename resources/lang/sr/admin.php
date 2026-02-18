@@ -6,6 +6,7 @@ return [
     'catalog' => 'Katalog',
     'brands' => 'Brendovi',
     'categories' => 'Kategorije',
+    'attributes' => 'Atributi',
     'media' => 'Media',
     'orders' => 'Porudžbine',
     'customers' => 'Kupci',

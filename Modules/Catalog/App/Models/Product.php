@@ -7,6 +7,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Modules\Catalog\App\Casts\TranslatableAttribute;
 
 /**
  * Product Model
@@ -24,6 +25,16 @@ class Product extends Model implements HasMedia
     use InteractsWithMedia, LogsActivity;
 
     /**
+     * Product Type Constants
+     */
+    const TYPE_SIMPLE = 'simple';
+    const TYPE_CONFIGURABLE = 'configurable';
+    const TYPE_GROUPED = 'grouped';
+    const TYPE_VIRTUAL = 'virtual';
+    const TYPE_BUNDLE = 'bundle';
+    const TYPE_DOWNLOADABLE = 'downloadable';
+
+    /**
      * The attributes that are mass assignable.
      * 
      * @var array<int, string>
@@ -33,6 +44,8 @@ class Product extends Model implements HasMedia
         'description', // JSON structure for translations
         'slug', // JSON structure for translations (slug per language)
         'sku',
+        'type', // Product type: simple, configurable, grouped, virtual, bundle, downloadable
+        'parent_id', // Parent product ID (for configurable/grouped/bundle children)
         'price', // Integer in smallest unit (via MoneyService)
         'vat_rate', // VAT rate in percentage (e.g., 20 for 20%)
         'status', // active, inactive, draft
@@ -48,15 +61,16 @@ class Product extends Model implements HasMedia
      * @var array<string, string>
      */
     protected $casts = [
-        'name' => 'array',
+        'name' => TranslatableAttribute::class,
         'description' => 'array',
-        'slug' => 'array',
+        'slug' => TranslatableAttribute::class,
         'meta_title' => 'array',
         'meta_description' => 'array',
         'seo_data' => 'array',
         'price' => 'integer',
         'vat_rate' => 'integer',
         'brand_id' => 'integer',
+        'parent_id' => 'integer',
     ];
 
     /**
@@ -138,6 +152,182 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * Get parent product relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function parent()
+    {
+        return $this->belongsTo(Product::class, 'parent_id');
+    }
+
+    /**
+     * Get child products relationship (for configurable/grouped/bundle)
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function children()
+    {
+        return $this->hasMany(Product::class, 'parent_id');
+    }
+
+    /**
+     * Get configurable attributes relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function configurableAttributes()
+    {
+        return $this->belongsToMany(Attribute::class, 'product_configurable_attributes')
+            ->withPivot('position')
+            ->orderBy('product_configurable_attributes.position')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get configurable child products relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function configurableChildren()
+    {
+        return $this->belongsToMany(Product::class, 'product_configurable_links', 'parent_id', 'child_id')
+            ->withPivot('position')
+            ->orderBy('product_configurable_links.position')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get grouped products relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function groupedProducts()
+    {
+        return $this->belongsToMany(Product::class, 'product_grouped', 'parent_id', 'product_id')
+            ->withPivot('position', 'qty')
+            ->orderBy('product_grouped.position')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get bundle options relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function bundleOptions()
+    {
+        return $this->hasMany(ProductBundleOption::class)->orderBy('position');
+    }
+
+    /**
+     * Get downloadable links relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function downloadableLinks()
+    {
+        return $this->hasMany(ProductDownloadableLink::class)->orderBy('position');
+    }
+
+    /**
+     * Check if product is simple type
+     * 
+     * @return bool
+     */
+    public function isSimple(): bool
+    {
+        return $this->type === self::TYPE_SIMPLE;
+    }
+
+    /**
+     * Check if product is configurable type
+     * 
+     * @return bool
+     */
+    public function isConfigurable(): bool
+    {
+        return $this->type === self::TYPE_CONFIGURABLE;
+    }
+
+    /**
+     * Check if product is grouped type
+     * 
+     * @return bool
+     */
+    public function isGrouped(): bool
+    {
+        return $this->type === self::TYPE_GROUPED;
+    }
+
+    /**
+     * Check if product is virtual type
+     * 
+     * @return bool
+     */
+    public function isVirtual(): bool
+    {
+        return $this->type === self::TYPE_VIRTUAL;
+    }
+
+    /**
+     * Check if product is bundle type
+     * 
+     * @return bool
+     */
+    public function isBundle(): bool
+    {
+        return $this->type === self::TYPE_BUNDLE;
+    }
+
+    /**
+     * Check if product is downloadable type
+     * 
+     * @return bool
+     */
+    public function isDownloadable(): bool
+    {
+        return $this->type === self::TYPE_DOWNLOADABLE;
+    }
+
+    /**
+     * Check if product has parent
+     * 
+     * @return bool
+     */
+    public function hasParent(): bool
+    {
+        return !is_null($this->parent_id);
+    }
+
+    /**
+     * Check if product has children
+     * 
+     * @return bool
+     */
+    public function hasChildren(): bool
+    {
+        return $this->children()->exists();
+    }
+
+    /**
+     * Get available product types
+     * 
+     * @return array
+     */
+    public static function getAvailableTypes(): array
+    {
+        return [
+            self::TYPE_SIMPLE => 'Simple Product',
+            self::TYPE_CONFIGURABLE => 'Configurable Product',
+            self::TYPE_GROUPED => 'Grouped Product',
+            self::TYPE_VIRTUAL => 'Virtual Product',
+            self::TYPE_BUNDLE => 'Bundle Product',
+            self::TYPE_DOWNLOADABLE => 'Downloadable Product',
+        ];
+    }
+
+    /**
      * Get translatable name for current locale
      * 
      * @param string|null $locale Locale code (default: current locale)
@@ -145,8 +335,12 @@ class Product extends Model implements HasMedia
      */
     public function getName(?string $locale = null): ?string
     {
+        if (!$this->name || !is_array($this->name)) {
+            return null;
+        }
         $locale = $locale ?? app()->getLocale();
-        return $this->name[$locale] ?? $this->name[config('app.fallback_locale', 'en')] ?? null;
+        $fallbackLocale = config('app.fallback_locale', 'en');
+        return $this->name[$locale] ?? $this->name[$fallbackLocale] ?? null;
     }
 
     /**

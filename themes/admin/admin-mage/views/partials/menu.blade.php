@@ -67,6 +67,12 @@
 					<span class="menu-title">{{ __('admin.categories') }}</span>
 				</a>
 			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/catalog/attributes*') ? 'active' : '' }}" href="{{ route('catalog.attributes.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.attributes') }}</span>
+				</a>
+			</div>
 		</div>
 	</div>
 	<!--end:Menu item - Katalog-->

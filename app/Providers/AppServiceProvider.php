@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
             'Modules\Catalog\App\Models\Category' => \Modules\Catalog\App\Models\Category::class,
             'Modules\Catalog\App\Models\Product' => \Modules\Catalog\App\Models\Product::class,
             'Modules\Catalog\App\Models\Brand' => \Modules\Catalog\App\Models\Brand::class,
+            'Modules\Catalog\App\Models\Attribute' => \Modules\Catalog\App\Models\Attribute::class,
+            'Modules\Catalog\App\Models\AttributeValue' => \Modules\Catalog\App\Models\AttributeValue::class,
             'Modules\Media\App\Models\MediaItem' => \Modules\Media\App\Models\MediaItem::class,
             'media' => \Spatie\MediaLibrary\MediaCollections\Models\Media::class,
         ]);

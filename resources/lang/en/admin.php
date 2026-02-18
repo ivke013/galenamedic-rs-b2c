@@ -6,6 +6,7 @@ return [
     'catalog' => 'Catalog',
     'brands' => 'Brands',
     'categories' => 'Categories',
+    'attributes' => 'Attributes',
     'media' => 'Media',
     'orders' => 'Orders',
     'customers' => 'Customers',

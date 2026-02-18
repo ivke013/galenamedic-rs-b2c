@@ -40,6 +40,11 @@
 								<span>{{ __('admin.categories') }}</span>
 							</a>
 						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('catalog.attributes.index') }}" class="{{ request()->is('admin/catalog/attributes*') ? '_active' : '' }}">
+								<span>{{ __('admin.attributes') }}</span>
+							</a>
+						</li>
 					</ul>
 				</div>
 			</li>

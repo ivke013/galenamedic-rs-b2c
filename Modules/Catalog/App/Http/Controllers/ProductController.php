@@ -11,7 +11,10 @@ use Illuminate\Http\RedirectResponse;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\Attribute;
+use Modules\Catalog\App\Models\AttributeValue;
 use Modules\Catalog\App\Services\ProductService;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -92,6 +95,12 @@ class ProductController extends Controller
         $sku = trim((string) $request->input('sku', ''));
         if ($sku !== '') {
             $query->where('sku', 'like', '%' . $sku . '%');
+        }
+
+        // Type filter
+        $type = $request->input('type', '');
+        if (in_array($type, ['simple', 'configurable', 'grouped', 'virtual', 'bundle', 'downloadable'], true)) {
+            $query->where('type', $type);
         }
 
         // Sort
@@ -177,6 +186,7 @@ class ProductController extends Controller
                 'price_from' => $request->input('price_from', ''),
                 'price_to' => $request->input('price_to', ''),
                 'sku' => $request->input('sku', ''),
+                'type' => $request->input('type', ''),
                 'sort_by' => $request->input('sort_by', 'id'),
                 'sort_dir' => $request->input('sort_dir', 'desc'),
                 'per_page' => $perPage,
@@ -285,11 +295,39 @@ class ProductController extends Controller
     /**
      * Show the form for creating a new product
      * 
+     * @param Request $request
      * @return \Illuminate\View\View
      */
-    public function create()
+    public function create(Request $request)
     {
-        return view('catalog::products.create');
+        $type = $request->query('type', Product::TYPE_SIMPLE);
+        
+        // Validate product type
+        if (!in_array($type, array_keys(Product::getAvailableTypes()), true)) {
+            $type = Product::TYPE_SIMPLE;
+        }
+
+        $brands = Brand::where('status', 'active')->orderBy('name')->get();
+        $categories = Category::orderBy('name')->get();
+
+        // Return different view based on product type
+        $viewMap = [
+            Product::TYPE_SIMPLE => 'catalog::products.create-simple',
+            Product::TYPE_CONFIGURABLE => 'catalog::products.create-configurable',
+            Product::TYPE_GROUPED => 'catalog::products.create-grouped',
+            Product::TYPE_VIRTUAL => 'catalog::products.create-virtual',
+            Product::TYPE_BUNDLE => 'catalog::products.create-bundle',
+            Product::TYPE_DOWNLOADABLE => 'catalog::products.create-downloadable',
+        ];
+
+        $view = $viewMap[$type] ?? 'catalog::products.create-simple';
+
+        return view($view, [
+            'type' => $type,
+            'brands' => $brands,
+            'categories' => $categories,
+            'availableTypes' => Product::getAvailableTypes(),
+        ]);
     }
 
     /**
@@ -300,9 +338,18 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
-        // TODO: Add form request validation
+        $type = $request->input('type', Product::TYPE_SIMPLE);
+        
+        // Validate product type
+        if (!in_array($type, array_keys(Product::getAvailableTypes()), true)) {
+            return redirect()->back()->with('error', __('catalog::catalog.invalid_product_type'));
+        }
+
+        // TODO: Add form request validation based on product type
         $product = $this->productService->create($request->all());
-        return redirect()->route('catalog.products.index');
+        
+        return redirect()->route('catalog.products.index')
+            ->with('success', __('catalog::catalog.product_created'));
     }
 
     /**
@@ -324,7 +371,35 @@ class ProductController extends Controller
      */
     public function edit(Product $product)
     {
-        return view('catalog::products.edit', compact('product'));
+        $type = $product->type ?? Product::TYPE_SIMPLE;
+        
+        // Validate product type
+        if (!in_array($type, array_keys(Product::getAvailableTypes()), true)) {
+            $type = Product::TYPE_SIMPLE;
+        }
+
+        $brands = Brand::where('status', 'active')->orderBy('name')->get();
+        $categories = Category::orderBy('name')->get();
+
+        // Return different view based on product type
+        $viewMap = [
+            Product::TYPE_SIMPLE => 'catalog::products.edit-simple',
+            Product::TYPE_CONFIGURABLE => 'catalog::products.edit-configurable',
+            Product::TYPE_GROUPED => 'catalog::products.edit-grouped',
+            Product::TYPE_VIRTUAL => 'catalog::products.edit-virtual',
+            Product::TYPE_BUNDLE => 'catalog::products.edit-bundle',
+            Product::TYPE_DOWNLOADABLE => 'catalog::products.edit-downloadable',
+        ];
+
+        $view = $viewMap[$type] ?? 'catalog::products.edit-simple';
+
+        return view($view, [
+            'product' => $product,
+            'type' => $type,
+            'brands' => $brands,
+            'categories' => $categories,
+            'availableTypes' => Product::getAvailableTypes(),
+        ]);
     }
 
     /**
@@ -350,7 +425,7 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         $this->productService->delete($product);
-        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.product_deleted', [], 'Product deleted successfully.'));
+        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.product_deleted'));
     }
 
     /**
@@ -362,12 +437,12 @@ class ProductController extends Controller
         $ids = array_filter(array_map('intval', $ids));
 
         if (empty($ids)) {
-            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.no_products_selected', [], 'No products selected.'));
+            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.no_products_selected'));
         }
 
         Product::whereIn('id', $ids)->delete();
 
-        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.products_deleted', ['count' => count($ids)], count($ids) . ' products deleted successfully.'));
+        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.products_deleted', ['count' => count($ids)]));
     }
 
     /**
@@ -380,15 +455,368 @@ class ProductController extends Controller
         $status = $request->input('status', 'active');
 
         if (empty($ids)) {
-            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.no_products_selected', [], 'No products selected.'));
+            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.no_products_selected'));
         }
 
         if (!in_array($status, ['active', 'inactive', 'draft'], true)) {
-            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.invalid_status', [], 'Invalid status.'));
+            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.invalid_status'));
         }
 
         Product::whereIn('id', $ids)->update(['status' => $status]);
 
-        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.products_updated', ['count' => count($ids)], count($ids) . ' products updated successfully.'));
+        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.products_updated', ['count' => count($ids)]));
+    }
+
+    /**
+     * Get configurable attributes for a product
+     */
+    public function getConfigurableAttributes(Product $product): JsonResponse
+    {
+        try {
+            if (!$product->isConfigurable()) {
+                return response()->json(['error' => 'Product is not configurable'], 400);
+            }
+
+            $available = Attribute::where('type', 'select')
+                ->with('values')
+                ->get()
+                ->map(function ($attr) {
+                    return [
+                        'id' => $attr->id,
+                        'name' => $attr->getName() ?? 'Unnamed Attribute',
+                    ];
+                })
+                ->values();
+
+            $selected = $product->configurableAttributes()->pluck('attributes.id')->toArray();
+
+            return response()->json([
+                'available' => $available,
+                'selected' => $selected,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Error loading configurable attributes: ' . $e->getMessage(), [
+                'product_id' => $product->id,
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json([
+                'error' => 'Error loading attributes: ' . $e->getMessage(),
+                'available' => [],
+                'selected' => [],
+            ], 500);
+        }
+    }
+
+    /**
+     * Save configurable attributes for a product
+     */
+    public function saveConfigurableAttributes(Request $request, Product $product): JsonResponse
+    {
+        if (!$product->isConfigurable()) {
+            return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
+        }
+
+        $attributeIds = $request->input('attribute_ids', []);
+        $attributeIds = array_filter(array_map('intval', $attributeIds));
+
+        // Sync configurable attributes
+        $product->configurableAttributes()->sync($attributeIds);
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Get attribute values for selected attributes
+     */
+    public function getAttributeValues(Request $request, Product $product): JsonResponse
+    {
+        $attributeIds = $request->input('attributes', '');
+        $attributeIds = array_filter(array_map('intval', explode(',', $attributeIds)));
+
+        if (empty($attributeIds)) {
+            return response()->json([]);
+        }
+
+        $attributes = Attribute::whereIn('id', $attributeIds)
+            ->with('values')
+            ->get();
+
+        $result = [];
+        foreach ($attributes as $attr) {
+            $result[$attr->id] = [
+                'id' => $attr->id,
+                'name' => $attr->getName(),
+                'values' => $attr->values->map(function ($val) {
+                    return [
+                        'id' => $val->id,
+                        'value' => $val->getValue(),
+                    ];
+                })->toArray(),
+            ];
+        }
+
+        return response()->json($result);
+    }
+
+    /**
+     * Get variants (child products) for a configurable product
+     */
+    public function getVariants(Product $product): JsonResponse
+    {
+        if (!$product->isConfigurable()) {
+            return response()->json(['error' => 'Product is not configurable'], 400);
+        }
+
+        $variants = $product->children()
+            ->with(['attributes' => function ($query) use ($product) {
+                $configurableAttrIds = $product->configurableAttributes()->pluck('attributes.id')->toArray();
+                $query->whereIn('attributes.id', $configurableAttrIds);
+            }])
+            ->get()
+            ->map(function ($variant) {
+                $attributes = [];
+                foreach ($variant->attributes as $attr) {
+                    $value = $attr->pivot->value ?? null;
+                    if ($value) {
+                        $attributes[$attr->getName()] = $value;
+                    }
+                }
+
+                return [
+                    'id' => $variant->id,
+                    'sku' => $variant->sku,
+                    'price' => $variant->price,
+                    'quantity' => 0, // TODO: Add quantity column to products table or use inventory table
+                    'status' => $variant->status,
+                    'attributes' => $attributes,
+                ];
+            });
+
+        return response()->json(['variants' => $variants]);
+    }
+
+    /**
+     * Generate variants for a configurable product
+     */
+    public function generateVariants(Request $request, Product $product): JsonResponse
+    {
+        if (!$product->isConfigurable()) {
+            return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
+        }
+
+        $attributeIds = $request->input('attribute_ids', []);
+        $attributeIds = array_filter(array_map('intval', $attributeIds));
+
+        if (empty($attributeIds)) {
+            return response()->json(['success' => false, 'message' => 'No attributes selected'], 400);
+        }
+
+        // Get attributes with their values
+        $attributes = Attribute::whereIn('id', $attributeIds)
+            ->with('values')
+            ->get();
+
+        if ($attributes->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'No attributes found'], 400);
+        }
+
+        // Generate all combinations
+        $combinations = $this->generateCombinations($attributes);
+
+        DB::beginTransaction();
+        try {
+            $count = 0;
+            foreach ($combinations as $combination) {
+                // Check if variant already exists
+                $existing = $product->children()
+                    ->whereHas('attributes', function ($q) use ($combination) {
+                        foreach ($combination as $attrId => $valueId) {
+                            $q->where('attributes.id', $attrId)
+                              ->where('product_attribute.value', $valueId);
+                        }
+                    })
+                    ->first();
+
+                if ($existing) {
+                    continue; // Skip if variant already exists
+                }
+
+                // Create variant product
+                $variant = Product::create([
+                    'type' => Product::TYPE_SIMPLE,
+                    'parent_id' => $product->id,
+                    'sku' => $product->sku . '-' . uniqid(),
+                    'name' => $product->name,
+                    'price' => $product->price,
+                    'status' => 'draft',
+                    'brand_id' => $product->brand_id,
+                ]);
+
+                // Attach attribute values
+                foreach ($combination as $attrId => $valueId) {
+                    $attr = $attributes->find($attrId);
+                    if ($attr) {
+                        $attrValue = $attr->values->find($valueId);
+                        if ($attrValue) {
+                            $variant->attributes()->attach($attrId, [
+                                'value' => $attrValue->getValue(),
+                            ]);
+                        }
+                    }
+                }
+
+                // Link to configurable product
+                DB::table('product_configurable_links')->insert([
+                    'parent_id' => $product->id,
+                    'child_id' => $variant->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $count++;
+            }
+
+            DB::commit();
+            return response()->json(['success' => true, 'count' => $count]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Generate all combinations of attribute values
+     */
+    private function generateCombinations($attributes): array
+    {
+        if ($attributes->isEmpty()) {
+            return [];
+        }
+
+        $combinations = [[]];
+
+        foreach ($attributes as $attr) {
+            $newCombinations = [];
+            foreach ($combinations as $combination) {
+                foreach ($attr->values as $value) {
+                    $newCombination = $combination;
+                    $newCombination[$attr->id] = $value->id;
+                    $newCombinations[] = $newCombination;
+                }
+            }
+            $combinations = $newCombinations;
+        }
+
+        return $combinations;
+    }
+
+    /**
+     * Save or update a variant
+     */
+    public function saveVariant(Request $request, Product $product): JsonResponse
+    {
+        if (!$product->isConfigurable()) {
+            return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
+        }
+
+        $variantId = $request->input('variant_id');
+        $sku = $request->input('sku');
+        $price = $request->input('price');
+        $status = $request->input('status', 'draft');
+        $attributes = $request->input('attributes', []);
+        // TODO: Handle quantity when inventory system is implemented
+
+        DB::beginTransaction();
+        try {
+            if ($variantId) {
+                // Update existing variant
+                $variant = Product::where('id', $variantId)
+                    ->where('parent_id', $product->id)
+                    ->firstOrFail();
+
+                $variant->update([
+                    'sku' => $sku,
+                    'price' => $price,
+                    'status' => $status,
+                    // TODO: Add quantity column to products table or use inventory table
+                ]);
+
+                // Update attributes
+                $variant->attributes()->detach();
+                $configurableAttrs = $product->configurableAttributes()->get();
+                foreach ($attributes as $attrName => $attrValue) {
+                    $attr = $configurableAttrs->first(function ($a) use ($attrName) {
+                        return $a->getName() === $attrName;
+                    });
+
+                    if ($attr) {
+                        $variant->attributes()->attach($attr->id, ['value' => $attrValue]);
+                    }
+                }
+            } else {
+                // Create new variant
+                $variant = Product::create([
+                    'type' => Product::TYPE_SIMPLE,
+                    'parent_id' => $product->id,
+                    'sku' => $sku,
+                    'name' => $product->name,
+                    'price' => $price,
+                    'status' => $status,
+                    'brand_id' => $product->brand_id,
+                    // TODO: Add quantity column to products table or use inventory table
+                ]);
+
+                // Attach attributes
+                $configurableAttrs = $product->configurableAttributes()->get();
+                foreach ($attributes as $attrName => $attrValue) {
+                    $attr = $configurableAttrs->first(function ($a) use ($attrName) {
+                        return $a->getName() === $attrName;
+                    });
+
+                    if ($attr) {
+                        $variant->attributes()->attach($attr->id, ['value' => $attrValue]);
+                    }
+                }
+
+                // Link to configurable product
+                DB::table('product_configurable_links')->insert([
+                    'parent_id' => $product->id,
+                    'child_id' => $variant->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            DB::commit();
+            return response()->json(['success' => true]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Delete a variant
+     */
+    public function deleteVariant(Product $product, int $variantId): JsonResponse
+    {
+        if (!$product->isConfigurable()) {
+            return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
+        }
+
+        $variant = Product::where('id', $variantId)
+            ->where('parent_id', $product->id)
+            ->firstOrFail();
+
+        // Delete configurable link
+        DB::table('product_configurable_links')
+            ->where('parent_id', $product->id)
+            ->where('child_id', $variantId)
+            ->delete();
+
+        // Delete variant
+        $variant->delete();
+
+        return response()->json(['success' => true]);
     }
 }

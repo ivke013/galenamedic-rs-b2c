@@ -54,7 +54,22 @@ class AttributeValue extends Model
             ->logOnly(['attribute_id', 'value', 'sort_order'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-            ->useLogName(\App\Activity\LogNames::CATALOG);
+            ->useLogName(\App\Activity\LogNames::CATALOG)
+            ->setDescriptionForEvent(function(string $eventName) {
+                $attributeName = $this->attribute ? $this->attribute->getName() : 'Unknown Attribute';
+                $valueName = $this->getValue() ?? 'Unknown Value';
+                
+                switch($eventName) {
+                    case 'created':
+                        return "Attribute value '{$valueName}' added to attribute '{$attributeName}'";
+                    case 'updated':
+                        return "Attribute value '{$valueName}' updated for attribute '{$attributeName}'";
+                    case 'deleted':
+                        return "Attribute value '{$valueName}' deleted from attribute '{$attributeName}'";
+                    default:
+                        return "Attribute value {$eventName}: '{$valueName}' for attribute '{$attributeName}'";
+                }
+            });
     }
 
     /**

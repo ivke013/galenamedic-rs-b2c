@@ -52,7 +52,20 @@ class Attribute extends Model
             ->logOnly(['name', 'type', 'is_filterable'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()
-            ->useLogName(\App\Activity\LogNames::CATALOG);
+            ->useLogName(\App\Activity\LogNames::CATALOG)
+            ->setDescriptionForEvent(function(string $eventName) {
+                $name = $this->getName() ?? 'Unknown';
+                switch($eventName) {
+                    case 'created':
+                        return 'Attribute created: ' . $name;
+                    case 'updated':
+                        return 'Attribute updated: ' . $name;
+                    case 'deleted':
+                        return 'Attribute deleted: ' . $name;
+                    default:
+                        return "Attribute {$eventName}: " . $name;
+                }
+            });
     }
 
     /**
