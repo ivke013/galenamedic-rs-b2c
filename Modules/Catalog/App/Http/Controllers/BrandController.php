@@ -240,7 +240,7 @@ class BrandController extends Controller
 
     public function show(Brand $brand): View
     {
-        $brand->loadCount('products');
+        $brand->load(['products' => fn ($q) => $q->orderBy('id')]);
         return view('catalog::brands.show', ['brand' => $brand]);
     }
 

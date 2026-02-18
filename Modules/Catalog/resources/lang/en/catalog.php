@@ -109,6 +109,8 @@ return [
     'view_all' => 'View all',
     'brand' => 'Brand',
     'add_brand' => 'Add Brand',
+    'view' => 'View',
+    'edit' => 'Edit',
     'edit_brand' => 'Edit Brand',
     'brand_name' => 'Brand Name',
     'brand_created' => 'Brand created successfully.',

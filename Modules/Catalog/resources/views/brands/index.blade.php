@@ -104,7 +104,7 @@
                             @endif
                         </td>
                         <td>
-                            <span class="text-gray-800 fw-bold">{{ $brand->getName() ?? '—' }}</span>
+                            <a href="{{ route('catalog.brands.show', $brand) }}" class="text-gray-800 fw-bold text-hover-primary">{{ $brand->getName() ?? '—' }}</a>
                         </td>
                         <td><code class="text-gray-600">{{ $brand->getSlug() ?? '—' }}</code></td>
                         <td>{{ $brand->products_count ?? 0 }}</td>
@@ -115,7 +115,8 @@
                                 <span class="badge badge-light-secondary">{{ __('catalog::catalog.inactive') }}</span>
                             @endif
                         </td>
-                        <td class="text-end">
+                            <td class="text-end">
+                            <a href="{{ route('catalog.brands.show', $brand) }}" class="btn btn-sm btn-light me-2">{{ __('catalog::catalog.view') }}</a>
                             <a href="{{ route('catalog.brands.edit', $brand) }}" class="btn btn-sm btn-light btn-active-primary me-2">{{ __('catalog::catalog.edit_brand') }}</a>
                             <form action="{{ route('catalog.brands.destroy', $brand) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('catalog::catalog.delete_confirm') }}');">
                                 @csrf

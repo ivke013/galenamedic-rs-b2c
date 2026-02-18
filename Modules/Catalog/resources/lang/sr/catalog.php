@@ -109,6 +109,8 @@ return [
     'view_all' => 'Svi brendovi',
     'brand' => 'Brend',
     'add_brand' => 'Dodaj brend',
+    'view' => 'Pregled',
+    'edit' => 'Izmeni',
     'edit_brand' => 'Izmeni brend',
     'brand_name' => 'Naziv brenda',
     'brand_created' => 'Brend je uspešno kreiran.',
