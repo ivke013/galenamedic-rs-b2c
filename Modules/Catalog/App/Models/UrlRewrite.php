@@ -8,6 +8,7 @@ use Modules\Store\App\Models\Store;
 class UrlRewrite extends Model
 {
     public const ENTITY_CATEGORY = 'category';
+    public const ENTITY_BRAND = 'brand';
     public const ENTITY_PRODUCT = 'product';
     public const ENTITY_CMS_PAGE = 'cms_page';
     public const ENTITY_BLOG_POST = 'blog_post';

@@ -3,8 +3,11 @@
 namespace Modules\Catalog\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Modules\Catalog\App\Casts\TranslatableAttribute;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * Brand Model
@@ -16,9 +19,9 @@ use Spatie\Activitylog\LogOptions;
  * 
  * @package Modules\Catalog\App\Models
  */
-class Brand extends Model
+class Brand extends Model implements HasMedia
 {
-    use LogsActivity;
+    use LogsActivity, InteractsWithMedia;
 
     /**
      * The attributes that are mass assignable.
@@ -34,16 +37,17 @@ class Brand extends Model
         'meta_description', // JSON structure for translations (SEO - override-able per language)
         'seo_data', // JSON structure for additional SEO data per language
         'status', // active, inactive
+        'website_url', // link to brand's website
     ];
 
     /**
      * The attributes that should be cast.
-     * 
+     *
      * @var array<string, string>
      */
     protected $casts = [
-        'name' => 'array',
-        'slug' => 'array',
+        'name' => TranslatableAttribute::class,
+        'slug' => TranslatableAttribute::class,
         'description' => 'array',
         'meta_title' => 'array',
         'meta_description' => 'array',
@@ -55,6 +59,11 @@ class Brand extends Model
      * 
      * @return LogOptions
      */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('logo')->singleFile();
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -147,6 +156,16 @@ class Brand extends Model
         // Fallback to description
         $description = $this->description[$locale] ?? $this->description[$fallbackLocale] ?? null;
         return $description;
+    }
+
+    /**
+     * Get translatable description for current locale
+     */
+    public function getDescription(?string $locale = null): ?string
+    {
+        $locale = $locale ?? app()->getLocale();
+        $fallback = config('app.fallback_locale', 'en');
+        return $this->description[$locale] ?? $this->description[$fallback] ?? null;
     }
 
     /**

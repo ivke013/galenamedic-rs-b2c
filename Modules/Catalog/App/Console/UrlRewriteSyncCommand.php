@@ -5,15 +5,17 @@ namespace Modules\Catalog\App\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\UrlRewrite;
+use Modules\Catalog\App\Services\BrandService;
 
 class UrlRewriteSyncCommand extends Command
 {
-    protected $signature = 'catalog:url-rewrite-sync {--entity=category : Entity type to sync (category, product, etc.)}';
+    protected $signature = 'catalog:url-rewrite-sync {--entity=category : Entity type to sync (category, brand, all)}';
 
-    protected $description = 'Resync url_rewrite from category_store (categories)';
+    protected $description = 'Resync url_rewrite from category_store (categories) and/or brands';
 
-    public function handle(): int
+    public function handle(BrandService $brandService): int
     {
         if (!Schema::hasTable('url_rewrite')) {
             $this->error('Table url_rewrite does not exist.');
@@ -21,14 +23,27 @@ class UrlRewriteSyncCommand extends Command
         }
 
         $entity = $this->option('entity');
-        if ($entity !== 'category') {
-            $this->warn('Only category sync is implemented.');
+
+        if (!in_array($entity, ['category', 'brand', 'all'])) {
+            $this->warn('Supported entities: category, brand, all');
             return 0;
         }
 
+        if (in_array($entity, ['category', 'all'])) {
+            $this->syncCategories();
+        }
+        if (in_array($entity, ['brand', 'all'])) {
+            $this->syncBrands($brandService);
+        }
+
+        return 0;
+    }
+
+    protected function syncCategories(): void
+    {
         if (!Schema::hasTable('category_store')) {
             $this->error('Table category_store does not exist.');
-            return 1;
+            return;
         }
 
         DB::table('url_rewrite')->where('entity_type', 'category')->delete();
@@ -59,7 +74,23 @@ class UrlRewriteSyncCommand extends Command
         $bar->finish();
         $this->newLine();
         $this->info("Synced {$rows->count()} category url rewrites.");
+    }
 
-        return 0;
+    protected function syncBrands(BrandService $brandService): void
+    {
+        DB::table('url_rewrite')->where('entity_type', UrlRewrite::ENTITY_BRAND)->delete();
+
+        $brands = Brand::where('status', 'active')->get();
+        $bar = $this->output->createProgressBar($brands->count());
+        $bar->start();
+
+        foreach ($brands as $brand) {
+            $brandService->syncBrandToUrlRewrite($brand, null, false);
+            $bar->advance();
+        }
+
+        $bar->finish();
+        $this->newLine();
+        $this->info("Synced {$brands->count()} brand url rewrites.");
     }
 }

@@ -4,6 +4,7 @@ return [
     'dashboard' => 'Dashboard',
     'products' => 'Products',
     'catalog' => 'Catalog',
+    'brands' => 'Brands',
     'categories' => 'Categories',
     'media' => 'Media',
     'orders' => 'Orders',

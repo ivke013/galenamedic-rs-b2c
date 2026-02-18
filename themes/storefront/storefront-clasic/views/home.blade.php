@@ -102,6 +102,40 @@
             </div>
         </div>
         @endif
+
+        {{-- Brands Section --}}
+        @if(!empty($brands) && $brands->isNotEmpty())
+        <div class="mb-12">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">{{ __('catalog::catalog.brands') }}</h2>
+                <a href="{{ route('storefront.brands.index') }}" class="text-gray-600 hover:text-gray-900 text-sm font-medium">
+                    {{ __('catalog::catalog.view_all') }} →
+                </a>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                @foreach($brands as $brand)
+                    @php
+                        $brandUrl = $brand->getSlug() ? route('storefront.url', ['path' => 'brend/' . $brand->getSlug()]) : '#';
+                    @endphp
+                    <a href="{{ $brandUrl }}" class="flex flex-col items-center gap-2 bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md hover:border-gray-300 transition-all group">
+                        @if($brand->getFirstMediaUrl('logo'))
+                            <div class="w-16 h-16 flex items-center justify-center bg-gray-50 rounded overflow-hidden">
+                                <img src="{{ $brand->getFirstMediaUrl('logo') }}" alt="{{ $brand->getName() }}" class="max-w-full max-h-full object-contain group-hover:opacity-80 transition-opacity">
+                            </div>
+                        @else
+                            <div class="w-16 h-16 flex items-center justify-center bg-gray-100 rounded text-gray-400">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg>
+                            </div>
+                        @endif
+                        <span class="font-medium text-gray-900 text-center text-sm truncate w-full">{{ $brand->getName() }}</span>
+                        @if(($brand->products_count ?? 0) > 0)
+                            <span class="text-xs text-gray-500">{{ $brand->products_count }} {{ __('catalog::catalog.products') }}</span>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+        </div>
+        @endif
     </div>
 </div>
 @endsection

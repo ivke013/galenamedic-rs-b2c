@@ -207,6 +207,23 @@ class MediaService
     }
 
     /**
+     * Get or create a folder by name (under optional parent).
+     */
+    public function getOrCreateFolderByName(string $name, ?int $parentId = null): MediaFolder
+    {
+        $folder = MediaFolder::where('name', $name)->where('parent_id', $parentId)->first();
+        if (!$folder) {
+            $maxPosition = MediaFolder::where('parent_id', $parentId)->max('position') ?? 0;
+            $folder = MediaFolder::create([
+                'name' => $name,
+                'parent_id' => $parentId,
+                'position' => $maxPosition + 1,
+            ]);
+        }
+        return $folder;
+    }
+
+    /**
      * Get root folders (for sidebar tree) with media count.
      */
     public function getRootFolders(): \Illuminate\Database\Eloquent\Collection

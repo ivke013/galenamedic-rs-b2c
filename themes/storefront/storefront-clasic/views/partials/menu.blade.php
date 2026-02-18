@@ -2,6 +2,7 @@
 @php $menuCategories = $menuCategories ?? collect(); @endphp
 <div class="hidden sm:flex items-center gap-1">
     <a href="{{ url('/') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">{{ __('catalog::catalog.home', [], 'Home') }}</a>
+    <a href="{{ route('storefront.brands.index') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">{{ __('catalog::catalog.brands') }}</a>
     @if($menuCategories->isNotEmpty())
     <div class="relative group" x-data="{ categoriesOpen: false }" @click.outside="categoriesOpen = false">
         <button type="button" @click="categoriesOpen = !categoriesOpen" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium inline-flex items-center gap-1" aria-expanded="false" aria-haspopup="true" id="categories-menu-button">

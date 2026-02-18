@@ -4,6 +4,7 @@ return [
     'dashboard' => 'Kontrolna tabla',
     'products' => 'Proizvodi',
     'catalog' => 'Katalog',
+    'brands' => 'Brendovi',
     'categories' => 'Kategorije',
     'media' => 'Media',
     'orders' => 'Porudžbine',

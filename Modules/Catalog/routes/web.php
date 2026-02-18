@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use Modules\Catalog\App\Http\Controllers\CatalogController;
 use Modules\Catalog\App\Http\Controllers\ProductController;
 use Modules\Catalog\App\Http\Controllers\CategoryController;
+use Modules\Catalog\App\Http\Controllers\BrandController;
+use Modules\Catalog\App\Http\Controllers\StorefrontBrandController;
 use Modules\Catalog\App\Http\Controllers\StorefrontCategoryController;
 use Modules\Catalog\App\Http\Controllers\UrlRewriteDispatcherController;
 
@@ -25,6 +27,9 @@ Route::group([], function () {
 // Admin routes: Proizvodi, Katalog (categories)
 Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->group(function () {
     Route::resource('products', ProductController::class)->names('products');
+    Route::get('brands/suggest-slug', [BrandController::class, 'suggestSlug'])->name('brands.suggest-slug');
+    Route::get('brands/check-slug', [BrandController::class, 'checkSlug'])->name('brands.check-slug');
+    Route::resource('brands', BrandController::class)->names('brands');
     Route::get('categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
     Route::get('categories/suggest-slug', [CategoryController::class, 'suggestSlug'])->name('categories.suggest-slug');
     Route::get('categories/check-slug', [CategoryController::class, 'checkSlug'])->name('categories.check-slug');
@@ -35,6 +40,9 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::put('categories/{category}/products/reorder', [CategoryController::class, 'reorderProducts'])->name('categories.products.reorder');
     Route::resource('categories', CategoryController::class)->names('categories')->except(['create', 'edit']);
 });
+
+// Storefront: brands index page (before catch-all)
+Route::get('/brendovi', [StorefrontBrandController::class, 'index'])->name('storefront.brands.index');
 
 // Storefront: Magento-style URL rewrite - catch-all (MUST be last)
 // Resolves /{path} for categories, products, pages, blog, etc.

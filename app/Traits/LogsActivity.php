@@ -52,6 +52,7 @@ trait LogsActivity
         $logNameMap = [
             'Product' => LogNames::CATALOG,
             'Category' => LogNames::CATALOG,
+            'Brand' => LogNames::CATALOG,
             'Order' => LogNames::ORDERS,
             'OrderItem' => LogNames::ORDERS,
             'Page' => LogNames::CMS,

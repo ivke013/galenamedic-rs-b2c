@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
+use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
 
@@ -46,9 +47,18 @@ class StorefrontHomeController extends Controller
             $featuredCategories = $featuredCategories->sortBy(fn ($c) => $positions[$c->id] ?? 999)->values()->take(6);
         }
 
+        $brands = Brand::query()
+            ->where('status', 'active')
+            ->withCount('products')
+            ->get()
+            ->sortBy(fn ($b) => $b->getName())
+            ->values()
+            ->take(12);
+
         return view('home', [
             'featuredProducts' => $featuredProducts,
             'featuredCategories' => $featuredCategories,
+            'brands' => $brands,
         ]);
     }
 }
