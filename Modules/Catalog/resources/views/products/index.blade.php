@@ -3,6 +3,13 @@
 @push('styles')
 <style>
 /* Magento-style Products Admin - Smaller fonts */
+/* Osiguraj da toolbar uvek bude iznad page-main-actions */
+#kt_header,
+.toolbar,
+header {
+    z-index: 1000 !important;
+}
+
 .page-main-actions {
     background: #fff;
     border-bottom: 1px solid #e3e3e3;
@@ -10,7 +17,7 @@
     margin: 0 0 1rem 0;
     transition: all 0.3s ease;
     position: relative;
-    z-index: 10; /* Iznad toolbara kada se skroluje */
+    z-index: 100; /* Veći od search header-a (99) da dropdown bude iznad, ali manji od toolbara (1000) */
 }
 
 @media (max-width: 768px) {
@@ -87,46 +94,99 @@
 .actions-split {
     position: relative;
     display: inline-flex;
-    align-items: stretch;
-    border-radius: 0.3rem;
+    align-items: stretch; /* Isti height za oba elementa */
+    border-radius: 0;
     overflow: visible;
-    z-index: 20; /* Iznad page-main-actions ali ispod toolbara */
+    z-index: 999; /* Iznad svih divova ali ispod toolbara */
+}
+
+/* Primary buttons styling */
+.action-default.primary,
+.btn-primary,
+.btn.btn-primary,
+button.primary,
+button.btn-primary {
+    background-color: #eb5202 !important;
+    border-color: #eb5202 !important;
+    color: #fff !important;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25) !important;
+    letter-spacing: .025em !important;
+    padding-bottom: .6875em !important;
+    padding-top: .6875em !important;
+    border: 1px solid !important;
+    border-radius: 0 !important;
+    font-weight: 600 !important;
+    line-height: 1.36 !important;
+    padding: .6rem 1em .6rem !important;
+    text-align: center !important;
+    vertical-align: baseline !important;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.action-toggle.primary {
+    background-color: #eb5202 !important;
+    border-color: #eb5202 !important;
+    color: #fff !important;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25) !important;
+    letter-spacing: .025em !important;
+    padding-bottom: .6875em !important;
+    padding-top: .6875em !important;
+    border: 1px solid !important;
+    border-radius: 0 !important;
+    font-weight: 600 !important;
+    line-height: 1.36 !important;
+    padding: .6rem 1em .6rem !important;
+    text-align: center !important;
+    vertical-align: baseline !important;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, border-color 0.2s;
 }
 
 .action-default.primary {
-    background: #1e1e2d;
-    border: 1px solid #1e1e2d;
-    color: #fff;
-    padding: 0.5rem 1rem;
-    font-size: 1.1rem;
-    font-weight: normal;
-    border-radius: 0;
-    cursor: pointer;
-    text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    transition: background 0.2s, border-color 0.2s;
-    height: 2.5rem;
     border-right: 1px solid rgba(255,255,255,0.2);
 }
 
-.action-default.primary:hover {
-    background: #2a2a3d;
-    border-color: #2a2a3d;
-    color: #fff;
+.action-default.primary:hover,
+.btn-primary:hover,
+.btn.btn-primary:hover,
+button.primary:hover,
+button.btn-primary:hover {
+    background-color: #d04a02 !important;
+    border-color: #d04a02 !important;
+    color: #fff !important;
 }
 
-.action-default.primary:focus {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(30, 30, 45, 0.2);
+.action-toggle.primary:hover {
+    background-color: #d04a02 !important;
+    border-color: #d04a02 !important;
+    color: #fff !important;
+}
+
+.action-default.primary:focus,
+.btn-primary:focus,
+.btn.btn-primary:focus,
+button.primary:focus,
+button.btn-primary:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(235, 82, 2, 0.2) !important;
+}
+
+.action-toggle.primary:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(235, 82, 2, 0.2) !important;
 }
 
 .action-toggle {
-    background: #1e1e2d;
-    border: 1px solid #1e1e2d;
+    background: #eb5202;
+    border: 1px solid #eb5202;
     color: #fff;
-    padding: 0.5rem 0.7rem;
+    padding: .6rem 1em .6rem;
     font-size: 1.1rem;
     border-left: 1px solid rgba(255,255,255,0.2);
     border-radius: 0;
@@ -137,8 +197,16 @@
     justify-content: center;
     min-width: 2.5rem;
     width: 2.5rem;
-    height: 2.5rem;
     transition: transform 0.2s, background 0.2s, border-color 0.2s;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25);
+    font-weight: 600;
+    line-height: 1.36;
+    vertical-align: baseline;
+}
+
+.action-toggle:hover {
+    background: #d04a02;
+    border-color: #d04a02;
 }
 
 .action-toggle::after {
@@ -162,7 +230,7 @@
     top: 100%;
     right: 0;
     left: auto;
-    z-index: 30; /* Iznad actions-split ali ispod toolbara */
+    z-index: 1000; /* Iznad svih divova ali ispod toolbara (toolbar ima z-index 1000+) */
     display: none;
     min-width: 20rem;
     max-width: 25rem;
@@ -409,8 +477,7 @@
     border-top: 1px solid #e3e3e3;
 }
 
-.action-tertiary,
-.action-secondary {
+.action-tertiary {
     padding: 0.5rem 1.2rem;
     font-size: 1.1rem;
     border-radius: 0.3rem;
@@ -420,15 +487,41 @@
     color: #303030;
 }
 
-.action-secondary {
-    background: #1e1e2d;
-    border-color: #1e1e2d;
-    color: #fff;
+/* Secondary buttons styling */
+.action-secondary,
+.btn-secondary,
+.btn.btn-secondary,
+button.secondary,
+button.btn-secondary {
+    background-color: #514943 !important;
+    border-color: #514943 !important;
+    color: #fff !important;
+    text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3) !important;
+    font-size: 1.6rem !important;
+    letter-spacing: .025em !important;
+    padding-bottom: .6875em !important;
+    padding-top: .6875em !important;
+    border: 1px solid !important;
+    border-radius: 0 !important;
+    display: inline-block !important;
+    font-weight: 600 !important;
+    line-height: 1.36 !important;
+    padding: .6rem 1em .6rem !important;
+    text-align: center !important;
+    vertical-align: baseline !important;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, border-color 0.2s;
 }
 
-.action-secondary:hover {
-    background: #2a2a3d;
-    border-color: #2a2a3d;
+.action-secondary:hover,
+.btn-secondary:hover,
+.btn.btn-secondary:hover,
+button.secondary:hover,
+button.btn-secondary:hover {
+    background-color: #3d3d3d !important;
+    border-color: #3d3d3d !important;
+    color: #fff !important;
 }
 
 .admin__data-grid {
