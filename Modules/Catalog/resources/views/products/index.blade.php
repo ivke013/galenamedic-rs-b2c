@@ -8,6 +8,9 @@
     border-bottom: 1px solid #e3e3e3;
     padding: 1rem 1.5rem;
     margin: 0 0 1rem 0;
+    transition: all 0.3s ease;
+    position: relative;
+    z-index: 10; /* Iznad toolbara kada se skroluje */
 }
 
 @media (max-width: 768px) {
@@ -87,7 +90,7 @@
     align-items: stretch;
     border-radius: 0.3rem;
     overflow: visible;
-    z-index: 100;
+    z-index: 20; /* Iznad page-main-actions ali ispod toolbara */
 }
 
 .action-default.primary {
@@ -159,7 +162,7 @@
     top: 100%;
     right: 0;
     left: auto;
-    z-index: 1001;
+    z-index: 30; /* Iznad actions-split ali ispod toolbara */
     display: none;
     min-width: 20rem;
     max-width: 25rem;
@@ -197,7 +200,11 @@
     border-bottom: 1px solid #e3e3e3;
     padding: 1rem 1.5rem;
     margin: 0;
+    transition: all 0.3s ease;
+    position: relative;
+    z-index: 99;
 }
+
 
 .admin__data-grid-header-row {
     display: flex;
@@ -465,20 +472,22 @@
 }
 
 .admin__data-grid thead {
-    background: #f5f5f5;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    border-bottom: 2px solid #e3e3e3;
+    background-color: #514943;
+    border: .1rem solid #8a837f;
+    border-left-color: transparent;
 }
 
 .admin__data-grid th {
-    padding: 1rem;
+    background-color: #514943;
+    border-top: .1rem solid #8a837f;
+    border-bottom: .1rem solid #8a837f;
+    border-left: transparent;
+    border-right: .1rem solid #8a837f;
+    color: #fff;
+    font-weight: 600;
+    padding: 0.5rem 0.75rem;
     text-align: left;
-    font-weight: 500;
     font-size: 1rem;
-    color: #303030;
-    border-bottom: 1px solid #e3e3e3;
     white-space: nowrap;
 }
 
@@ -489,7 +498,7 @@
 }
 
 .admin__data-grid th._sortable a {
-    color: #303030;
+    color: #f7f3eb;
     text-decoration: none;
     display: flex;
     align-items: center;
@@ -498,13 +507,13 @@
 }
 
 .admin__data-grid th._sortable:hover {
-    background: #e8e8e8;
+    background: #5a524c;
 }
 
 .admin__data-grid th._sortable a::after {
     content: '⇅';
     font-size: 0.9rem;
-    color: rgba(48, 48, 48, 0.5);
+    color: rgba(247, 243, 235, 0.5);
     opacity: 0.5;
     margin-left: 0.5rem;
 }
@@ -512,19 +521,29 @@
 .admin__data-grid th._sortable._ascend a::after {
     content: '↑';
     opacity: 1;
-    color: #303030;
+    color: #f7f3eb;
 }
 
 .admin__data-grid th._sortable._descend a::after {
     content: '↓';
     opacity: 1;
-    color: #303030;
+    color: #f7f3eb;
 }
 
 .admin__data-grid td {
-    padding: 1rem;
+    padding: 0.5rem 0.75rem;
     border-bottom: 1px solid #e3e3e3;
+    border-right: .1rem dashed #d6d6d6;
     color: #303030;
+    font-size: 0.9rem;
+}
+
+.admin__data-grid tbody tr:nth-child(odd) {
+    background: #fff;
+}
+
+.admin__data-grid tbody tr:nth-child(even) {
+    background: #f5f5f5;
 }
 
 .admin__data-grid tbody tr:hover {
@@ -545,8 +564,9 @@
     width: 5rem;
     height: 5rem;
     object-fit: cover;
-    border-radius: 0.3rem;
-    background: #f8f8f8;
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    text-align: center;
 }
 
 .admin__data-grid-pager-wrap {
@@ -1409,11 +1429,11 @@
                         @if($product->getFirstMediaUrl('image'))
                             <img src="{{ $product->getFirstMediaUrl('image') }}" alt="{{ $product->getName() }}" class="product-thumbnail">
                         @else
-                            <div class="product-thumbnail" style="display: flex; align-items: center; justify-content: center; color: #999; font-size: 1.1rem;">No image</div>
+                            <div class="product-thumbnail" style="display: flex; align-items: center; justify-content: center; color: #999; font-size: 0.9rem;">No image</div>
                         @endif
                     </td>
                     <td data-column="name">
-                        <a href="{{ route('catalog.products.edit', $product) }}" style="color: #007bdb; text-decoration: none; font-weight: 500; font-size: 1.1rem;">{{ $product->getName() }}</a>
+                        <a href="{{ route('catalog.products.edit', $product) }}" style="color: #303030; text-decoration: none; font-weight: 500;">{{ $product->getName() }}</a>
                     </td>
                     <td data-column="type">
                         @php
@@ -1435,13 +1455,13 @@
                     <td data-column="salable_quantity">-</td>
                     <td data-column="visibility">Catalog, Search</td>
                     <td data-column="status">
-                        <span style="padding: 0.3rem 0.8rem; border-radius: 0.3rem; font-size: 1.1rem; background: {{ $product->status === 'active' ? '#d4edda' : ($product->status === 'inactive' ? '#f8d7da' : '#fff3cd') }}; color: {{ $product->status === 'active' ? '#155724' : ($product->status === 'inactive' ? '#721c24' : '#856404') }}; display: inline-block;">
+                        <span style="padding: 0.3rem 0.8rem; border-radius: 0.3rem; font-size: 0.9rem; background: {{ $product->status === 'active' ? '#d4edda' : ($product->status === 'inactive' ? '#f8d7da' : '#fff3cd') }}; color: {{ $product->status === 'active' ? '#155724' : ($product->status === 'inactive' ? '#721c24' : '#856404') }}; display: inline-block;">
                             {{ ucfirst($product->status) }}
                         </span>
                     </td>
                     <td data-column="websites">Main Website</td>
                     <td data-column="action">
-                        <a href="{{ route('catalog.products.edit', $product) }}" style="color: #007bdb; text-decoration: none; font-weight: 500;">Edit</a>
+                        <a href="{{ route('catalog.products.edit', $product) }}" style="color: #303030; text-decoration: none; font-weight: 500;">Edit</a>
                     </td>
                 </tr>
                 @empty
@@ -1912,6 +1932,7 @@ function loadColumnOrder(reorderTable = false) {
         console.error('Error loading column order:', e);
     }
 }
+
 </script>
 @endpush
 @endsection

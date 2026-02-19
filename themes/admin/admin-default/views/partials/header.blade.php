@@ -3,21 +3,9 @@
 						<div class="header-brand" style="display: flex !important; align-items: center !important; height: 100% !important;">
 							<!--begin::Logo-->
 							<a href="{{ route('dashboard') }}" style="display: flex !important; align-items: center !important; height: 100% !important;">
-								<img alt="Logo" src="{{ asset('admin-default/assets/media/logos/logo.png') }}" style="max-height: 120px !important; height: auto !important; width: auto !important; max-width: 350px !important; object-fit: contain !important; display: block !important;" />
+								<img src="{{ asset('admin-default/assets/img/logo.png') }}" alt="B2C Logo" class="header-logo-img" style="height: 120px !important; width: 120px !important; object-fit: contain !important; display: block !important;">
 							</a>
 							<!--end::Logo-->
-							<!--begin::Aside minimize-->
-							<div id="kt_aside_toggle" class="btn btn-icon w-auto px-0 btn-active-color-primary aside-minimize" data-kt-toggle="true" data-kt-toggle-state="active" data-kt-toggle-target="body" data-kt-toggle-name="aside-minimize">
-								<i class="ki-duotone ki-entrance-right fs-1 me-n1 minimize-default">
-									<span class="path1"></span>
-									<span class="path2"></span>
-								</i>
-								<i class="ki-duotone ki-entrance-left fs-1 minimize-active">
-									<span class="path1"></span>
-									<span class="path2"></span>
-								</i>
-							</div>
-							<!--end::Aside minimize-->
 							<!--begin::Aside toggle-->
 							<div class="d-flex align-items-center d-lg-none me-n2" title="Show aside menu">
 								<div class="btn btn-icon btn-active-color-primary w-30px h-30px" id="kt_aside_mobile_toggle">

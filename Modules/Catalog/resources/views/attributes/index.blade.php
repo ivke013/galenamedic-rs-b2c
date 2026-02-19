@@ -106,19 +106,19 @@
 
 <div class="table-responsive" style="background: #fff; padding: 0; margin: 0;">
     <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-4" style="margin: 0;">
-        <thead style="background: #d0d0d0;">
+        <thead style="background: #514943;">
             <tr class="fw-bold text-muted">
-                <th class="min-w-150px" style="color: #333;">{{ __('catalog::catalog.attribute_name') }}</th>
-                <th class="min-w-100px" style="color: #333;">Code</th>
-                <th class="min-w-100px" style="color: #333;">{{ __('catalog::catalog.type') }}</th>
-                <th class="min-w-80px" style="color: #333;">Required</th>
-                <th class="min-w-80px" style="color: #333;">System</th>
-                <th class="min-w-80px" style="color: #333;">Visible</th>
-                <th class="min-w-80px" style="color: #333;">Scope</th>
-                <th class="min-w-80px" style="color: #333;">{{ __('catalog::catalog.filterable') }}</th>
-                <th class="min-w-80px" style="color: #333;">Searchable</th>
-                <th class="min-w-100px" style="color: #333;">{{ __('catalog::catalog.values') }}</th>
-                <th class="text-end min-w-100px" style="color: #333;">{{ __('catalog::catalog.actions') }}</th>
+                <th class="min-w-150px" style="color: #f7f3eb;">{{ __('catalog::catalog.attribute_name') }}</th>
+                <th class="min-w-100px" style="color: #f7f3eb;">Code</th>
+                <th class="min-w-100px" style="color: #f7f3eb;">{{ __('catalog::catalog.type') }}</th>
+                <th class="min-w-80px" style="color: #f7f3eb;">Required</th>
+                <th class="min-w-80px" style="color: #f7f3eb;">System</th>
+                <th class="min-w-80px" style="color: #f7f3eb;">Visible</th>
+                <th class="min-w-80px" style="color: #f7f3eb;">Scope</th>
+                <th class="min-w-80px" style="color: #f7f3eb;">{{ __('catalog::catalog.filterable') }}</th>
+                <th class="min-w-80px" style="color: #f7f3eb;">Searchable</th>
+                <th class="min-w-100px" style="color: #f7f3eb;">{{ __('catalog::catalog.values') }}</th>
+                <th class="text-end min-w-100px" style="color: #f7f3eb;">{{ __('catalog::catalog.actions') }}</th>
             </tr>
         </thead>
                 <tbody id="attributes-tbody">
@@ -236,15 +236,11 @@
                 <h6 class="mb-3">{{ __('catalog::catalog.add_value') }}</h6>
                 <form id="add-value-form">
                     <div class="row">
-                        <div class="col-md-5">
-                            <label class="form-label required">Value (EN)</label>
-                            <input type="text" name="value[en]" class="form-control" required>
+                        <div class="col-md-8">
+                            <label class="form-label required">Value</label>
+                            <input type="text" name="value" class="form-control" required>
                         </div>
-                        <div class="col-md-5">
-                            <label class="form-label">Value (SR)</label>
-                            <input type="text" name="value[sr]" class="form-control">
-                        </div>
-                        <div class="col-md-2">
+                        <div class="col-md-4">
                             <label class="form-label">Sort Order</label>
                             <input type="number" name="sort_order" class="form-control" value="0">
                         </div>
@@ -927,10 +923,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             const formData = new FormData(this);
             const data = {
-                value: {
-                    en: formData.get('value[en]'),
-                    sr: formData.get('value[sr]') || formData.get('value[en]')
-                },
+                value: formData.get('value'),
                 sort_order: parseInt(formData.get('sort_order')) || 0
             };
             

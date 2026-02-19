@@ -8,7 +8,7 @@ $slug = function ($label) { return \Illuminate\Support\Str::slug($label); };
 @forelse($menuItems as $i => $item)
     @if(!empty($item['children']))
     <li data-ui-id="menu-{{ $slug($item['label']) }}" class="item-{{ $slug($item['label']) }} parent level-0 {{ collect($item['children'])->contains(fn($c) => $isActive($c['url'] ?? '')) ? '_active' : '' }}" id="menu-{{ $slug($item['label']) }}-{{ $i }}" aria-haspopup="true" role="menu-item">
-        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-{{ $i }}" aria-expanded="false" title="{{ $item['label'] }}"><i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i></a>
+        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-{{ $i }}" aria-expanded="false" title="{{ $item['label'] }}"><i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i><span class="menu-label">{{ $item['label'] }}</span></a>
         <div class="submenu" id="m2-submenu-{{ $i }}" aria-labelledby="menu-{{ $slug($item['label']) }}-{{ $i }}" role="dialog" aria-label="{{ $item['label'] }}">
             <strong class="submenu-title">{{ $item['label'] }}</strong>
             <a href="#" class="action-close _close" data-role="close-submenu" aria-label="{{ __('Close') }}"></a>
@@ -23,15 +23,15 @@ $slug = function ($label) { return \Illuminate\Support\Str::slug($label); };
     </li>
     @else
     <li data-ui-id="menu-{{ $slug($item['label']) }}" class="item-{{ $slug($item['label']) }} level-0 {{ $isActive($item['url']) ? '_active' : '' }}" id="menu-{{ $slug($item['label']) }}-{{ $i }}" role="menu-item">
-        <a href="{{ $item['url'] }}" class="{{ $isActive($item['url']) ? '_active' : '' }}" title="{{ $item['label'] }}"><i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i></a>
+        <a href="{{ $item['url'] }}" class="{{ $isActive($item['url']) ? '_active' : '' }}" title="{{ $item['label'] }}"><i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i><span class="menu-label">{{ $item['label'] }}</span></a>
     </li>
     @endif
 @empty
     <li class="item-dashboard level-0" role="menu-item">
-        <a href="{{ route('dashboard') }}" title="{{ __('admin.dashboard') }}"><i class="bi bi-speedometer2"></i></a>
+        <a href="{{ route('dashboard') }}" title="{{ __('admin.dashboard') }}"><i class="bi bi-speedometer2"></i><span class="menu-label">{{ __('admin.dashboard') }}</span></a>
     </li>
     <li class="item-users parent level-0" role="menu-item">
-        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-users" title="{{ __('admin.users') }}"><i class="bi bi-people"></i></a>
+        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-users" title="{{ __('admin.users') }}"><i class="bi bi-people"></i><span class="menu-label">{{ __('admin.users') }}</span></a>
         <div class="submenu" id="m2-submenu-users">
             <strong class="submenu-title">{{ __('admin.users') }}</strong>
             <a href="#" class="action-close _close" data-role="close-submenu"></a>
@@ -41,10 +41,10 @@ $slug = function ($label) { return \Illuminate\Support\Str::slug($label); };
         </div>
     </li>
     <li class="item-themes level-0" role="menu-item">
-        <a href="{{ route('admin.themes.index') }}" title="{{ __('theme::theme.themes') }}"><i class="bi bi-palette"></i></a>
+        <a href="{{ route('admin.themes.index') }}" title="{{ __('theme::theme.themes') }}"><i class="bi bi-palette"></i><span class="menu-label">{{ __('theme::theme.themes') }}</span></a>
     </li>
     <li class="item-settings level-0" role="menu-item">
-        <a href="{{ route('admin.settings.index') }}" title="{{ __('settings::settings.page_title') }}"><i class="bi bi-gear"></i></a>
+        <a href="{{ route('admin.settings.index') }}" title="{{ __('settings::settings.page_title') }}"><i class="bi bi-gear"></i><span class="menu-label">{{ __('settings::settings.page_title') }}</span></a>
     </li>
 @endforelse
 </ul>

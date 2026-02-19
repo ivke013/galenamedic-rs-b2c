@@ -5,7 +5,7 @@
 		<!--begin:Menu link-->
 		<span class="menu-link">
 			<span class="menu-icon">
-				<i class="ki-duotone ki-element-11 fs-2">
+				<i class="ki-duotone ki-chart-simple fs-2">
 					<span class="path1"></span>
 					<span class="path2"></span>
 					<span class="path3"></span>
@@ -38,11 +38,9 @@
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/catalog*') ? 'here show' : '' }} menu-accordion">
 		<span class="menu-link">
 			<span class="menu-icon">
-				<i class="ki-duotone ki-element-11 fs-2">
+				<i class="ki-duotone ki-abstract-26 fs-2">
 					<span class="path1"></span>
 					<span class="path2"></span>
-					<span class="path3"></span>
-					<span class="path4"></span>
 				</i>
 			</span>
 			<span class="menu-title">{{ __('admin.catalog') }}</span>
@@ -164,9 +162,11 @@
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/themes*') ? 'here show' : '' }} menu-accordion">
 		<span class="menu-link">
 			<span class="menu-icon">
-				<i class="ki-duotone ki-picture fs-2">
+				<i class="ki-duotone ki-paint fs-2">
 					<span class="path1"></span>
 					<span class="path2"></span>
+					<span class="path3"></span>
+					<span class="path4"></span>
 				</i>
 			</span>
 			<span class="menu-title">{{ __('theme::theme.appearance') }}</span>

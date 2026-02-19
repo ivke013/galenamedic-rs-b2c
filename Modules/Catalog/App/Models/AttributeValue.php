@@ -28,7 +28,7 @@ class AttributeValue extends Model
      */
     protected $fillable = [
         'attribute_id', // Attribute ID (foreign key)
-        'value', // JSON structure for translations (e.g., "crvena", "plava", "zelena" for color attribute)
+        'value', // Attribute value (e.g., "crvena", "plava", "zelena" for color attribute)
         'sort_order', // Sort order for display
     ];
 
@@ -38,7 +38,6 @@ class AttributeValue extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'value' => 'array',
         'attribute_id' => 'integer',
         'sort_order' => 'integer',
     ];
@@ -83,14 +82,12 @@ class AttributeValue extends Model
     }
 
     /**
-     * Get translatable value for current locale
+     * Get attribute value
      * 
-     * @param string|null $locale Locale code (default: current locale)
      * @return string|null
      */
-    public function getValue(?string $locale = null): ?string
+    public function getValue(): ?string
     {
-        $locale = $locale ?? app()->getLocale();
-        return $this->value[$locale] ?? $this->value[config('app.fallback_locale', 'en')] ?? null;
+        return $this->value;
     }
 }

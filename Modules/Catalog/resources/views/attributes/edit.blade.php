@@ -40,18 +40,9 @@
             <div class="row">
                 <div class="col-md-6">
                     <div class="mb-5">
-                        <label class="form-label required">{{ __('catalog::catalog.attribute_name') }} (EN)</label>
-                        <input type="text" name="name[en]" class="form-control" value="{{ old('name.en', $attribute->name['en'] ?? '') }}" required>
-                        @error('name.en')
-                            <div class="text-danger mt-1">{{ $message }}</div>
-                        @enderror
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="mb-5">
-                        <label class="form-label">{{ __('catalog::catalog.attribute_name') }} (SR)</label>
-                        <input type="text" name="name[sr]" class="form-control" value="{{ old('name.sr', $attribute->name['sr'] ?? '') }}">
-                        @error('name.sr')
+                        <label class="form-label required">{{ __('catalog::catalog.attribute_name') }}</label>
+                        <input type="text" name="name" class="form-control" value="{{ old('name', $attribute->name ?? '') }}" required>
+                        @error('name')
                             <div class="text-danger mt-1">{{ $message }}</div>
                         @enderror
                     </div>
@@ -172,37 +163,26 @@
         </div>
     </div>
     <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-4">
-                <thead>
-                    <tr class="fw-bold text-muted">
-                        <th class="min-w-150px">Value (EN)</th>
-                        <th class="min-w-150px">Value (SR)</th>
-                        <th class="min-w-100px">Sort Order</th>
-                        <th class="text-end min-w-100px">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="values-container">
-                    @foreach($attribute->values as $value)
-                    <tr class="value-row" data-value-id="{{ $value->id }}">
-                        <td>
-                            <input type="text" class="form-control form-control-sm" value="{{ $value->value['en'] ?? '' }}" placeholder="Value (EN)" readonly>
-                        </td>
-                        <td>
-                            <input type="text" class="form-control form-control-sm" value="{{ $value->value['sr'] ?? '' }}" placeholder="Value (SR)" readonly>
-                        </td>
-                        <td>
-                            <input type="number" class="form-control form-control-sm" value="{{ $value->sort_order }}" placeholder="Order" readonly>
-                        </td>
-                        <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-light-danger delete-value-btn" data-value-id="{{ $value->id }}">
-                                <i class="ki-duotone ki-trash fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
-                            </button>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+        <div id="values-container" class="values-list">
+            @foreach($attribute->values->sortBy('sort_order') as $value)
+            <div class="value-item" data-value-id="{{ $value->id }}" data-sort-order="{{ $value->sort_order }}">
+                <div class="value-item-handle">
+                    <i class="ki-duotone ki-menu fs-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span></i>
+                </div>
+                <div class="value-item-content">
+                    <span class="value-item-text" data-value-id="{{ $value->id }}">{{ $value->value ?? '' }}</span>
+                    <input type="text" class="form-control form-control-sm value-edit-input d-none" value="{{ $value->value ?? '' }}" data-value-id="{{ $value->id }}">
+                </div>
+                <div class="value-item-actions">
+                    <button type="button" class="btn btn-sm btn-light-primary edit-value-btn me-2" data-value-id="{{ $value->id }}" title="Edit">
+                        <i class="ki-duotone ki-notepad-edit fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light-danger delete-value-btn" data-value-id="{{ $value->id }}" title="Delete">
+                        <i class="ki-duotone ki-trash fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
+                    </button>
+                </div>
+            </div>
+            @endforeach
         </div>
     </div>
 </div>
@@ -269,6 +249,92 @@
     border-color: #ccc;
     cursor: not-allowed;
 }
+
+.values-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.value-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    border-radius: 0.375rem;
+    cursor: move;
+    transition: all 0.2s;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+.value-item:hover {
+    border-color: #adadad;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.value-item.dragging {
+    opacity: 0.5;
+    border-color: #0d6efd;
+}
+
+.value-item-handle {
+    cursor: grab;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    padding: 0.25rem;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+.value-item-handle:active {
+    cursor: grabbing;
+}
+
+.value-item-handle * {
+    pointer-events: none;
+}
+
+.value-item-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.value-item-text {
+    font-size: 0.95rem;
+    color: #303030;
+}
+
+.value-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.new-value-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: #f8f9fa;
+    border: 1px solid #e3e3e3;
+    border-radius: 0.375rem;
+    margin-bottom: 0.75rem;
+}
+
+.new-value-row .new-value-input,
+.new-value-row .new-sort-order-input {
+    flex: 1;
+    max-width: 200px;
+}
 </style>
 @endpush
 
@@ -309,6 +375,149 @@ document.addEventListener('DOMContentLoaded', function() {
     const addValueBtn = document.getElementById('add-value-btn');
     const valuesContainer = document.getElementById('values-container');
     const attributeId = {{ $attribute->id }};
+    
+    // Initialize drag and drop for existing values
+    function initDragAndDrop(item) {
+        if (!item || item.classList.contains('new-value-row')) return;
+        
+        item.setAttribute('draggable', 'true');
+        
+        // Prevent text selection during drag
+        item.addEventListener('selectstart', function(e) {
+            e.preventDefault();
+        });
+        
+        item.addEventListener('dragstart', function(e) {
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', this.dataset.valueId);
+        });
+        
+        item.addEventListener('dragend', function() {
+            this.classList.remove('dragging');
+            // Remove border from all items
+            document.querySelectorAll('.value-item').forEach(el => {
+                el.style.borderTop = '';
+            });
+        });
+        
+        item.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'move';
+            
+            const dragging = document.querySelector('.dragging');
+            if (!dragging || dragging === this) return;
+            
+            const rect = this.getBoundingClientRect();
+            const next = (e.clientY - rect.top) / (rect.bottom - rect.top) > 0.5;
+            
+            if (next && this.nextSibling) {
+                valuesContainer.insertBefore(dragging, this.nextSibling);
+            } else {
+                valuesContainer.insertBefore(dragging, this);
+            }
+        });
+        
+        item.addEventListener('dragenter', function(e) {
+            e.preventDefault();
+            if (!this.classList.contains('dragging')) {
+                this.style.borderTop = '2px solid #0d6efd';
+            }
+        });
+        
+        item.addEventListener('dragleave', function(e) {
+            this.style.borderTop = '';
+        });
+        
+        item.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.style.borderTop = '';
+            
+            const dragging = document.querySelector('.dragging');
+            
+            // Always update sort order after drop, even if dragging is null (element was already moved in dragover)
+            if (dragging) {
+                dragging.classList.remove('dragging');
+            }
+            
+            // Update sort order after drop
+            updateSortOrder();
+            
+            return false;
+        });
+    }
+    
+    // Update sort_order after drag and drop
+    function updateSortOrder() {
+        const items = Array.from(valuesContainer.querySelectorAll('.value-item:not(.new-value-row)'));
+        const values = items.map((item, index) => ({
+            id: parseInt(item.dataset.valueId),
+            sort_order: index
+        }));
+        
+        
+        fetch(`{{ url('/admin/catalog/attributes') }}/${attributeId}/values/reorder`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ values: values })
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(data => {
+                    throw new Error(data.message || 'Network response was not ok');
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                // Update data-sort-order attributes
+                items.forEach((item, index) => {
+                    item.setAttribute('data-sort-order', index);
+                });
+                
+                // Show success notification
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'Sort order saved successfully',
+                        showConfirmButton: false,
+                        timer: 2000,
+                        timerProgressBar: true,
+                    });
+                }
+            } else {
+                throw new Error(data.message || 'Failed to save sort order');
+            }
+        })
+        .catch(error => {
+            console.error('Error updating sort order:', error);
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'error',
+                    title: 'Error saving sort order',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true,
+                });
+            }
+        });
+    }
+    
+    // Initialize drag and drop for all existing value items
+    document.querySelectorAll('.value-item').forEach(item => {
+        initDragAndDrop(item);
+    });
     
     // Store original form values for reset
     const originalFormData = new FormData(form);
@@ -352,12 +561,82 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Use regular form submission
-    saveBtn.addEventListener('click', function() {
+    saveBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        // Collect new_values from container (which is outside the form)
+        // Only get divs that have input[name*="new_values"] (new rows, not existing ones)
+        const rows = document.querySelectorAll('#values-container .new-value-row');
+        const newValues = [];
+        
+        rows.forEach((row, index) => {
+            // Only process rows that have new_values inputs (not existing readonly values)
+            const valueInput = row.querySelector('input[name*="new_values"]');
+            
+            if (valueInput && valueInput.name && valueInput.name.includes('new_values') && valueInput.value.trim() !== '') {
+                const sortOrderInput = row.querySelector('input[name*="new_values"][name*="sort_order"]');
+                newValues.push({
+                    value: valueInput.value.trim(),
+                    sort_order: sortOrderInput ? parseInt(sortOrderInput.value) || 0 : 0
+                });
+            }
+        });
+        
+        // Add hidden inputs to form for each new value
+        newValues.forEach((val, index) => {
+            const valueInput = document.createElement('input');
+            valueInput.type = 'hidden';
+            valueInput.name = `new_values[${index}][value]`;
+            valueInput.value = val.value;
+            form.appendChild(valueInput);
+            
+            const sortOrderInput = document.createElement('input');
+            sortOrderInput.type = 'hidden';
+            sortOrderInput.name = `new_values[${index}][sort_order]`;
+            sortOrderInput.value = val.sort_order;
+            form.appendChild(sortOrderInput);
+        });
+        
         form.submit();
     });
 
     if (saveAndContinueBtn) {
-        saveAndContinueBtn.addEventListener('click', function() {
+        saveAndContinueBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Collect new_values from container
+            // Only get rows that have input[name*="new_values"] (new rows, not existing ones)
+            const rows = document.querySelectorAll('#values-container .new-value-row');
+            const newValues = [];
+            
+            rows.forEach((row, index) => {
+                // Only process rows that have new_values inputs (not existing readonly values)
+                const valueInput = row.querySelector('input[name*="new_values"]');
+                
+                if (valueInput && valueInput.name && valueInput.name.includes('new_values') && valueInput.value.trim() !== '') {
+                    const sortOrderInput = row.querySelector('input[name*="new_values"][name*="sort_order"]');
+                    newValues.push({
+                        value: valueInput.value.trim(),
+                        sort_order: sortOrderInput ? parseInt(sortOrderInput.value) || 0 : 0
+                    });
+                }
+            });
+            
+            // Add hidden inputs to form
+            newValues.forEach((val, index) => {
+                const valueInput = document.createElement('input');
+                valueInput.type = 'hidden';
+                valueInput.name = `new_values[${index}][value]`;
+                valueInput.value = val.value;
+                form.appendChild(valueInput);
+                
+                const sortOrderInput = document.createElement('input');
+                sortOrderInput.type = 'hidden';
+                sortOrderInput.name = `new_values[${index}][sort_order]`;
+                sortOrderInput.value = val.sort_order;
+                form.appendChild(sortOrderInput);
+            });
+            
             const continueInput = document.createElement('input');
             continueInput.type = 'hidden';
             continueInput.name = 'continue_edit';
@@ -367,37 +646,496 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    addValueBtn.addEventListener('click', function() {
-        const row = document.createElement('tr');
-        row.className = 'value-row';
+    function addNewValueRow() {
+        const row = document.createElement('div');
+        row.className = 'new-value-row';
         row.innerHTML = `
-            <td>
-                <input type="text" name="new_values[][en]" class="form-control form-control-sm" placeholder="Value (EN)" required>
-            </td>
-            <td>
-                <input type="text" name="new_values[][sr]" class="form-control form-control-sm" placeholder="Value (SR)">
-            </td>
-            <td>
-                <input type="number" name="new_values[][sort_order]" class="form-control form-control-sm" placeholder="Order" value="0">
-            </td>
-            <td class="text-end">
-                <button type="button" class="btn btn-sm btn-light-danger remove-value-btn">
+            <div style="flex: 0 0 auto; width: 30px;"></div>
+            <div style="flex: 1;">
+                <input type="text" name="new_values[][value]" class="form-control form-control-sm new-value-input" placeholder="Value" required>
+            </div>
+            <div style="flex: 0 0 auto; width: 100px;">
+                <input type="number" name="new_values[][sort_order]" class="form-control form-control-sm new-sort-order-input" placeholder="Order" value="0">
+            </div>
+            <div class="value-item-actions">
+                <button type="button" class="btn btn-sm btn-success save-value-btn me-2" title="Save value">
+                    <i class="ki-duotone ki-check fs-4"><span class="path1"></span><span class="path2"></span></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-light-danger remove-value-btn" title="Remove">
                     <i class="ki-duotone ki-trash fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
                 </button>
-            </td>
+            </div>
         `;
         valuesContainer.appendChild(row);
         
-        row.querySelector('.remove-value-btn').addEventListener('click', function() {
+        const valueInput = row.querySelector('.new-value-input');
+        const sortOrderInput = row.querySelector('.new-sort-order-input');
+        const saveBtn = row.querySelector('.save-value-btn');
+        const removeBtn = row.querySelector('.remove-value-btn');
+        
+        // Focus on value input
+        valueInput.focus();
+        
+        // Enter key on value input - move to sort order
+        valueInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sortOrderInput.focus();
+                sortOrderInput.select();
+            }
+        });
+        
+        // Enter key on sort order input - save value
+        sortOrderInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveBtn.click();
+            }
+        });
+        
+        // Save value button
+        saveBtn.addEventListener('click', function() {
+            const valueInput = row.querySelector('.new-value-input');
+            const sortOrderInput = row.querySelector('.new-sort-order-input');
+            
+            if (!valueInput.value.trim()) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: 'Please enter a value',
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true,
+                    });
+                } else {
+                    alert('Please enter a value');
+                }
+                return;
+            }
+            
+            // Disable button during save
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+            
+            fetch(`{{ url('/admin/catalog/attributes') }}/${attributeId}/values`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({
+                    value: valueInput.value.trim(),
+                    sort_order: parseInt(sortOrderInput.value) || 0
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Convert row to saved value row (readonly)
+                    row.classList.remove('new-value-row');
+                    row.className = 'value-item';
+                    row.setAttribute('data-value-id', data.value.id);
+                    row.setAttribute('data-sort-order', data.value.sort_order || 0);
+                    row.setAttribute('draggable', 'true');
+                    row.innerHTML = `
+                        <div class="value-item-handle">
+                            <i class="ki-duotone ki-menu fs-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span></i>
+                        </div>
+                        <div class="value-item-content">
+                            <span class="value-item-text" data-value-id="${data.value.id}">${data.value.value}</span>
+                            <input type="text" class="form-control form-control-sm value-edit-input d-none" value="${data.value.value}" data-value-id="${data.value.id}">
+                        </div>
+                        <div class="value-item-actions">
+                            <button type="button" class="btn btn-sm btn-light-primary edit-value-btn me-2" data-value-id="${data.value.id}" title="Edit">
+                                <i class="ki-duotone ki-notepad-edit fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light-danger delete-value-btn" data-value-id="${data.value.id}" title="Delete">
+                                <i class="ki-duotone ki-trash fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
+                            </button>
+                        </div>
+                    `;
+                    
+                    // Re-initialize drag and drop for this item
+                    initDragAndDrop(row);
+                    
+                    // Re-initialize edit functionality for this item
+                    const textSpan = row.querySelector('.value-item-text');
+                    const editBtn = row.querySelector('.edit-value-btn');
+                    
+                    if (textSpan) {
+                        textSpan.addEventListener('dblclick', function() {
+                            const valueId = this.dataset.valueId;
+                            enableEditMode(valueId);
+                        });
+                        textSpan.style.cursor = 'pointer';
+                    }
+                    
+                    if (editBtn) {
+                        editBtn.addEventListener('click', function() {
+                            const valueId = this.dataset.valueId;
+                            enableEditMode(valueId);
+                        });
+                    }
+                    
+                    // Re-attach delete button listener
+                    const deleteBtn = row.querySelector('.delete-value-btn');
+                    if (deleteBtn) {
+                        deleteBtn.addEventListener('click', function() {
+                            const valueId = this.dataset.valueId;
+                            if (confirm('{{ __('catalog::catalog.delete_confirm') }}')) {
+                                fetch(`{{ url('/admin/catalog/attributes') }}/${attributeId}/values/${valueId}`, {
+                                    method: 'DELETE',
+                                    headers: {
+                                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                                    }
+                                })
+                                .then(response => response.json())
+                                .then(data => {
+                                    if (data.success) {
+                                        const item = this.closest('.value-item');
+                                        if (item) {
+                                            item.remove();
+                                            updateSortOrder();
+                                        }
+                                        if (typeof Swal !== 'undefined') {
+                                            Swal.fire({
+                                                toast: true,
+                                                position: 'top-end',
+                                                icon: 'success',
+                                                title: 'Value deleted successfully',
+                                                showConfirmButton: false,
+                                                timer: 3000,
+                                                timerProgressBar: true,
+                                            });
+                                        }
+                                    } else {
+                                        if (typeof Swal !== 'undefined') {
+                                            Swal.fire({
+                                                toast: true,
+                                                position: 'top-end',
+                                                icon: 'error',
+                                                title: 'Error deleting value',
+                                                showConfirmButton: false,
+                                                timer: 3000,
+                                                timerProgressBar: true,
+                                            });
+                                        }
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error('Error:', error);
+                                    if (typeof Swal !== 'undefined') {
+                                        Swal.fire({
+                                            toast: true,
+                                            position: 'top-end',
+                                            icon: 'error',
+                                            title: 'Error deleting value',
+                                            showConfirmButton: false,
+                                            timer: 3000,
+                                            timerProgressBar: true,
+                                        });
+                                    }
+                                });
+                            }
+                        });
+                    }
+                    
+                    // Show success toast
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Value saved successfully',
+                            showConfirmButton: false,
+                            timer: 3000,
+                            timerProgressBar: true,
+                        });
+                    }
+                    
+                    // Add new row and focus on value input
+                    setTimeout(() => {
+                        addNewValueRow();
+                    }, 100);
+                } else {
+                    // Re-enable button on error
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = '<i class="ki-duotone ki-check fs-4"><span class="path1"></span><span class="path2"></span></i>';
+                    
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'error',
+                            title: data.message || 'Error saving value',
+                            showConfirmButton: false,
+                            timer: 3000,
+                            timerProgressBar: true,
+                        });
+                    } else {
+                        alert(data.message || 'Error saving value');
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Re-enable button on error
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="ki-duotone ki-check fs-4"><span class="path1"></span><span class="path2"></span></i>';
+                
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: 'Error saving value',
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true,
+                    });
+                } else {
+                    alert('Error saving value');
+                }
+            });
+        });
+        
+        // Remove value button
+        removeBtn.addEventListener('click', function() {
             row.remove();
         });
+    }
+    
+    addValueBtn.addEventListener('click', function() {
+        addNewValueRow();
     });
 
+    // Edit value functionality
+    function enableEditMode(valueId) {
+        const valueItem = document.querySelector(`.value-item[data-value-id="${valueId}"]`);
+        if (!valueItem) return;
+        
+        const textSpan = valueItem.querySelector('.value-item-text');
+        const editInput = valueItem.querySelector('.value-edit-input');
+        const editBtn = valueItem.querySelector('.edit-value-btn');
+        
+        if (!textSpan || !editInput) return;
+        
+        // Hide text, show input
+        textSpan.classList.add('d-none');
+        editInput.classList.remove('d-none');
+        editInput.focus();
+        editInput.select();
+        
+        // Hide edit button, show save/cancel
+        if (editBtn) {
+            editBtn.style.display = 'none';
+        }
+        
+        // Create save/cancel buttons if they don't exist
+        let saveBtn = valueItem.querySelector('.save-edit-btn');
+        let cancelBtn = valueItem.querySelector('.cancel-edit-btn');
+        
+        if (!saveBtn) {
+            saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.className = 'btn btn-sm btn-success save-edit-btn me-2';
+            saveBtn.dataset.valueId = valueId;
+            saveBtn.title = 'Save';
+            saveBtn.innerHTML = '<i class="ki-duotone ki-check fs-4"><span class="path1"></span><span class="path2"></span></i>';
+            valueItem.querySelector('.value-item-actions').insertBefore(saveBtn, valueItem.querySelector('.delete-value-btn'));
+        }
+        
+        if (!cancelBtn) {
+            cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'btn btn-sm btn-light cancel-edit-btn me-2';
+            cancelBtn.dataset.valueId = valueId;
+            cancelBtn.title = 'Cancel';
+            cancelBtn.innerHTML = '<i class="ki-duotone ki-cross fs-4"><span class="path1"></span><span class="path2"></span></i>';
+            valueItem.querySelector('.value-item-actions').insertBefore(cancelBtn, saveBtn);
+        }
+        
+        saveBtn.style.display = 'inline-block';
+        cancelBtn.style.display = 'inline-block';
+        
+        // Save on Enter
+        const handleEnter = function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveBtn.click();
+            }
+        };
+        
+        // Cancel on Escape
+        const handleEscape = function(e) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelBtn.click();
+            }
+        };
+        
+        editInput.addEventListener('keydown', handleEnter);
+        editInput.addEventListener('keydown', handleEscape);
+        
+        // Store handlers for cleanup
+        editInput._enterHandler = handleEnter;
+        editInput._escapeHandler = handleEscape;
+    }
+    
+    function disableEditMode(valueId) {
+        const valueItem = document.querySelector(`.value-item[data-value-id="${valueId}"]`);
+        if (!valueItem) return;
+        
+        const textSpan = valueItem.querySelector('.value-item-text');
+        const editInput = valueItem.querySelector('.value-edit-input');
+        const editBtn = valueItem.querySelector('.edit-value-btn');
+        const saveBtn = valueItem.querySelector('.save-edit-btn');
+        const cancelBtn = valueItem.querySelector('.cancel-edit-btn');
+        
+        // Show text, hide input
+        if (textSpan) textSpan.classList.remove('d-none');
+        if (editInput) {
+            editInput.classList.add('d-none');
+            // Remove event listeners
+            if (editInput._enterHandler) {
+                editInput.removeEventListener('keydown', editInput._enterHandler);
+            }
+            if (editInput._escapeHandler) {
+                editInput.removeEventListener('keydown', editInput._escapeHandler);
+            }
+        }
+        
+        // Show edit button, hide save/cancel
+        if (editBtn) editBtn.style.display = 'inline-block';
+        if (saveBtn) saveBtn.style.display = 'none';
+        if (cancelBtn) cancelBtn.style.display = 'none';
+    }
+    
+    // Edit button click
+    document.querySelectorAll('.edit-value-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const valueId = this.dataset.valueId;
+            enableEditMode(valueId);
+        });
+    });
+    
+    // Double-click on text to edit
+    document.querySelectorAll('.value-item-text').forEach(text => {
+        text.addEventListener('dblclick', function() {
+            const valueId = this.dataset.valueId;
+            enableEditMode(valueId);
+        });
+        text.style.cursor = 'pointer';
+    });
+    
+    // Save edit
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.save-edit-btn')) {
+            const btn = e.target.closest('.save-edit-btn');
+            const valueId = btn.dataset.valueId;
+            const valueItem = document.querySelector(`.value-item[data-value-id="${valueId}"]`);
+            const editInput = valueItem.querySelector('.value-edit-input');
+            const newValue = editInput.value.trim();
+            
+            if (!newValue) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: 'Value cannot be empty',
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true,
+                    });
+                }
+                return;
+            }
+            
+            // Disable button during save
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+            
+            fetch(`{{ url('/admin/catalog/attributes') }}/${attributeId}/values/${valueId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ value: newValue })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update text span
+                    const textSpan = valueItem.querySelector('.value-item-text');
+                    if (textSpan) {
+                        textSpan.textContent = data.value.value;
+                    }
+                    
+                    // Update input value
+                    editInput.value = data.value.value;
+                    
+                    disableEditMode(valueId);
+                    
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Value updated successfully',
+                            showConfirmButton: false,
+                            timer: 2000,
+                            timerProgressBar: true,
+                        });
+                    }
+                } else {
+                    throw new Error(data.message || 'Failed to update value');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="ki-duotone ki-check fs-4"><span class="path1"></span><span class="path2"></span></i>';
+                
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: 'Error updating value',
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true,
+                    });
+                }
+            });
+        }
+    });
+    
+    // Cancel edit
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.cancel-edit-btn')) {
+            const btn = e.target.closest('.cancel-edit-btn');
+            const valueId = btn.dataset.valueId;
+            const valueItem = document.querySelector(`.value-item[data-value-id="${valueId}"]`);
+            const editInput = valueItem.querySelector('.value-edit-input');
+            const textSpan = valueItem.querySelector('.value-item-text');
+            
+            // Restore original value
+            editInput.value = textSpan.textContent;
+            disableEditMode(valueId);
+        }
+    });
+    
     document.querySelectorAll('.delete-value-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             const valueId = this.dataset.valueId;
             if (confirm('{{ __('catalog::catalog.delete_confirm') }}')) {
-                fetch(`/admin/catalog/attributes/${attributeId}/values/${valueId}`, {
+                fetch(`{{ url('/admin/catalog/attributes') }}/${attributeId}/values/${valueId}`, {
                     method: 'DELETE',
                     headers: {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
@@ -406,9 +1144,50 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        this.closest('.value-row').remove();
+                        const item = this.closest('.value-item');
+                        if (item) {
+                            item.remove();
+                            updateSortOrder();
+                        }
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                toast: true,
+                                position: 'top-end',
+                                icon: 'success',
+                                title: 'Value deleted successfully',
+                                showConfirmButton: false,
+                                timer: 3000,
+                                timerProgressBar: true,
+                            });
+                        }
                     } else {
-                        alert('Error deleting value');
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                toast: true,
+                                position: 'top-end',
+                                icon: 'error',
+                                title: 'Error deleting value',
+                                showConfirmButton: false,
+                                timer: 3000,
+                                timerProgressBar: true,
+                            });
+                        } else {
+                            alert('Error deleting value');
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'error',
+                            title: 'Error deleting value',
+                            showConfirmButton: false,
+                            timer: 3000,
+                            timerProgressBar: true,
+                        });
                     }
                 });
             }

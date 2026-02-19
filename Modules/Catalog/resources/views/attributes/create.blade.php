@@ -34,18 +34,9 @@
             <div class="row">
                 <div class="col-md-6">
                     <div class="mb-5">
-                        <label class="form-label required">{{ __('catalog::catalog.attribute_name') }} (EN)</label>
-                        <input type="text" name="name[en]" class="form-control" value="{{ old('name.en') }}" required>
-                        @error('name.en')
-                            <div class="text-danger mt-1">{{ $message }}</div>
-                        @enderror
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="mb-5">
-                        <label class="form-label">{{ __('catalog::catalog.attribute_name') }} (SR)</label>
-                        <input type="text" name="name[sr]" class="form-control" value="{{ old('name.sr') }}">
-                        @error('name.sr')
+                        <label class="form-label required">{{ __('catalog::catalog.attribute_name') }}</label>
+                        <input type="text" name="name" class="form-control" value="{{ old('name') }}" required>
+                        @error('name')
                             <div class="text-danger mt-1">{{ $message }}</div>
                         @enderror
                     </div>

@@ -71,6 +71,8 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::post('attributes/{attribute}/duplicate', [AttributeController::class, 'duplicate'])->name('attributes.duplicate');
     Route::get('attributes/{attribute}/values', [AttributeController::class, 'getValues'])->name('attributes.get-values');
     Route::post('attributes/{attribute}/values', [AttributeController::class, 'addValue'])->name('attributes.add-value');
+    Route::put('attributes/{attribute}/values/{value}', [AttributeController::class, 'updateValue'])->name('attributes.update-value');
+    Route::put('attributes/{attribute}/values/reorder', [AttributeController::class, 'reorderValues'])->name('attributes.reorder-values');
     Route::delete('attributes/{attribute}/values/{value}', [AttributeController::class, 'deleteValue'])->name('attributes.delete-value');
 });
 

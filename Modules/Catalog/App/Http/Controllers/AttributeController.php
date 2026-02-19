@@ -53,8 +53,7 @@ class AttributeController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name.en' => 'required|string|max:255',
-            'name.sr' => 'nullable|string|max:255',
+            'name' => 'required|string|max:255',
             'code' => 'nullable|string|max:255|unique:attributes,code',
             'type' => 'required|in:text,number,select',
             'required' => 'boolean',
@@ -67,13 +66,10 @@ class AttributeController extends Controller
         ]);
 
         // Generate code from name if not provided
-        $code = $validated['code'] ?? $this->generateCodeFromName($validated['name']['en']);
+        $code = $validated['code'] ?? $this->generateCodeFromName($validated['name']);
 
         $attribute = Attribute::create([
-            'name' => [
-                'en' => $validated['name']['en'],
-                'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
-            ],
+            'name' => $validated['name'],
             'code' => $code,
             'type' => $validated['type'],
             'required' => $request->has('required'),
@@ -96,15 +92,17 @@ class AttributeController extends Controller
 
     public function edit(Attribute $attribute): View
     {
-        $attribute->load('values');
+        // Load values ordered by sort_order
+        $attribute->load(['values' => function($query) {
+            $query->orderBy('sort_order');
+        }]);
         return view('catalog::attributes.edit', compact('attribute'));
     }
 
     public function update(Request $request, Attribute $attribute): RedirectResponse
     {
         $validated = $request->validate([
-            'name.en' => 'required|string|max:255',
-            'name.sr' => 'nullable|string|max:255',
+            'name' => 'required|string|max:255',
             'code' => 'nullable|string|max:255|unique:attributes,code,' . $attribute->id,
             'type' => 'required|in:text,number,select',
             'required' => 'boolean',
@@ -115,19 +113,15 @@ class AttributeController extends Controller
             'searchable' => 'boolean',
             'default_value' => 'nullable|string|max:255',
             'new_values' => 'nullable|array',
-            'new_values.*.en' => 'required_with:new_values|string|max:255',
-            'new_values.*.sr' => 'nullable|string|max:255',
+            'new_values.*.value' => 'required_with:new_values|string|max:255',
             'new_values.*.sort_order' => 'nullable|integer|min:0',
         ]);
 
         // Generate code from name if not provided and code is empty
-        $code = $validated['code'] ?? ($attribute->code ?: $this->generateCodeFromName($validated['name']['en']));
+        $code = $validated['code'] ?? ($attribute->code ?: $this->generateCodeFromName($validated['name']));
 
         $attribute->update([
-            'name' => [
-                'en' => $validated['name']['en'],
-                'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
-            ],
+            'name' => $validated['name'],
             'code' => $code,
             'type' => $validated['type'],
             'required' => $request->has('required'),
@@ -141,14 +135,11 @@ class AttributeController extends Controller
 
         // Add new values if provided
         if ($request->has('new_values') && is_array($request->input('new_values'))) {
-            foreach ($request->input('new_values') as $valueData) {
-                if (!empty($valueData['en'])) {
+            foreach ($request->input('new_values') as $index => $valueData) {
+                if (!empty($valueData['value'])) {
                     $newValue = AttributeValue::create([
                         'attribute_id' => $attribute->id,
-                        'value' => [
-                            'en' => $valueData['en'],
-                            'sr' => $valueData['sr'] ?? $valueData['en'],
-                        ],
+                        'value' => $valueData['value'],
                         'sort_order' => $valueData['sort_order'] ?? 0,
                     ]);
                     
@@ -163,6 +154,10 @@ class AttributeController extends Controller
                 }
             }
         }
+
+        // Refresh attribute to load new values
+        $attribute->refresh();
+        $attribute->load('values');
 
         if ($request->has('continue_edit')) {
             return redirect()->route('catalog.attributes.edit', $attribute)
@@ -186,17 +181,13 @@ class AttributeController extends Controller
     public function storeAjax(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name.en' => 'required|string|max:255',
-            'name.sr' => 'nullable|string|max:255',
+            'name' => 'required|string|max:255',
             'type' => 'required|in:text,number,select',
             'is_filterable' => 'boolean',
         ]);
 
         $attribute = Attribute::create([
-            'name' => [
-                'en' => $validated['name']['en'],
-                'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
-            ],
+            'name' => $validated['name'],
             'type' => $validated['type'],
             'is_filterable' => $request->has('is_filterable'),
         ]);
@@ -235,17 +226,13 @@ class AttributeController extends Controller
     public function addValue(Request $request, Attribute $attribute): JsonResponse
     {
         $validated = $request->validate([
-            'value.en' => 'required|string|max:255',
-            'value.sr' => 'nullable|string|max:255',
+            'value' => 'required|string|max:255',
             'sort_order' => 'nullable|integer|min:0',
         ]);
 
         $value = AttributeValue::create([
             'attribute_id' => $attribute->id,
-            'value' => [
-                'en' => $validated['value']['en'],
-                'sr' => $validated['value']['sr'] ?? $validated['value']['en'],
-            ],
+            'value' => $validated['value'],
             'sort_order' => $validated['sort_order'] ?? 0,
         ]);
 
@@ -254,8 +241,81 @@ class AttributeController extends Controller
             'value' => [
                 'id' => $value->id,
                 'value' => $value->getValue(),
+                'sort_order' => $value->sort_order,
             ],
         ]);
+    }
+
+    /**
+     * Update attribute value (AJAX)
+     */
+    public function updateValue(Request $request, Attribute $attribute, AttributeValue $value): JsonResponse
+    {
+        if ($value->attribute_id !== $attribute->id) {
+            return response()->json(['success' => false, 'message' => 'Value does not belong to this attribute'], 400);
+        }
+
+        $validated = $request->validate([
+            'value' => 'required|string|max:255',
+        ]);
+
+        $value->update([
+            'value' => $validated['value'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'value' => [
+                'id' => $value->id,
+                'value' => $value->getValue(),
+                'sort_order' => $value->sort_order,
+            ],
+        ]);
+    }
+
+    /**
+     * Reorder attribute values (AJAX)
+     */
+    public function reorderValues(Request $request, Attribute $attribute): JsonResponse
+    {
+        $validated = $request->validate([
+            'values' => 'required|array',
+            'values.*.id' => 'required|exists:attribute_values,id',
+            'values.*.sort_order' => 'required|integer|min:0',
+        ]);
+
+        try {
+            \DB::beginTransaction();
+            
+            foreach ($validated['values'] as $valueData) {
+                $value = AttributeValue::where('id', $valueData['id'])
+                    ->where('attribute_id', $attribute->id)
+                    ->first();
+                
+                if ($value) {
+                    $value->sort_order = $valueData['sort_order'];
+                    $value->save();
+                }
+            }
+            
+            \DB::commit();
+            
+            \Log::info('Attribute values reordered', [
+                'attribute_id' => $attribute->id,
+                'values' => $validated['values']
+            ]);
+
+            return response()->json(['success' => true, 'message' => 'Sort order updated successfully']);
+        } catch (\Exception $e) {
+            \DB::rollBack();
+            
+            \Log::error('Error reordering attribute values: ' . $e->getMessage(), [
+                'attribute_id' => $attribute->id,
+                'values' => $validated['values'] ?? [],
+                'exception' => $e->getTraceAsString()
+            ]);
+            return response()->json(['success' => false, 'message' => 'Error updating sort order: ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -277,8 +337,7 @@ class AttributeController extends Controller
     public function updateAjax(Request $request, Attribute $attribute): JsonResponse
     {
         $validated = $request->validate([
-            'name.en' => 'required|string|max:255',
-            'name.sr' => 'nullable|string|max:255',
+            'name' => 'required|string|max:255',
             'type' => 'required|in:text,number,select',
             'is_filterable' => 'boolean',
             'new_values' => 'nullable|array',
@@ -288,10 +347,7 @@ class AttributeController extends Controller
         ]);
 
         $attribute->update([
-            'name' => [
-                'en' => $validated['name']['en'],
-                'sr' => $validated['name']['sr'] ?? $validated['name']['en'],
-            ],
+            'name' => $validated['name'],
             'type' => $validated['type'],
             'is_filterable' => $request->has('is_filterable'),
         ]);
@@ -299,13 +355,10 @@ class AttributeController extends Controller
         // Add new values if provided
         if ($request->has('new_values') && is_array($request->input('new_values'))) {
             foreach ($request->input('new_values') as $valueData) {
-                if (!empty($valueData['en'])) {
+                if (!empty($valueData['value'])) {
                     $newValue = AttributeValue::create([
                         'attribute_id' => $attribute->id,
-                        'value' => [
-                            'en' => $valueData['en'],
-                            'sr' => $valueData['sr'] ?? $valueData['en'],
-                        ],
+                        'value' => $valueData['value'],
                         'sort_order' => $valueData['sort_order'] ?? 0,
                     ]);
                     
@@ -339,10 +392,7 @@ class AttributeController extends Controller
     public function duplicate(Attribute $attribute): JsonResponse
     {
         $newAttribute = $attribute->replicate();
-        $newAttribute->name = [
-            'en' => ($attribute->name['en'] ?? '') . ' (Copy)',
-            'sr' => ($attribute->name['sr'] ?? $attribute->name['en'] ?? '') . ' (Copy)',
-        ];
+        $newAttribute->name = ($attribute->name ?? '') . ' (Copy)';
         $newAttribute->save();
 
         // Log duplication

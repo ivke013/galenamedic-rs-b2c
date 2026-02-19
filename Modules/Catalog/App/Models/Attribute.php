@@ -26,7 +26,7 @@ class Attribute extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        'name', // JSON structure for translations (e.g., "boja", "veličina", "materijal", "zapremina")
+        'name', // Attribute name (e.g., "boja", "veličina", "materijal", "zapremina")
         'code', // API code (space replaced with _) - for API, filters, etc.
         'type', // text, number, select, etc.
         'required', // Required field (product cannot be saved without this value)
@@ -44,7 +44,6 @@ class Attribute extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'name' => 'array',
         'required' => 'boolean',
         'system' => 'boolean',
         'visible' => 'boolean',
@@ -102,14 +101,12 @@ class Attribute extends Model
     }
 
     /**
-     * Get translatable name for current locale
+     * Get attribute name
      * 
-     * @param string|null $locale Locale code (default: current locale)
      * @return string|null
      */
-    public function getName(?string $locale = null): ?string
+    public function getName(): ?string
     {
-        $locale = $locale ?? app()->getLocale();
-        return $this->name[$locale] ?? $this->name[config('app.fallback_locale', 'en')] ?? null;
+        return $this->name;
     }
 }
