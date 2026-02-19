@@ -53,6 +53,15 @@ class Product extends Model implements HasMedia
         'meta_title', // JSON structure for translations (SEO - override-able per language)
         'meta_description', // JSON structure for translations (SEO - override-able per language)
         'seo_data', // JSON structure for additional SEO data per language
+        'enabled', // Enable/disable product
+        'stock_status', // in_stock, out_of_stock, backorder
+        'weight', // Product weight
+        'visibility', // catalog_search, search, catalog, not_visible
+        'short_description', // JSON structure for translations
+        'country_of_manufacture', // Country code
+        'meta_keywords', // JSON structure for translations
+        'special_price', // Special price in smallest unit
+        'unit_of_measure_id', // Unit of measure for weight
     ];
 
     /**
@@ -71,6 +80,11 @@ class Product extends Model implements HasMedia
         'vat_rate' => 'integer',
         'brand_id' => 'integer',
         'parent_id' => 'integer',
+        'enabled' => 'boolean',
+        'weight' => 'decimal:2',
+        'short_description' => 'array',
+        'meta_keywords' => 'array',
+        'special_price' => 'integer',
     ];
 
     /**
@@ -228,6 +242,66 @@ class Product extends Model implements HasMedia
     public function downloadableLinks()
     {
         return $this->hasMany(ProductDownloadableLink::class)->orderBy('position');
+    }
+
+    /**
+     * Get stores relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function stores()
+    {
+        return $this->belongsToMany(\Modules\Store\App\Models\Store::class, 'product_store')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get related products relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function relatedProducts()
+    {
+        return $this->belongsToMany(Product::class, 'product_related', 'product_id', 'related_product_id')
+            ->withPivot('position')
+            ->orderBy('product_related.position')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get up-sell products relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function upsellProducts()
+    {
+        return $this->belongsToMany(Product::class, 'product_upsell', 'product_id', 'upsell_product_id')
+            ->withPivot('position')
+            ->orderBy('product_upsell.position')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get cross-sell products relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
+     */
+    public function crosssellProducts()
+    {
+        return $this->belongsToMany(Product::class, 'product_crosssell', 'product_id', 'crosssell_product_id')
+            ->withPivot('position')
+            ->orderBy('product_crosssell.position')
+            ->withTimestamps();
+    }
+
+    /**
+     * Get unit of measure relationship
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function unitOfMeasure()
+    {
+        return $this->belongsTo(\Modules\Core\App\Entities\UnitOfMeasure::class);
     }
 
     /**
@@ -434,5 +508,18 @@ class Product extends Model implements HasMedia
     {
         $locale = $locale ?? app()->getLocale();
         return $this->slug[$locale] ?? $this->slug[config('app.fallback_locale', 'en')] ?? null;
+    }
+
+    /**
+     * Get translatable short description for current locale
+     * 
+     * @param string|null $locale Locale code (default: current locale)
+     * @return string|null
+     */
+    public function getShortDescription(?string $locale = null): ?string
+    {
+        $locale = $locale ?? app()->getLocale();
+        $fallbackLocale = config('app.fallback_locale', 'en');
+        return $this->short_description[$locale] ?? $this->short_description[$fallbackLocale] ?? null;
     }
 }

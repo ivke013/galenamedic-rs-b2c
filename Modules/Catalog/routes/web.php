@@ -32,6 +32,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
     Route::delete('products/mass-delete', [ProductController::class, 'massDelete'])->name('products.mass-delete');
     Route::patch('products/mass-update-status', [ProductController::class, 'massUpdateStatus'])->name('products.mass-update-status');
+    Route::get('products/search', [ProductController::class, 'search'])->name('products.search');
     
     // Configurable product attributes and variants
     Route::get('products/{product}/configurable-attributes', [ProductController::class, 'getConfigurableAttributes'])->name('products.configurable-attributes');

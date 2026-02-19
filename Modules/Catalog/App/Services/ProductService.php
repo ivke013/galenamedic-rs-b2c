@@ -52,8 +52,43 @@ class ProductService
         if (isset($data['price']) && !is_int($data['price'])) {
             $data['price'] = $this->moneyService->toSmallestUnit($data['price']);
         }
+        
+        // Convert special_price to smallest unit if provided as decimal
+        if (isset($data['special_price']) && $data['special_price'] !== '' && !is_int($data['special_price'])) {
+            $data['special_price'] = $this->moneyService->toSmallestUnit($data['special_price']);
+        } elseif (isset($data['special_price']) && $data['special_price'] === '') {
+            $data['special_price'] = null;
+        }
+
+        // Extract relationship data
+        $storeIds = $data['store_ids'] ?? [];
+        $categoryIds = $data['category_ids'] ?? [];
+        $relatedProductIds = $data['related_product_ids'] ?? [];
+        $upsellProductIds = $data['upsell_product_ids'] ?? [];
+        $crosssellProductIds = $data['crosssell_product_ids'] ?? [];
+
+        // Remove relationship data from product data
+        unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'], 
+              $data['upsell_product_ids'], $data['crosssell_product_ids']);
 
         $product = Product::create($data);
+
+        // Sync relationships
+        if (!empty($storeIds)) {
+            $this->syncStores($product, $storeIds);
+        }
+        if (!empty($categoryIds)) {
+            $product->categories()->sync($categoryIds);
+        }
+        if (!empty($relatedProductIds)) {
+            $this->syncRelatedProducts($product, $relatedProductIds);
+        }
+        if (!empty($upsellProductIds)) {
+            $this->syncUpsellProducts($product, $upsellProductIds);
+        }
+        if (!empty($crosssellProductIds)) {
+            $this->syncCrosssellProducts($product, $crosssellProductIds);
+        }
 
         event(new ProductCreated($product->id));
 
@@ -73,8 +108,43 @@ class ProductService
         if (isset($data['price']) && !is_int($data['price'])) {
             $data['price'] = $this->moneyService->toSmallestUnit($data['price']);
         }
+        
+        // Convert special_price to smallest unit if provided as decimal
+        if (isset($data['special_price']) && $data['special_price'] !== '' && !is_int($data['special_price'])) {
+            $data['special_price'] = $this->moneyService->toSmallestUnit($data['special_price']);
+        } elseif (isset($data['special_price']) && $data['special_price'] === '') {
+            $data['special_price'] = null;
+        }
+
+        // Extract relationship data
+        $storeIds = $data['store_ids'] ?? null;
+        $categoryIds = $data['category_ids'] ?? null;
+        $relatedProductIds = $data['related_product_ids'] ?? null;
+        $upsellProductIds = $data['upsell_product_ids'] ?? null;
+        $crosssellProductIds = $data['crosssell_product_ids'] ?? null;
+
+        // Remove relationship data from product data
+        unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'], 
+              $data['upsell_product_ids'], $data['crosssell_product_ids']);
 
         $product->update($data);
+
+        // Sync relationships if provided
+        if ($storeIds !== null) {
+            $this->syncStores($product, $storeIds);
+        }
+        if ($categoryIds !== null) {
+            $product->categories()->sync($categoryIds);
+        }
+        if ($relatedProductIds !== null) {
+            $this->syncRelatedProducts($product, $relatedProductIds);
+        }
+        if ($upsellProductIds !== null) {
+            $this->syncUpsellProducts($product, $upsellProductIds);
+        }
+        if ($crosssellProductIds !== null) {
+            $this->syncCrosssellProducts($product, $crosssellProductIds);
+        }
 
         event(new ProductUpdated($product->id));
 
@@ -259,5 +329,65 @@ class ProductService
         } while (!$this->isSlugAvailable($newSlug, $locale) && $counter < 1000);
 
         return $newSlug;
+    }
+
+    /**
+     * Sync stores for a product
+     * 
+     * @param Product $product
+     * @param array $storeIds
+     * @return void
+     */
+    public function syncStores(Product $product, array $storeIds): void
+    {
+        $product->stores()->sync($storeIds);
+    }
+
+    /**
+     * Sync related products
+     * 
+     * @param Product $product
+     * @param array $relatedProductIds
+     * @return void
+     */
+    public function syncRelatedProducts(Product $product, array $relatedProductIds): void
+    {
+        $syncData = [];
+        foreach ($relatedProductIds as $index => $relatedId) {
+            $syncData[$relatedId] = ['position' => $index];
+        }
+        $product->relatedProducts()->sync($syncData);
+    }
+
+    /**
+     * Sync up-sell products
+     * 
+     * @param Product $product
+     * @param array $upsellProductIds
+     * @return void
+     */
+    public function syncUpsellProducts(Product $product, array $upsellProductIds): void
+    {
+        $syncData = [];
+        foreach ($upsellProductIds as $index => $upsellId) {
+            $syncData[$upsellId] = ['position' => $index];
+        }
+        $product->upsellProducts()->sync($syncData);
+    }
+
+    /**
+     * Sync cross-sell products
+     * 
+     * @param Product $product
+     * @param array $crosssellProductIds
+     * @return void
+     */
+    public function syncCrosssellProducts(Product $product, array $crosssellProductIds): void
+    {
+        $syncData = [];
+        foreach ($crosssellProductIds as $index => $crosssellId) {
+            $syncData[$crosssellId] = ['position' => $index];
+        }
+        $product->crosssellProducts()->sync($syncData);
     }
 }

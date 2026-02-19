@@ -14,6 +14,9 @@ use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\AttributeValue;
 use Modules\Catalog\App\Services\ProductService;
+use Modules\Store\App\Models\Store;
+use Modules\Core\App\Entities\Country;
+use Modules\Core\App\Entities\UnitOfMeasure;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -309,6 +312,9 @@ class ProductController extends Controller
 
         $brands = Brand::where('status', 'active')->orderBy('name')->get();
         $categories = Category::orderBy('name')->get();
+        $stores = Store::where('is_active', true)->orderBy('name')->get();
+        $countries = Country::active()->sorted()->get();
+        $unitsOfMeasure = UnitOfMeasure::active()->weight()->sorted()->get();
 
         // Return different view based on product type
         $viewMap = [
@@ -326,6 +332,9 @@ class ProductController extends Controller
             'type' => $type,
             'brands' => $brands,
             'categories' => $categories,
+            'stores' => $stores,
+            'countries' => $countries,
+            'unitsOfMeasure' => $unitsOfMeasure,
             'availableTypes' => Product::getAvailableTypes(),
         ]);
     }
@@ -334,7 +343,7 @@ class ProductController extends Controller
      * Store a newly created product
      * 
      * @param Request $request
-     * @return \Illuminate\Http\RedirectResponse
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
      */
     public function store(Request $request)
     {
@@ -342,14 +351,88 @@ class ProductController extends Controller
         
         // Validate product type
         if (!in_array($type, array_keys(Product::getAvailableTypes()), true)) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => __('catalog::catalog.invalid_product_type')], 400);
+            }
             return redirect()->back()->with('error', __('catalog::catalog.invalid_product_type'));
         }
 
-        // TODO: Add form request validation based on product type
-        $product = $this->productService->create($request->all());
-        
-        return redirect()->route('catalog.products.index')
-            ->with('success', __('catalog::catalog.product_created'));
+        try {
+            $data = $request->all();
+            
+            // Handle image uploads
+            if ($request->hasFile('images')) {
+                // Images will be handled after product creation
+            }
+            
+            // Process form data
+            $data = $this->processFormData($data);
+            
+            $product = $this->productService->create($data);
+            
+            // Handle image uploads
+            if ($request->hasFile('images')) {
+                foreach ($request->file('images') as $index => $image) {
+                    $product->addMediaFromRequest("images.{$index}")
+                        ->toMediaCollection('images');
+                }
+            }
+            
+            // Set primary image if specified
+            if ($request->has('primary_image_index')) {
+                $images = $product->getMedia('images');
+                if (isset($images[$request->input('primary_image_index')])) {
+                    $images[$request->input('primary_image_index')]->setCustomProperty('is_primary', true);
+                    $images[$request->input('primary_image_index')]->save();
+                }
+            }
+
+            if ($request->expectsJson()) {
+                $saveAction = $request->input('save_action', 'save');
+                
+                if ($saveAction === 'save_and_new') {
+                    return response()->json([
+                        'success' => true,
+                        'message' => __('catalog::catalog.product_created'),
+                        'redirect' => route('catalog.products.create', ['type' => $type])
+                    ]);
+                } elseif ($saveAction === 'save_and_duplicate') {
+                    // Create duplicate
+                    $duplicateData = $product->toArray();
+                    unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
+                    $duplicateData['sku'] = $duplicateData['sku'] . '-copy-' . time();
+                    $duplicate = $this->productService->create($duplicateData);
+                    
+                    // Copy relationships
+                    $duplicate->stores()->sync($product->stores->pluck('id'));
+                    $duplicate->categories()->sync($product->categories->pluck('id'));
+                    $duplicate->relatedProducts()->sync($product->relatedProducts->pluck('id'));
+                    $duplicate->upsellProducts()->sync($product->upsellProducts->pluck('id'));
+                    $duplicate->crosssellProducts()->sync($product->crosssellProducts->pluck('id'));
+                    
+                    return response()->json([
+                        'success' => true,
+                        'message' => __('catalog::catalog.product_created'),
+                        'redirect' => route('catalog.products.edit', $duplicate)
+                    ]);
+                } else {
+                    // Regular save - redirect to edit
+                    return response()->json([
+                        'success' => true,
+                        'message' => __('catalog::catalog.product_created'),
+                        'redirect' => route('catalog.products.edit', $product)
+                    ]);
+                }
+            }
+            
+            return redirect()->route('catalog.products.index')
+                ->with('success', __('catalog::catalog.product_created'));
+        } catch (\Exception $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            }
+            return redirect()->back()->with('error', $e->getMessage())->withInput();
+        }
     }
 
     /**
@@ -380,6 +463,9 @@ class ProductController extends Controller
 
         $brands = Brand::where('status', 'active')->orderBy('name')->get();
         $categories = Category::orderBy('name')->get();
+        $stores = Store::where('is_active', true)->orderBy('name')->get();
+        $countries = Country::active()->sorted()->get();
+        $unitsOfMeasure = UnitOfMeasure::active()->weight()->sorted()->get();
 
         // Return different view based on product type
         $viewMap = [
@@ -398,6 +484,9 @@ class ProductController extends Controller
             'type' => $type,
             'brands' => $brands,
             'categories' => $categories,
+            'stores' => $stores,
+            'countries' => $countries,
+            'unitsOfMeasure' => $unitsOfMeasure,
             'availableTypes' => Product::getAvailableTypes(),
         ]);
     }
@@ -407,13 +496,90 @@ class ProductController extends Controller
      * 
      * @param Request $request
      * @param Product $product
-     * @return \Illuminate\Http\RedirectResponse
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
      */
     public function update(Request $request, Product $product)
     {
-        // TODO: Add form request validation
-        $this->productService->update($product, $request->all());
-        return redirect()->route('catalog.products.index');
+        try {
+            $data = $request->all();
+            
+            // Process form data
+            $data = $this->processFormData($data);
+            
+            $this->productService->update($product, $data);
+            
+            // Handle image uploads
+            if ($request->hasFile('images')) {
+                foreach ($request->file('images') as $index => $image) {
+                    $product->addMediaFromRequest("images.{$index}")
+                        ->toMediaCollection('images');
+                }
+            }
+            
+            // Handle image deletion
+            if ($request->has('delete_images')) {
+                $deleteIds = is_array($request->input('delete_images')) 
+                    ? $request->input('delete_images') 
+                    : [$request->input('delete_images')];
+                foreach ($deleteIds as $mediaId) {
+                    $product->getMedia('images')->where('id', $mediaId)->first()?->delete();
+                }
+            }
+            
+            // Set primary image if specified
+            if ($request->has('primary_image_id')) {
+                $images = $product->getMedia('images');
+                foreach ($images as $image) {
+                    $image->setCustomProperty('is_primary', $image->id == $request->input('primary_image_id'));
+                    $image->save();
+                }
+            }
+
+            if ($request->expectsJson()) {
+                $saveAction = $request->input('save_action', 'save');
+                
+                if ($saveAction === 'save_and_new') {
+                    return response()->json([
+                        'success' => true,
+                        'message' => __('catalog::catalog.product_updated'),
+                        'redirect' => route('catalog.products.create', ['type' => $product->type])
+                    ]);
+                } elseif ($saveAction === 'save_and_duplicate') {
+                    // Create duplicate
+                    $duplicateData = $product->fresh()->toArray();
+                    unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
+                    $duplicateData['sku'] = $duplicateData['sku'] . '-copy-' . time();
+                    $duplicate = $this->productService->create($duplicateData);
+                    
+                    // Copy relationships
+                    $duplicate->stores()->sync($product->stores->pluck('id'));
+                    $duplicate->categories()->sync($product->categories->pluck('id'));
+                    $duplicate->relatedProducts()->sync($product->relatedProducts->pluck('id'));
+                    $duplicate->upsellProducts()->sync($product->upsellProducts->pluck('id'));
+                    $duplicate->crosssellProducts()->sync($product->crosssellProducts->pluck('id'));
+                    
+                    return response()->json([
+                        'success' => true,
+                        'message' => __('catalog::catalog.product_updated'),
+                        'redirect' => route('catalog.products.edit', $duplicate)
+                    ]);
+                } else {
+                    // Regular save - stay on same page
+                    return response()->json([
+                        'success' => true,
+                        'message' => __('catalog::catalog.product_updated')
+                    ]);
+                }
+            }
+            
+            return redirect()->route('catalog.products.index')
+                ->with('success', __('catalog::catalog.product_updated'));
+        } catch (\Exception $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            }
+            return redirect()->back()->with('error', $e->getMessage())->withInput();
+        }
     }
 
     /**
@@ -818,5 +984,84 @@ class ProductController extends Controller
         $variant->delete();
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Search products for modals
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $search = $request->input('search', '');
+        $excludeId = $request->input('exclude_id');
+        
+        $query = Product::query();
+        
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('sku', 'like', "%{$search}%")
+                  ->orWhereRaw("JSON_EXTRACT(name, '$.\"en\"') LIKE ?", ["%{$search}%"])
+                  ->orWhereRaw("JSON_EXTRACT(name, '$.\"sr\"') LIKE ?", ["%{$search}%"]);
+            });
+        }
+        
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
+        }
+        
+        $products = $query->limit(50)->get()->map(function ($product) {
+            return [
+                'id' => $product->id,
+                'name' => $product->getName(),
+                'sku' => $product->sku,
+                'price' => $product->price / 100,
+            ];
+        });
+        
+        return response()->json($products);
+    }
+
+    /**
+     * Process form data before saving
+     */
+    protected function processFormData(array $data): array
+    {
+        // Handle enabled checkbox (checkbox doesn't send value when unchecked)
+        $data['enabled'] = isset($data['enabled']) && $data['enabled'] == '1';
+        
+        // Handle category IDs
+        if (isset($data['category_ids']) && is_string($data['category_ids'])) {
+            $data['category_ids'] = json_decode($data['category_ids'], true) ?? [];
+        }
+        
+        // Handle store IDs
+        if (isset($data['store_ids']) && is_string($data['store_ids'])) {
+            $data['store_ids'] = json_decode($data['store_ids'], true) ?? [];
+        }
+        
+        // Handle related product IDs
+        if (isset($data['related_product_ids']) && is_string($data['related_product_ids'])) {
+            $data['related_product_ids'] = json_decode($data['related_product_ids'], true) ?? [];
+        }
+        
+        // Handle upsell product IDs
+        if (isset($data['upsell_product_ids']) && is_string($data['upsell_product_ids'])) {
+            $data['upsell_product_ids'] = json_decode($data['upsell_product_ids'], true) ?? [];
+        }
+        
+        // Handle crosssell product IDs
+        if (isset($data['crosssell_product_ids']) && is_string($data['crosssell_product_ids'])) {
+            $data['crosssell_product_ids'] = json_decode($data['crosssell_product_ids'], true) ?? [];
+        }
+        
+        // Auto-generate SKU from name if not provided
+        if (empty($data['sku']) && !empty($data['name'])) {
+            $currentLocale = app()->getLocale();
+            $name = is_array($data['name']) ? ($data['name'][$currentLocale] ?? reset($data['name'])) : $data['name'];
+            if ($name) {
+                $data['sku'] = \Illuminate\Support\Str::slug($name);
+            }
+        }
+        
+        return $data;
     }
 }
