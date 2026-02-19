@@ -16,6 +16,10 @@ return new class extends Migration
             return;
         }
 
+        if (Schema::hasTable('store_theme_settings')) {
+            return;
+        }
+
         Schema::create('store_theme_settings', function (Blueprint $table) {
             $table->id();
             $table->foreignId('store_id')->constrained()->cascadeOnDelete();
