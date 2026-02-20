@@ -61,8 +61,8 @@ class BrandServiceTest extends TestCase
         }
 
         $brand = $this->service->create([
-            'name' => ['en' => 'My Brand', 'sr' => 'Moj Brend'],
-            'slug' => ['en' => 'custom-slug'],
+            'name' => 'My Brand',
+            'slug' => 'custom-slug',
             'status' => 'active',
         ]);
 
@@ -82,7 +82,7 @@ class BrandServiceTest extends TestCase
         ]);
 
         $updated = $this->service->update($brand, [
-            'slug' => ['en' => 'new-slug'],
+            'slug' => 'new-slug',
             'create_redirect' => true,
         ]);
 
@@ -173,8 +173,8 @@ class BrandServiceTest extends TestCase
         }
 
         $brand = Brand::create([
-            'name' => ['en' => 'Multi Store'],
-            'slug' => ['en' => 'multi-store'],
+            'name' => 'Multi Store',
+            'slug' => 'multi-store',
             'status' => 'active',
         ]);
 

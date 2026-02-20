@@ -31,8 +31,8 @@ class BrandControllerTest extends TestCase
     public function test_index_displays_brands(): void
     {
         Brand::create([
-            'name' => ['en' => 'Test Brand'],
-            'slug' => ['en' => 'test-brand'],
+            'name' => 'Test Brand',
+            'slug' => 'test-brand',
             'status' => 'active',
         ]);
 
@@ -46,13 +46,13 @@ class BrandControllerTest extends TestCase
     public function test_index_filters_by_search(): void
     {
         Brand::create([
-            'name' => ['en' => 'Acme Corp'],
-            'slug' => ['en' => 'acme-corp'],
+            'name' => 'Acme Corp',
+            'slug' => 'acme-corp',
             'status' => 'active',
         ]);
         Brand::create([
-            'name' => ['en' => 'Other Brand'],
-            'slug' => ['en' => 'other-brand'],
+            'name' => 'Other Brand',
+            'slug' => 'other-brand',
             'status' => 'active',
         ]);
 
@@ -66,13 +66,13 @@ class BrandControllerTest extends TestCase
     public function test_index_filters_by_status(): void
     {
         Brand::create([
-            'name' => ['en' => 'Active Brand'],
-            'slug' => ['en' => 'active-brand'],
+            'name' => 'Active Brand',
+            'slug' => 'active-brand',
             'status' => 'active',
         ]);
         Brand::create([
-            'name' => ['en' => 'Inactive Brand'],
-            'slug' => ['en' => 'inactive-brand'],
+            'name' => 'Inactive Brand',
+            'slug' => 'inactive-brand',
             'status' => 'inactive',
         ]);
 
@@ -87,8 +87,8 @@ class BrandControllerTest extends TestCase
     {
         for ($i = 1; $i <= 15; $i++) {
             Brand::create([
-                'name' => ['en' => "Brand $i"],
-                'slug' => ['en' => "brand-$i"],
+                'name' => "Brand $i",
+                'slug' => "brand-$i",
                 'status' => 'active',
             ]);
         }
@@ -104,8 +104,8 @@ class BrandControllerTest extends TestCase
     public function test_export_excel_returns_successful_response(): void
     {
         Brand::create([
-            'name' => ['en' => 'Excel Brand'],
-            'slug' => ['en' => 'excel-brand'],
+            'name' => 'Excel Brand',
+            'slug' => 'excel-brand',
             'status' => 'active',
         ]);
 
@@ -119,8 +119,8 @@ class BrandControllerTest extends TestCase
     public function test_export_csv_returns_successful_response(): void
     {
         Brand::create([
-            'name' => ['en' => 'CSV Brand'],
-            'slug' => ['en' => 'csv-brand'],
+            'name' => 'CSV Brand',
+            'slug' => 'csv-brand',
             'status' => 'active',
         ]);
 
@@ -135,8 +135,8 @@ class BrandControllerTest extends TestCase
     public function test_export_json_returns_successful_response(): void
     {
         Brand::create([
-            'name' => ['en' => 'JSON Brand'],
-            'slug' => ['en' => 'json-brand'],
+            'name' => 'JSON Brand',
+            'slug' => 'json-brand',
             'status' => 'active',
         ]);
 
@@ -155,13 +155,13 @@ class BrandControllerTest extends TestCase
     public function test_export_filters_by_search(): void
     {
         Brand::create([
-            'name' => ['en' => 'Alpha Brand'],
-            'slug' => ['en' => 'alpha-brand'],
+            'name' => 'Alpha Brand',
+            'slug' => 'alpha-brand',
             'status' => 'active',
         ]);
         Brand::create([
-            'name' => ['en' => 'Beta Brand'],
-            'slug' => ['en' => 'beta-brand'],
+            'name' => 'Beta Brand',
+            'slug' => 'beta-brand',
             'status' => 'active',
         ]);
 
@@ -179,13 +179,13 @@ class BrandControllerTest extends TestCase
     public function test_export_filters_by_status(): void
     {
         Brand::create([
-            'name' => ['en' => 'Active Only'],
-            'slug' => ['en' => 'active-only'],
+            'name' => 'Active Only',
+            'slug' => 'active-only',
             'status' => 'active',
         ]);
         Brand::create([
-            'name' => ['en' => 'Inactive Only'],
-            'slug' => ['en' => 'inactive-only'],
+            'name' => 'Inactive Only',
+            'slug' => 'inactive-only',
             'status' => 'inactive',
         ]);
 
