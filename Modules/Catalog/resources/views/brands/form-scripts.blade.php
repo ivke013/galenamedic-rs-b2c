@@ -1,17 +1,22 @@
-{{-- Shared scripts for brand create/edit --}}
+{{--
+  Brand Create/Edit - Form Scripts
+  -------------------------------
+  Summernote: Rich text editor za description (lokalno u admin temi)
+  jQuery: Admin layout već uključuje jQuery - ne učitavati ponovo
+--}}
 @push('vendor-styles')
-<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
+<link href="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.css') }}" rel="stylesheet" type="text/css" />
 @endpush
 
 @push('vendor-scripts')
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+<script src="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.js') }}"></script>
 @endpush
 
 @include('media::partials.picker-modal')
 
 @push('scripts')
 @include('media::partials.picker-script')
+{{-- Inline script: slug check, Summernote init, logo zone, AJAX submit (edit) --}}
 <script>
 (function() {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -19,7 +24,7 @@
     const isEdit = !!formEl?.querySelector('input[name="_method"][value="PUT"]');
     const brandId = formEl?.dataset?.brandId || (isEdit ? (formEl?.action?.match(/brands\/(\d+)/)?.[1] || '') : '') || '';
 
-    // Slug check
+    // --- Slug availability check (debounced, exclude current on edit) ---
     let slugCheckTimeout = null;
     let slugCheckAbort = null;
     let slugLastAvailable = null;
@@ -105,12 +110,12 @@
         debouncedSlugCheck();
     });
 
-    // Summernote
+    // --- Summernote rich text editor (description) ---
     if (typeof $ !== 'undefined' && $.fn.summernote) {
         $('#brand-description').summernote({ height: 200, toolbar: [['style',['bold','italic','underline']],['para',['ul','ol']],['insert',['link']]] });
     }
 
-    // Logo zone
+    // --- Logo zone: click to upload, remove, select from gallery ---
     var zone = document.getElementById('brand-logo-zone');
     var input = document.getElementById('brand-logo-input');
     var preview = document.getElementById('brand-logo-preview');
@@ -167,7 +172,7 @@
         }
     });
 
-    // Edit: AJAX submit with redirect confirmation
+    // --- Edit: AJAX submit sa redirect potvrdom (slug promenjen) ---
     if (isEdit && brandId) {
         var form = document.querySelector('form[action*="brands"]');
         var originalSlug = document.getElementById('brand-slug')?.value?.trim() || '';

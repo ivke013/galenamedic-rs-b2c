@@ -2,15 +2,24 @@
 
 @section('page-title', __('catalog::catalog.categories'))
 
+{{--
+  Categories Index - Vendor Styles
+  --------------------------------
+  jstree: Tree view za hijerarhiju kategorija (CRUD, drag-drop)
+  summernote: Rich text editor za description above/below (lokalno u admin temi, ne CDN)
+  Inline CSS: Layout resizer, breadcrumb, jsTree overrides
+--}}
 @push('vendor-styles')
 <link href="{{ asset('admin-default/assets/plugins/custom/jstree/jstree.bundle.css') }}" rel="stylesheet" type="text/css" />
-<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
+<link href="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.css') }}" rel="stylesheet" type="text/css" />
 <style>
+/* --- Category content wrapper & loading overlay --- */
 #category-content-wrapper { position: relative; min-height: 200px; }
 #category-content-inner { transition: filter 0.2s; }
 #category-content-wrapper.content-loading #category-content-inner { filter: blur(4px); pointer-events: none; user-select: none; }
 #category-content-overlay { display: none; position: absolute; inset: 0; z-index: 10; align-items: center; justify-content: center; background: rgba(255,255,255,0.7); }
 #category-content-overlay.loading { display: flex; }
+/* --- Resizable layout: tree (levo) + form (desno) --- */
 #categories-resizable { display: flex; min-height: 500px; }
 #category-tree-wrapper { flex: 0 0 auto; min-width: 320px; max-width: 70%; }
 #category-tree-wrapper .card-body { overflow-x: auto; overflow-y: auto; min-height: 450px; }
@@ -365,10 +374,17 @@
 </script>
 @endsection
 
+{{--
+  Categories Index - Vendor Scripts
+  --------------------------------
+  jstree: Tree komponenta
+  draggable: Drag-drop za reorder čvorova
+  summernote: Rich text editor (lokalno, ne CDN)
+--}}
 @push('vendor-scripts')
 <script src="{{ asset('admin-default/assets/plugins/custom/jstree/jstree.bundle.js') }}"></script>
 <script src="{{ asset('admin-default/assets/plugins/custom/draggable/draggable.bundle.js') }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+<script src="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.js') }}"></script>
 @endpush
 
 @push('scripts')
