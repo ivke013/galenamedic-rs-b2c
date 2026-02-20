@@ -984,36 +984,6 @@ button.btn-secondary:hover {
                     </div>
                 </div>
                 
-                <!-- Customizable Options Section -->
-                <div class="accordion-item">
-                    <div class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#customizableSection" aria-expanded="false" aria-controls="customizableSection">
-                            <span class="accordion-title">Customizable Options</span>
-                            <span class="accordion-edit-icon">
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M11.3333 2.00004C11.5084 1.82493 11.7163 1.686 11.9444 1.59129C12.1726 1.49659 12.4163 1.44824 12.6622 1.44824C12.9081 1.44824 13.1518 1.49659 13.38 1.59129C13.6081 1.686 13.816 1.82493 13.9911 2.00004C14.1662 2.17515 14.3051 2.38309 14.3998 2.61122C14.4945 2.83935 14.5429 3.08308 14.5429 3.32893C14.5429 3.57478 14.4945 3.81851 14.3998 4.04664C14.3051 4.27477 14.1662 4.48271 13.9911 4.65782L5.32444 13.3245L1.33333 14.6667L2.67555 10.6756L11.3333 2.00004Z" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </span>
-                            <span class="accordion-icon">
-                                <i class="ki-duotone ki-down fs-3"></i>
-                            </span>
-                        </button>
-                    </div>
-                    <div id="customizableSection" class="accordion-collapse collapse" data-bs-parent="#productAccordion">
-                        <div class="accordion-body">
-                            <div class="container">
-                                <div class="form-group row">
-                                    <label class="col-3">Customizable Options</label>
-                                    <div class="col-9">
-                                        <button type="button" class="btn btn-secondary" id="add-attribute-btn">Add Attribute</button>
-                                        <div id="customizable-options-list" class="mt-3"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
                 <!-- Product in Websites Section -->
                 <div class="accordion-item">
                     <div class="accordion-header">
