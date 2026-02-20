@@ -25,4 +25,6 @@ return [
     'roles_list' => 'Lista uloga',
     'view_role' => 'Pregled uloge',
     'permissions' => 'Dozvole',
+    'add' => 'Dodaj',
+    'back' => 'Nazad',
 ];

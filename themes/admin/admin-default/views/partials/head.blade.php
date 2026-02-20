@@ -21,6 +21,7 @@
 	<!--begin::Global Stylesheets Bundle(mandatory for all pages)-->
 	<link href="{{ asset('admin-default/assets/plugins/global/plugins.bundle.css') }}" rel="stylesheet" type="text/css" />
 	<link href="{{ asset('admin-default/assets/css/style.bundle.css') }}" rel="stylesheet" type="text/css" />
+	<link href="{{ asset('css/admin-crud.css') }}" rel="stylesheet" type="text/css" />
 	@stack('styles')
 	<!--end::Global Stylesheets Bundle-->
 	<!--begin::CSRF Token-->

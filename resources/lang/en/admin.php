@@ -25,4 +25,6 @@ return [
     'roles_list' => 'Roles List',
     'view_role' => 'View Role',
     'permissions' => 'Permissions',
+    'add' => 'Add',
+    'back' => 'Back',
 ];

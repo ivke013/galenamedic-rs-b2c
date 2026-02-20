@@ -14,17 +14,18 @@
 @endsection
 
 @section('content')
-<div class="card card-flush">
-    <div class="card-body">
-        <form action="{{ route('catalog.brands.store') }}" method="POST" id="brand-form">
-            @csrf
-            @include('catalog::brands._form', ['brand' => $brand])
-            <div class="d-flex gap-2 mt-4">
-                <button type="submit" class="btn btn-primary">{{ __('catalog::catalog.save') }}</button>
-                <a href="{{ route('catalog.brands.index') }}" class="btn btn-light">{{ __('catalog::catalog.cancel') }}</a>
-            </div>
-        </form>
-    </div>
+@include('partials.admin-page-actions-form', [
+    'backUrl' => route('catalog.brands.index'),
+    'formId' => 'brand-form',
+    'isEdit' => false,
+    'saveLabel' => __('catalog::catalog.save'),
+])
+
+<div class="admin__data-grid-header" style="margin-top: 0; padding: 1.5rem; background: #fff; border: 1px solid #e3e3e3; border-radius: 0.3rem;">
+    <form action="{{ route('catalog.brands.store') }}" method="POST" id="brand-form">
+        @csrf
+        @include('catalog::brands._form', ['brand' => $brand])
+    </form>
 </div>
 
 @include('catalog::brands.form-scripts')

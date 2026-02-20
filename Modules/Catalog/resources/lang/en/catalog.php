@@ -43,6 +43,7 @@ return [
     'no_products_in_category' => 'No products in this category',
     'no_products_in_brand' => 'No products in this brand yet.',
     'save' => 'Save',
+    'save_and_new' => 'Save & New',
     'description' => 'Description',
     'delete' => 'Delete',
     'select_or_create_category' => 'Select a category from the tree or create a new one',

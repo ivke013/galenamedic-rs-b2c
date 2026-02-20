@@ -43,6 +43,7 @@ return [
     'no_products_in_category' => 'Nema proizvoda u ovoj kategoriji',
     'no_products_in_brand' => 'Nema proizvoda ovog brenda.',
     'save' => 'Sačuvaj',
+    'save_and_new' => 'Sačuvaj i novi',
     'description' => 'Opis',
     'delete' => 'Obriši',
     'select_or_create_category' => 'Izaberite kategoriju iz stabla ili kreirajte novu',

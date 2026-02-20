@@ -18,127 +18,143 @@
     $exportBase = route('catalog.brands.export');
     $exportParams = array_filter(['search' => $filters['search'] ?? '', 'status' => $filters['status'] ?? '']);
 @endphp
-<div class="card card-flush">
-    <div class="card-header align-items-center py-5 gap-2 gap-md-5">
-        <div class="card-title">
-            <h2>{{ __('catalog::catalog.brands') }}</h2>
-        </div>
-        <div class="card-toolbar">
-            <div class="d-flex align-items-center gap-2">
-                <div class="dropdown">
-                    <button type="button" class="btn btn-light-primary dropdown-toggle" data-bs-toggle="dropdown">
-                        {{ __('catalog::catalog.export') }}
-                    </button>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{{ $exportBase . '?' . http_build_query(array_merge($exportParams, ['format' => 'excel'])) }}">{{ __('catalog::catalog.export_excel') }}</a></li>
-                        <li><a class="dropdown-item" href="{{ $exportBase . '?' . http_build_query(array_merge($exportParams, ['format' => 'csv'])) }}">{{ __('catalog::catalog.export_csv') }}</a></li>
-                        <li><a class="dropdown-item" href="{{ $exportBase . '?' . http_build_query(array_merge($exportParams, ['format' => 'json'])) }}">{{ __('catalog::catalog.export_json') }}</a></li>
-                    </ul>
-                </div>
-                <a href="{{ route('catalog.brands.create') }}" class="btn btn-primary">
-                    <i class="ki-duotone ki-plus fs-2"><span class="path1"></span><span class="path2"></span></i>
-                    {{ __('catalog::catalog.add_brand') }}
-                </a>
+
+@include('partials.admin-page-actions-index', [
+    'addUrl' => route('catalog.brands.create'),
+    'addLabel' => __('catalog::catalog.add_brand'),
+    'exportBase' => $exportBase,
+    'exportParams' => $exportParams,
+    'exportFormats' => ['excel', 'csv', 'json'],
+    'indexUrl' => route('catalog.brands.index'),
+])
+
+{{-- Filter row --}}
+<div class="admin__data-grid-header">
+    <div class="admin__data-grid-header-row">
+        <form method="GET" action="{{ route('catalog.brands.index') }}" class="d-flex flex-wrap gap-2 align-items-end" style="flex: 1;">
+            <div class="admin__form-field" style="margin: 0; min-width: 12rem;">
+                <label class="admin__form-field-label">{{ __('catalog::catalog.brand_name') }}</label>
+                <input type="text" name="search" class="admin__control-text" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('admin.search_placeholder') }}">
             </div>
-        </div>
-    </div>
-    <div class="card-body py-4">
-        {{-- Filter --}}
-        <form method="GET" action="{{ route('catalog.brands.index') }}" class="mb-4">
-            <div class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label">{{ __('catalog::catalog.brand_name') }}</label>
-                    <input type="text" name="search" class="form-control" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('admin.search_placeholder') }}">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label">{{ __('catalog::catalog.status') }}</label>
-                    <select name="status" class="form-select">
-                        <option value="">{{ __('catalog::catalog.all') }}</option>
-                        <option value="active" {{ ($filters['status'] ?? '') === 'active' ? 'selected' : '' }}>{{ __('catalog::catalog.enabled') }}</option>
-                        <option value="inactive" {{ ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' }}>{{ __('catalog::catalog.inactive') }}</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label">{{ __('catalog::catalog.per_page') }}</label>
-                    <select name="per_page" class="form-select">
-                        @foreach([10, 25, 50, 100] as $n)
-                        <option value="{{ $n }}" {{ ($filters['per_page'] ?? 25) == $n ? 'selected' : '' }}>{{ $n }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-auto">
-                    <button type="submit" class="btn btn-light-primary">{{ __('catalog::catalog.filter') }}</button>
-                    <a href="{{ route('catalog.brands.index') }}" class="btn btn-light">{{ __('catalog::catalog.reset') }}</a>
-                </div>
+            <div class="admin__form-field" style="margin: 0; min-width: 10rem;">
+                <label class="admin__form-field-label">{{ __('catalog::catalog.status') }}</label>
+                <select name="status" class="admin__control-select">
+                    <option value="">{{ __('catalog::catalog.all') }}</option>
+                    <option value="active" {{ ($filters['status'] ?? '') === 'active' ? 'selected' : '' }}>{{ __('catalog::catalog.enabled') }}</option>
+                    <option value="inactive" {{ ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' }}>{{ __('catalog::catalog.inactive') }}</option>
+                </select>
+            </div>
+            <div class="admin__form-field" style="margin: 0; min-width: 8rem;">
+                <label class="admin__form-field-label">{{ __('catalog::catalog.per_page') }}</label>
+                <select name="per_page" class="admin__control-select">
+                    @foreach([10, 25, 50, 100] as $n)
+                    <option value="{{ $n }}" {{ ($filters['per_page'] ?? 25) == $n ? 'selected' : '' }}>{{ $n }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="admin__form-field" style="margin: 0;">
+                <button type="submit" class="action-secondary">{{ __('catalog::catalog.filter') }}</button>
             </div>
         </form>
-
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
-                {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        @endif
-        <div class="table-responsive">
-            <table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-4">
-                <thead>
-                    <tr class="fw-bold text-muted">
-                        <th class="min-w-60px">{{ __('catalog::catalog.image') }}</th>
-                        <th class="min-w-150px">{{ __('catalog::catalog.brand_name') }}</th>
-                        <th class="min-w-120px">{{ __('catalog::catalog.slug') }}</th>
-                        <th class="min-w-100px">{{ __('catalog::catalog.products') }}</th>
-                        <th class="min-w-80px">{{ __('catalog::catalog.enabled') }}</th>
-                        <th class="text-end min-w-100px">{{ __('catalog::catalog.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($brands as $brand)
-                    <tr>
-                        <td>
-                            @if($brand->getFirstMediaUrl('logo'))
-                                <img src="{{ $brand->getFirstMediaUrl('logo') }}" alt="{{ $brand->getName() }}" class="rounded" style="width: 40px; height: 40px; object-fit: contain; background: var(--bs-gray-100);">
-                            @else
-                                <div class="rounded d-flex align-items-center justify-content-center bg-light text-gray-500" style="width: 40px; height: 40px;" title="{{ __('catalog::catalog.no_image') }}">
-                                    <i class="ki-duotone ki-picture fs-4"><span class="path1"></span><span class="path2"></span></i>
-                                </div>
-                            @endif
-                        </td>
-                        <td>
-                            <a href="{{ route('catalog.brands.show', $brand) }}" class="text-gray-800 fw-bold text-hover-primary">{{ $brand->getName() ?? '—' }}</a>
-                        </td>
-                        <td><code class="text-gray-600">{{ $brand->getSlug() ?? '—' }}</code></td>
-                        <td>{{ $brand->products_count ?? 0 }}</td>
-                        <td>
-                            @if(($brand->status ?? 'active') === 'active')
-                                <span class="badge badge-light-success">{{ __('catalog::catalog.enabled') }}</span>
-                            @else
-                                <span class="badge badge-light-secondary">{{ __('catalog::catalog.inactive') }}</span>
-                            @endif
-                        </td>
-                            <td class="text-end">
-                            <a href="{{ route('catalog.brands.show', $brand) }}" class="btn btn-sm btn-light me-2">{{ __('catalog::catalog.view') }}</a>
-                            <a href="{{ route('catalog.brands.edit', $brand) }}" class="btn btn-sm btn-light btn-active-primary me-2">{{ __('catalog::catalog.edit_brand') }}</a>
-                            <form action="{{ route('catalog.brands.destroy', $brand) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('catalog::catalog.delete_confirm') }}');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-light-danger" {{ $brand->products_count > 0 ? 'disabled title=' . __('catalog::catalog.brand_has_products') : '' }}>{{ __('catalog::catalog.delete') }}</button>
-                            </form>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="6" class="text-center py-10 text-muted">{{ __('catalog::catalog.brands') }}: {{ __('admin.search_no_results') }}</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="admin__control-support-text">
+            {{ $brands->total() }} {{ __('catalog::catalog.showing') ?? 'records found' }}
         </div>
-        @if($brands->hasPages())
-        <div class="d-flex justify-content-between align-items-center flex-wrap pt-4">
-            <div class="fs-7 text-muted">{{ __('catalog::catalog.showing') }} {{ $brands->firstItem() ?? 0 }} {{ __('catalog::catalog.of') }} {{ $brands->total() }}</div>
-            {{ $brands->links() }}
-        </div>
-        @endif
     </div>
 </div>
+
+@if (session('success'))
+    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
+
+<div class="admin__data-grid">
+    <div class="admin__data-grid-wrapper">
+        <table class="admin__data-grid-table">
+            <thead>
+                <tr>
+                    <th>{{ __('catalog::catalog.image') }}</th>
+                    <th>{{ __('catalog::catalog.brand_name') }}</th>
+                    <th>{{ __('catalog::catalog.slug') }}</th>
+                    <th>{{ __('catalog::catalog.products') }}</th>
+                    <th>{{ __('catalog::catalog.enabled') }}</th>
+                    <th>{{ __('catalog::catalog.actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($brands as $brand)
+                <tr>
+                    <td>
+                        @if($brand->getFirstMediaUrl('logo'))
+                            <img src="{{ $brand->getFirstMediaUrl('logo') }}" alt="{{ $brand->getName() }}" style="width: 40px; height: 40px; object-fit: contain; background: #f1f1f1; border: 1px solid #e3e3e3;">
+                        @else
+                            <div style="width: 40px; height: 40px; background: #f5f5f5; display: flex; align-items: center; justify-content: center; color: #999; font-size: 0.9rem;" title="{{ __('catalog::catalog.no_image') }}">—</div>
+                        @endif
+                    </td>
+                    <td>
+                        <a href="{{ route('catalog.brands.show', $brand) }}" style="color: #303030; font-weight: 600; text-decoration: none;">{{ $brand->getName() ?? '—' }}</a>
+                    </td>
+                    <td><code style="font-size: 0.9rem; color: #666;">{{ $brand->getSlug() ?? '—' }}</code></td>
+                    <td>{{ $brand->products_count ?? 0 }}</td>
+                    <td>
+                        @if(($brand->status ?? 'active') === 'active')
+                            <span style="padding: 0.25rem 0.6rem; background: #d4edda; color: #155724; border-radius: 0.3rem; font-size: 0.9rem;">{{ __('catalog::catalog.enabled') }}</span>
+                        @else
+                            <span style="padding: 0.25rem 0.6rem; background: #e2e3e5; color: #383d41; border-radius: 0.3rem; font-size: 0.9rem;">{{ __('catalog::catalog.inactive') }}</span>
+                        @endif
+                    </td>
+                    <td>
+                        <a href="{{ route('catalog.brands.show', $brand) }}" class="action-default" style="padding: 0.3rem 0.6rem; font-size: 0.95rem;">{{ __('catalog::catalog.view') }}</a>
+                        <a href="{{ route('catalog.brands.edit', $brand) }}" class="action-default primary" style="padding: 0.3rem 0.6rem; font-size: 0.95rem;">{{ __('catalog::catalog.edit_brand') }}</a>
+                        <form action="{{ route('catalog.brands.destroy', $brand) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('catalog::catalog.delete_confirm') }}');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="action-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.95rem; cursor: pointer;" {{ $brand->products_count > 0 ? 'disabled title=' . __('catalog::catalog.brand_has_products') : '' }}>{{ __('catalog::catalog.delete') }}</button>
+                        </form>
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 3rem; color: #666;">{{ __('admin.search_no_results') }}</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if($brands->hasPages())
+<div class="admin__data-grid-header" style="margin-top: 1rem; padding: 1rem 1.5rem;">
+    <div class="admin__data-grid-pager-wrap">
+        <span class="admin__control-support-text">{{ __('catalog::catalog.showing') }} {{ $brands->firstItem() ?? 0 }} {{ __('catalog::catalog.of') }} {{ $brands->total() }}</span>
+        <div class="admin__data-grid-pager">
+            @if($brands->onFirstPage())
+                <span class="action-previous" style="opacity: 0.5; cursor: not-allowed;">Previous</span>
+            @else
+                <a href="{{ $brands->previousPageUrl() }}" class="action-previous">Previous</a>
+            @endif
+            <input class="admin__control-text" type="text" value="{{ $brands->currentPage() }}" style="width: 4rem; text-align: center;" readonly>
+            <span class="admin__control-support-text">of {{ $brands->lastPage() }}</span>
+            @if($brands->hasMorePages())
+                <a href="{{ $brands->nextPageUrl() }}" class="action-next">Next</a>
+            @else
+                <span class="action-next" style="opacity: 0.5; cursor: not-allowed;">Next</span>
+            @endif
+        </div>
+    </div>
+</div>
+@endif
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.actions-split')) {
+            document.querySelectorAll('.actions-split').forEach(el => el.classList.remove('show'));
+        }
+    });
+});
+</script>
+@endpush
 @endsection
