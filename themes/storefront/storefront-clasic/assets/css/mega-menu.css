@@ -1,0 +1,91 @@
+/**
+ * Mega menu – storefront category dropdown
+ * Otvara se samo preko menija, animacija, 6 kolona
+ */
+
+.mega-dropdown {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 4rem;
+  width: 100%;
+  min-width: 100%;
+  z-index: 9999;
+  background: #fff;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 0.2s ease, visibility 0.2s, transform 0.2s ease;
+}
+
+.mega-parent.mega-open > .mega-dropdown,
+.mega-parent:focus-within > .mega-dropdown {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.category-nav { width: 100%; min-width: 100%; }
+.category-nav ul,
+.category-nav li { list-style: none; margin: 0; padding: 0; }
+
+@media (min-width: 1024px) {
+  .category-nav {
+    background-color: rgba(255,255,255,.95);
+    box-shadow: 0 12px 10px -12px rgba(0,0,0,.29);
+    max-height: 850px;
+    overflow-y: auto;
+  }
+  .category-nav > ul {
+    max-width: 1498px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    column-width: 224px;
+    column-count: 6;
+    column-gap: 18px;
+  }
+  .category-nav__item {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
+    display: table;
+    width: 100%;
+  }
+  .category-nav__item > a,
+  .category-nav__item > a:visited {
+    padding: 4px 10px;
+    background-color: #444f5d;
+    width: 100%;
+    font-size: 12px;
+    line-height: 1;
+    color: #fff;
+    border-radius: 4px;
+    margin-bottom: 2px;
+    display: block;
+    text-decoration: none;
+  }
+  .category-nav__item:hover > a,
+  .category-nav__item:hover > a:visited {
+    background-color: #5089fd;
+  }
+  .category-nav__subnav { display: block !important; }
+  .category-nav__subnav > ul { padding: 0; }
+  .category-nav__subnav > ul > li { margin-bottom: 1px; }
+  .category-nav__subnav > ul > li > a,
+  .category-nav__subnav > ul > li > a:visited {
+    padding: 3px 10px;
+    line-height: 1.2;
+    color: #414959;
+    font-size: 12px;
+    display: block;
+    text-decoration: none;
+  }
+  .category-nav__subnav > ul > li:hover > a,
+  .category-nav__subnav > ul > li:hover > a:visited {
+    color: #fff;
+    background-color: #5089fd;
+  }
+  .category-nav__name { color: #fff; }
+}

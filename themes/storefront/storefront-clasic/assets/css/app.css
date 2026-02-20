@@ -1,3 +1,6 @@
+/* Alpine x-cloak - hide until hydrated */
+[x-cloak] { display: none !important; }
+
 /* Storefront Classic Theme Styles */
 .storefront {
     background-color: #ffffff;
@@ -15,6 +18,11 @@
     opacity: 1 !important;
     visibility: visible !important;
 }
+
+/* Nav overflow - allow mega dropdown to extend */
+body nav.bg-white.shadow-sm,
+body nav.bg-white.shadow-sm > div,
+body nav.bg-white.shadow-sm > div > div { overflow: visible !important; }
 
 /* Nested submenu styles - Alpine x-show handles visibility */
 .menu-item-has-children .submenu-dropdown {
