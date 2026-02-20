@@ -99,6 +99,16 @@ header {
     overflow: visible;
     z-index: 999; /* Iznad svih divova ali ispod toolbara */
 }
+/* Extend hover area to cover dropdown - invisible bridge when menu is shown */
+.actions-split:hover::after,
+.actions-split.show::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 400px;
+}
 
 /* Primary buttons styling */
 .action-default.primary,
@@ -235,7 +245,7 @@ button.btn-primary:focus {
     min-width: 20rem;
     max-width: 25rem;
     padding: 0.5rem 0;
-    margin: 0.2rem 0 0;
+    margin: 0;
     background: #fff;
     border: 1px solid #adadad;
     border-radius: 0.3rem;
