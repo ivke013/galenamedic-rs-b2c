@@ -193,5 +193,28 @@ button.primary:hover { background-color: #d04a02 !important; border-color: #d04a
     font-weight: 600 !important;
 }
 .action.scalable.primary:hover { background-color: #d04a02 !important; border-color: #d04a02 !important; }
+
+/* SEO length progress bars */
+.seo-progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.85rem;
+    color: #6c757d;
+}
+.seo-progress-bar {
+    flex: 1;
+    height: 6px;
+    background: #e9ecef;
+    border-radius: 3px;
+    overflow: hidden;
+}
+.seo-progress-fill {
+    height: 100%;
+    transition: width 0.2s, background-color 0.2s;
+}
+.seo-progress-wrap.seo-optimal .seo-progress-fill { background: #198754; }
+.seo-progress-wrap.seo-warning .seo-progress-fill { background: #fd7e14; }
+.seo-progress-wrap.seo-over .seo-progress-fill { background: #dc3545; }
 </style>
 @endpush
