@@ -1,4 +1,6 @@
 <x-guest-layout>
+    <h1 class="text-2xl font-semibold text-gray-800 mb-4">{{ __('Two-Factor Authentication') }}</h1>
+
     <div class="mb-4 text-sm text-gray-600">
         {{ __('userprofile::userprofile.two_factor.otp_challenge_intro') }}
     </div>
@@ -8,16 +10,16 @@
         </p>
     @endif
 
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+    <x-auth-session-status class="mb-4 text-sm text-green-600" :status="session('status')" />
 
-    <form method="POST" action="{{ route('two-factor.verify') }}" class="space-y-4">
+    <form method="POST" action="{{ route('two-factor.verify') }}" class="space-y-5">
         @csrf
 
         <div>
-            <x-input-label for="code" :value="__('userprofile::userprofile.two_factor.code')" />
-            <x-text-input
+            <label for="code" class="block text-sm font-medium text-gray-700 mb-1">{{ __('userprofile::userprofile.two_factor.code') }}</label>
+            <input
                 id="code"
-                class="block mt-1 w-full text-center tracking-[0.5em] text-lg"
+                class="auth-input text-center tracking-[0.5em] text-lg"
                 type="text"
                 name="code"
                 inputmode="numeric"
@@ -27,24 +29,24 @@
                 autofocus
                 required
             />
-            <x-input-error :messages="$errors->get('code')" class="mt-2" />
+            <x-input-error :messages="$errors->get('code')" class="mt-1 text-sm text-red-600" />
         </div>
 
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
             <form method="POST" action="{{ route('two-factor.resend') }}" class="inline">
                 @csrf
-                <x-secondary-button type="submit">
+                <button type="submit" class="auth-link font-medium">
                     {{ __('userprofile::userprofile.two_factor.resend_code') }}
-                </x-secondary-button>
+                </button>
             </form>
-            <x-primary-button type="submit">
+            <button type="submit" class="auth-btn">
                 {{ __('userprofile::userprofile.two_factor.verify') }}
-            </x-primary-button>
+            </button>
         </div>
     </form>
 
-    <p class="mt-4 text-center">
-        <a href="{{ route('login') }}" class="text-sm text-gray-600 hover:text-gray-900 underline">
+    <p class="mt-6 text-center">
+        <a href="{{ route('login') }}" class="auth-link">
             {{ __('userprofile::userprofile.two_factor.back_to_login') }}
         </a>
     </p>

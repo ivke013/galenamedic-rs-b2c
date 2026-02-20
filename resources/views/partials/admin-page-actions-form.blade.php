@@ -2,11 +2,11 @@
 <div class="page-main-actions">
     <div class="page-actions">
         <div class="page-actions-buttons">
-            <button type="button" class="action scalable back" onclick="window.location.href='{{ $backUrl ?? '#' }}'">
+            <button type="button" class="action-back" onclick="window.location.href='{{ $backUrl ?? '#' }}'">
                 <span>{{ __('admin.back') ?? 'Back' }}</span>
             </button>
             @if(!empty($isEdit) && $isEdit)
-                <button type="submit" form="{{ $formId ?? 'main-form' }}" class="action scalable primary">
+                <button type="submit" form="{{ $formId ?? 'main-form' }}" class="action-default primary">
                     <span>{{ $saveLabel ?? __('catalog::catalog.save') ?? 'Save' }}</span>
                 </button>
             @else

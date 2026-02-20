@@ -517,6 +517,22 @@ button.btn-secondary:hover {
                     </div>
                 </div>
             </div>
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="form-group row">
+                        <label for="brand_id" class="col-3">Brand</label>
+                        <div class="col-6">
+                            <select class="form-control" id="brand_id" name="brand_id">
+                                <option value="">Select Brand</option>
+                                @foreach($brands ?? [] as $brand)
+                                    <option value="{{ $brand->id }}" {{ old('brand_id', $product->brand_id) == $brand->id ? 'selected' : '' }}>{{ $brand->getName() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
             
             <div class="row">
                 <div class="col-12">

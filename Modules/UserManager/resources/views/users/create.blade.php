@@ -12,16 +12,22 @@
 @endsection
 
 @section('content')
-<div class="card">
-    <div class="card-body">
-        <form action="{{ route('admin.users.store') }}" method="POST">
-            @csrf
-            @include('usermanager::users.partials.add_user_form', ['assignableRoles' => $roles ?? [], 'countries' => $countries ?? []])
-            <div class="d-flex justify-content-end gap-2 pt-5 border-top mt-5">
-                <a href="{{ route('admin.users.index') }}" class="btn btn-light">{{ __('usermanager::usermanager.back') }}</a>
-                <button type="submit" class="btn btn-primary">{{ __('usermanager::usermanager.submit') }}</button>
-            </div>
-        </form>
+<div class="page-main-actions">
+    <div class="page-actions">
+        <div class="page-actions-buttons">
+            <button type="button" class="action-back" onclick="window.location.href='{{ route('admin.users.index') }}'">
+                <span>{{ __('admin.back') ?? 'Back' }}</span>
+            </button>
+            <button type="submit" form="user-create-form" class="action-default primary">
+                <span>{{ __('usermanager::usermanager.submit') }}</span>
+            </button>
+        </div>
     </div>
+</div>
+<div class="admin__data-grid-header" style="margin-top: 0; padding: 1.5rem; background: #fff; border: 1px solid #e3e3e3; border-radius: 0.3rem;">
+    <form id="user-create-form" action="{{ route('admin.users.store') }}" method="POST">
+        @csrf
+        @include('usermanager::users.partials.add_user_form', ['assignableRoles' => $roles ?? [], 'countries' => $countries ?? []])
+    </form>
 </div>
 @endsection

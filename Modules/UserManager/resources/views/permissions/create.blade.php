@@ -12,9 +12,20 @@
 @endsection
 
 @section('content')
-<div class="card">
-    <div class="card-body">
-        <form action="{{ route('admin.permissions.store') }}" method="POST">
+<div class="page-main-actions">
+    <div class="page-actions">
+        <div class="page-actions-buttons">
+            <button type="button" class="action-back" onclick="window.location.href='{{ route('admin.permissions.index') }}'">
+                <span>{{ __('admin.back') ?? 'Back' }}</span>
+            </button>
+            <button type="submit" form="permission-create-form" class="action-default primary">
+                <span>{{ __('usermanager::usermanager.submit') }}</span>
+            </button>
+        </div>
+    </div>
+</div>
+<div class="admin__data-grid-header" style="margin-top: 0; padding: 1.5rem; background: #fff; border: 1px solid #e3e3e3; border-radius: 0.3rem;">
+        <form id="permission-create-form" action="{{ route('admin.permissions.store') }}" method="POST">
             @csrf
             <div class="mb-10">
                 <label class="required fw-semibold fs-6 mb-2">{{ __('usermanager::usermanager.permission_name') }}</label>
@@ -29,12 +40,6 @@
                 </select>
                 @error('guard_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            <div class="separator my-10"></div>
-            <div>
-                <a href="{{ route('admin.permissions.index') }}" class="btn btn-light">{{ __('usermanager::usermanager.discard') }}</a>
-                <button type="submit" class="btn btn-primary">{{ __('usermanager::usermanager.submit') }}</button>
-            </div>
         </form>
-    </div>
 </div>
 @endsection

@@ -17,13 +17,13 @@
 <!-- Page Actions Bar -->
 <div class="page-main-actions">
     <div class="page-actions">
-        <a href="{{ route('catalog.attributes.index') }}" class="page-action-link">
-            <i class="ki-duotone ki-arrow-left" style="font-size: 1rem; margin-right: 0.25rem;"><span class="path1"></span><span class="path2"></span></i>
-            Back
-        </a>
-        <button type="button" id="reset-btn" class="page-action-link">Reset</button>
-        <button type="button" id="save-and-continue-btn" class="page-action-link">Save and Continue Edit</button>
-        <button type="button" id="save-attribute-btn" class="page-action-button">Save Attribute</button>
+        <div class="page-actions-buttons">
+            <a href="{{ route('catalog.attributes.index') }}" class="action-back" style="text-decoration: none;">
+                <span>Back</span>
+            </a>
+            <button type="button" id="save-and-continue-btn" class="action-secondary">Save and Continue Edit</button>
+            <button type="button" id="save-attribute-btn" class="action-default primary">Save Attribute</button>
+        </div>
     </div>
 </div>
 
@@ -215,16 +215,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('attribute-create-form');
     const saveBtn = document.getElementById('save-attribute-btn');
     const saveAndContinueBtn = document.getElementById('save-and-continue-btn');
-    const resetBtn = document.getElementById('reset-btn');
-
-    // Reset button
-    if (resetBtn) {
-        resetBtn.addEventListener('click', function() {
-            if (confirm('Are you sure you want to reset? All unsaved changes will be lost.')) {
-                form.reset();
-            }
-        });
-    }
 
     // Save attribute - redirect to index
     saveBtn.addEventListener('click', function() {

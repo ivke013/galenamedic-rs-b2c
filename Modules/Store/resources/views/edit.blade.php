@@ -11,15 +11,17 @@
 @endsection
 
 @section('content')
-<div class="card">
-    <div class="card-body">
-        <form action="{{ route('admin.stores.update', $store) }}" method="POST">
-            @csrf
-            @method('PUT')
-            @include('store::partials.form', ['store' => $store])
-            <button type="submit" class="btn btn-primary">Save</button>
-            <a href="{{ route('admin.stores.index') }}" class="btn btn-light">Cancel</a>
-        </form>
-    </div>
+@include('partials.admin-page-actions-form', [
+    'backUrl' => route('admin.stores.index'),
+    'formId' => 'store-edit-form',
+    'isEdit' => true,
+    'saveLabel' => __('store::store.save'),
+])
+<div class="admin__data-grid-header" style="margin-top: 0; padding: 1.5rem; background: #fff; border: 1px solid #e3e3e3; border-radius: 0.3rem;">
+    <form id="store-edit-form" action="{{ route('admin.stores.update', $store) }}" method="POST">
+        @csrf
+        @method('PUT')
+        @include('store::partials.form', ['store' => $store])
+    </form>
 </div>
 @endsection

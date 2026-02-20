@@ -25,7 +25,6 @@
     'exportBase' => $exportBase,
     'exportParams' => $exportParams,
     'exportFormats' => ['excel', 'csv', 'json'],
-    'indexUrl' => route('catalog.brands.index'),
 ])
 
 {{-- Filter row --}}
@@ -79,7 +78,7 @@
                     <th>{{ __('catalog::catalog.slug') }}</th>
                     <th>{{ __('catalog::catalog.products') }}</th>
                     <th>{{ __('catalog::catalog.enabled') }}</th>
-                    <th>{{ __('catalog::catalog.actions') }}</th>
+                    <th class="admin__data-grid-actions-cell">{{ __('catalog::catalog.actions') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -104,14 +103,20 @@
                             <span style="padding: 0.25rem 0.6rem; background: #e2e3e5; color: #383d41; border-radius: 0.3rem; font-size: 0.9rem;">{{ __('catalog::catalog.inactive') }}</span>
                         @endif
                     </td>
-                    <td>
-                        <a href="{{ route('catalog.brands.show', $brand) }}" class="action-default" style="padding: 0.3rem 0.6rem; font-size: 0.95rem;">{{ __('catalog::catalog.view') }}</a>
-                        <a href="{{ route('catalog.brands.edit', $brand) }}" class="action-default primary" style="padding: 0.3rem 0.6rem; font-size: 0.95rem;">{{ __('catalog::catalog.edit_brand') }}</a>
+                    <td class="admin__data-grid-actions-cell">
+                        <div>
+                        <a href="{{ route('catalog.brands.show', $brand) }}" class="admin__action-icon-only" title="{{ __('catalog::catalog.view') }}">
+                            <i class="ki-duotone ki-eye fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
+                        </a>
+                        <a href="{{ route('catalog.brands.edit', $brand) }}" class="admin__action-icon-only" title="{{ __('catalog::catalog.edit_brand') }}">
+                            <i class="ki-duotone ki-notepad-edit fs-4"><span class="path1"></span><span class="path2"></span></i>
+                        </a>
                         <form action="{{ route('catalog.brands.destroy', $brand) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('catalog::catalog.delete_confirm') }}');">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="action-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.95rem; cursor: pointer;" {{ $brand->products_count > 0 ? 'disabled title=' . __('catalog::catalog.brand_has_products') : '' }}>{{ __('catalog::catalog.delete') }}</button>
+                            <button type="submit" class="admin__action-icon-only" @if($brand->products_count > 0) disabled title="{{ __('catalog::catalog.brand_has_products') }}" @else title="{{ __('catalog::catalog.delete') }}" @endif><i class="ki-duotone ki-trash fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i></button>
                         </form>
+                        </div>
                     </td>
                 </tr>
                 @empty

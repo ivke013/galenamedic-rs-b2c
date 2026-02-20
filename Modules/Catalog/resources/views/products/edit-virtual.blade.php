@@ -82,3 +82,14 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var el = document.getElementById('brand_id');
+    if (el && typeof $ !== 'undefined' && $.fn && $.fn.select2) {
+        $(el).select2({ placeholder: 'Select Brand', allowClear: true, width: '100%' });
+    }
+});
+</script>
+@endpush

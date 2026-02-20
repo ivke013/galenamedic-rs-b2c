@@ -13,8 +13,15 @@
 @endsection
 
 @section('content')
-<div class="card">
-    <div class="card-body">
+<div class="page-main-actions">
+    <div class="page-actions">
+        <div class="page-actions-buttons">
+            <a href="{{ route('admin.users.index') }}" class="action-back">{{ __('admin.back') ?? __('usermanager::usermanager.back') }}</a>
+            <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="action-default primary">{{ __('usermanager::usermanager.edit') }}</a>
+        </div>
+    </div>
+</div>
+<div class="admin__data-grid-header" style="margin-top: 0; padding: 1.5rem; background: #fff; border: 1px solid #e3e3e3; border-radius: 0.3rem;">
         <div class="d-flex align-items-center mb-5">
             <div class="symbol symbol-circle symbol-100px overflow-hidden me-5">
                 @if($user->avatar)
@@ -55,11 +62,6 @@
                 <span class="fw-bold">{{ $user->created_at?->format('d.m.Y H:i') ?? '-' }}</span>
             </div>
         </div>
-        <div class="mt-5">
-            <a href="{{ route('admin.users.index') }}" class="btn btn-light">{{ __('usermanager::usermanager.back') }}</a>
-            <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="btn btn-primary">{{ __('usermanager::usermanager.edit') }}</a>
-        </div>
-    </div>
 </div>
 @endsection
 

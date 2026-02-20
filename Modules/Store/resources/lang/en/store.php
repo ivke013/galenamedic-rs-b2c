@@ -40,11 +40,16 @@ return [
     'new_root_category_placeholder' => 'e.g. Medicinski katalog',
     'cancel' => 'Cancel',
     'create' => 'Create',
+    'save' => 'Save',
     'enter_name' => 'Please enter a name.',
     'error_creating_root' => 'Could not create root category.',
     'actions' => 'Actions',
     'edit' => 'Edit',
     'delete' => 'Delete',
+    'search' => 'Search stores',
+    'filter' => 'Filter',
+    'filter_all' => 'All',
+    'delete_confirm' => 'Are you sure you want to delete this store?',
 
     'help' => [
         'button' => 'Help',

@@ -102,7 +102,7 @@
         </span>
         <small class="text-muted">{{ __('catalog::catalog.scope_edit_hint') }}</small>
     </div>
-    <button type="button" class="btn btn-warning" id="btn-save-scope">{{ __('catalog::catalog.save') }}</button>
+    <button type="button" class="action-default primary" id="btn-save-scope">{{ __('catalog::catalog.save') }}</button>
 </div>
 
 <div id="categories-resizable" class="gap-0">
@@ -279,7 +279,7 @@
                 <div class="card-header">
                     <h3 class="card-title">{{ __('catalog::catalog.products_in_category') }}</h3>
                     <div class="card-toolbar">
-                        <button type="button" class="btn btn-sm btn-primary" id="btn-add-product">{{ __('catalog::catalog.add_product') }}</button>
+                        <button type="button" class="action-default primary" id="btn-add-product">{{ __('catalog::catalog.add_product') }}</button>
                     </div>
                 </div>
                 <div class="card-body pt-0">
@@ -301,7 +301,7 @@
             </div>
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">{{ __('catalog::catalog.save') }}</button>
+                <button type="submit" class="action-default primary">{{ __('catalog::catalog.save') }}</button>
                 <button type="button" class="btn btn-danger" id="btn-delete-category" style="display:none">{{ __('catalog::catalog.delete') }}</button>
             </div>
         </form>

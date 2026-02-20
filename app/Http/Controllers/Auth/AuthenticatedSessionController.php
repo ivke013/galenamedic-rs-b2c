@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Notifications\LoginNotification;
 use App\Notifications\TwoFactorCodeNotification;
 use App\Providers\RouteServiceProvider;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +32,7 @@ class AuthenticatedSessionController extends Controller
      * Handle an incoming authentication request.
      * If user has 2FA (Email OTP) enabled, redirect to two-factor challenge and send code.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request): RedirectResponse|JsonResponse
     {
         $request->authenticate();
 
@@ -50,7 +51,8 @@ class AuthenticatedSessionController extends Controller
                 Log::warning('2FA OTP could not be sent.', ['user_id' => $user->id, 'message' => $e->getMessage()]);
             }
 
-            return redirect()->route('two-factor.login');
+            $redirectUrl = route('two-factor.login');
+            return $request->wantsJson() ? response()->json(['redirect' => $redirectUrl]) : redirect()->to($redirectUrl);
         }
 
         $request->session()->regenerate();
@@ -72,7 +74,8 @@ class AuthenticatedSessionController extends Controller
             }
         }
 
-        return redirect()->intended(RouteServiceProvider::HOME);
+        $redirectUrl = redirect()->intended(RouteServiceProvider::HOME)->getTargetUrl();
+        return $request->wantsJson() ? response()->json(['redirect' => $redirectUrl]) : redirect()->intended(RouteServiceProvider::HOME);
     }
 
     private function generateOtpCode(): string

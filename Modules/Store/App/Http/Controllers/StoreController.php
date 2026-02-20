@@ -29,11 +29,12 @@ class StoreController extends Controller
 
     public function index(Request $request): View
     {
+        $isActive = $request->get('is_active');
         $stores = $this->storeService->paginate(
             (int) $request->get('per_page', 15),
             [
                 'search' => $request->get('q'),
-                'is_active' => $request->get('is_active'),
+                'is_active' => in_array($isActive, ['0', '1'], true) ? (bool) (int) $isActive : null,
             ]
         );
 

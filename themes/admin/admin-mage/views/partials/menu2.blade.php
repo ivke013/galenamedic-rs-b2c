@@ -5,6 +5,11 @@
 --}}
 @push('styles')
 <link href="{{ asset('admin-default/assets/css/admin-menu-mage.css') }}" rel="stylesheet" type="text/css" />
+<style>
+.admin__menu .admin-menu-item-icon { display: block; margin-bottom: .3rem; font-size: 1.8rem; }
+.admin__menu .admin-menu-item-icon .ki-duotone { color: inherit; }
+.admin__menu .item-themes > a:before { content: none; }
+</style>
 @endpush
 <div class="menu-wrapper admin-menu-wrapper" data-menu="sidebar">
 	<a href="{{ route('dashboard') }}" class="admin-menu-logo">
@@ -98,6 +103,7 @@
 			@can('themes.manage')
 			<li class="item-themes parent level-0 {{ request()->is('admin/themes*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
 				<a href="#" onclick="return false;" class="admin-menu-parent-link">
+					<span class="admin-menu-item-icon"><i class="ki-duotone ki-picture fs-2"><span class="path1"></span><span class="path2"></span></i></span>
 					<span>{{ __('theme::theme.appearance') }}</span>
 				</a>
 				<div class="submenu" aria-labelledby="menu-themes">

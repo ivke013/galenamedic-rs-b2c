@@ -81,20 +81,18 @@
         @endif
     </td>
     <td>{{ $user->created_at?->format('d.m.Y H:i') }}</td>
-    <td class="text-end">
-        <a href="#" class="btn btn-light btn-active-light-primary btn-flex btn-center btn-sm" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end">
-            {{ __('usermanager::usermanager.actions') }}
-            <i class="ki-duotone ki-down fs-5 ms-1">
-                <span class="path1"></span>
-                <span class="path2"></span>
-            </i>
-        </a>
-        <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-200px py-4" data-kt-menu="true">
+    <td class="admin__data-grid-actions-cell">
+        <div>
             @if($canViewUser && !$isDeleted)
-            <div class="menu-item px-3">
-                <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="menu-link px-3">{{ __('usermanager::usermanager.user_panel') }}</a>
-            </div>
+            <a href="{{ route('admin.user-profile.overview.user', $user) }}" class="admin__action-icon-only" title="{{ __('usermanager::usermanager.user_panel') }}">
+                <i class="ki-duotone ki-eye fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
+            </a>
             @endif
+            <div class="action-select-wrap" style="display: inline-block;">
+                <button type="button" class="action-select" data-kt-menu-trigger="click" data-kt-menu-placement="bottom-end" style="min-width: 8rem;">
+                    <span>{{ __('usermanager::usermanager.actions') }}</span>
+                </button>
+        <div class="menu menu-sub menu-sub-dropdown menu-column menu-rounded menu-gray-600 menu-state-bg-light-primary fw-semibold fs-7 w-200px py-4" data-kt-menu="true">
             @if($canActOnUser && !$user->trashed() && auth()->user()?->can('users.update'))
             <div class="menu-item px-3">
                 <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" class="d-inline js-confirm-form" data-confirm-title="{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.disable') : __('usermanager::usermanager.enable') }}" data-confirm-text="{{ ($user->status ?? UserStatus::Active) === UserStatus::Active ? __('usermanager::usermanager.confirm_disable') : __('usermanager::usermanager.confirm_enable') }}" data-confirm-confirm="{{ __('usermanager::usermanager.confirm_yes') }}" data-confirm-cancel="{{ __('usermanager::usermanager.confirm_cancel') }}">
@@ -160,6 +158,7 @@
             </div>
             @endif
             @endif
+        </div>
         </div>
     </td>
 </tr>

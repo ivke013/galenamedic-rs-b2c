@@ -100,6 +100,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Available Locales
+    |--------------------------------------------------------------------------
+    |
+    | Supported locales for translatable content. Add new locale codes here
+    | when adding new languages - no schema changes needed.
+    |
+    */
+
+    'available_locales' => ['en', 'sr'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Faker Locale
     |--------------------------------------------------------------------------
     |

@@ -20,9 +20,11 @@
 <!-- Page Actions Bar -->
 <div class="page-main-actions">
     <div class="page-actions">
-        <a href="{{ route('catalog.attributes.create') }}" class="page-action-button" style="text-decoration: none;">
-            {{ __('catalog::catalog.add_attribute') }}
-        </a>
+        <div class="page-actions-buttons">
+            <a href="{{ route('catalog.attributes.create') }}" class="action-default primary">
+                <span>{{ __('catalog::catalog.add_attribute') }}</span>
+            </a>
+        </div>
     </div>
 </div>
 

@@ -239,6 +239,10 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    var brandEl = document.getElementById('brand_id');
+    if (brandEl && typeof $ !== 'undefined' && $.fn && $.fn.select2) {
+        $(brandEl).select2({ placeholder: 'Select Brand', allowClear: true, width: '100%' });
+    }
     const productId = {{ $product->id }};
     let selectedAttributes = [];
     let variants = [];

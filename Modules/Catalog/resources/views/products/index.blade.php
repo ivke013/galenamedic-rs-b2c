@@ -578,6 +578,9 @@ button.btn-secondary:hover {
     background-color: #514943;
     border: .1rem solid #8a837f;
     border-left-color: transparent;
+    position: sticky;
+    top: 0;
+    z-index: 10;
 }
 
 .admin__data-grid th {
@@ -909,6 +912,31 @@ button.btn-secondary:hover {
     color: #303030;
     margin-right: 0.5rem;
 }
+
+.search-reset-x:hover {
+    color: #303030 !important;
+    background: #eee !important;
+}
+
+/* Brand Select2 - ista širina i stil kao admin__control-select */
+#filter-brand-id + .select2-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
+    min-width: 0 !important;
+}
+#filter-brand-id + .select2-container .select2-selection--single {
+    height: auto !important;
+    min-height: 2.5rem !important;
+    padding: 0.5rem 0.8rem !important;
+    border: 1px solid #adadad !important;
+    border-radius: 0.3rem !important;
+    box-sizing: border-box !important;
+}
+/* Grid: omogući Brand koloni da se ravnomerno deli */
+#advanced-filters-form .admin__form-field {
+    min-width: 0;
+}
 </style>
 @endpush
 
@@ -932,6 +960,10 @@ button.btn-secondary:hover {
         <div class="active-filters">
             @php
                 $activeFilters = [];
+                if (!empty($filters['id_from']) || !empty($filters['id_to'])) {
+                    $idRange = ($filters['id_from'] ?? '') . ' - ' . ($filters['id_to'] ?? '');
+                    $activeFilters[] = ['label' => 'ID', 'value' => trim($idRange, ' -'), 'key' => 'id_range'];
+                }
                 if (!empty($filters['search'])) $activeFilters[] = ['label' => 'Name', 'value' => $filters['search'], 'key' => 'search'];
                 if ($filters['enabled'] !== '' && $filters['enabled'] !== null) $activeFilters[] = ['label' => 'Enabled', 'value' => ($filters['enabled'] === '1' || $filters['enabled'] === 'true') ? 'Yes' : 'No', 'key' => 'enabled'];
                 if (!empty($filters['brand_id'])) {
@@ -943,6 +975,14 @@ button.btn-secondary:hover {
                     if ($category) $activeFilters[] = ['label' => 'Category', 'value' => $category->name, 'key' => 'category_id'];
                 }
                 if (!empty($filters['sku'])) $activeFilters[] = ['label' => 'SKU', 'value' => $filters['sku'], 'key' => 'sku'];
+                if (!empty($filters['type'])) {
+                    $typeLabels = ['simple' => 'Simple', 'configurable' => 'Configurable', 'grouped' => 'Grouped', 'virtual' => 'Virtual', 'bundle' => 'Bundle', 'downloadable' => 'Downloadable'];
+                    $activeFilters[] = ['label' => 'Type', 'value' => $typeLabels[$filters['type']] ?? $filters['type'], 'key' => 'type'];
+                }
+                if (!empty($filters['visibility'])) {
+                    $visLabels = ['catalog' => 'Catalog', 'search' => 'Search', 'both' => 'Catalog, Search', 'not_visible' => 'Not Visible'];
+                    $activeFilters[] = ['label' => 'Visibility', 'value' => $visLabels[$filters['visibility']] ?? $filters['visibility'], 'key' => 'visibility'];
+                }
                 if (!empty($filters['price_from']) || !empty($filters['price_to'])) {
                     $priceRange = '';
                     if (!empty($filters['price_from'])) $priceRange .= $filters['price_from'];
@@ -951,9 +991,10 @@ button.btn-secondary:hover {
                     $activeFilters[] = ['label' => 'Price', 'value' => $priceRange, 'key' => 'price'];
                 }
             @endphp
-            @foreach($activeFilters as $filter)
+                @foreach($activeFilters as $filter)
                 @php
-                    $removeFilterParams = array_merge(request()->except([$filter['key'], 'page']), ($filter['key'] === 'price' ? ['price_from' => '', 'price_to' => ''] : []));
+                    $removeKeys = $filter['key'] === 'price' ? ['price_from', 'price_to'] : ($filter['key'] === 'id_range' ? ['id_from', 'id_to'] : [$filter['key']]);
+                    $removeFilterParams = request()->except(array_merge($removeKeys, ['page']));
                     $removeFilterParams = array_filter($removeFilterParams, function($value) {
                         return $value !== '' && $value !== null;
                     });
@@ -1006,20 +1047,28 @@ button.btn-secondary:hover {
 {{-- Search Row with Store View, Columns, and Filters --}}
 <div class="admin__data-grid-header" style="padding: 1rem 1.5rem; margin: 0 0 0 0; background: #fff; border-bottom: 1px solid #e3e3e3; display: block !important; visibility: visible !important;">
     <div class="data-grid-search-control-wrap" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
-        <form method="GET" action="{{ route('catalog.products.index') }}" style="display: flex; gap: 0.5rem; align-items: center; flex: 1;">
-            @foreach(request()->except('search', 'page') as $key => $value)
-                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-            @endforeach
+        <div id="search-wrap" style="display: flex; gap: 0.5rem; align-items: center; flex: 1;">
             <label class="data-grid-search-label" style="font-size: 1.1rem; color: #303030;">Search</label>
-            <input class="admin__control-text data-grid-search-control" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search by keyword" style="width: 20rem; padding: 0.5rem 0.8rem; font-size: 1.1rem;">
-            <button class="action-submit" type="submit" style="padding: 0.5rem 1rem; font-size: 1.1rem; background: #fff; border: 1px solid #adadad; color: #303030; border-radius: 0.3rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;" title="Search">
+            <div style="position: relative; display: inline-block;">
+                <input id="products-search-input" class="admin__control-text data-grid-search-control" type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search by keyword" style="width: 20rem; padding: 0.5rem 2rem 0.5rem 0.8rem; font-size: 1.1rem;" data-index-url="{{ route('catalog.products.index') }}">
+                <button type="button" id="search-reset-btn" class="search-reset-x" title="Reset search" style="display: {{ !empty($filters['search']) ? 'flex' : 'none' }}; position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: #999; cursor: pointer; padding: 0; width: 1.4rem; height: 1.4rem; align-items: center; justify-content: center; border-radius: 50%; font-size: 1.3rem; line-height: 1;">×</button>
+            </div>
+            <button class="action-submit" type="button" id="search-submit-btn" style="padding: 0.5rem 1rem; font-size: 1.1rem; background: #fff; border: 1px solid #adadad; color: #303030; border-radius: 0.3rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem;" title="Search">
                 <svg width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
                     <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04 0.062.078 0.098 0.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" fill="currentColor"/>
                 </svg>
             </button>
-        </form>
+        </div>
         <div style="display: flex; align-items: center; gap: 0.5rem;">
-            {{-- Filters Toggle Button (First) --}}
+            @php
+                $hasActiveFilters = count($activeFilters ?? []) > 0;
+            @endphp
+            {{-- Reset all filters - visible only when filters are active --}}
+            <a href="{{ route('catalog.products.index') }}" id="reset-all-filters-btn" class="action-default" title="Reset filters" style="background: #f5f5f5; border: 1px solid #adadad; padding: 0.5rem 1rem; font-size: 1.1rem; color: #514943; border-radius: 0.3rem; cursor: pointer; text-decoration: none; display: {{ $hasActiveFilters ? 'inline-flex' : 'none' }}; align-items: center; gap: 0.5rem;">
+                <span style="font-size: 1.2rem; line-height: 1;">×</span>
+                <span>Reset</span>
+            </a>
+            {{-- Filters Toggle Button --}}
             <button class="action-default" data-action="grid-filter-expand" type="button" id="filters-toggle-btn" onclick="toggleFilters()" style="background: #e3e3e3; border: 1px solid #adadad; padding: 0.5rem 1rem; font-size: 1.1rem; color: #514943; border-radius: 0.3rem; cursor: pointer; position: relative; display: inline-flex; align-items: center; gap: 0.5rem;">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
                     <path d="M1.5 3.5a.5.5 0 0 1 .5-.5h12a.5.5 0 0 1 0 1H2a.5.5 0 0 1-.5-.5zM3 7.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zm2 4a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5z" fill="currentColor"/>
@@ -1076,7 +1125,10 @@ button.btn-secondary:hover {
                     <legend class="admin__filters-legend">
                         <span>Advanced filter</span>
                     </legend>
-                    <form method="GET" action="{{ route('catalog.products.index') }}">
+                    <form id="advanced-filters-form" method="GET" action="{{ route('catalog.products.index') }}">
+                        <input type="hidden" name="per_page" value="{{ $filters['per_page'] ?? 20 }}">
+                        <input type="hidden" name="sort_by" value="{{ $filters['sort_by'] ?? 'id' }}">
+                        <input type="hidden" name="sort_dir" value="{{ $filters['sort_dir'] ?? 'desc' }}">
                         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
                             {{-- Row 1: ID, Price, Quantity, Store View --}}
                             
@@ -1143,7 +1195,7 @@ button.btn-secondary:hover {
                         </div>
 
                         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
-                            {{-- Row 2: Name, Type, Attribute Set, SKU --}}
+                            {{-- Row 2: Name, Type, SKU --}}
                             
                             {{-- Name --}}
                             <div class="admin__form-field" style="margin: 0;">
@@ -1153,45 +1205,6 @@ button.btn-secondary:hover {
                                 </div>
                             </div>
 
-                            {{-- Type --}}
-                            <div class="admin__form-field" style="margin: 0;">
-                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Type</label>
-                                <div class="admin__form-field-control">
-                                    <select class="admin__control-select" name="type" style="width: 100%;">
-                                        <option value=""> </option>
-                                        <option value="simple">Simple Product</option>
-                                        <option value="configurable">Configurable Product</option>
-                                        <option value="grouped">Grouped Product</option>
-                                        <option value="virtual">Virtual Product</option>
-                                        <option value="bundle">Bundle Product</option>
-                                        <option value="downloadable">Downloadable Product</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            {{-- Attribute Set --}}
-                            <div class="admin__form-field" style="margin: 0;">
-                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Attribute Set</label>
-                                <div class="admin__form-field-control">
-                                    <select class="admin__control-select" name="attribute_set" style="width: 100%;">
-                                        <option value=""> </option>
-                                        <option value="default">Default</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            {{-- SKU --}}
-                            <div class="admin__form-field" style="margin: 0;">
-                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">SKU</label>
-                                <div class="admin__form-field-control">
-                                    <input class="admin__control-text" type="text" name="sku" value="{{ $filters['sku'] ?? '' }}" placeholder="" style="width: 100%;">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
-                            {{-- Row 3: Type, Visibility, Status, Brand --}}
-                            
                             {{-- Type --}}
                             <div class="admin__form-field" style="margin: 0;">
                                 <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Type</label>
@@ -1208,16 +1221,28 @@ button.btn-secondary:hover {
                                 </div>
                             </div>
 
+                            {{-- SKU --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">SKU</label>
+                                <div class="admin__form-field-control">
+                                    <input class="admin__control-text" type="text" name="sku" value="{{ $filters['sku'] ?? '' }}" placeholder="" style="width: 100%;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                            {{-- Row 3: Visibility, Status, Brand --}}
+                            
                             {{-- Visibility --}}
                             <div class="admin__form-field" style="margin: 0;">
                                 <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Visibility</label>
                                 <div class="admin__form-field-control">
                                     <select class="admin__control-select" name="visibility" style="width: 100%;">
                                         <option value=""> </option>
-                                        <option value="catalog">Catalog</option>
-                                        <option value="search">Search</option>
-                                        <option value="both">Catalog, Search</option>
-                                        <option value="not_visible">Not Visible Individually</option>
+                                        <option value="catalog" {{ ($filters['visibility'] ?? '') === 'catalog' ? 'selected' : '' }}>Catalog</option>
+                                        <option value="search" {{ ($filters['visibility'] ?? '') === 'search' ? 'selected' : '' }}>Search</option>
+                                        <option value="both" {{ ($filters['visibility'] ?? '') === 'both' ? 'selected' : '' }}>Catalog, Search</option>
+                                        <option value="not_visible" {{ ($filters['visibility'] ?? '') === 'not_visible' ? 'selected' : '' }}>Not Visible Individually</option>
                                     </select>
                                 </div>
                             </div>
@@ -1234,11 +1259,11 @@ button.btn-secondary:hover {
                                 </div>
                             </div>
 
-                            {{-- Brand --}}
+                            {{-- Brand (Select2 searchable) --}}
                             <div class="admin__form-field" style="margin: 0;">
                                 <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Brand</label>
                                 <div class="admin__form-field-control">
-                                    <select class="admin__control-select" name="brand_id" style="width: 100%;">
+                                    <select class="admin__control-select" name="brand_id" id="filter-brand-id" style="width: 100%;">
                                         <option value=""> </option>
                                         @foreach($brands as $brand)
                                             <option value="{{ $brand->id }}" {{ ($filters['brand_id'] ?? '') == $brand->id ? 'selected' : '' }}>{{ $brand->getName() }}</option>
@@ -1324,7 +1349,7 @@ button.btn-secondary:hover {
                 </div>
             </div>
             <div class="admin__control-support-text" style="font-size: 1.1rem; color: #303030; font-weight: normal;">
-                <span>{{ $products->total() }} records found</span>
+                <span id="records-found">{{ $products->total() }} records found</span>
             </div>
             <div class="admin__control-support-text" id="selected-count-container" style="font-size: 1.1rem; color: #666; display: none;">
                 <span id="selected-count">0</span> selected
@@ -1463,15 +1488,13 @@ button.btn-secondary:hover {
                             <span class="data-grid-cell-content">Type</span>
                         </a>
                     </th>
-                    <th class="data-grid-th _sortable {{ $getSortClass('attribute_set') }}" data-column="attribute_set">
-                        <a href="{{ $getSortUrl('attribute_set') }}">
-                            <span class="data-grid-cell-content">Attribute Set</span>
-                        </a>
-                    </th>
                     <th class="data-grid-th _sortable {{ $getSortClass('sku') }}" data-column="sku">
                         <a href="{{ $getSortUrl('sku') }}">
                             <span class="data-grid-cell-content">SKU</span>
                         </a>
+                    </th>
+                    <th class="data-grid-th _draggable" data-column="brand">
+                        <span class="data-grid-cell-content">Brand</span>
                     </th>
                     <th class="data-grid-th _sortable {{ $getSortClass('price') }}" data-column="price">
                         <a href="{{ $getSortUrl('price') }}">
@@ -1506,7 +1529,7 @@ button.btn-secondary:hover {
                     </th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="products-table-body">
                 @forelse($products as $product)
                 <tr>
                     <td class="data-grid-multicheck-cell">
@@ -1541,8 +1564,8 @@ button.btn-secondary:hover {
                         @endphp
                         {{ $typeLabels[$product->type ?? 'simple'] ?? 'Simple Product' }}
                     </td>
-                    <td data-column="attribute_set">Default</td>
                     <td data-column="sku">{{ $product->sku ?? '-' }}</td>
+                    <td data-column="brand">{{ $product->brand?->getName() ?? '-' }}</td>
                     <td data-column="price">{{ number_format($product->price / 100, 2) }} {{ function_exists('currentStore') && currentStore() ? currentStore()->currency : 'RSD' }}</td>
                     <td data-column="quantity">-</td>
                     <td data-column="salable_quantity">-</td>
@@ -1590,6 +1613,14 @@ function toggleFilters() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Brand filter - Select2 searchable
+    (function() {
+        var el = document.getElementById('filter-brand-id');
+        if (el && typeof $ !== 'undefined' && $.fn.select2) {
+            $(el).select2({ placeholder: ' ', allowClear: true, width: '100%' });
+        }
+    })();
+
     // Toast notification from session (delete, mass actions, etc.)
     @if(session('success'))
         if (typeof Swal !== 'undefined') {
@@ -1617,6 +1648,142 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
     @endif
+
+    const productsIndexUrl = '{{ route("catalog.products.index") }}';
+    
+    function isActiveFilterParam(k, v) {
+        if (!v || String(v).trim() === '') return false;
+        var defaults = { per_page: '20', sort_by: 'id', sort_dir: 'desc' };
+        if (defaults[k] && String(v) === defaults[k]) return false;
+        return true;
+    }
+    function updateResetButtonVisibility() {
+        var btn = document.getElementById('reset-all-filters-btn');
+        if (!btn) return;
+        var u = new URL(window.location.href);
+        var hasFilters = false;
+        u.searchParams.forEach(function(v, k) {
+            if (k !== 'page' && isActiveFilterParam(k, v)) { hasFilters = true; }
+        });
+        btn.style.display = hasFilters ? 'inline-flex' : 'none';
+    }
+    function productsAjaxFetch(params) {
+        const url = new URL(productsIndexUrl, window.location.origin);
+        Object.keys(params || {}).forEach(k => {
+            const v = params[k];
+            if (isActiveFilterParam(k, v)) {
+                url.searchParams.set(k, v);
+            }
+        });
+        const table = document.querySelector('.admin__data-grid-table');
+        const recordsEl = document.getElementById('records-found');
+
+        return fetch(url.toString(), {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            },
+            credentials: 'same-origin'
+        }).then(function(r) {
+            const ct = r.headers.get('content-type') || '';
+            if (r.status >= 400 || !ct.includes('application/json')) {
+                window.location.href = url.toString();
+                return;
+            }
+            return r.json();
+        }).then(function(data) {
+            if (!data) return;
+            if (data.html && table) {
+                const temp = document.createElement('div');
+                temp.innerHTML = '<table>' + data.html + '</table>';
+                const newTbody = temp.querySelector('tbody');
+                const oldTbody = table.querySelector('tbody');
+                if (newTbody && oldTbody) {
+                    table.replaceChild(newTbody, oldTbody);
+                    if (typeof updateSelectedCount === 'function') updateSelectedCount();
+                }
+            }
+            if (data.total !== undefined && recordsEl) {
+                recordsEl.textContent = data.total + ' records found';
+            }
+            history.replaceState({}, '', url.toString());
+            updateResetButtonVisibility();
+        }).catch(function() {
+            window.location.href = url.toString();
+        });
+    }
+
+    // Advanced filter form - AJAX submit (no page refresh)
+    const advancedFiltersForm = document.getElementById('advanced-filters-form');
+    if (advancedFiltersForm) {
+        advancedFiltersForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const params = {};
+            formData.forEach((value, key) => {
+                if (value !== '' && value !== null && value !== undefined && String(value).trim() !== '') {
+                    params[key] = value;
+                }
+            });
+            productsAjaxFetch(params);
+            toggleFilters(); // close filter panel
+        });
+    }
+
+    // AJAX Fast Search (no page refresh)
+    (function() {
+        const searchInput = document.getElementById('products-search-input');
+        const searchResetBtn = document.getElementById('search-reset-btn');
+        const searchSubmitBtn = document.getElementById('search-submit-btn');
+        if (!searchInput) return;
+        
+        function getCurrentParams() {
+            const u = new URL(window.location.href);
+            const p = {};
+            u.searchParams.forEach((v, k) => { if (k !== 'page') p[k] = v; });
+            return p;
+        }
+        function doAjaxSearch(params) { productsAjaxFetch(params); }
+        
+        let searchTimeout;
+        searchInput.addEventListener('input', function() {
+            if (searchResetBtn) searchResetBtn.style.display = this.value.trim() ? 'flex' : 'none';
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const p = getCurrentParams();
+                p.search = this.value.trim();
+                doAjaxSearch(p);
+            }, 350);
+        });
+        
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                clearTimeout(searchTimeout);
+                const p = getCurrentParams();
+                p.search = this.value.trim();
+                doAjaxSearch(p);
+            }
+        });
+        
+        if (searchSubmitBtn) {
+            searchSubmitBtn.addEventListener('click', function() {
+                const p = getCurrentParams();
+                p.search = searchInput.value.trim();
+                doAjaxSearch(p);
+            });
+        }
+        
+        if (searchResetBtn) {
+            searchResetBtn.addEventListener('click', function() {
+                searchInput.value = '';
+                this.style.display = 'none';
+                const p = getCurrentParams();
+                delete p.search;
+                doAjaxSearch(p);
+            });
+        }
+    })();
 
     // Close dropdowns when clicking outside
     document.addEventListener('click', function(e) {
@@ -1650,8 +1817,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Select all checkbox
+    // Select all checkbox (use delegation so it works after AJAX table replace)
     const selectAll = document.getElementById('select-all');
+    const gridTable = document.querySelector('.admin__data-grid-table');
     if (selectAll) {
         selectAll.addEventListener('change', function() {
             const checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]');
@@ -1660,21 +1828,23 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Individual checkbox change
-    const checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]');
-    checkboxes.forEach(cb => {
-        cb.addEventListener('change', function() {
-            const allChecked = Array.from(checkboxes).every(c => c.checked);
-            const someChecked = Array.from(checkboxes).some(c => c.checked);
-            if (selectAll) {
-                selectAll.checked = allChecked;
-                selectAll.indeterminate = someChecked && !allChecked;
+    if (gridTable) {
+        gridTable.addEventListener('change', function(e) {
+            if (e.target.matches('tbody input[type="checkbox"][name="selected[]"]')) {
+                const checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]');
+                const allChecked = Array.from(checkboxes).every(c => c.checked);
+                const someChecked = Array.from(checkboxes).some(c => c.checked);
+                if (selectAll) {
+                    selectAll.checked = allChecked;
+                    selectAll.indeterminate = someChecked && !allChecked;
+                }
+                updateSelectedCount();
             }
-            updateSelectedCount();
         });
-    });
+    }
 
     function updateSelectedCount() {
+        const checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]');
         const selected = Array.from(checkboxes).filter(cb => cb.checked);
         const countEl = document.getElementById('selected-count');
         const containerEl = document.getElementById('selected-count-container');
@@ -1693,6 +1863,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize count
     updateSelectedCount();
     updateVisibleColumnsCount();
+    updateResetButtonVisibility();
     
     // Drag & drop functionality removed - only sort remains
     

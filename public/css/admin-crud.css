@@ -38,10 +38,96 @@ header {
     display: flex;
     gap: 0.8rem;
     align-items: center;
+    margin-left: auto;
 }
 
 .page-actions-left {
     margin-right: auto;
+}
+
+/* Back button - no border, arrow + text, link style */
+.action-back {
+    background: none !important;
+    border: none !important;
+    color: #514943 !important;
+    padding: 0.5rem 0 !important;
+    font-size: 1.1rem !important;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0.4rem;
+    box-shadow: none !important;
+}
+
+.action-back:hover {
+    color: #303030 !important;
+    text-decoration: underline;
+}
+
+.action-back::before {
+    content: '←';
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+/* Actions column - align right */
+.admin__data-grid th[data-column="action"],
+.admin__data-grid td[data-column="action"],
+.admin__data-grid .admin__data-grid-actions-cell {
+    text-align: right !important;
+}
+
+.admin__data-grid td[data-column="action"] > div,
+.admin__data-grid .admin__data-grid-actions-cell > div {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.admin__action-icon {
+    padding: 0.4rem !important;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+.admin__action-icon i {
+    font-size: 1.2rem;
+}
+
+/* Icon-only buttons - no background, no border */
+.admin__action-icon-only {
+    background: none !important;
+    border: none !important;
+    color: #514943 !important;
+    padding: 0.4rem !important;
+    min-width: 2rem;
+    min-height: 2rem;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+    border-radius: 0.3rem;
+    transition: color 0.2s;
+}
+
+.admin__action-icon-only:hover:not(:disabled) {
+    color: #303030 !important;
+}
+
+.admin__action-icon-only:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.admin__action-icon-only i {
+    font-size: 1.2rem;
 }
 
 /* Primary buttons */
@@ -110,8 +196,25 @@ button.secondary:hover {
     color: #fff !important;
 }
 
-/* Back / Tertiary buttons */
-.action.scalable.back,
+/* Back - legacy, prefer action-back */
+.action.scalable.back {
+    background: none !important;
+    border: none !important;
+    color: #514943 !important;
+    padding: 0.5rem 0 !important;
+}
+
+.action.scalable.back::before {
+    content: '←';
+    margin-right: 0.3rem;
+}
+
+.action.scalable.back:hover {
+    color: #303030 !important;
+    text-decoration: underline;
+}
+
+/* Tertiary / Default buttons */
 .action-tertiary,
 .action-default {
     background: #fff !important;
@@ -127,14 +230,13 @@ button.secondary:hover {
     gap: 0.4rem;
 }
 
-.action.scalable.back:hover,
 .action-tertiary:hover,
 .action-default:hover {
     background: #f5f5f5 !important;
     border-color: #878787 !important;
 }
 
-/* Actions split (Save dropdown) */
+/* Actions split (Save dropdown, Export, etc.) */
 .actions-split {
     position: relative;
     display: inline-flex;
@@ -142,6 +244,23 @@ button.secondary:hover {
     border-radius: 0;
     overflow: visible;
     z-index: 999;
+}
+
+.actions-split .action-secondary,
+.actions-split .action-toggle {
+    min-height: 2.5rem;
+    padding-top: 0.6rem !important;
+    padding-bottom: 0.6rem !important;
+    box-sizing: border-box;
+}
+
+.actions-split .action-secondary {
+    border-right: none !important;
+    border-radius: 0.3rem 0 0 0.3rem !important;
+}
+
+.actions-split .action-toggle {
+    border-radius: 0 0.3rem 0.3rem 0 !important;
 }
 
 .actions-split.show .dropdown-menu {

@@ -3,7 +3,7 @@
 <div class="page-main-actions">
     <div class="page-actions" data-ui-id="page-actions-toolbar-content-header">
         <div class="page-actions-buttons">
-            <button id="back" title="Back" type="button" class="action scalable back" onclick="window.location.href='{{ route('catalog.products.index') }}'">
+            <button id="back" title="Back" type="button" class="action-back" onclick="window.location.href='{{ route('catalog.products.index') }}'">
                 <span>Back</span>
             </button>
             <button id="addAttribute" title="Add Attribute" type="button" class="action scalable action-secondary" onclick="alert('Add Attribute functionality coming soon')">

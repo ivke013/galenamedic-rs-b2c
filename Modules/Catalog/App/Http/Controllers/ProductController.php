@@ -54,6 +54,16 @@ class ProductController extends Controller
     {
         $query = Product::query()->with(['brand', 'categories']);
 
+        // ID range filter
+        $idFrom = $request->input('id_from', '');
+        if ($idFrom !== '') {
+            $query->where('id', '>=', (int) $idFrom);
+        }
+        $idTo = $request->input('id_to', '');
+        if ($idTo !== '') {
+            $query->where('id', '<=', (int) $idTo);
+        }
+
         // Search filter
         $search = trim((string) $request->input('search', ''));
         if ($search !== '') {
@@ -107,6 +117,15 @@ class ProductController extends Controller
             $query->where('type', $type);
         }
 
+        // Visibility filter (form uses 'both' for catalog_search)
+        $visibility = $request->input('visibility', '');
+        $visibilityMap = ['catalog' => 'catalog', 'search' => 'search', 'both' => 'catalog_search', 'not_visible' => 'not_visible'];
+        if ($visibility !== '' && isset($visibilityMap[$visibility])) {
+            $query->where('visibility', $visibilityMap[$visibility]);
+        } elseif (in_array($visibility, ['catalog_search', 'search', 'catalog', 'not_visible'], true)) {
+            $query->where('visibility', $visibility);
+        }
+
         // Sort
         $sortBy = $request->input('sort_by', 'id');
         $sortDir = $request->input('sort_dir', 'desc');
@@ -129,7 +148,14 @@ class ProductController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        $brands = Brand::where('status', 'active')->orderBy('name')->get();
+        $brands = Brand::query()
+            ->when(
+                \Illuminate\Support\Facades\Schema::hasColumn((new Brand)->getTable(), 'status'),
+                fn ($q) => $q->where(fn ($q2) => $q2->where('status', 'active')->orWhereNull('status')),
+                fn ($q) => $q
+            )
+            ->orderBy('name')
+            ->get();
         $categories = Category::orderBy('name')->get();
 
         // Define all available columns for the products grid
@@ -138,8 +164,8 @@ class ProductController extends Controller
             ['key' => 'thumbnail', 'label' => 'Thumbnail', 'visible' => true],
             ['key' => 'name', 'label' => 'Name', 'visible' => true],
             ['key' => 'type', 'label' => 'Type', 'visible' => true],
-            ['key' => 'attribute_set', 'label' => 'Attribute Set', 'visible' => true],
             ['key' => 'sku', 'label' => 'SKU', 'visible' => true],
+            ['key' => 'brand', 'label' => 'Brand', 'visible' => true],
             ['key' => 'price', 'label' => 'Price', 'visible' => true],
             ['key' => 'quantity', 'label' => 'Quantity', 'visible' => true],
             ['key' => 'salable_quantity', 'label' => 'Salable Quantity', 'visible' => true],
@@ -175,7 +201,7 @@ class ProductController extends Controller
         $visibleCount = collect($availableColumns)->where('visible', true)->count();
         $totalCount = count($availableColumns);
 
-        return view('catalog::products.index', [
+        $viewData = [
             'products' => $products,
             'brands' => $brands,
             'categories' => $categories,
@@ -183,6 +209,8 @@ class ProductController extends Controller
             'visibleColumnsCount' => $visibleCount,
             'totalColumnsCount' => $totalCount,
             'filters' => [
+                'id_from' => $request->input('id_from', ''),
+                'id_to' => $request->input('id_to', ''),
                 'search' => $request->input('search', ''),
                 'enabled' => $request->input('enabled', ''),
                 'brand_id' => $request->input('brand_id', ''),
@@ -191,11 +219,24 @@ class ProductController extends Controller
                 'price_to' => $request->input('price_to', ''),
                 'sku' => $request->input('sku', ''),
                 'type' => $request->input('type', ''),
+                'visibility' => $request->input('visibility', ''),
                 'sort_by' => $request->input('sort_by', 'id'),
                 'sort_dir' => $request->input('sort_dir', 'desc'),
                 'per_page' => $perPage,
             ],
-        ]);
+        ];
+
+        if ($request->header('X-Requested-With') === 'XMLHttpRequest' || $request->expectsJson()) {
+            $html = view('catalog::products.partials.product-grid-content', array_merge($viewData, ['products' => $products]))->render();
+            return response()->json([
+                'html' => $html,
+                'total' => $products->total(),
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+            ]);
+        }
+
+        return view('catalog::products.index', $viewData);
     }
 
     /**
