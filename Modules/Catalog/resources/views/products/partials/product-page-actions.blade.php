@@ -1,0 +1,44 @@
+{{-- Shared page actions bar for product create/edit forms --}}
+{{-- Usage: @include('catalog::products.partials.product-page-actions', ['isEdit' => false]) --}}
+<div class="page-main-actions">
+    <div class="page-actions" data-ui-id="page-actions-toolbar-content-header">
+        <div class="page-actions-buttons">
+            <button id="back" title="Back" type="button" class="action scalable back" onclick="window.location.href='{{ route('catalog.products.index') }}'">
+                <span>Back</span>
+            </button>
+            <button id="addAttribute" title="Add Attribute" type="button" class="action scalable action-secondary" onclick="alert('Add Attribute functionality coming soon')">
+                <span>Add Attribute</span>
+            </button>
+            @if(!empty($isEdit) && $isEdit)
+                <button id="save-button" title="Save" class="action scalable primary" data-ui-id="save-button" type="submit" form="product-form">
+                    <span>Save</span>
+                </button>
+            @else
+                <div title="Save" class="actions-split save primary">
+                    <button id="save-button" title="Save" class="action-default primary" data-ui-id="save-button" type="submit" form="product-form">
+                        <span>Save</span>
+                    </button>
+                    <button title="Save" class="action-toggle primary save primary" data-toggle="dropdown" data-ui-id="save-button-dropdown" onclick="this.closest('.actions-split').classList.toggle('show')">
+                    </button>
+                    <ul class="dropdown-menu" data-ui-id="save-button-dropdown-menu">
+                        <li>
+                            <span id="save_and_new" title="Save & New" class="item" data-ui-id="save-button-item-0" onclick="saveAndNew()">
+                                Save & New
+                            </span>
+                        </li>
+                        <li>
+                            <span id="save_and_duplicate" title="Save & Duplicate" class="item" data-ui-id="save-button-item-1" onclick="saveAndDuplicate()">
+                                Save & Duplicate
+                            </span>
+                        </li>
+                        <li>
+                            <span id="save_and_close" title="Save & Close" class="item" data-ui-id="save-button-item-2" onclick="saveAndClose()">
+                                Save & Close
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>

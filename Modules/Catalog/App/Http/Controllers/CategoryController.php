@@ -128,7 +128,7 @@ class CategoryController extends Controller
                 'id' => (string) $cat->id,
                 'text' => $cat->name,
                 'type' => $nodeType,
-                'state' => ['opened' => true],
+                'state' => ['opened' => $isRoot],
                 'li_attr' => [
                     'data-type' => $nodeType,
                     'data-root-id' => (string) $currentRootId,
@@ -138,6 +138,8 @@ class CategoryController extends Controller
             ];
             if ($hasChildren) {
                 $node['children'] = $this->buildTreeNodes($cat->children, $storeId, false, $currentRootId);
+            } else {
+                $node['children'] = [];
             }
             return $node;
         })->values()->all();

@@ -110,7 +110,7 @@
                             <td><code class="text-gray-600">{{ $product->sku ?? '—' }}</code></td>
                             <td>{{ $product->price !== null ? number_format($product->price / 100, 2) : '—' }}</td>
                             <td>
-                                @if(($product->status ?? 'active') === 'active')
+                                @if($product->enabled ?? true)
                                     <span class="badge badge-light-success">{{ __('catalog::catalog.enabled') }}</span>
                                 @else
                                     <span class="badge badge-light-secondary">{{ __('catalog::catalog.inactive') }}</span>

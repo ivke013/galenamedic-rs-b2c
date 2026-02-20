@@ -153,6 +153,7 @@ return [
     'action' => 'Akcija',
     'records_found' => 'zapisa pronađeno',
     'product_deleted' => 'Proizvod je uspešno obrisan.',
+    'image_deleted' => 'Slika je uspešno obrisana.',
     'products_deleted' => ':count proizvoda je uspešno obrisano.',
     'products_updated' => ':count proizvoda je uspešno ažurirano.',
     'no_products_selected' => 'Nijedan proizvod nije izabran.',

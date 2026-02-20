@@ -22,6 +22,8 @@ return [
     'deleted' => 'Medij obrisan',
     'attached' => 'Medij pridružen',
     'all_media' => 'Svi mediji',
+    'folder_products' => 'Proizvodi',
+    'folder_products_hint' => 'Slike proizvoda se dodaju na stranici za uređivanje proizvoda.',
     'uncategorized' => 'Nekategorisano',
     'new_folder' => 'Novi folder',
     'folder_name' => 'Naziv foldera',

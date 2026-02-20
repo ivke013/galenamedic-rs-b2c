@@ -9,6 +9,7 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Modules\Catalog\App\Models\Product;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Attribute;
@@ -66,10 +67,12 @@ class ProductController extends Controller
             });
         }
 
-        // Status filter
-        $status = $request->input('status', '');
-        if (in_array($status, ['active', 'inactive', 'draft'], true)) {
-            $query->where('status', $status);
+        // Enabled filter
+        $enabled = $request->input('enabled', '');
+        if ($enabled === '1' || $enabled === 'true') {
+            $query->where('enabled', true);
+        } elseif ($enabled === '0' || $enabled === 'false') {
+            $query->where('enabled', false);
         }
 
         // Brand filter
@@ -143,7 +146,7 @@ class ProductController extends Controller
             ['key' => 'quantity', 'label' => 'Quantity', 'visible' => true],
             ['key' => 'salable_quantity', 'label' => 'Salable Quantity', 'visible' => true],
             ['key' => 'visibility', 'label' => 'Visibility', 'visible' => true],
-            ['key' => 'status', 'label' => 'Status', 'visible' => true],
+            ['key' => 'status', 'label' => 'Enabled', 'visible' => true],
             ['key' => 'websites', 'label' => 'Websites', 'visible' => true],
             ['key' => 'action', 'label' => 'Action', 'visible' => true],
             ['key' => 'short_description', 'label' => 'Short Description', 'visible' => false],
@@ -183,7 +186,7 @@ class ProductController extends Controller
             'totalColumnsCount' => $totalCount,
             'filters' => [
                 'search' => $request->input('search', ''),
-                'status' => $request->input('status', ''),
+                'enabled' => $request->input('enabled', ''),
                 'brand_id' => $request->input('brand_id', ''),
                 'category_id' => $request->input('category_id', ''),
                 'price_from' => $request->input('price_from', ''),
@@ -234,7 +237,7 @@ class ProductController extends Controller
                 'name' => $p->getName(),
                 'sku' => $p->sku,
                 'price' => $p->price / 100,
-                'status' => $p->status,
+                'enabled' => $p->enabled,
                 'brand' => $p->brand?->getName(),
             ])->values();
 
@@ -249,7 +252,7 @@ class ProductController extends Controller
 
             return response()->stream(function () use ($products) {
                 $file = fopen('php://output', 'w');
-                fputcsv($file, ['ID', 'Name', 'SKU', 'Price', 'Status', 'Brand']);
+                fputcsv($file, ['ID', 'Name', 'SKU', 'Price', 'Enabled', 'Brand']);
 
                 foreach ($products as $product) {
                     fputcsv($file, [
@@ -257,7 +260,7 @@ class ProductController extends Controller
                         $product->getName(),
                         $product->sku,
                         $product->price / 100,
-                        $product->status,
+                        $product->enabled ? 'Enabled' : 'Disabled',
                         $product->brand?->getName(),
                     ]);
                 }
@@ -273,7 +276,7 @@ class ProductController extends Controller
         $sheet->setCellValue('B1', 'Name');
         $sheet->setCellValue('C1', 'SKU');
         $sheet->setCellValue('D1', 'Price');
-        $sheet->setCellValue('E1', 'Status');
+        $sheet->setCellValue('E1', 'Enabled');
         $sheet->setCellValue('F1', 'Brand');
 
         $row = 2;
@@ -282,7 +285,7 @@ class ProductController extends Controller
             $sheet->setCellValue('B' . $row, $product->getName());
             $sheet->setCellValue('C' . $row, $product->sku);
             $sheet->setCellValue('D' . $row, $product->price / 100);
-            $sheet->setCellValue('E' . $row, $product->status);
+            $sheet->setCellValue('E' . $row, $product->enabled ? 'Yes' : 'No');
             $sheet->setCellValue('F' . $row, $product->brand?->getName());
             $row++;
         }
@@ -518,14 +521,31 @@ class ProductController extends Controller
             
             // Handle image deletion
             if ($request->has('delete_images')) {
-                $deleteIds = is_array($request->input('delete_images')) 
-                    ? $request->input('delete_images') 
+                $deleteIds = is_array($request->input('delete_images'))
+                    ? $request->input('delete_images')
                     : [$request->input('delete_images')];
+                $deletedPrimary = false;
                 foreach ($deleteIds as $mediaId) {
-                    $product->getMedia('images')->where('id', $mediaId)->first()?->delete();
+                    $media = $product->getMedia('images')->firstWhere('id', $mediaId);
+                    if ($media) {
+                        if ($media->getCustomProperty('is_primary')) {
+                            $deletedPrimary = true;
+                        }
+                        $media->delete();
+                    }
+                }
+                if ($deletedPrimary) {
+                    $remaining = $product->getMedia('images');
+                    if ($remaining->isNotEmpty()) {
+                        foreach ($remaining as $img) {
+                            $img->setCustomProperty('is_primary', false);
+                            $img->save();
+                        }
+                        $remaining->first()->setCustomProperty('is_primary', true)->save();
+                    }
                 }
             }
-            
+
             // Set primary image if specified
             if ($request->has('primary_image_id')) {
                 $images = $product->getMedia('images');
@@ -583,6 +603,48 @@ class ProductController extends Controller
     }
 
     /**
+     * Delete a product image (AJAX)
+     *
+     * @param Product $product
+     * @param int $mediaId
+     * @return JsonResponse
+     */
+    public function deleteImage(Product $product, int $mediaId): JsonResponse
+    {
+        $media = $product->getMedia('images')->firstWhere('id', $mediaId);
+
+        if (!$media) {
+            return response()->json(['success' => false, 'message' => 'Image not found'], 404);
+        }
+
+        $wasPrimary = $media->getCustomProperty('is_primary');
+        $media->delete();
+
+        // If deleted image was primary, set first remaining as primary
+        if ($wasPrimary) {
+            $remaining = $product->getMedia('images');
+            if ($remaining->isNotEmpty()) {
+                $newPrimary = $remaining->first();
+                $newPrimary->setCustomProperty('is_primary', true);
+                $newPrimary->save();
+                foreach ($remaining as $img) {
+                    if ($img->id !== $newPrimary->id) {
+                        $img->setCustomProperty('is_primary', false);
+                        $img->save();
+                    }
+                }
+                return response()->json([
+                    'success' => true,
+                    'message' => __('catalog::catalog.image_deleted'),
+                    'new_primary_id' => $newPrimary->id,
+                ]);
+            }
+        }
+
+        return response()->json(['success' => true, 'message' => __('catalog::catalog.image_deleted')]);
+    }
+
+    /**
      * Remove the specified product
      * 
      * @param Product $product
@@ -618,17 +680,13 @@ class ProductController extends Controller
     {
         $ids = explode(',', $request->input('ids', ''));
         $ids = array_filter(array_map('intval', $ids));
-        $status = $request->input('status', 'active');
+        $enabled = filter_var($request->input('enabled', true), FILTER_VALIDATE_BOOLEAN);
 
         if (empty($ids)) {
             return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.no_products_selected'));
         }
 
-        if (!in_array($status, ['active', 'inactive', 'draft'], true)) {
-            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.invalid_status'));
-        }
-
-        Product::whereIn('id', $ids)->update(['status' => $status]);
+        Product::whereIn('id', $ids)->update(['enabled' => $enabled]);
 
         return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.products_updated', ['count' => count($ids)]));
     }

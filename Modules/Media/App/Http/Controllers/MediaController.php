@@ -28,14 +28,17 @@ class MediaController extends Controller
         $perPage = in_array($perPage, [24, 48, 96], true) ? $perPage : 24;
         $type = $request->input('type', 'image');
         $search = $request->input('search');
+        $sourceProductImages = $request->input('source') === 'products';
         $folderId = $request->has('folder_id') ? (int) $request->input('folder_id') : null;
         if ($folderId === 0) {
             $folderId = 0; // root = no folder
         }
 
-        $media = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId);
+        $media = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, $sourceProductImages);
         $folders = $this->mediaService->getRootFolders();
         $inUseMediaIds = $this->mediaService->getInUseMediaIds();
+
+        $productImagesCount = $this->mediaService->getProductImagesCount();
 
         return view('media::index', [
             'media' => $media,
@@ -43,8 +46,10 @@ class MediaController extends Controller
             'search' => $search,
             'per_page' => $perPage,
             'folder_id' => $folderId,
+            'source_product_images' => $sourceProductImages,
             'folders' => $folders,
             'in_use_media_ids' => $inUseMediaIds,
+            'product_images_count' => $productImagesCount,
         ]);
     }
 

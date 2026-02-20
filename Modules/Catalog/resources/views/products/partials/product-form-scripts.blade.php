@@ -79,67 +79,124 @@ function initializeSKUAutoPopulate() {
     }
 }
 
+// Full toolbar: headers H1–H6, bold, italic, underline, strike, blockquote, code-block, lists, indent, link, image, clean
+const FULL_QUILL_TOOLBAR = [
+    [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+    ['bold', 'italic', 'underline', 'strike'],
+    ['blockquote', 'code-block'],
+    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+    [{ 'indent': '-1'}, { 'indent': '+1' }],
+    ['link', 'image'],
+    ['clean']
+];
+
+// Shorter toolbar for short description
+const SHORT_QUILL_TOOLBAR = [
+    [{ 'header': [1, 2, 3, false] }],
+    ['bold', 'italic', 'underline'],
+    ['blockquote', 'code-block'],
+    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+    ['link'],
+    ['clean']
+];
+
 // Initialize Quill HTML editors
 function initializeQuillEditors() {
-    // Description editor
-    const descriptionEditor = document.getElementById('description-editor');
-    if (descriptionEditor && typeof Quill !== 'undefined') {
-        const descriptionTextarea = document.getElementById('description');
-        const initialContent = descriptionTextarea ? descriptionTextarea.value : '';
+    const descEditor = document.getElementById('description-editor');
+    const shortEditor = document.getElementById('short-description-editor');
+    
+    if (typeof Quill === 'undefined') return;
+    
+    // Description editor (full toolbar + HTML toggle)
+    if (descEditor) {
+        const descTextarea = document.getElementById('description');
+        const descHtmlSource = document.getElementById('description-html-source');
+        const initialContent = descTextarea ? descTextarea.value : '';
         
         descriptionQuill = new Quill('#description-editor', {
-            modules: {
-                toolbar: [
-                    [{ 'header': [1, 2, false] }],
-                    ['bold', 'italic', 'underline'],
-                    ['link', 'image'],
-                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                    ['clean']
-                ]
-            },
+            modules: { toolbar: FULL_QUILL_TOOLBAR },
             theme: 'snow'
         });
         
         if (initialContent) {
             descriptionQuill.root.innerHTML = initialContent;
         }
+        if (descHtmlSource) descHtmlSource.value = initialContent;
         
         descriptionQuill.on('text-change', function() {
-            if (descriptionTextarea) {
-                descriptionTextarea.value = descriptionQuill.root.innerHTML;
-            }
+            if (descTextarea) descTextarea.value = descriptionQuill.root.innerHTML;
+            if (descHtmlSource) descHtmlSource.value = descriptionQuill.root.innerHTML;
         });
     }
     
     // Short description editor
-    const shortDescriptionEditor = document.getElementById('short-description-editor');
-    if (shortDescriptionEditor && typeof Quill !== 'undefined') {
-        const shortDescriptionTextarea = document.getElementById('short_description');
-        const initialContent = shortDescriptionTextarea ? shortDescriptionTextarea.value : '';
+    if (shortEditor) {
+        const shortTextarea = document.getElementById('short_description');
+        const shortHtmlSource = document.getElementById('short-description-html-source');
+        const initialContent = shortTextarea ? shortTextarea.value : '';
         
         shortDescriptionQuill = new Quill('#short-description-editor', {
-            modules: {
-                toolbar: [
-                    [{ 'header': [1, 2, false] }],
-                    ['bold', 'italic', 'underline'],
-                    ['link'],
-                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                    ['clean']
-                ]
-            },
+            modules: { toolbar: SHORT_QUILL_TOOLBAR },
             theme: 'snow'
         });
         
         if (initialContent) {
             shortDescriptionQuill.root.innerHTML = initialContent;
         }
+        if (shortHtmlSource) shortHtmlSource.value = initialContent;
         
         shortDescriptionQuill.on('text-change', function() {
-            if (shortDescriptionTextarea) {
-                shortDescriptionTextarea.value = shortDescriptionQuill.root.innerHTML;
-            }
+            if (shortTextarea) shortTextarea.value = shortDescriptionQuill.root.innerHTML;
+            if (shortHtmlSource) shortHtmlSource.value = shortDescriptionQuill.root.innerHTML;
         });
     }
+    
+    // Editor mode tabs: Visual / HTML
+    document.querySelectorAll('.editor-tab').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const mode = this.dataset.mode;
+            const target = this.dataset.target;
+            const wrapper = this.closest('.rich-editor-wrapper');
+            if (!wrapper) return;
+            
+            const visualWrap = target === 'description' ? document.getElementById('description-visual-wrap') : document.getElementById('short-description-visual-wrap');
+            const htmlWrap = target === 'description' ? document.getElementById('description-html-wrap') : document.getElementById('short-description-html-wrap');
+            const textarea = target === 'description' ? document.getElementById('description') : document.getElementById('short_description');
+            const htmlSource = target === 'description' ? document.getElementById('description-html-source') : document.getElementById('short-description-html-source');
+            const quill = target === 'description' ? descriptionQuill : shortDescriptionQuill;
+            
+            wrapper.querySelectorAll('.editor-tab').forEach(function(b) {
+                b.classList.remove('active', 'btn-light-primary');
+                b.classList.add('btn-light');
+            });
+            this.classList.add('active', 'btn-light-primary');
+            this.classList.remove('btn-light');
+            
+            if (mode === 'html') {
+                if (quill) htmlSource.value = quill.root.innerHTML;
+                if (textarea) textarea.value = htmlSource.value;
+                visualWrap.classList.add('d-none');
+                htmlWrap.classList.remove('d-none');
+            } else {
+                if (quill) quill.root.innerHTML = htmlSource.value;
+                if (textarea) textarea.value = htmlSource.value;
+                htmlWrap.classList.add('d-none');
+                visualWrap.classList.remove('d-none');
+            }
+        });
+    });
+    
+    // Sync HTML source textarea -> hidden input on input (when in HTML mode)
+    ['description-html-source', 'short-description-html-source'].forEach(function(id) {
+        const ta = document.getElementById(id);
+        if (ta) {
+            ta.addEventListener('input', function() {
+                const targetId = id.replace('-html-source', '');
+                const hidden = document.getElementById(targetId);
+                if (hidden) hidden.value = ta.value;
+            });
+        }
+    });
 }
 
 // Initialize category tree select
@@ -385,28 +442,76 @@ function filterCategories(searchTerm) {
     });
 }
 
-// Initialize image upload with preview
+// Initialize image upload with drag & drop and preview
 function initializeImageUpload() {
     const imageInput = document.getElementById('product-images');
     const previewContainer = document.getElementById('image-preview-container');
-    
-    if (imageInput && previewContainer) {
-        imageInput.addEventListener('change', function(e) {
-            Array.from(e.target.files).forEach((file, index) => {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const div = document.createElement('div');
-                    div.className = 'position-relative';
-                    div.style.width = '150px';
-                    div.innerHTML = `
-                        <img src="${e.target.result}" class="img-thumbnail" style="width: 100%; height: 150px; object-fit: cover;">
-                        <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="removeImagePreview(${index})">×</button>
-                        <button type="button" class="btn btn-sm btn-secondary position-absolute bottom-0 start-0 m-1" onclick="setPrimaryImagePreview(${index})">Primary</button>
-                    `;
-                    previewContainer.appendChild(div);
-                };
-                reader.readAsDataURL(file);
+    const uploadZone = document.getElementById('upload-zone');
+    const imagesGrid = document.getElementById('images-grid');
+
+    if (!imageInput || !previewContainer) return;
+
+    function renderPreviews() {
+        const files = Array.from(imageInput.files || []);
+        previewContainer.innerHTML = '';
+        if (files.length === 0) {
+            previewContainer.style.display = 'none';
+            return;
+        }
+        previewContainer.style.display = 'grid';
+        files.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const primaryIndex = (document.getElementById('primary_image_index') || {}).value || '0';
+                const isPrimary = String(index) === String(primaryIndex);
+                const div = document.createElement('div');
+                div.className = 'image-card preview-card';
+                div.dataset.previewIndex = index;
+                div.innerHTML = `
+                    <img src="${ev.target.result}" alt="">
+                    ${isPrimary ? '<span class="badge-primary">Primarna</span>' : ''}
+                    <div class="card-overlay">
+                        <button type="button" class="btn-action" onclick="event.stopPropagation(); setPrimaryImagePreview(${index})" title="Postavi kao primarnu">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        </button>
+                    </div>
+                    <button type="button" class="btn-remove-preview" onclick="event.stopPropagation(); removeImagePreview(${index})" title="Ukloni">×</button>
+                `;
+                previewContainer.appendChild(div);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    imageInput.addEventListener('change', function() {
+        renderPreviews();
+    });
+
+    if (uploadZone) {
+        ['dragenter', 'dragover'].forEach(e => {
+            uploadZone.addEventListener(e, (ev) => {
+                ev.preventDefault();
+                uploadZone.classList.add('dragover');
             });
+        });
+        ['dragleave', 'drop'].forEach(e => {
+            uploadZone.addEventListener(e, (ev) => {
+                ev.preventDefault();
+                uploadZone.classList.remove('dragover');
+            });
+        });
+        uploadZone.addEventListener('drop', function(e) {
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                const dt = new DataTransfer();
+                const current = Array.from(imageInput.files || []);
+                current.forEach(f => dt.items.add(f));
+                Array.from(files).forEach(f => {
+                    if (f.type.startsWith('image/')) dt.items.add(f);
+                });
+                imageInput.files = dt.files;
+                renderPreviews();
+            }
         });
     }
 }
@@ -414,55 +519,124 @@ function initializeImageUpload() {
 function removeImagePreview(index) {
     const input = document.getElementById('product-images');
     const dt = new DataTransfer();
-    Array.from(input.files).forEach((file, i) => {
+    const files = Array.from(input.files || []);
+    const primaryInput = document.getElementById('primary_image_index');
+    let newPrimaryIndex = primaryInput ? parseInt(primaryInput.value, 10) : 0;
+
+    files.forEach((file, i) => {
         if (i !== index) {
             dt.items.add(file);
         }
     });
     input.files = dt.files;
-    const previewContainer = document.getElementById('image-preview-container');
-    if (previewContainer) {
-        previewContainer.innerHTML = '';
-        initializeImageUpload();
+
+    if (newPrimaryIndex === index) {
+        newPrimaryIndex = 0;
+    } else if (newPrimaryIndex > index) {
+        newPrimaryIndex = Math.max(0, newPrimaryIndex - 1);
     }
+    if (primaryInput) primaryInput.value = newPrimaryIndex;
+
+    input.dispatchEvent(new Event('change'));
 }
 
 function setPrimaryImagePreview(index) {
     const primaryInput = document.getElementById('primary_image_index') || document.getElementById('primary_image_id');
-    if (primaryInput) {
-        primaryInput.value = index;
+    if (primaryInput) primaryInput.value = index;
+
+    document.querySelectorAll('#image-preview-container .badge-primary').forEach(b => b.remove());
+    const card = document.querySelector(`#image-preview-container .preview-card[data-preview-index="${index}"]`);
+    if (card) {
+        const badge = document.createElement('span');
+        badge.className = 'badge-primary';
+        badge.textContent = 'Primarna';
+        card.insertBefore(badge, card.firstChild);
     }
-    event.target.closest('.position-relative').querySelectorAll('button').forEach(btn => {
-        if (btn.textContent === 'Primary') {
-            btn.classList.remove('btn-primary');
-            btn.classList.add('btn-secondary');
-        }
-    });
-    event.target.classList.remove('btn-secondary');
-    event.target.classList.add('btn-primary');
 }
 
 @if($isEdit)
 function deleteImage(imageId) {
-    if (confirm('Are you sure you want to delete this image?')) {
-        const form = document.getElementById('product-form');
-        const formData = new FormData(form);
-        formData.append('delete_images[]', imageId);
-        
-        fetch(form.action, {
-            method: 'POST',
-            body: formData,
+    const card = document.querySelector(`.image-card[data-media-id="${imageId}"]`);
+    const doDelete = function() {
+        const deleteUrl = '{{ route("catalog.products.delete-image", ["product" => $product->id, "mediaId" => "__MEDIA_ID__"]) }}'.replace('__MEDIA_ID__', imageId);
+        fetch(deleteUrl, {
+            method: 'DELETE',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            }
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || document.querySelector('input[name="_token"]')?.value
+            },
+            credentials: 'same-origin'
         })
         .then(response => response.json())
         .then(data => {
-            if (data.success) {
-                location.reload();
+            if (data && data.success) {
+                if (card) card.remove();
+                if (data.new_primary_id) {
+                    document.getElementById('primary_image_id').value = data.new_primary_id;
+                    document.querySelectorAll('#images-grid .badge-primary').forEach(b => b.remove());
+                    const newPrimaryCard = document.querySelector(`#images-grid .image-card[data-media-id="${data.new_primary_id}"]`);
+                    if (newPrimaryCard) {
+                        const badge = document.createElement('span');
+                        badge.className = 'badge-primary';
+                        badge.textContent = 'Primarna';
+                        newPrimaryCard.insertBefore(badge, newPrimaryCard.firstChild);
+                    }
+                }
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: data.message || 'Slika je obrisana',
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true,
+                    });
+                }
+            } else {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: data?.message || 'Greška pri brisanju',
+                        showConfirmButton: false,
+                        timer: 3000,
+                        timerProgressBar: true,
+                    });
+                }
+            }
+        })
+        .catch(() => {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'error',
+                    title: 'Greška pri brisanju',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true,
+                });
             }
         });
+    };
+
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'Obriši sliku?',
+            text: 'Da li ste sigurni da želite da obrišete ovu sliku?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#f64e60',
+            cancelButtonColor: '#7e8299',
+            confirmButtonText: 'Da, obriši'
+        }).then((result) => {
+            if (result.isConfirmed) doDelete();
+        });
+    } else if (confirm('Da li ste sigurni da želite da obrišete ovu sliku?')) {
+        doDelete();
     }
 }
 
@@ -989,13 +1163,11 @@ function initializeAJAXForm() {
         const saveAction = document.getElementById('save_action').value;
         formData.append('save_action', saveAction);
         
-        // Update Quill editor values
-        if (descriptionQuill) {
-            formData.set('description[{{ $currentLocale }}]', descriptionQuill.root.innerHTML);
-        }
-        if (shortDescriptionQuill) {
-            formData.set('short_description[{{ $currentLocale }}]', shortDescriptionQuill.root.innerHTML);
-        }
+        // Use hidden textarea (synced from Quill or HTML source)
+        const descInput = document.getElementById('description');
+        const shortDescInput = document.getElementById('short_description');
+        if (descInput) formData.set('description[{{ $currentLocale }}]', descInput.value);
+        if (shortDescInput) formData.set('short_description[{{ $currentLocale }}]', shortDescInput.value);
         
         // Show preloader
         showPreloader();
@@ -1010,22 +1182,23 @@ function initializeAJAXForm() {
         })
         .then(response => response.json())
         .then(data => {
-            hidePreloader();
-            if (data.success) {
-                showSuccessMessage(data.message);
-                if (data.redirect) {
-                    setTimeout(() => {
-                        window.location.href = data.redirect;
-                    }, 1000);
+            setTimeout(() => {
+                if (data.success) {
+                    showSuccessMessage(data.message);
+                    if (data.redirect) {
+                        setTimeout(() => {
+                            window.location.href = data.redirect;
+                        }, 1000);
+                    }
+                } else {
+                    showErrorMessage(data.message || 'An error occurred');
                 }
-            } else {
-                showErrorMessage(data.message || 'An error occurred');
-            }
+            }, 0);
         })
         .catch(error => {
-            hidePreloader();
-            showErrorMessage('An error occurred: ' + error.message);
-        });
+            setTimeout(() => showErrorMessage('An error occurred: ' + error.message), 0);
+        })
+        .finally(() => hidePreloader());
     });
 }
 
@@ -1046,16 +1219,40 @@ function showPreloader() {
 function hidePreloader() {
     const preloader = document.getElementById('form-preloader');
     if (preloader) {
-        preloader.style.display = 'none';
+        preloader.remove();
     }
 }
 
 function showSuccessMessage(message) {
-    alert(message);
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: message,
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+        });
+    } else {
+        alert(message);
+    }
 }
 
 function showErrorMessage(message) {
-    alert(message);
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'error',
+            title: message,
+            showConfirmButton: false,
+            timer: 4000,
+            timerProgressBar: true,
+        });
+    } else {
+        alert(message);
+    }
 }
 
 // Save action functions

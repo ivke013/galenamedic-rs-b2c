@@ -915,20 +915,6 @@ button.btn-secondary:hover {
 @endsection
 
 @section('content')
-@if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show mb-4" role="alert" style="background: #d4edda; border: 1px solid #c3e6cb; color: #155724; padding: 1rem; border-radius: 0.3rem; margin-bottom: 1.5rem;">
-        {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="float: right; background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
-    </div>
-@endif
-
-@if (session('error'))
-    <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert" style="background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 1rem; border-radius: 0.3rem; margin-bottom: 1.5rem;">
-        {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="float: right; background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
-    </div>
-@endif
-
 {{-- Page Main Actions - Row 1: Active Filters (left) + Actions (right) --}}
 <div class="page-main-actions">
     <div class="page-actions">
@@ -937,7 +923,7 @@ button.btn-secondary:hover {
             @php
                 $activeFilters = [];
                 if (!empty($filters['search'])) $activeFilters[] = ['label' => 'Name', 'value' => $filters['search'], 'key' => 'search'];
-                if (!empty($filters['status'])) $activeFilters[] = ['label' => 'Status', 'value' => ucfirst($filters['status']), 'key' => 'status'];
+                if ($filters['enabled'] !== '' && $filters['enabled'] !== null) $activeFilters[] = ['label' => 'Enabled', 'value' => ($filters['enabled'] === '1' || $filters['enabled'] === 'true') ? 'Yes' : 'No', 'key' => 'enabled'];
                 if (!empty($filters['brand_id'])) {
                     $brand = $brands->firstWhere('id', $filters['brand_id']);
                     if ($brand) $activeFilters[] = ['label' => 'Brand', 'value' => $brand->getName(), 'key' => 'brand_id'];
@@ -1226,15 +1212,14 @@ button.btn-secondary:hover {
                                 </div>
                             </div>
 
-                            {{-- Status --}}
+                            {{-- Enabled --}}
                             <div class="admin__form-field" style="margin: 0;">
-                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Status</label>
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Enabled</label>
                                 <div class="admin__form-field-control">
-                                    <select class="admin__control-select" name="status" style="width: 100%;">
+                                    <select class="admin__control-select" name="enabled" style="width: 100%;">
                                         <option value=""> </option>
-                                        <option value="active" {{ ($filters['status'] ?? '') === 'active' ? 'selected' : '' }}>Enabled</option>
-                                        <option value="inactive" {{ ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' }}>Disabled</option>
-                                        <option value="draft" {{ ($filters['status'] ?? '') === 'draft' ? 'selected' : '' }}>Draft</option>
+                                        <option value="1" {{ ($filters['enabled'] ?? '') === '1' ? 'selected' : '' }}>Yes</option>
+                                        <option value="0" {{ ($filters['enabled'] ?? '') === '0' ? 'selected' : '' }}>No</option>
                                     </select>
                                 </div>
                             </div>
@@ -1307,7 +1292,7 @@ button.btn-secondary:hover {
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="ids" id="mass-enable-ids">
-                                        <input type="hidden" name="status" value="active">
+                                        <input type="hidden" name="enabled" value="1">
                                     </form>
                                     <span class="action-menu-item" onclick="massAction('enable')">Enable</span>
                                 </li>
@@ -1316,7 +1301,7 @@ button.btn-secondary:hover {
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="ids" id="mass-disable-ids">
-                                        <input type="hidden" name="status" value="inactive">
+                                        <input type="hidden" name="enabled" value="0">
                                     </form>
                                     <span class="action-menu-item" onclick="massAction('disable')">Disable</span>
                                 </li>
@@ -1496,9 +1481,9 @@ button.btn-secondary:hover {
                             <span class="data-grid-cell-content">Visibility</span>
                         </a>
                     </th>
-                    <th class="data-grid-th _sortable {{ $getSortClass('status') }}" data-column="status">
-                        <a href="{{ $getSortUrl('status') }}">
-                            <span class="data-grid-cell-content">Status</span>
+                    <th class="data-grid-th _sortable {{ $getSortClass('enabled') }}" data-column="status">
+                        <a href="{{ $getSortUrl('enabled') }}">
+                            <span class="data-grid-cell-content">Enabled</span>
                         </a>
                     </th>
                     <th class="data-grid-th _sortable {{ $getSortClass('websites') }}" data-column="websites">
@@ -1519,8 +1504,13 @@ button.btn-secondary:hover {
                     </td>
                     <td data-column="id">{{ $product->id }}</td>
                     <td data-column="thumbnail">
-                        @if($product->getFirstMediaUrl('image'))
-                            <img src="{{ $product->getFirstMediaUrl('image') }}" alt="{{ $product->getName() }}" class="product-thumbnail">
+                        @php
+                            $primaryImage = $product->getMedia('images')->where('custom_properties.is_primary', true)->first()
+                                ?? $product->getMedia('images')->first();
+                            $thumbnailUrl = $primaryImage?->getUrl();
+                        @endphp
+                        @if($thumbnailUrl)
+                            <img src="{{ $thumbnailUrl }}" alt="{{ $product->getName() }}" class="product-thumbnail">
                         @else
                             <div class="product-thumbnail" style="display: flex; align-items: center; justify-content: center; color: #999; font-size: 0.9rem;">No image</div>
                         @endif
@@ -1548,8 +1538,8 @@ button.btn-secondary:hover {
                     <td data-column="salable_quantity">-</td>
                     <td data-column="visibility">Catalog, Search</td>
                     <td data-column="status">
-                        <span style="padding: 0.3rem 0.8rem; border-radius: 0.3rem; font-size: 0.9rem; background: {{ $product->status === 'active' ? '#d4edda' : ($product->status === 'inactive' ? '#f8d7da' : '#fff3cd') }}; color: {{ $product->status === 'active' ? '#155724' : ($product->status === 'inactive' ? '#721c24' : '#856404') }}; display: inline-block;">
-                            {{ ucfirst($product->status) }}
+                        <span style="padding: 0.3rem 0.8rem; border-radius: 0.3rem; font-size: 0.9rem; background: {{ $product->enabled ? '#d4edda' : '#f8d7da' }}; color: {{ $product->enabled ? '#155724' : '#721c24' }}; display: inline-block;">
+                            {{ $product->enabled ? 'Enabled' : 'Disabled' }}
                         </span>
                     </td>
                     <td data-column="websites">Main Website</td>
@@ -1590,6 +1580,34 @@ function toggleFilters() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Toast notification from session (delete, mass actions, etc.)
+    @if(session('success'))
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: {!! json_encode(session('success')) !!},
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+            });
+        }
+    @endif
+    @if(session('error'))
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'error',
+                title: {!! json_encode(session('error')) !!},
+                showConfirmButton: false,
+                timer: 4000,
+                timerProgressBar: true,
+            });
+        }
+    @endif
+
     // Close dropdowns when clicking outside
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.actions-split')) {

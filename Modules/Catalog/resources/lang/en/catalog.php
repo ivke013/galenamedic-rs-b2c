@@ -153,6 +153,7 @@ return [
     'action' => 'Action',
     'records_found' => 'records found',
     'product_deleted' => 'Product deleted successfully.',
+    'image_deleted' => 'Image deleted successfully.',
     'products_deleted' => ':count products deleted successfully.',
     'products_updated' => ':count products updated successfully.',
     'no_products_selected' => 'No products selected.',

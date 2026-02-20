@@ -959,6 +959,15 @@
         loadCategory(selectedNodeId);
     });
 
+    $tree.on('open_node.jstree', function(e, data) {
+        if (data.node && data.node.id) {
+            selectedNodeId = data.node.id;
+            document.getElementById('btn-add-sub').disabled = false;
+            $tree.jstree('select_node', data.node.id, true);
+            loadCategory(selectedNodeId);
+        }
+    });
+
     document.getElementById('btn-add-root').addEventListener('click', function() {
         const name = prompt('{{ __("catalog::catalog.enter_category_name") }}');
         if (!name) return;

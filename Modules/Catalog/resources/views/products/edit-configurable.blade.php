@@ -13,13 +13,17 @@
 ])
 @endsection
 
+@include('catalog::products.partials.product-form-styles')
+
 @section('content')
+@include('catalog::products.partials.product-page-actions', ['isEdit' => true])
+
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
             <h1>Edit Configurable Product</h1>
             
-            <form action="{{ route('catalog.products.update', $product) }}" method="POST" enctype="multipart/form-data">
+            <form id="product-form" action="{{ route('catalog.products.update', $product) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="type" value="configurable">
@@ -44,12 +48,10 @@
                         </div>
                         
                         <div class="form-group">
-                            <label for="status">Status</label>
-                            <select class="form-control" id="status" name="status">
-                                <option value="active" {{ old('status', $product->status) === 'active' ? 'selected' : '' }}>Active</option>
-                                <option value="inactive" {{ old('status', $product->status) === 'inactive' ? 'selected' : '' }}>Inactive</option>
-                                <option value="draft" {{ old('status', $product->status) === 'draft' ? 'selected' : '' }}>Draft</option>
-                            </select>
+                            <label for="enabled">Enable Product</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="enabled" name="enabled" value="1" {{ old('enabled', $product->enabled ?? true) ? 'checked' : '' }}>
+                            </div>
                         </div>
                         
                         <div class="form-group">
@@ -150,10 +152,6 @@
                     </div>
                 </div>
                 
-                <div class="mt-3">
-                    <button type="submit" class="btn btn-primary">Update Product</button>
-                    <a href="{{ route('catalog.products.index') }}" class="btn btn-secondary">Cancel</a>
-                </div>
             </form>
         </div>
     </div>

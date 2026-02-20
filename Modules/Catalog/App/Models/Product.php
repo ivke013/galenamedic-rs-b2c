@@ -48,7 +48,6 @@ class Product extends Model implements HasMedia
         'parent_id', // Parent product ID (for configurable/grouped/bundle children)
         'price', // Integer in smallest unit (via MoneyService)
         'vat_rate', // VAT rate in percentage (e.g., 20 for 20%)
-        'status', // active, inactive, draft
         'brand_id', // Brand ID (foreign key)
         'meta_title', // JSON structure for translations (SEO - override-able per language)
         'meta_description', // JSON structure for translations (SEO - override-able per language)
@@ -95,7 +94,7 @@ class Product extends Model implements HasMedia
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'sku', 'price', 'status'])
+            ->logOnly(['name', 'sku', 'price', 'enabled'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

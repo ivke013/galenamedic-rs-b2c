@@ -238,9 +238,9 @@ class ProductService
             $query->where('price', '<=', $this->moneyService->toSmallestUnit($filters['price_max']));
         }
 
-        // Filter by status
-        if (isset($filters['status'])) {
-            $query->where('status', $filters['status']);
+        // Filter by enabled
+        if (isset($filters['enabled'])) {
+            $query->where('enabled', filter_var($filters['enabled'], FILTER_VALIDATE_BOOLEAN));
         }
 
         return $query;

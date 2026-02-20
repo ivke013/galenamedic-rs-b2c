@@ -629,12 +629,13 @@
 		padding-right: 1.5rem !important;
 	}
 	
-	/* Osiguraj da wrapper koristi punu širinu */
+	/* Osiguraj da wrapper koristi punu širinu i belu pozadinu */
 	.wrapper {
 		width: calc(100% - 88px) !important;
 		max-width: none !important;
 		margin-left: 88px !important;
 		margin-right: 0 !important;
+		background: #fff !important;
 	}
 	
 	/* Osiguraj da drawer ne preklapa content */

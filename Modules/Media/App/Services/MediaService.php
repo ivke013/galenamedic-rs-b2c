@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Modules\Media\App\Models\MediaFolder;
 use Modules\Media\App\Models\MediaItem;
+use Modules\Catalog\App\Models\Product;
 
 /**
  * MediaService - Media operations (upload, list, delete, attach).
@@ -43,10 +44,17 @@ class MediaService
 
     /**
      * List gallery media (from MediaItem models) with pagination.
+     * When $sourceProductImages = true, lists Product images instead.
+     *
      * @param int|null $folderId null = all, 0 = root (no folder)
+     * @param bool $sourceProductImages when true, show Product images (from proizvodi folder)
      */
-    public function listGalleryMedia(int $perPage = 24, string $type = 'image', ?string $search = null, ?int $folderId = null): LengthAwarePaginator
+    public function listGalleryMedia(int $perPage = 24, string $type = 'image', ?string $search = null, ?int $folderId = null, bool $sourceProductImages = false): LengthAwarePaginator
     {
+        if ($sourceProductImages) {
+            return $this->listProductImages($perPage, $type, $search);
+        }
+
         $query = Media::query()
             ->where('model_type', MediaItem::class)
             ->where('collection_name', self::COLLECTION_GALLERY);
@@ -71,6 +79,40 @@ class MediaService
         }
 
         return $query->orderByDesc('created_at')->paginate($perPage);
+    }
+
+    /**
+     * List product images (Media attached to Product, collection 'images').
+     */
+    public function listProductImages(int $perPage = 24, string $type = 'image', ?string $search = null): LengthAwarePaginator
+    {
+        $query = Media::query()
+            ->where('model_type', Product::class)
+            ->where('collection_name', 'images');
+
+        if ($type === 'image') {
+            $query->where('mime_type', 'like', 'image/%');
+        }
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('file_name', 'like', '%' . $search . '%');
+            });
+        }
+
+        return $query->orderByDesc('created_at')->paginate($perPage);
+    }
+
+    /**
+     * Count product images (for Proizvodi folder badge).
+     */
+    public function getProductImagesCount(): int
+    {
+        return Media::query()
+            ->where('model_type', Product::class)
+            ->where('collection_name', 'images')
+            ->count();
     }
 
     /**

@@ -97,7 +97,7 @@ class StorefrontCategoryController extends Controller
 
         $products = collect();
         if (in_array($displayMode, [Category::DISPLAY_PRODUCTS, Category::DISPLAY_PRODUCTS_AND_PAGE])) {
-            $q = $category->products()->where('products.status', 'active');
+            $q = $category->products()->where('products.enabled', true);
             
             // Apply sorting
             $sortDirection = $request->query('dir', 'asc');

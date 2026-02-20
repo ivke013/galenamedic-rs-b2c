@@ -13,8 +13,17 @@
 ])
 @endsection
 
+@include('catalog::products.partials.product-form-styles')
 @push('styles')
 <style>
+/* Osiguraj da main content area ne seče editore (overflow) */
+#kt_wrapper,
+#kt_content,
+#kt_post,
+#kt_content_container {
+    overflow-x: visible !important;
+}
+
 /* Same styles as create form */
 #kt_header,
 .toolbar,
@@ -73,6 +82,10 @@ fieldset {
 
 .product-accordion .accordion-header {
     margin: 0;
+}
+
+.product-accordion .accordion-button::after {
+    display: none;
 }
 
 .product-accordion .accordion-button {
@@ -140,8 +153,62 @@ fieldset {
     background: #fff;
 }
 
-.product-accordion .accordion-body .container {
+.product-accordion .accordion-body .container,
+.product-accordion .accordion-body .container-fluid {
     padding: 2rem 1.5rem;
+}
+
+/* Content Section - ista struktura kao fieldset */
+#contentSection.accordion-collapse.show {
+    overflow: visible !important;
+}
+#contentSection .accordion-body {
+    padding: 2rem 1.5rem;
+    overflow: visible !important;
+    display: block !important;
+}
+#contentSection .description-editor-row,
+#contentSection .short-description-editor-row {
+    display: flex !important;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+}
+#contentSection .description-editor-row {
+    margin-bottom: 1rem;
+}
+#contentSection .ql-container {
+    height: auto !important;
+    min-height: 200px;
+}
+#contentSection .ql-editor {
+    height: auto !important;
+    min-height: 200px;
+}
+#contentSection .short-description-editor-row .ql-container,
+#contentSection .short-description-editor-row .ql-editor {
+    min-height: 120px;
+}
+#contentSection .rich-editor-wrapper,
+#contentSection .ql-toolbar,
+#contentSection .ql-container,
+#contentSection .ql-editor {
+    overflow: visible !important;
+}
+#contentSection .ql-toolbar.ql-snow {
+    flex-wrap: wrap;
+    white-space: normal;
+}
+#contentSection .form-group.row > .col-9 {
+    min-width: 20rem;
+}
+
+/* Razmak između Description i Short Description */
+#contentSection .description-editor-row + .short-description-editor-row {
+    margin-top: 3rem !important;
+    padding-top: 0 !important;
+    border: none !important;
 }
 
 .form-group {
@@ -400,38 +467,7 @@ button.btn-secondary:hover {
 @endpush
 
 @section('content')
-{{-- Page Main Actions Bar --}}
-<div class="page-main-actions">
-    <div class="page-actions" data-ui-id="page-actions-toolbar-content-header">
-        <div class="page-actions-buttons">
-            <button id="back" title="Back" type="button" class="action scalable back" onclick="window.location.href='{{ route('catalog.products.index') }}'">
-                <span>Back</span>
-            </button>
-            <button id="addAttribute" title="Add Attribute" type="button" class="action scalable action-secondary" onclick="alert('Add Attribute functionality coming soon')">
-                <span>Add Attribute</span>
-            </button>
-            <div title="Save" class="actions-split save primary">
-                <button id="save-button" title="Save" class="action-default primary" data-ui-id="save-button" type="submit" form="product-form">
-                    <span>Save</span>
-                </button>
-                <button title="Save" class="action-toggle primary save primary" data-toggle="dropdown" data-ui-id="save-button-dropdown" onclick="this.closest('.actions-split').classList.toggle('show')">
-                </button>
-                <ul class="dropdown-menu" data-ui-id="save-button-dropdown-menu">
-                    <li>
-                        <span id="save_and_new" title="Save & New" class="item" data-ui-id="save-button-item-0" onclick="saveAndNew()">
-                            Save & New
-                        </span>
-                    </li>
-                    <li>
-                        <span id="save_and_duplicate" title="Save & Duplicate" class="item" data-ui-id="save-button-item-1" onclick="saveAndDuplicate()">
-                            Save & Duplicate
-                        </span>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
+@include('catalog::products.partials.product-page-actions', ['isEdit' => true])
 
 <div class="container-fluid">
     <form id="product-form" action="{{ route('catalog.products.update', $product) }}" method="POST" enctype="multipart/form-data">
@@ -638,32 +674,52 @@ button.btn-secondary:hover {
                     </div>
                     <div id="contentSection" class="accordion-collapse collapse" data-bs-parent="#productAccordion">
                         <div class="accordion-body">
-                            <div class="container">
-                                <div class="row">
-                                    <div class="col-12">
-                                        <div class="form-group row">
-                                            <label for="description" class="col-3">Description</label>
-                                            <div class="col-9">
-                                                <div id="description-editor" style="min-height: 200px;"></div>
-                                                @php
-                                                    $descriptionValue = old('description', $product->description[$currentLocale] ?? $product->description[$fallbackLocale] ?? '');
-                                                @endphp
-                                                <textarea id="description" name="description[{{ $currentLocale }}]" style="display: none;">{{ $descriptionValue }}</textarea>
+                            <div class="row description-editor-row">
+                                <div class="col-12">
+                                    <div class="form-group row">
+                                        <label for="description" class="col-3">Description</label>
+                                        <div class="col-9">
+                                            @php
+                                                $descriptionValue = old('description', $product->description[$currentLocale] ?? $product->description[$fallbackLocale] ?? '');
+                                            @endphp
+                                            <div class="rich-editor-wrapper">
+                                                <div class="editor-mode-tabs mb-2">
+                                                    <button type="button" class="btn btn-sm btn-light-primary editor-tab active" data-mode="visual" data-target="description">Visual</button>
+                                                    <button type="button" class="btn btn-sm btn-light editor-tab" data-mode="html" data-target="description">HTML</button>
+                                                </div>
+                                                <div id="description-visual-wrap">
+                                                    <div id="description-editor" style="min-height: 250px;"></div>
+                                                </div>
+                                                <div id="description-html-wrap" class="d-none">
+                                                    <textarea id="description-html-source" class="form-control font-monospace" rows="12" placeholder="Paste or edit HTML here (tables, etc.)">{{ $descriptionValue }}</textarea>
+                                                </div>
                                             </div>
+                                            <textarea id="description" name="description[{{ $currentLocale }}]" style="display: none;">{{ $descriptionValue }}</textarea>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="row">
-                                    <div class="col-12">
-                                        <div class="form-group row">
-                                            <label for="short_description" class="col-3">Short Description</label>
-                                            <div class="col-9">
-                                                <div id="short-description-editor" style="min-height: 150px;"></div>
-                                                @php
-                                                    $shortDescriptionValue = old('short_description', $product->short_description[$currentLocale] ?? $product->short_description[$fallbackLocale] ?? '');
-                                                @endphp
-                                                <textarea id="short_description" name="short_description[{{ $currentLocale }}]" style="display: none;">{{ $shortDescriptionValue }}</textarea>
+                            </div>
+                            <div class="row short-description-editor-row">
+                                <div class="col-12">
+                                    <div class="form-group row">
+                                        <label for="short_description" class="col-3">Short Description</label>
+                                        <div class="col-9">
+                                            @php
+                                                $shortDescriptionValue = old('short_description', $product->short_description[$currentLocale] ?? $product->short_description[$fallbackLocale] ?? '');
+                                            @endphp
+                                            <div class="rich-editor-wrapper">
+                                                <div class="editor-mode-tabs mb-2">
+                                                    <button type="button" class="btn btn-sm btn-light-primary editor-tab active" data-mode="visual" data-target="short_description">Visual</button>
+                                                    <button type="button" class="btn btn-sm btn-light editor-tab" data-mode="html" data-target="short_description">HTML</button>
+                                                </div>
+                                                <div id="short-description-visual-wrap">
+                                                    <div id="short-description-editor" style="min-height: 150px;"></div>
+                                                </div>
+                                                <div id="short-description-html-wrap" class="d-none">
+                                                    <textarea id="short-description-html-source" class="form-control font-monospace" rows="6" placeholder="Paste or edit HTML here">{{ $shortDescriptionValue }}</textarea>
+                                                </div>
                                             </div>
+                                            <textarea id="short_description" name="short_description[{{ $currentLocale }}]" style="display: none;">{{ $shortDescriptionValue }}</textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -686,21 +742,9 @@ button.btn-secondary:hover {
                         <div class="accordion-body">
                             <div class="container">
                                 <div class="form-group row">
-                                    <label class="col-3">Product Images</label>
+                                    <label class="col-3">Slike proizvoda</label>
                                     <div class="col-9">
-                                        <div id="existing-images" class="mb-3 d-flex flex-wrap gap-2">
-                                            @foreach($product->getMedia('images') as $image)
-                                                <div class="position-relative" style="width: 150px;">
-                                                    <img src="{{ $image->getUrl() }}" class="img-thumbnail" style="width: 100%; height: 150px; object-fit: cover;">
-                                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1" onclick="deleteImage({{ $image->id }})">×</button>
-                                                    <button type="button" class="btn btn-sm {{ $image->getCustomProperty('is_primary') ? 'btn-primary' : 'btn-secondary' }} position-absolute bottom-0 start-0 m-1" onclick="setPrimaryImage({{ $image->id }})">Primary</button>
-                                                    <input type="hidden" name="existing_images[]" value="{{ $image->id }}">
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                        <input type="file" id="product-images" name="images[]" multiple accept="image/*" class="form-control">
-                                        <div id="image-preview-container" class="mt-3 d-flex flex-wrap gap-2"></div>
-                                        <input type="hidden" id="primary_image_id" name="primary_image_id" value="{{ $product->getMedia('images')->where('custom_properties.is_primary', true)->first()?->id }}">
+                                        @include('catalog::products.partials.product-images-upload', ['product' => $product, 'isEdit' => true])
                                     </div>
                                 </div>
                             </div>

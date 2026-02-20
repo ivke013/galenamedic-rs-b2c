@@ -25,5 +25,6 @@
 	<!--begin::CSRF Token-->
 	<meta name="csrf-token" content="{{ csrf_token() }}">
 	<!--end::CSRF Token-->
+	<style>.wrapper { background: #fff !important; }</style>
 	<script>// Frame-busting to prevent site from being loaded within a frame without permission (click-jacking) if (window.top != window.self) { window.top.location.replace(window.self.location.href); }</script>
 </head>

@@ -59,7 +59,8 @@
         </div>
         <div class="card-body py-2">
             <div class="list-group list-group-flush">
-                <a href="{{ route('media.index', request()->only(['search', 'type', 'per_page'])) }}" class="list-group-item list-group-item-action {{ ($folder_id ?? null) === null ? 'active' : '' }}">{{ __('media::media.all_media') }}</a>
+                <a href="{{ route('media.index', request()->only(['search', 'type', 'per_page'])) }}" class="list-group-item list-group-item-action {{ (($folder_id ?? null) === null && empty($source_product_images ?? false)) ? 'active' : '' }}">{{ __('media::media.all_media') }}</a>
+                <a href="{{ route('media.index', array_merge(request()->only(['search', 'type', 'per_page']), ['source' => 'products'])) }}" class="list-group-item list-group-item-action {{ ($source_product_images ?? false) ? 'active' : '' }}"><i class="ki-duotone ki-folder fs-6 me-1"><span class="path1"></span><span class="path2"></span></i>{{ __('media::media.folder_products') }} ({{ $product_images_count ?? 0 }})</a>
                 <a href="{{ route('media.index', array_merge(request()->only(['search', 'type', 'per_page']), ['folder_id' => 0])) }}" class="list-group-item list-group-item-action {{ $folder_id === 0 ? 'active' : '' }}">{{ __('media::media.uncategorized') }}</a>
                 @foreach($folders ?? [] as $f)
                 <div class="folder-row">
@@ -136,11 +137,15 @@
                     </ul>
                 </div>
             </div>
+            @if(empty($source_product_images ?? false))
             <div id="media-upload-zone" class="mb-3">
                 <i class="ki-duotone ki-file-up fs-2x text-gray-500 mb-2"><span class="path1"></span><span class="path2"></span></i>
                 <p class="text-gray-600 mb-0">{{ __('media::media.drag_drop_or_click') }}</p>
                 <input type="file" id="media-file-input" accept="image/*" class="d-none" multiple>
             </div>
+            @else
+            <p class="text-muted small mb-3">{{ __('media::media.folder_products_hint') }}</p>
+            @endif
             <div id="media-library-grid" class="view-grid">
                 @forelse($media as $m)
                 @php
@@ -303,23 +308,28 @@
     const folderUpdateUrl = (id) => baseUrl + '/folders/' + id;
     const folderDeleteUrl = (id) => baseUrl + '/folders/' + id;
     const folderId = {{ json_encode($folder_id ?? null) }};
+    const sourceProductImages = {{ json_encode(!empty($source_product_images ?? false)) }};
 
     // Upload zone
-    document.getElementById('media-file-input').addEventListener('change', function() {
+    const uploadZone = document.getElementById('media-upload-zone');
+    const fileInput = document.getElementById('media-file-input');
+    if (uploadZone && fileInput) {
+    fileInput.addEventListener('change', function() {
         const files = this.files;
         if (!files.length) return;
         for (let i = 0; i < files.length; i++) uploadFile(files[i]);
         this.value = '';
     });
-    document.getElementById('media-upload-zone').addEventListener('click', () => document.getElementById('media-file-input').click());
-    document.getElementById('media-upload-zone').addEventListener('dragover', e => { e.preventDefault(); e.currentTarget.classList.add('dragover'); });
-    document.getElementById('media-upload-zone').addEventListener('dragleave', e => e.currentTarget.classList.remove('dragover'));
-    document.getElementById('media-upload-zone').addEventListener('drop', e => {
+    uploadZone.addEventListener('click', () => fileInput.click());
+    uploadZone.addEventListener('dragover', e => { e.preventDefault(); e.currentTarget.classList.add('dragover'); });
+    uploadZone.addEventListener('dragleave', e => e.currentTarget.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', e => {
         e.preventDefault();
         e.currentTarget.classList.remove('dragover');
         const files = e.dataTransfer?.files;
         if (files?.length) for (let i = 0; i < files.length; i++) if (files[i].type.startsWith('image/')) uploadFile(files[i]);
     });
+    }
 
     function uploadFile(file) {
         const fd = new FormData();
@@ -341,7 +351,8 @@
         if (search) params.set('search', search);
         if (type !== 'image') params.set('type', type);
         params.set('per_page', perPage);
-        if (folderId != null) params.set('folder_id', folderId);
+        if (sourceProductImages) params.set('source', 'products');
+        else if (folderId != null) params.set('folder_id', folderId);
         return params.toString();
     }
     document.getElementById('btn-media-search').addEventListener('click', () => { window.location = '{{ route("media.index") }}?' + buildQuery(); });

@@ -22,9 +22,9 @@ class StorefrontHomeController extends Controller
             abort(404);
         }
 
-        // Get featured products for carousel (latest 5 active products)
+        // Get featured products for carousel (latest 5 enabled products)
         $featuredProducts = Product::query()
-            ->where('status', 'active')
+            ->where('enabled', true)
             ->orderByDesc('created_at')
             ->limit(5)
             ->get();

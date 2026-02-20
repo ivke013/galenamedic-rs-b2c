@@ -11,6 +11,7 @@ class CoreDatabaseSeeder extends Seeder
         $this->call([
             CurrenciesSeeder::class,
             CountriesSeeder::class,
+            UnitsOfMeasureSeeder::class,
         ]);
     }
 }

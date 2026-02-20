@@ -22,6 +22,8 @@ return [
     'deleted' => 'Media deleted',
     'attached' => 'Media attached',
     'all_media' => 'All media',
+    'folder_products' => 'Proizvodi',
+    'folder_products_hint' => 'Slike proizvoda se dodaju na stranici za uređivanje proizvoda.',
     'uncategorized' => 'Uncategorized',
     'new_folder' => 'New folder',
     'folder_name' => 'Folder name',
