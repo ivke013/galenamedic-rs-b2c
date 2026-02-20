@@ -568,6 +568,38 @@ button.btn-secondary:hover {
     background: #555;
 }
 
+#products-store-preloader {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1rem;
+}
+#products-store-preloader._visible {
+    display: flex;
+}
+#products-store-preloader .store-preloader-spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid rgba(255,255,255,0.3);
+    border-top-color: #eb5202;
+    border-radius: 50%;
+    animation: products-store-spin 0.8s linear infinite;
+}
+#products-store-preloader .store-preloader-msg {
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+@keyframes products-store-spin {
+    to { transform: rotate(360deg); }
+}
+
 .admin__data-grid table {
     width: 100%;
     border-collapse: collapse;
@@ -1012,14 +1044,11 @@ button.btn-secondary:hover {
             <svg width="18" height="18" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0; color: #666;">
                 <path d="M2 2.5a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11zM3 3v10h10V3H3zm2 1h6v1H5V4zm0 2h6v1H5V6zm0 2h6v1H5V8zm0 2h4v1H5v-1z" fill="currentColor"/>
             </svg>
-            <select class="admin__control-select" style="width: auto; min-width: 12rem; padding: 0.5rem 1rem; font-size: 1.1rem; border: 1px solid #adadad; border-radius: 0.3rem;">
-                <option>All Store Views</option>
-                @if(function_exists('currentStore'))
-                    @php $store = currentStore(); @endphp
-                    @if($store)
-                        <option value="{{ $store->id }}" selected>{{ $store->name }}</option>
-                    @endif
-                @endif
+            <select class="admin__control-select" id="store-scope-select" style="width: auto; min-width: 12rem; padding: 0.5rem 1rem; font-size: 1.1rem; border: 1px solid #adadad; border-radius: 0.3rem;">
+                <option value="" {{ ($filters['store_id'] ?? '') === '' ? 'selected' : '' }}>All Store Views</option>
+                @foreach($stores ?? [] as $store)
+                    <option value="{{ $store->id }}" {{ ($filters['store_id'] ?? '') == $store->id ? 'selected' : '' }}>{{ $store->name }}</option>
+                @endforeach
             </select>
         </div>
 
@@ -1183,12 +1212,9 @@ button.btn-secondary:hover {
                                 <div class="admin__form-field-control">
                                     <select class="admin__control-select" name="store_id" style="width: 100%;">
                                         <option value="">All Store Views</option>
-                                        @if(function_exists('currentStore'))
-                                            @php $store = currentStore(); @endphp
-                                            @if($store)
-                                                <option value="{{ $store->id }}" selected>{{ $store->name }}</option>
-                                            @endif
-                                        @endif
+                                        @foreach($stores ?? [] as $store)
+                                            <option value="{{ $store->id }}" {{ ($filters['store_id'] ?? '') == $store->id ? 'selected' : '' }}>{{ $store->name }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
                             </div>
@@ -1417,6 +1443,10 @@ button.btn-secondary:hover {
 </div>
 
 {{-- Data Grid Table --}}
+<div id="products-store-preloader" class="" aria-hidden="true">
+    <div class="store-preloader-spinner"></div>
+    <span class="store-preloader-msg">{{ __('catalog::catalog.loading_products_for_store') }}</span>
+</div>
 <div class="admin__data-grid" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
     <div class="admin__data-grid-wrapper" style="display: block !important; visibility: visible !important; opacity: 1 !important;">
         <table class="admin__data-grid-table">
@@ -1575,7 +1605,15 @@ button.btn-secondary:hover {
                             {{ $product->enabled ? 'Enabled' : 'Disabled' }}
                         </span>
                     </td>
-                    <td data-column="websites">Main Website</td>
+                    <td data-column="websites">
+                        @if($product->stores->isNotEmpty())
+                            @foreach($product->stores as $store)
+                                <span style="display: inline-block; padding: 0.2rem 0.5rem; margin: 0.1rem; border-radius: 0.25rem; font-size: 0.85rem; background: #e8f4fc; color: #1976d2;">{{ $store->name }}</span>
+                            @endforeach
+                        @else
+                            <span style="color: #999;">-</span>
+                        @endif
+                    </td>
                     <td data-column="action">
                         <a href="{{ route('catalog.products.edit', $product) }}" style="color: #303030; text-decoration: none; font-weight: 500;">Edit</a>
                     </td>
@@ -1708,6 +1746,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             history.replaceState({}, '', url.toString());
             updateResetButtonVisibility();
+            var sid = url.searchParams.get('store_id');
+            var ss = document.getElementById('store-scope-select');
+            var fs = document.querySelector('#advanced-filters-form select[name="store_id"]');
+            if (ss) ss.value = sid || '';
+            if (fs) fs.value = sid || '';
         }).catch(function() {
             window.location.href = url.toString();
         });
@@ -1729,6 +1772,41 @@ document.addEventListener('DOMContentLoaded', function() {
             toggleFilters(); // close filter panel
         });
     }
+
+    // Store scope select - AJAX reload on change (same as filter)
+    (function() {
+        const storeSelect = document.getElementById('store-scope-select');
+        const preloader = document.getElementById('products-store-preloader');
+        if (!storeSelect) return;
+        function getCurrentParams() {
+            const u = new URL(window.location.href);
+            const p = {};
+            u.searchParams.forEach((v, k) => { if (k !== 'page') p[k] = v; });
+            return p;
+        }
+        function showStorePreloader() {
+            if (preloader) {
+                preloader.classList.add('_visible');
+                preloader.setAttribute('aria-hidden', 'false');
+            }
+        }
+        function hideStorePreloader() {
+            if (preloader) {
+                preloader.classList.remove('_visible');
+                preloader.setAttribute('aria-hidden', 'true');
+            }
+        }
+        storeSelect.addEventListener('change', function() {
+            const p = getCurrentParams();
+            if (this.value) {
+                p.store_id = this.value;
+            } else {
+                delete p.store_id;
+            }
+            showStorePreloader();
+            productsAjaxFetch(p).finally(hideStorePreloader);
+        });
+    })();
 
     // AJAX Fast Search (no page refresh)
     (function() {

@@ -52,7 +52,7 @@ class ProductController extends Controller
      */
     protected function buildProductsQuery(Request $request)
     {
-        $query = Product::query()->with(['brand', 'categories']);
+        $query = Product::query()->with(['brand', 'categories', 'stores']);
 
         // ID range filter
         $idFrom = $request->input('id_from', '');
@@ -93,6 +93,12 @@ class ProductController extends Controller
         $categoryId = $request->input('category_id', '');
         if ($categoryId !== '') {
             $query->whereHas('categories', fn ($q) => $q->where('categories.id', (int) $categoryId));
+        }
+
+        // Store filter
+        $storeId = $request->input('store_id', '');
+        if ($storeId !== '') {
+            $query->whereHas('stores', fn ($q) => $q->where('stores.id', (int) $storeId));
         }
 
         // Price range filter
@@ -139,7 +145,7 @@ class ProductController extends Controller
      * 
      * @return \Illuminate\View\View
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $perPage = (int) $request->input('per_page', 20);
         $perPage = in_array($perPage, [10, 20, 30, 50, 100, 200], true) ? $perPage : 20;
@@ -157,6 +163,8 @@ class ProductController extends Controller
             ->orderBy('name')
             ->get();
         $categories = Category::orderBy('name')->get();
+
+        $stores = Store::orderBy('name')->get();
 
         // Define all available columns for the products grid
         $availableColumns = [
@@ -205,6 +213,7 @@ class ProductController extends Controller
             'products' => $products,
             'brands' => $brands,
             'categories' => $categories,
+            'stores' => $stores,
             'availableColumns' => $availableColumns,
             'visibleColumnsCount' => $visibleCount,
             'totalColumnsCount' => $totalCount,
@@ -215,6 +224,7 @@ class ProductController extends Controller
                 'enabled' => $request->input('enabled', ''),
                 'brand_id' => $request->input('brand_id', ''),
                 'category_id' => $request->input('category_id', ''),
+                'store_id' => $request->input('store_id', ''),
                 'price_from' => $request->input('price_from', ''),
                 'price_to' => $request->input('price_to', ''),
                 'sku' => $request->input('sku', ''),

@@ -88,6 +88,7 @@ return [
     'duplicate_success' => 'Kategorija duplicirana. "{name}" kreirana pod "{parent}".',
     'cancel' => 'Otkaži',
     'loading' => 'Učitavanje...',
+    'loading_products_for_store' => 'Učitavanje proizvoda za izabrani sajt...',
     'scope_select_store_hint' => 'Izaberite prodavnicu da biste uređivali slug, meta i opise.',
     'include_in_menu_children_hint' => 'Ako je roditelj isključen iz menija, njegove podkategorije takođe neće biti prikazane.',
     'subcategories' => 'Podkategorije',

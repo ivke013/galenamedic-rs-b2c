@@ -88,6 +88,7 @@ return [
     'duplicate_success' => 'Category duplicated. "{name}" created under "{parent}".',
     'cancel' => 'Cancel',
     'loading' => 'Loading...',
+    'loading_products_for_store' => 'Loading products for selected store...',
     'scope_select_store_hint' => 'Select a store to edit slug, meta, and descriptions.',
     'include_in_menu_children_hint' => 'If the parent is excluded from menu, its children will not appear in the menu either.',
     'subcategories' => 'Subcategories',
