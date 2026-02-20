@@ -1,0 +1,29 @@
+@php
+    $product = $product ?? null;
+    $isEdit = $isEdit ?? false;
+@endphp
+<div class="accordion-item">
+    <div class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#websitesSection" aria-expanded="false" aria-controls="websitesSection">
+            <span class="accordion-title">Product in Websites</span>
+            <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+        </button>
+    </div>
+    <div id="websitesSection" class="accordion-collapse collapse" data-bs-parent="#productAccordion">
+        <div class="accordion-body">
+            <div class="container">
+                <div class="form-group row">
+                    <label class="col-3">Websites</label>
+                    <div class="col-9">
+                        @foreach($stores ?? [] as $store)
+                            <div class="form-check">
+                                <input class="form-check-input store-checkbox" type="checkbox" name="store_ids[]" value="{{ $store->id }}" id="store_{{ $store->id }}" {{ ($isEdit && $product && $product->stores->contains($store->id)) ? 'checked' : '' }}>
+                                <label class="form-check-label" for="store_{{ $store->id }}">{{ $store->name }}</label>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

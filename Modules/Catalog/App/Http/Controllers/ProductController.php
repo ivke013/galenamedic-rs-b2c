@@ -367,20 +367,13 @@ class ProductController extends Controller
         $countries = Country::active()->sorted()->get();
         $unitsOfMeasure = UnitOfMeasure::active()->weight()->sorted()->get();
 
-        // Return different view based on product type
-        $viewMap = [
-            Product::TYPE_SIMPLE => 'catalog::products.create-simple',
-            Product::TYPE_CONFIGURABLE => 'catalog::products.create-configurable',
-            Product::TYPE_GROUPED => 'catalog::products.create-grouped',
-            Product::TYPE_VIRTUAL => 'catalog::products.create-virtual',
-            Product::TYPE_BUNDLE => 'catalog::products.create-bundle',
-            Product::TYPE_DOWNLOADABLE => 'catalog::products.create-downloadable',
-        ];
-
-        $view = $viewMap[$type] ?? 'catalog::products.create-simple';
+        // Use unified form for most types; configurable has custom create view
+        $view = ($type === Product::TYPE_CONFIGURABLE) ? 'catalog::products.create-configurable' : 'catalog::products.form';
 
         return view($view, [
+            'product' => null,
             'type' => $type,
+            'isEdit' => false,
             'brands' => $brands,
             'categories' => $categories,
             'stores' => $stores,
@@ -521,21 +514,13 @@ class ProductController extends Controller
         $countries = Country::active()->sorted()->get();
         $unitsOfMeasure = UnitOfMeasure::active()->weight()->sorted()->get();
 
-        // Return different view based on product type
-        $viewMap = [
-            Product::TYPE_SIMPLE => 'catalog::products.edit-simple',
-            Product::TYPE_CONFIGURABLE => 'catalog::products.edit-configurable',
-            Product::TYPE_GROUPED => 'catalog::products.edit-grouped',
-            Product::TYPE_VIRTUAL => 'catalog::products.edit-virtual',
-            Product::TYPE_BUNDLE => 'catalog::products.edit-bundle',
-            Product::TYPE_DOWNLOADABLE => 'catalog::products.edit-downloadable',
-        ];
-
-        $view = $viewMap[$type] ?? 'catalog::products.edit-simple';
+        // Use unified form for most types; configurable has custom edit view (attributes/variants)
+        $view = ($type === Product::TYPE_CONFIGURABLE) ? 'catalog::products.edit-configurable' : 'catalog::products.form';
 
         return view($view, [
             'product' => $product,
             'type' => $type,
+            'isEdit' => true,
             'brands' => $brands,
             'categories' => $categories,
             'stores' => $stores,

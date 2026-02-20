@@ -1,0 +1,203 @@
+@php
+    $product = $product ?? null;
+    $isEdit = $isEdit ?? false;
+    $type = $type ?? 'simple';
+    $showPrice = !in_array($type, ['configurable', 'grouped'], true);
+@endphp
+<fieldset>
+    @if(!$showPrice)
+        <input type="hidden" name="price" value="0">
+    @endif
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="enabled" class="col-3" style="display: flex; align-items: center; justify-content: flex-end; padding-right: 15px;">Enable Product</label>
+                <div class="col-2" style="display: flex; align-items: center;">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="enabled" name="enabled" value="1" {{ old('enabled', $product?->enabled ?? true) ? 'checked' : '' }}>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="name" class="col-3">Product Name <span class="required">*</span></label>
+                <div class="col-6">
+                    <input type="text" class="form-control" id="name" name="name" value="{{ old('name', $product?->name ?? '') }}" required>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="sku" class="col-3">SKU <span class="required">*</span></label>
+                <div class="col-6">
+                    <input type="text" class="form-control" id="sku" name="sku" value="{{ old('sku', $product?->sku ?? '') }}" required>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="brand_id" class="col-3">Brand</label>
+                <div class="col-6">
+                    <select class="form-control" id="brand_id" name="brand_id">
+                        <option value="">Select Brand</option>
+                        @foreach($brands ?? [] as $brand)
+                            <option value="{{ $brand->id }}" {{ old('brand_id', $product?->brand_id) == $brand->id ? 'selected' : '' }}>{{ $brand->getName() }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if($showPrice)
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="price" class="col-3">Price <span class="required">*</span></label>
+                <div class="col-2">
+                    <input type="number" class="form-control" id="price" name="price" step="0.01" value="{{ old('price', $product ? $product->price / 100 : '') }}" {{ $showPrice ? 'required' : '' }}>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="special_price" class="col-3">Special Price</label>
+                <div class="col-2">
+                    <input type="number" class="form-control" id="special_price" name="special_price" step="0.01" value="{{ old('special_price', $product && $product->special_price ? $product->special_price / 100 : '') }}">
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    @if(in_array($type, ['simple', 'configurable', 'virtual', 'bundle', 'downloadable'], true))
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="stock_status" class="col-3">Stock Status</label>
+                <div class="col-2">
+                    <select class="form-control" id="stock_status" name="stock_status">
+                        <option value="in_stock" {{ old('stock_status', $product?->stock_status ?? 'in_stock') === 'in_stock' ? 'selected' : '' }}>In Stock</option>
+                        <option value="out_of_stock" {{ old('stock_status', $product?->stock_status ?? '') === 'out_of_stock' ? 'selected' : '' }}>Out of Stock</option>
+                        <option value="backorder" {{ old('stock_status', $product?->stock_status ?? '') === 'backorder' ? 'selected' : '' }}>Backorder</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    @if($type !== 'virtual')
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="weight" class="col-3">Weight</label>
+                <div class="col-2">
+                    <input type="number" class="form-control" id="weight" name="weight" step="0.01" value="{{ old('weight', $product?->weight ?? '') }}">
+                </div>
+                <div class="col-2">
+                    <select class="form-control" id="unit_of_measure_id" name="unit_of_measure_id">
+                        <option value="">Select Unit</option>
+                        @foreach($unitsOfMeasure ?? [] as $unit)
+                            <option value="{{ $unit->id }}" {{ old('unit_of_measure_id', $product?->unit_of_measure_id) == $unit->id ? 'selected' : '' }}>{{ $unit->symbol }} ({{ $unit->name }})</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="visibility" class="col-3">Visibility</label>
+                <div class="col-2">
+                    <select class="form-control" id="visibility" name="visibility">
+                        <option value="catalog_search" {{ old('visibility', $product?->visibility ?? 'catalog_search') === 'catalog_search' ? 'selected' : '' }}>Catalog, Search</option>
+                        <option value="catalog" {{ old('visibility', $product?->visibility ?? '') === 'catalog' ? 'selected' : '' }}>Catalog</option>
+                        <option value="search" {{ old('visibility', $product?->visibility ?? '') === 'search' ? 'selected' : '' }}>Search</option>
+                        <option value="not_visible" {{ old('visibility', $product?->visibility ?? '') === 'not_visible' ? 'selected' : '' }}>Not Visible</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="categories" class="col-3">Categories</label>
+                <div class="col-5">
+                    <div class="category-select-wrapper" style="position: relative; width: 100%;">
+                        <input type="text" class="form-control" id="category-select-input" placeholder="Select..." readonly style="cursor: pointer; width: 100%;">
+                        <input type="hidden" id="category_ids" name="category_ids" value="">
+                        <div class="dropdown-menu category-dropdown-menu" id="category-dropdown" style="max-height: 400px; padding: 0; position: absolute; top: 100%; left: 0; right: 0; margin-top: 2px; z-index: 1000; min-width: 100%;">
+                            <div style="padding: 10px; border-bottom: 1px solid #e3e3e3;">
+                                <div style="font-weight: 600; margin-bottom: 5px;">Categories [global]</div>
+                                <input type="text" class="form-control" id="category-search" placeholder="Search categories..." style="margin-top: 8px;">
+                            </div>
+                            <div id="category-tree-list" style="max-height: 300px; overflow-y: auto; padding: 10px;"></div>
+                            <div style="padding: 10px; border-top: 1px solid #e3e3e3; text-align: center;">
+                                <button type="button" class="btn btn-secondary btn-sm" id="category-done-btn" style="width: 100px;">Done</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <button type="button" class="btn btn-secondary" id="add-category-btn">Add New Category</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="country_of_manufacture" class="col-3">Country of Manufacture</label>
+                <div class="col-3">
+                    <div class="country-select-wrapper" style="position: relative; width: 100%;">
+                        @php
+                            $selectedCountry = old('country_of_manufacture', $product?->country_of_manufacture ?? '');
+                            $selectedCountryName = ($countries ?? collect())->firstWhere('code', $selectedCountry)?->name ?? '';
+                        @endphp
+                        <input type="text" class="form-control" id="country-select-input" placeholder="Select Country..." readonly style="cursor: pointer; width: 100%;" value="{{ $selectedCountryName }}">
+                        <input type="hidden" id="country_of_manufacture" name="country_of_manufacture" value="{{ $selectedCountry }}">
+                        <div class="dropdown-menu country-dropdown-menu" id="country-dropdown" style="max-height: 400px; padding: 0; position: absolute; top: 100%; left: 0; right: 0; margin-top: 2px; z-index: 1000; min-width: 100%; display: none;">
+                            <div style="padding: 10px; border-bottom: 1px solid #e3e3e3;">
+                                <div style="font-weight: 600; margin-bottom: 5px;">Select Country</div>
+                                <input type="text" class="form-control" id="country-search" placeholder="Search countries..." style="margin-top: 8px;">
+                            </div>
+                            <div id="country-list" style="max-height: 300px; overflow-y: auto; padding: 10px;">
+                                <div class="country-item {{ $selectedCountry === '' ? 'selected' : '' }}" data-country-code="" style="padding: 5px 0; display: flex; align-items: center; cursor: pointer;">
+                                    <span class="country-name" style="flex: 1;">None</span>
+                                </div>
+                                @foreach($countries ?? [] as $country)
+                                <div class="country-item {{ $selectedCountry === $country->code ? 'selected' : '' }}" data-country-code="{{ $country->code }}" style="padding: 5px 0; display: flex; align-items: center; cursor: pointer;">
+                                    <span class="country-name" style="flex: 1;">{{ $country->name }}</span>
+                                </div>
+                                @endforeach
+                            </div>
+                            <div style="padding: 10px; border-top: 1px solid #e3e3e3; text-align: center;">
+                                <button type="button" class="btn btn-secondary btn-sm" id="country-done-btn" style="width: 100px;">Done</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</fieldset>
