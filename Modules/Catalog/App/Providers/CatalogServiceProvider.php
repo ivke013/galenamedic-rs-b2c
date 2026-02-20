@@ -22,6 +22,18 @@ class CatalogServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/migrations'));
+        $this->publishAssets();
+    }
+
+    /**
+     * Publish Catalog module CSS/JS to public/modules/catalog.
+     * Run: php artisan vendor:publish --tag=catalog-assets
+     */
+    protected function publishAssets(): void
+    {
+        $this->publishes([
+            module_path($this->moduleName, 'resources/assets') => public_path('modules/' . $this->moduleNameLower),
+        ], 'catalog-assets');
     }
 
     /**
