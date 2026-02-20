@@ -162,11 +162,10 @@
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/themes*') ? 'here show' : '' }} menu-accordion">
 		<span class="menu-link">
 			<span class="menu-icon">
-				<i class="ki-duotone ki-paint fs-2">
+				<i class="ki-duotone ki-paintbucket fs-2">
 					<span class="path1"></span>
 					<span class="path2"></span>
 					<span class="path3"></span>
-					<span class="path4"></span>
 				</i>
 			</span>
 			<span class="menu-title">{{ __('theme::theme.appearance') }}</span>

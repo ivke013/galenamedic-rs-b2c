@@ -5,10 +5,11 @@
 --}}
 @push('styles')
 <link href="{{ asset('admin-default/assets/css/admin-menu-mage.css') }}" rel="stylesheet" type="text/css" />
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.0/font/bootstrap-icons.min.css" rel="stylesheet" crossorigin="anonymous" />
 <style>
-.admin__menu .admin-menu-item-icon { display: block; margin-bottom: .3rem; font-size: 1.8rem; }
-.admin__menu .admin-menu-item-icon .ki-duotone { color: inherit; }
-.admin__menu .item-themes > a:before { content: none; }
+.admin__menu .admin-menu-item-icon { display: block; margin-bottom: .3rem; font-size: 1.8rem; line-height: 1; }
+.admin__menu .admin-menu-item-icon i { color: inherit; }
+.admin__menu .item-themes > a:before { content: none !important; }
 </style>
 @endpush
 <div class="menu-wrapper admin-menu-wrapper" data-menu="sidebar">
@@ -103,7 +104,7 @@
 			@can('themes.manage')
 			<li class="item-themes parent level-0 {{ request()->is('admin/themes*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
 				<a href="#" onclick="return false;" class="admin-menu-parent-link">
-					<span class="admin-menu-item-icon"><i class="ki-duotone ki-picture fs-2"><span class="path1"></span><span class="path2"></span></i></span>
+					<span class="admin-menu-item-icon"><i class="bi bi-palette"></i></span>
 					<span>{{ __('theme::theme.appearance') }}</span>
 				</a>
 				<div class="submenu" aria-labelledby="menu-themes">
