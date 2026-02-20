@@ -66,7 +66,6 @@ class ProductService
         $relatedProductIds = $data['related_product_ids'] ?? [];
         $upsellProductIds = $data['upsell_product_ids'] ?? [];
         $crosssellProductIds = $data['crosssell_product_ids'] ?? [];
-
         // Remove relationship data from product data
         unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'], 
               $data['upsell_product_ids'], $data['crosssell_product_ids']);
@@ -122,7 +121,6 @@ class ProductService
         $relatedProductIds = $data['related_product_ids'] ?? null;
         $upsellProductIds = $data['upsell_product_ids'] ?? null;
         $crosssellProductIds = $data['crosssell_product_ids'] ?? null;
-
         // Remove relationship data from product data
         unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'], 
               $data['upsell_product_ids'], $data['crosssell_product_ids']);
@@ -292,21 +290,16 @@ class ProductService
     }
 
     /**
-     * Check if slug is available for a given locale
+     * Check if slug is available (products table has slug as JSON)
      */
-    public function isSlugAvailable(string $slug, string $locale, ?int $excludeProductId = null): bool
+    public function isSlugAvailable(string $slug, ?int $excludeProductId = null): bool
     {
         $slug = Str::slug($slug);
-        if (!$slug) {
-            return true;
-        }
-
-        $query = Product::whereRaw("JSON_EXTRACT(slug, '$.\"$locale\"') = ?", [$slug]);
-        
+        if (!$slug) return true;
+        $query = Product::where('slug', $slug);
         if ($excludeProductId) {
             $query->where('id', '!=', $excludeProductId);
         }
-
         return !$query->exists();
     }
 
@@ -316,9 +309,7 @@ class ProductService
     public function ensureUniqueSlugForSuggestion(string $base): string
     {
         $slug = Str::slug($base) ?: 'product';
-        $locale = config('app.fallback_locale', 'en');
-        
-        if ($this->isSlugAvailable($slug, $locale)) {
+        if ($this->isSlugAvailable($slug)) {
             return $slug;
         }
 
@@ -326,7 +317,7 @@ class ProductService
         do {
             $newSlug = $slug . '-' . $counter;
             $counter++;
-        } while (!$this->isSlugAvailable($newSlug, $locale) && $counter < 1000);
+        } while (!$this->isSlugAvailable($newSlug) && $counter < 1000);
 
         return $newSlug;
     }

@@ -27,9 +27,9 @@ class AttributeValue extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        'attribute_id', // Attribute ID (foreign key)
-        'value', // Attribute value (e.g., "crvena", "plava", "zelena" for color attribute)
-        'sort_order', // Sort order for display
+        'attribute_id',
+        'value',
+        'sort_order',
     ];
 
     /**
@@ -81,11 +81,6 @@ class AttributeValue extends Model
         return $this->belongsTo(Attribute::class);
     }
 
-    /**
-     * Get attribute value
-     * 
-     * @return string|null
-     */
     public function getValue(): ?string
     {
         return $this->value;

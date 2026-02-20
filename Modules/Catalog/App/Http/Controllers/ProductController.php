@@ -60,10 +60,8 @@ class ProductController extends Controller
             $query->where(function ($q) use ($search) {
                 $like = '%' . $search . '%';
                 $q->where('sku', 'like', $like)
-                    ->orWhere('name->en', 'like', $like)
-                    ->orWhere('name->sr', 'like', $like)
-                    ->orWhere('slug->en', 'like', $like)
-                    ->orWhere('slug->sr', 'like', $like);
+                    ->orWhere('name', 'like', $like)
+                    ->orWhere('slug', 'like', $like);
             });
         }
 
@@ -217,9 +215,8 @@ class ProductController extends Controller
     public function checkSlug(Request $request): JsonResponse
     {
         $slug = (string) $request->query('slug', '');
-        $locale = (string) $request->query('locale', app()->getLocale());
         $excludeProductId = $request->query('exclude_product_id') ? (int) $request->query('exclude_product_id') : null;
-        $available = $this->productService->isSlugAvailable($slug, $locale, $excludeProductId);
+        $available = $this->productService->isSlugAvailable($slug, $excludeProductId);
         return response()->json(['available' => $available]);
     }
 
@@ -400,10 +397,13 @@ class ProductController extends Controller
                         'redirect' => route('catalog.products.create', ['type' => $type])
                     ]);
                 } elseif ($saveAction === 'save_and_duplicate') {
-                    // Create duplicate
                     $duplicateData = $product->toArray();
                     unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
-                    $duplicateData['sku'] = $duplicateData['sku'] . '-copy-' . time();
+                    $duplicateData['sku'] = ($duplicateData['sku'] ?? '') . '-copy-' . time();
+                    $suffix = '-copy-' . time();
+                    if (isset($duplicateData['slug']) && is_string($duplicateData['slug'])) {
+                        $duplicateData['slug'] = ($duplicateData['slug'] ?: 'product') . $suffix;
+                    }
                     $duplicate = $this->productService->create($duplicateData);
                     
                     // Copy relationships
@@ -565,10 +565,13 @@ class ProductController extends Controller
                         'redirect' => route('catalog.products.create', ['type' => $product->type])
                     ]);
                 } elseif ($saveAction === 'save_and_duplicate') {
-                    // Create duplicate
-                    $duplicateData = $product->fresh()->toArray();
+                    $duplicateData = $product->toArray();
                     unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
-                    $duplicateData['sku'] = $duplicateData['sku'] . '-copy-' . time();
+                    $duplicateData['sku'] = ($duplicateData['sku'] ?? '') . '-copy-' . time();
+                    $suffix = '-copy-' . time();
+                    if (isset($duplicateData['slug']) && is_string($duplicateData['slug'])) {
+                        $duplicateData['slug'] = ($duplicateData['slug'] ?: 'product') . $suffix;
+                    }
                     $duplicate = $this->productService->create($duplicateData);
                     
                     // Copy relationships
@@ -865,16 +868,19 @@ class ProductController extends Controller
                     continue; // Skip if variant already exists
                 }
 
-                // Create variant product
-                $variant = Product::create([
-                    'type' => Product::TYPE_SIMPLE,
-                    'parent_id' => $product->id,
-                    'sku' => $product->sku . '-' . uniqid(),
-                    'name' => $product->name,
-                    'price' => $product->price,
-                    'status' => 'draft',
-                    'brand_id' => $product->brand_id,
-                ]);
+                $variant = Product::create(array_merge(
+                    $product->only(['name','description','short_description','meta_title','meta_description']),
+                    [
+                        'type' => Product::TYPE_SIMPLE,
+                        'parent_id' => $product->id,
+                        'sku' => $product->sku . '-' . uniqid(),
+                        'price' => $product->price,
+                        'enabled' => false,
+                        'brand_id' => $product->brand_id,
+                    ]
+                ));
+                $slug = ($product->getSlug() ?: 'product') . '-' . $variant->id;
+                $variant->update(['slug' => $slug]);
 
                 // Attach attribute values
                 foreach ($combination as $attrId => $valueId) {
@@ -883,7 +889,7 @@ class ProductController extends Controller
                         $attrValue = $attr->values->find($valueId);
                         if ($attrValue) {
                             $variant->attributes()->attach($attrId, [
-                                'value' => $attrValue->getValue(),
+                                'value' => $attrValue->value,
                             ]);
                         }
                     }
@@ -961,8 +967,7 @@ class ProductController extends Controller
                 $variant->update([
                     'sku' => $sku,
                     'price' => $price,
-                    'status' => $status,
-                    // TODO: Add quantity column to products table or use inventory table
+                    'enabled' => $status === 'active',
                 ]);
 
                 // Update attributes
@@ -978,17 +983,23 @@ class ProductController extends Controller
                     }
                 }
             } else {
-                // Create new variant
-                $variant = Product::create([
-                    'type' => Product::TYPE_SIMPLE,
-                    'parent_id' => $product->id,
-                    'sku' => $sku,
-                    'name' => $product->name,
-                    'price' => $price,
-                    'status' => $status,
-                    'brand_id' => $product->brand_id,
-                    // TODO: Add quantity column to products table or use inventory table
-                ]);
+                $slugBase = $product->slug;
+                if (!is_array($slugBase)) $slugBase = $product->getSlug() ?: 'product';
+                $variant = Product::create(array_merge(
+                    $product->only(['name','description','short_description','meta_title','meta_description']),
+                    [
+                        'type' => Product::TYPE_SIMPLE,
+                        'parent_id' => $product->id,
+                        'sku' => $sku,
+                        'price' => $price,
+                        'enabled' => $status === 'active',
+                        'brand_id' => $product->brand_id,
+                    ]
+                ));
+                foreach ($slugBase as $loc => $v) {
+                    $slugBase[$loc] = ($v ?: 'product') . '-' . $variant->id;
+                }
+                $variant->update(['slug' => $slugBase]);
 
                 // Attach attributes
                 $configurableAttrs = $product->configurableAttributes()->get();
@@ -1055,10 +1066,11 @@ class ProductController extends Controller
         $query = Product::query();
         
         if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('sku', 'like', "%{$search}%")
-                  ->orWhereRaw("JSON_EXTRACT(name, '$.\"en\"') LIKE ?", ["%{$search}%"])
-                  ->orWhereRaw("JSON_EXTRACT(name, '$.\"sr\"') LIKE ?", ["%{$search}%"]);
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->where('sku', 'like', $like)
+                  ->orWhere('name', 'like', $like)
+                  ->orWhere('slug', 'like', $like);
             });
         }
         
@@ -1113,10 +1125,16 @@ class ProductController extends Controller
         
         // Auto-generate SKU from name if not provided
         if (empty($data['sku']) && !empty($data['name'])) {
-            $currentLocale = app()->getLocale();
-            $name = is_array($data['name']) ? ($data['name'][$currentLocale] ?? reset($data['name'])) : $data['name'];
+            $name = is_array($data['name']) ? reset($data['name']) : $data['name'];
             if ($name) {
                 $data['sku'] = \Illuminate\Support\Str::slug($name);
+            }
+        }
+
+        // Normalize translatable fields to plain string (single language)
+        foreach (['name', 'description', 'short_description', 'slug', 'meta_title', 'meta_description'] as $key) {
+            if (isset($data[$key]) && is_array($data[$key])) {
+                $data[$key] = reset($data[$key]) ?: null;
             }
         }
         

@@ -165,37 +165,29 @@ class Category extends Model implements HasMedia
             ->orderBy('product_category.position');
     }
 
-    public function getDescriptionAbove(?int $storeId = null, ?string $locale = null): ?string
+    public function getDescriptionAbove(?int $storeId = null): ?string
     {
         $pivot = $storeId ? $this->storePivot($storeId) : null;
-        $arr = $pivot ? ($pivot->description_above ?? []) : [];
-        $locale = $locale ?? app()->getLocale();
-        return $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
+        return $pivot ? ($pivot->description_above ?? null) : null;
     }
 
-    public function getDescriptionBelow(?int $storeId = null, ?string $locale = null): ?string
+    public function getDescriptionBelow(?int $storeId = null): ?string
     {
         $pivot = $storeId ? $this->storePivot($storeId) : null;
-        $arr = $pivot ? ($pivot->description_below ?? []) : [];
-        $locale = $locale ?? app()->getLocale();
-        return $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
+        return $pivot ? ($pivot->description_below ?? null) : null;
     }
 
-    public function getMetaTitle(?int $storeId = null, ?string $locale = null): ?string
+    public function getMetaTitle(?int $storeId = null): ?string
     {
         $pivot = $storeId ? $this->storePivot($storeId) : null;
-        $arr = $pivot ? ($pivot->meta_title ?? []) : [];
-        $locale = $locale ?? app()->getLocale();
-        $v = $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
+        $v = $pivot ? ($pivot->meta_title ?? null) : null;
         return $v ?: $this->name;
     }
 
-    public function getMetaDescription(?int $storeId = null, ?string $locale = null): ?string
+    public function getMetaDescription(?int $storeId = null): ?string
     {
         $pivot = $storeId ? $this->storePivot($storeId) : null;
-        $arr = $pivot ? ($pivot->meta_description ?? []) : [];
-        $locale = $locale ?? app()->getLocale();
-        return $arr[$locale] ?? $arr[config('app.fallback_locale', 'en')] ?? null;
+        return $pivot ? ($pivot->meta_description ?? null) : null;
     }
 
     /**

@@ -21,11 +21,8 @@ class AttributeController extends Controller
 
         $search = trim((string) $request->input('search', ''));
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $like = '%' . $search . '%';
-                $q->whereRaw("JSON_EXTRACT(name, '$.en') LIKE ?", [$like])
-                    ->orWhereRaw("JSON_EXTRACT(name, '$.sr') LIKE ?", [$like]);
-            });
+            $like = '%' . $search . '%';
+            $query->where('name', 'like', $like);
         }
 
         $type = $request->input('type', '');
@@ -148,9 +145,9 @@ class AttributeController extends Controller
                         ->performedOn($newValue)
                         ->withProperties([
                             'attribute_name' => $attribute->getName(),
-                            'value' => $newValue->getValue(),
+                            'value' => $newValue->value,
                         ])
-                        ->log('Attribute value added via update: ' . $newValue->getValue() . ' to attribute: ' . $attribute->getName());
+                        ->log('Attribute value added via update: ' . $newValue->value . ' to attribute: ' . $attribute->getName());
                 }
             }
         }
@@ -240,7 +237,7 @@ class AttributeController extends Controller
             'success' => true,
             'value' => [
                 'id' => $value->id,
-                'value' => $value->getValue(),
+                'value' => $value->value,
                 'sort_order' => $value->sort_order,
             ],
         ]);
@@ -259,15 +256,13 @@ class AttributeController extends Controller
             'value' => 'required|string|max:255',
         ]);
 
-        $value->update([
-            'value' => $validated['value'],
-        ]);
+        $value->update(['value' => $validated['value']]);
 
         return response()->json([
             'success' => true,
             'value' => [
                 'id' => $value->id,
-                'value' => $value->getValue(),
+                'value' => $value->value,
                 'sort_order' => $value->sort_order,
             ],
         ]);
@@ -355,21 +350,21 @@ class AttributeController extends Controller
         // Add new values if provided
         if ($request->has('new_values') && is_array($request->input('new_values'))) {
             foreach ($request->input('new_values') as $valueData) {
-                if (!empty($valueData['value'])) {
+                $val = $valueData['en'] ?? $valueData['value'] ?? $valueData['sr'] ?? '';
+                if ($val !== '') {
                     $newValue = AttributeValue::create([
                         'attribute_id' => $attribute->id,
-                        'value' => $valueData['value'],
+                        'value' => $val,
                         'sort_order' => $valueData['sort_order'] ?? 0,
                     ]);
                     
-                    // Log value creation
                     activity()
                         ->performedOn($newValue)
                         ->withProperties([
                             'attribute_name' => $attribute->getName(),
-                            'value' => $newValue->getValue(),
+                            'value' => $newValue->value,
                         ])
-                        ->log('Attribute value added via AJAX update: ' . $newValue->getValue() . ' to attribute: ' . $attribute->getName());
+                        ->log('Attribute value added via AJAX update: ' . $newValue->value . ' to attribute: ' . $attribute->getName());
                 }
             }
         }
@@ -412,7 +407,7 @@ class AttributeController extends Controller
                     'value' => $value->value,
                     'sort_order' => $value->sort_order,
                 ]);
-                
+
                 // Log value duplication
                 activity()
                     ->performedOn($newValue)
@@ -420,7 +415,7 @@ class AttributeController extends Controller
                         'original_value_id' => $value->id,
                         'attribute_name' => $newAttribute->getName(),
                     ])
-                    ->log('Attribute value duplicated: ' . $newValue->getValue());
+                    ->log('Attribute value duplicated: ' . $newValue->value);
             }
         }
 

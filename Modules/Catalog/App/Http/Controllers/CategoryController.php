@@ -157,8 +157,6 @@ class CategoryController extends Controller
                 $pivot = $category->storePivot($firstStore->id);
             }
         }
-        $locale = app()->getLocale();
-
         $storeIds = [];
         try {
             $storeIds = $this->categoryService->getStoreIdsForCategoryTree($category);
@@ -178,15 +176,15 @@ class CategoryController extends Controller
             'include_in_menu' => (bool) ($pivot?->include_in_menu ?? false),
             'is_default' => $category->is_default,
             'image_url' => $category->getFirstMediaUrl('image'),
-            'description_above' => $pivot?->description_above ?? [],
-            'description_below' => $pivot?->description_below ?? [],
+            'description_above' => $pivot?->description_above ?? '',
+            'description_below' => $pivot?->description_below ?? '',
             'display_mode' => $pivot?->display_mode ?? 'products_and_page',
             'sort_by' => $pivot?->sort_by ?? 'position',
-            'meta_title' => $pivot?->meta_title ?? [],
-            'meta_description' => $pivot?->meta_description ?? [],
+            'meta_title' => $pivot?->meta_title ?? '',
+            'meta_description' => $pivot?->meta_description ?? '',
             'products' => $category->products->map(fn (Product $p) => [
                 'id' => $p->id,
-                'name' => is_array($p->name) ? ($p->name[app()->getLocale()] ?? reset($p->name)) : $p->name,
+                'name' => $p->getName(),
                 'position' => $p->pivot->position ?? 0,
             ])->values(),
         ]);
@@ -253,10 +251,9 @@ class CategoryController extends Controller
         $category->update(['name' => $validated['name']]);
 
         $storeId = $request->input('store_id') ? (int) $request->input('store_id') : null;
-        $locale = app()->getLocale();
 
         $rawSlug = $validated['slug'] ?? null;
-        $slugToValidate = $rawSlug ? $this->categoryService->normalizeSlug($rawSlug) : $this->categoryService->normalizeSlug($category->name);
+        $slugToValidate = $rawSlug ? $this->categoryService->normalizeSlug($rawSlug) : $this->categoryService->normalizeSlug($category->name ?? '');
 
         if ($slugToValidate) {
             $checkStores = $storeId ? [$storeId] : $category->stores->pluck('id')->all();
@@ -277,10 +274,10 @@ class CategoryController extends Controller
                 'is_active' => $request->boolean('enabled', true),
                 'include_in_menu' => $request->boolean('include_in_menu', false),
                 'slug' => $slug,
-                'description_above' => $request->has('description_above') ? [$locale => $request->description_above] : [],
-                'description_below' => $request->has('description_below') ? [$locale => $request->description_below] : [],
-                'meta_title' => $request->has('meta_title') ? [$locale => $request->meta_title] : [],
-                'meta_description' => $request->has('meta_description') ? [$locale => $request->meta_description] : [],
+                'description_above' => $request->input('description_above'),
+                'description_below' => $request->input('description_below'),
+                'meta_title' => $request->input('meta_title'),
+                'meta_description' => $request->input('meta_description'),
                 'display_mode' => $validated['display_mode'] ?? 'products_and_page',
                 'sort_by' => $validated['sort_by'] ?? 'position',
             ];
@@ -295,7 +292,6 @@ class CategoryController extends Controller
             }
         } else {
             $redirectInfo = null;
-            // All Store Views: apply all store-scope fields to every store this category belongs to
             $slugForAll = $slugToValidate ?: 'category';
             foreach ($category->stores->pluck('id') as $sid) {
                 $updates = [
@@ -308,16 +304,16 @@ class CategoryController extends Controller
                     $updates['slug'] = $slugForAll;
                 }
                 if ($request->has('description_above')) {
-                    $updates['description_above'] = [$locale => $request->description_above];
+                    $updates['description_above'] = $request->description_above;
                 }
                 if ($request->has('description_below')) {
-                    $updates['description_below'] = [$locale => $request->description_below];
+                    $updates['description_below'] = $request->description_below;
                 }
                 if ($request->has('meta_title')) {
-                    $updates['meta_title'] = [$locale => $request->meta_title];
+                    $updates['meta_title'] = $request->meta_title;
                 }
                 if ($request->has('meta_description')) {
-                    $updates['meta_description'] = [$locale => $request->meta_description];
+                    $updates['meta_description'] = $request->meta_description;
                 }
                 $oldSlug = $category->getSlugForStore($sid);
                 $category->stores()->updateExistingPivot($sid, $updates);

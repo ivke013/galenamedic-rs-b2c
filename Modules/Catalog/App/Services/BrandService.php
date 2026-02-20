@@ -21,58 +21,54 @@ class BrandService
 
     public function create(array $data): Brand
     {
-        $locale = config('app.fallback_locale', 'en');
-        $name = is_array($data['name'] ?? null) ? ($data['name'][$locale] ?? reset($data['name'])) : ($data['name'] ?? '');
+        $name = is_array($data['name'] ?? null) ? reset($data['name']) : ($data['name'] ?? '');
         $slug = $data['slug'] ?? null;
-        if (is_array($slug)) {
-            $slug = $slug[$locale] ?? reset($slug);
-        }
+        if (is_array($slug)) $slug = reset($slug);
         $slug = $slug ? Str::slug($slug) : Str::slug($name);
         $slug = $this->ensureUniqueSlug($slug);
 
         $brand = Brand::create([
-            'name' => is_array($data['name'] ?? null) ? $data['name'] : [$locale => $name],
-            'slug' => [$locale => $slug],
-            'description' => $data['description'] ?? null,
+            'name' => $name,
+            'slug' => $slug,
+            'description' => is_array($data['description'] ?? null) ? reset($data['description']) : ($data['description'] ?? null),
             'logo' => $data['logo'] ?? null,
-            'meta_title' => $data['meta_title'] ?? null,
-            'meta_description' => $data['meta_description'] ?? null,
+            'meta_title' => is_array($data['meta_title'] ?? null) ? reset($data['meta_title']) : ($data['meta_title'] ?? null),
+            'meta_description' => is_array($data['meta_description'] ?? null) ? reset($data['meta_description']) : ($data['meta_description'] ?? null),
             'status' => $data['status'] ?? 'active',
             'website_url' => $data['website_url'] ?? null,
         ]);
 
         $this->syncBrandToUrlRewrite($brand);
-
         return $brand->fresh();
     }
 
     public function update(Brand $brand, array $data): Brand
     {
-        $locale = config('app.fallback_locale', 'en');
+        $oldSlug = $brand->getSlug();
         $updates = [];
-        $oldSlug = $brand->getSlug($locale);
 
         if (array_key_exists('name', $data)) {
-            $updates['name'] = is_array($data['name']) ? $data['name'] : [$locale => $data['name']];
+            $updates['name'] = is_array($data['name']) ? reset($data['name']) : $data['name'];
         }
         if (array_key_exists('slug', $data)) {
-            $slug = is_array($data['slug']) ? ($data['slug'][$locale] ?? reset($data['slug'])) : $data['slug'];
+            $slug = is_array($data['slug']) ? reset($data['slug']) : $data['slug'];
             $slug = $slug ? Str::slug($slug) : $oldSlug;
-            $updates['slug'] = $slug ? [$locale => $this->ensureUniqueSlug($slug, $brand->id)] : null;
+            $updates['slug'] = $slug ? $this->ensureUniqueSlug($slug, $brand->id) : null;
         }
         foreach (['description', 'logo', 'meta_title', 'meta_description', 'status', 'website_url'] as $key) {
             if (array_key_exists($key, $data)) {
-                $updates[$key] = $data[$key];
+                $val = $data[$key];
+                $updates[$key] = is_array($val) ? reset($val) : $val;
             }
         }
 
         $brand->update($updates);
-        $newSlug = $brand->getSlug($locale);
+        $newSlug = $brand->getSlug();
         $createRedirect = (bool) ($data['create_redirect'] ?? true);
-        $redirectInfo = $this->syncBrandToUrlRewrite($brand, $oldSlug !== $newSlug ? $oldSlug : null, $createRedirect);
+        $redirectInfo = $this->syncBrandToUrlRewrite($brand->fresh(), $oldSlug !== $newSlug ? $oldSlug : null, $createRedirect);
 
         $fresh = $brand->fresh();
-        $fresh->syncRedirectInfo = $redirectInfo;
+        $fresh->syncRedirectInfo = $redirectInfo ?? null;
         return $fresh;
     }
 
@@ -167,4 +163,5 @@ class BrandService
             $i++;
         }
     }
+
 }

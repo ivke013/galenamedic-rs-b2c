@@ -478,8 +478,6 @@ button.btn-secondary:hover {
         
         <fieldset>
             @php
-                $currentLocale = app()->getLocale();
-                $fallbackLocale = config('app.fallback_locale', 'en');
             @endphp
             
             <div class="row">
@@ -501,9 +499,9 @@ button.btn-secondary:hover {
                         <label for="name" class="col-3">Product Name <span class="required">*</span></label>
                         <div class="col-6">
                             @php
-                                $nameValue = old('name', $product->name[$currentLocale] ?? $product->name[$fallbackLocale] ?? '');
+                                $nameValue = old('name', $product->name ?? '');
                             @endphp
-                            <input type="text" class="form-control" id="name" name="name[{{ $currentLocale }}]" value="{{ $nameValue }}" required>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ $nameValue }}" required>
                         </div>
                     </div>
                 </div>
@@ -680,7 +678,7 @@ button.btn-secondary:hover {
                                         <label for="description" class="col-3">Description</label>
                                         <div class="col-9">
                                             @php
-                                                $descriptionValue = old('description', $product->description[$currentLocale] ?? $product->description[$fallbackLocale] ?? '');
+                                                $descriptionValue = old('description', $product->description ?? '');
                                             @endphp
                                             <div class="rich-editor-wrapper">
                                                 <div class="editor-mode-tabs mb-2">
@@ -694,7 +692,7 @@ button.btn-secondary:hover {
                                                     <textarea id="description-html-source" class="form-control font-monospace" rows="12" placeholder="Paste or edit HTML here (tables, etc.)">{{ $descriptionValue }}</textarea>
                                                 </div>
                                             </div>
-                                            <textarea id="description" name="description[{{ $currentLocale }}]" style="display: none;">{{ $descriptionValue }}</textarea>
+                                            <textarea id="description" name="description" style="display: none;">{{ $descriptionValue }}</textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -705,7 +703,7 @@ button.btn-secondary:hover {
                                         <label for="short_description" class="col-3">Short Description</label>
                                         <div class="col-9">
                                             @php
-                                                $shortDescriptionValue = old('short_description', $product->short_description[$currentLocale] ?? $product->short_description[$fallbackLocale] ?? '');
+                                                $shortDescriptionValue = old('short_description', $product->short_description ?? '');
                                             @endphp
                                             <div class="rich-editor-wrapper">
                                                 <div class="editor-mode-tabs mb-2">
@@ -719,7 +717,7 @@ button.btn-secondary:hover {
                                                     <textarea id="short-description-html-source" class="form-control font-monospace" rows="6" placeholder="Paste or edit HTML here">{{ $shortDescriptionValue }}</textarea>
                                                 </div>
                                             </div>
-                                            <textarea id="short_description" name="short_description[{{ $currentLocale }}]" style="display: none;">{{ $shortDescriptionValue }}</textarea>
+                                            <textarea id="short_description" name="short_description" style="display: none;">{{ $shortDescriptionValue }}</textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -769,27 +767,27 @@ button.btn-secondary:hover {
                                     <label for="url_key" class="col-3">URL Key (Slug)</label>
                                     <div class="col-9">
                                         @php
-                                            $slugValue = old('slug', $product->slug[$currentLocale] ?? $product->slug[$fallbackLocale] ?? '');
+                                            $slugValue = old('slug', $product->slug ?? '');
                                         @endphp
-                                        <input type="text" class="form-control" id="url_key" name="slug[{{ $currentLocale }}]" value="{{ $slugValue }}">
+                                        <input type="text" class="form-control" id="url_key" name="slug" value="{{ $slugValue }}">
                                     </div>
                                 </div>
                                 <div class="form-group row">
                                     <label for="meta_title" class="col-3">Meta Title</label>
                                     <div class="col-9">
                                         @php
-                                            $metaTitleValue = old('meta_title', $product->meta_title[$currentLocale] ?? $product->meta_title[$fallbackLocale] ?? '');
+                                            $metaTitleValue = old('meta_title', $product->meta_title ?? '');
                                         @endphp
-                                        <input type="text" class="form-control" id="meta_title" name="meta_title[{{ $currentLocale }}]" value="{{ $metaTitleValue }}">
+                                        <input type="text" class="form-control" id="meta_title" name="meta_title" value="{{ $metaTitleValue }}">
                                     </div>
                                 </div>
                                 <div class="form-group row">
                                     <label for="meta_description" class="col-3">Meta Description</label>
                                     <div class="col-9">
                                         @php
-                                            $metaDescriptionValue = old('meta_description', $product->meta_description[$currentLocale] ?? $product->meta_description[$fallbackLocale] ?? '');
+                                            $metaDescriptionValue = old('meta_description', $product->meta_description ?? '');
                                         @endphp
-                                        <textarea class="form-control" id="meta_description" name="meta_description[{{ $currentLocale }}]" rows="3">{{ $metaDescriptionValue }}</textarea>
+                                        <textarea class="form-control" id="meta_description" name="meta_description" rows="3">{{ $metaDescriptionValue }}</textarea>
                                     </div>
                                 </div>
                             </div>

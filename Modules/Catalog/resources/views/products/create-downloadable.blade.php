@@ -30,9 +30,8 @@
                             <label for="name" class="col-3">Product Name <span class="required">*</span></label>
                             <div class="col-9">
                                 @php
-                                    $currentLocale = app()->getLocale();
                                 @endphp
-                                <input type="text" class="form-control" id="name" name="name[{{ $currentLocale }}]" required>
+                                <input type="text" class="form-control" id="name" name="name" required>
                             </div>
                         </div>
                     </div>
@@ -94,7 +93,7 @@
                         <div class="form-group row">
                             <label for="description" class="col-3">Description</label>
                             <div class="col-9">
-                                <textarea class="form-control" id="description" name="description[{{ $currentLocale }}]" rows="5"></textarea>
+                                <textarea class="form-control" id="description" name="description" rows="5"></textarea>
                             </div>
                         </div>
                     </div>

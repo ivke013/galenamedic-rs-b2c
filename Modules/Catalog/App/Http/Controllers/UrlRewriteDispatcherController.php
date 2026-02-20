@@ -48,13 +48,7 @@ class UrlRewriteDispatcherController extends Controller
         // Fallback: if no url_rewrite for brend/{slug}, resolve brand by slug and sync rewrite
         if (!$rewrite && str_starts_with($path, BrandService::BRAND_PATH_PREFIX)) {
             $slugPart = substr($path, strlen(BrandService::BRAND_PATH_PREFIX));
-            $locale = app()->getLocale();
-            $brand = Brand::where('status', 'active')
-                ->where(function ($q) use ($slugPart, $locale) {
-                    $q->where('slug->' . $locale, $slugPart)
-                        ->orWhere('slug->' . config('app.fallback_locale', 'en'), $slugPart);
-                })
-                ->first();
+            $brand = Brand::where('status', 'active')->where('slug', $slugPart)->first();
             if ($brand) {
                 $this->brandService->syncBrandToUrlRewrite($brand);
                 return app(StorefrontBrandController::class)->showById($request, $brand->id);

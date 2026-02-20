@@ -26,8 +26,8 @@ class Attribute extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        'name', // Attribute name (e.g., "boja", "veličina", "materijal", "zapremina")
-        'code', // API code (space replaced with _) - for API, filters, etc.
+        'name',
+        'code',
         'type', // text, number, select, etc.
         'required', // Required field (product cannot be saved without this value)
         'system', // System attribute (Magento uses internally)
@@ -100,11 +100,6 @@ class Attribute extends Model
             ->withTimestamps();
     }
 
-    /**
-     * Get attribute name
-     * 
-     * @return string|null
-     */
     public function getName(): ?string
     {
         return $this->name;

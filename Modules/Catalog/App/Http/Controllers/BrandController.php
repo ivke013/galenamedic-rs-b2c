@@ -27,13 +27,10 @@ class BrandController extends Controller
         $query = Brand::query()->withCount('products');
 
         $search = trim((string) $request->input('search', ''));
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $like = '%' . $search . '%';
-                $q->where('name->en', 'like', $like)
-                    ->orWhere('name->sr', 'like', $like)
-                    ->orWhere('slug->en', 'like', $like)
-                    ->orWhere('slug->sr', 'like', $like);
+        if (        $search !== '') {
+            $like = '%' . $search . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)->orWhere('slug', 'like', $like);
             });
         }
 
@@ -195,36 +192,12 @@ class BrandController extends Controller
             'website_url' => 'nullable|url|max:500',
             'image_media_id' => 'nullable|integer|exists:media,id',
             'remove_image' => 'nullable|boolean',
-            'description' => 'nullable|array',
-            'description.en' => 'nullable|string',
-            'description.sr' => 'nullable|string',
-            'meta_title' => 'nullable|array',
-            'meta_title.en' => 'nullable|string|max:70',
-            'meta_title.sr' => 'nullable|string|max:70',
-            'meta_description' => 'nullable|array',
-            'meta_description.en' => 'nullable|string|max:160',
-            'meta_description.sr' => 'nullable|string|max:160',
+            'description' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:70',
+            'meta_description' => 'nullable|string|max:160',
             'status' => 'nullable|in:active,inactive',
         ]);
 
-        $locale = config('app.fallback_locale', 'en');
-        $validated['name'] = [$locale => $validated['name']];
-        $validated['slug'] = $request->filled('slug') ? [$locale => $request->slug] : null;
-        if (!empty($validated['description'])) {
-            $validated['description'] = array_filter($validated['description']);
-        } else {
-            $validated['description'] = null;
-        }
-        if (!empty($validated['meta_title'])) {
-            $validated['meta_title'] = array_filter($validated['meta_title']);
-        } else {
-            $validated['meta_title'] = null;
-        }
-        if (!empty($validated['meta_description'])) {
-            $validated['meta_description'] = array_filter($validated['meta_description']);
-        } else {
-            $validated['meta_description'] = null;
-        }
         $validated['status'] = $validated['status'] ?? 'active';
         $validated['website_url'] = $request->filled('website_url') ? $request->website_url : null;
 
@@ -257,24 +230,12 @@ class BrandController extends Controller
             'website_url' => 'nullable|url|max:500',
             'image_media_id' => 'nullable|integer|exists:media,id',
             'remove_image' => 'nullable|boolean',
-            'description' => 'nullable|array',
-            'description.en' => 'nullable|string',
-            'description.sr' => 'nullable|string',
-            'meta_title' => 'nullable|array',
-            'meta_title.en' => 'nullable|string|max:70',
-            'meta_title.sr' => 'nullable|string|max:70',
-            'meta_description' => 'nullable|array',
-            'meta_description.en' => 'nullable|string|max:160',
-            'meta_description.sr' => 'nullable|string|max:160',
+            'description' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:70',
+            'meta_description' => 'nullable|string|max:160',
             'status' => 'nullable|in:active,inactive',
         ]);
 
-        $locale = config('app.fallback_locale', 'en');
-        $validated['name'] = [$locale => $validated['name']];
-        $validated['slug'] = $request->filled('slug') ? [$locale => $request->slug] : null;
-        $validated['description'] = !empty($validated['description']) ? array_filter($validated['description']) : null;
-        $validated['meta_title'] = !empty($validated['meta_title']) ? array_filter($validated['meta_title']) : null;
-        $validated['meta_description'] = !empty($validated['meta_description']) ? array_filter($validated['meta_description']) : null;
         $validated['status'] = $validated['status'] ?? 'active';
         $validated['website_url'] = $request->filled('website_url') ? $request->website_url : null;
         $validated['create_redirect'] = $request->boolean('create_redirect', true);

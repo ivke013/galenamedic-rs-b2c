@@ -12,10 +12,6 @@ class CategoryStore extends Pivot
     protected $casts = [
         'is_active' => 'boolean',
         'include_in_menu' => 'boolean',
-        'description_above' => 'array',
-        'description_below' => 'array',
-        'meta_title' => 'array',
-        'meta_description' => 'array',
         'position' => 'integer',
     ];
 

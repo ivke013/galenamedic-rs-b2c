@@ -1,10 +1,9 @@
 @php
-    $locale = config('app.fallback_locale', 'en');
-    $brandName = is_array($brand->name ?? null) ? ($brand->name[$locale] ?? '') : ($brand->name ?? '');
-    $brandSlug = is_array($brand->slug ?? null) ? ($brand->slug[$locale] ?? '') : ($brand->slug ?? '');
-    $brandDesc = is_array($brand->description ?? null) ? ($brand->description[$locale] ?? '') : '';
-    $metaTitle = is_array($brand->meta_title ?? null) ? ($brand->meta_title[$locale] ?? '') : '';
-    $metaDesc = is_array($brand->meta_description ?? null) ? ($brand->meta_description[$locale] ?? '') : '';
+    $brandName = $brand->name ?? '';
+    $brandSlug = $brand->slug ?? '';
+    $brandDesc = $brand->description ?? '';
+    $metaTitle = $brand->meta_title ?? '';
+    $metaDesc = $brand->meta_description ?? '';
 @endphp
 <input type="hidden" name="create_redirect" id="brand-create-redirect" value="1">
 
@@ -40,7 +39,7 @@
         </div>
         <div class="mb-0">
             <label class="form-label">{{ __('catalog::catalog.description') }}</label>
-            <textarea class="form-control" name="description[{{ $locale }}]" id="brand-description" rows="6">{{ old("description.{$locale}", $brandDesc) }}</textarea>
+            <textarea class="form-control" name="description" id="brand-description" rows="6">{{ old('description', $brandDesc) }}</textarea>
         </div>
     </div>
 </div>
@@ -83,11 +82,11 @@
     <div class="card-body pt-0">
         <div class="mb-5">
             <label class="form-label">{{ __('catalog::catalog.meta_title') }}</label>
-            <input type="text" class="form-control" name="meta_title[{{ $locale }}]" value="{{ old("meta_title.{$locale}", $metaTitle) }}" maxlength="70">
+            <input type="text" class="form-control" name="meta_title" value="{{ old('meta_title', $metaTitle) }}" maxlength="70">
         </div>
         <div class="mb-0">
             <label class="form-label">{{ __('catalog::catalog.meta_description') }}</label>
-            <textarea class="form-control" name="meta_description[{{ $locale }}]" rows="3" maxlength="160">{{ old("meta_description.{$locale}", $metaDesc) }}</textarea>
+            <textarea class="form-control" name="meta_description" rows="3" maxlength="160">{{ old('meta_description', $metaDesc) }}</textarea>
         </div>
     </div>
 </div>

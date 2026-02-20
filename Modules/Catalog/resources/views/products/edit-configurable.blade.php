@@ -35,11 +35,9 @@
                         <div class="form-group">
                             <label for="name">Product Name *</label>
                             @php
-                                $currentLocale = app()->getLocale();
-                                $fallbackLocale = config('app.fallback_locale', 'en');
-                                $nameValue = old('name', $product->name[$currentLocale] ?? $product->name[$fallbackLocale] ?? '');
+                                $nameValue = old('name', $product->name ?? '');
                             @endphp
-                            <input type="text" class="form-control" id="name" name="name[{{ $currentLocale }}]" value="{{ $nameValue }}" required>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ $nameValue }}" required>
                         </div>
                         
                         <div class="form-group">
@@ -67,9 +65,9 @@
                         <div class="form-group">
                             <label for="description">Description</label>
                             @php
-                                $descriptionValue = old('description', $product->description[$currentLocale] ?? $product->description[$fallbackLocale] ?? '');
+                                $descriptionValue = old('description', $product->description ?? '');
                             @endphp
-                            <textarea class="form-control" id="description" name="description[{{ $currentLocale }}]" rows="5">{{ $descriptionValue }}</textarea>
+                            <textarea class="form-control" id="description" name="description" rows="5">{{ $descriptionValue }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -168,12 +166,8 @@
             <div class="modal-body">
                 <form id="add-attribute-form">
                     <div class="form-group mb-3">
-                        <label for="new-attribute-name-en">Attribute Name (EN) *</label>
-                        <input type="text" class="form-control" id="new-attribute-name-en" name="name[en]" required>
-                    </div>
-                    <div class="form-group mb-3">
-                        <label for="new-attribute-name-sr">Attribute Name (SR)</label>
-                        <input type="text" class="form-control" id="new-attribute-name-sr" name="name[sr]">
+                        <label for="new-attribute-name">Attribute Name *</label>
+                        <input type="text" class="form-control" id="new-attribute-name" name="name" required>
                     </div>
                     <div class="form-group mb-3">
                         <label for="new-attribute-type">Type *</label>
@@ -282,10 +276,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const formData = new FormData(form);
         const attributeType = formData.get('type');
         const data = {
-            name: {
-                en: formData.get('name[en]'),
-                sr: formData.get('name[sr]') || formData.get('name[en]')
-            },
+            name: formData.get('name'),
             type: attributeType,
             is_filterable: formData.has('is_filterable')
         };

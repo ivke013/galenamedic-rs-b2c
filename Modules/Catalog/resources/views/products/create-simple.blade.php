@@ -639,7 +639,6 @@ button.btn-secondary:hover {
         
         <fieldset>
             @php
-                $currentLocale = app()->getLocale();
             @endphp
             
             <div class="row">
@@ -660,7 +659,7 @@ button.btn-secondary:hover {
                     <div class="form-group row">
                         <label for="name" class="col-3">Product Name <span class="required">*</span></label>
                         <div class="col-6">
-                            <input type="text" class="form-control" id="name" name="name[{{ $currentLocale }}]" required>
+                            <input type="text" class="form-control" id="name" name="name" required>
                         </div>
                     </div>
                 </div>
@@ -844,7 +843,7 @@ button.btn-secondary:hover {
                                                     <textarea id="description-html-source" class="form-control font-monospace" rows="12" placeholder="Paste or edit HTML here (tables, etc.)"></textarea>
                                                 </div>
                                             </div>
-                                            <textarea id="description" name="description[{{ $currentLocale }}]" style="display: none;"></textarea>
+                                            <textarea id="description" name="description" style="display: none;"></textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -866,7 +865,7 @@ button.btn-secondary:hover {
                                                     <textarea id="short-description-html-source" class="form-control font-monospace" rows="6" placeholder="Paste or edit HTML here"></textarea>
                                                 </div>
                                             </div>
-                                            <textarea id="short_description" name="short_description[{{ $currentLocale }}]" style="display: none;"></textarea>
+                                            <textarea id="short_description" name="short_description" style="display: none;"></textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -920,19 +919,19 @@ button.btn-secondary:hover {
                                 <div class="form-group row">
                                     <label for="url_key" class="col-3">URL Key (Slug)</label>
                                     <div class="col-9">
-                                        <input type="text" class="form-control" id="url_key" name="slug[{{ $currentLocale }}]">
+                                        <input type="text" class="form-control" id="url_key" name="slug">
                                     </div>
                                 </div>
                                 <div class="form-group row">
                                     <label for="meta_title" class="col-3">Meta Title</label>
                                     <div class="col-9">
-                                        <input type="text" class="form-control" id="meta_title" name="meta_title[{{ $currentLocale }}]">
+                                        <input type="text" class="form-control" id="meta_title" name="meta_title">
                                     </div>
                                 </div>
                                 <div class="form-group row">
                                     <label for="meta_description" class="col-3">Meta Description</label>
                                     <div class="col-9">
-                                        <textarea class="form-control" id="meta_description" name="meta_description[{{ $currentLocale }}]" rows="3"></textarea>
+                                        <textarea class="form-control" id="meta_description" name="meta_description" rows="3"></textarea>
                                     </div>
                                 </div>
                             </div>

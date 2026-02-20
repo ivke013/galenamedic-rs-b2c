@@ -20,6 +20,7 @@ return [
         'telescope*',
         'horizon*',
         '_boost/browser-logs',
+        'admin*',  // Disable debugbar on admin to prevent layout issues
     ],
 
     /*

@@ -7,8 +7,6 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
-use Modules\Catalog\App\Casts\TranslatableAttribute;
-
 /**
  * Product Model
  * 
@@ -40,27 +38,27 @@ class Product extends Model implements HasMedia
      * @var array<int, string>
      */
     protected $fillable = [
-        'name', // JSON structure for translations
-        'description', // JSON structure for translations
-        'slug', // JSON structure for translations (slug per language)
         'sku',
-        'type', // Product type: simple, configurable, grouped, virtual, bundle, downloadable
-        'parent_id', // Parent product ID (for configurable/grouped/bundle children)
-        'price', // Integer in smallest unit (via MoneyService)
-        'vat_rate', // VAT rate in percentage (e.g., 20 for 20%)
-        'brand_id', // Brand ID (foreign key)
-        'meta_title', // JSON structure for translations (SEO - override-able per language)
-        'meta_description', // JSON structure for translations (SEO - override-able per language)
-        'seo_data', // JSON structure for additional SEO data per language
-        'enabled', // Enable/disable product
-        'stock_status', // in_stock, out_of_stock, backorder
-        'weight', // Product weight
-        'visibility', // catalog_search, search, catalog, not_visible
-        'short_description', // JSON structure for translations
-        'country_of_manufacture', // Country code
-        'meta_keywords', // JSON structure for translations
-        'special_price', // Special price in smallest unit
-        'unit_of_measure_id', // Unit of measure for weight
+        'type',
+        'parent_id',
+        'price',
+        'vat_rate',
+        'brand_id',
+        'name',
+        'description',
+        'short_description',
+        'slug',
+        'meta_title',
+        'meta_description',
+        'seo_data',
+        'enabled',
+        'stock_status',
+        'weight',
+        'visibility',
+        'country_of_manufacture',
+        'meta_keywords',
+        'special_price',
+        'unit_of_measure_id',
     ];
 
     /**
@@ -69,11 +67,6 @@ class Product extends Model implements HasMedia
      * @var array<string, string>
      */
     protected $casts = [
-        'name' => TranslatableAttribute::class,
-        'description' => 'array',
-        'slug' => TranslatableAttribute::class,
-        'meta_title' => 'array',
-        'meta_description' => 'array',
         'seo_data' => 'array',
         'price' => 'integer',
         'vat_rate' => 'integer',
@@ -81,7 +74,6 @@ class Product extends Model implements HasMedia
         'parent_id' => 'integer',
         'enabled' => 'boolean',
         'weight' => 'decimal:2',
-        'short_description' => 'array',
         'meta_keywords' => 'array',
         'special_price' => 'integer',
     ];
@@ -94,7 +86,7 @@ class Product extends Model implements HasMedia
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'sku', 'price', 'enabled'])
+            ->logOnly(['sku', 'price', 'enabled'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }
@@ -400,125 +392,41 @@ class Product extends Model implements HasMedia
         ];
     }
 
-    /**
-     * Get translatable name for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getName(?string $locale = null): ?string
+    public function getName(): ?string
     {
-        if (!$this->name || !is_array($this->name)) {
-            return null;
-        }
-        $locale = $locale ?? app()->getLocale();
-        $fallbackLocale = config('app.fallback_locale', 'en');
-        return $this->name[$locale] ?? $this->name[$fallbackLocale] ?? null;
+        return $this->name;
     }
 
-    /**
-     * Get SEO meta title for current locale (fallback to name if not set)
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getMetaTitle(?string $locale = null): ?string
+    public function getSlug(): ?string
     {
-        $locale = $locale ?? app()->getLocale();
-        $fallbackLocale = config('app.fallback_locale', 'en');
-        
-        // Try to get meta_title for current locale
-        if (isset($this->meta_title[$locale]) && !empty($this->meta_title[$locale])) {
-            return $this->meta_title[$locale];
-        }
-        
-        // Try fallback locale
-        if (isset($this->meta_title[$fallbackLocale]) && !empty($this->meta_title[$fallbackLocale])) {
-            return $this->meta_title[$fallbackLocale];
-        }
-        
-        // Fallback to name
-        return $this->getName($locale);
+        return $this->slug;
     }
 
-    /**
-     * Get SEO meta description for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getMetaDescription(?string $locale = null): ?string
+    public function getDescription(): ?string
     {
-        $locale = $locale ?? app()->getLocale();
-        $fallbackLocale = config('app.fallback_locale', 'en');
-        
-        // Try to get meta_description for current locale
-        if (isset($this->meta_description[$locale]) && !empty($this->meta_description[$locale])) {
-            return $this->meta_description[$locale];
-        }
-        
-        // Try fallback locale
-        if (isset($this->meta_description[$fallbackLocale]) && !empty($this->meta_description[$fallbackLocale])) {
-            return $this->meta_description[$fallbackLocale];
-        }
-        
-        // Fallback to description
-        return $this->getDescription($locale);
+        return $this->description;
     }
 
-    /**
-     * Get SEO data for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return array
-     */
-    public function getSeoData(?string $locale = null): array
+    public function getShortDescription(): ?string
     {
-        $locale = $locale ?? app()->getLocale();
-        $fallbackLocale = config('app.fallback_locale', 'en');
-        
-        $seoData = $this->seo_data[$locale] ?? $this->seo_data[$fallbackLocale] ?? [];
-        
-        return array_merge([
-            'meta_title' => $this->getMetaTitle($locale),
-            'meta_description' => $this->getMetaDescription($locale),
-        ], $seoData);
+        return $this->short_description;
     }
 
-    /**
-     * Get translatable description for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getDescription(?string $locale = null): ?string
+    public function getMetaTitle(): ?string
     {
-        $locale = $locale ?? app()->getLocale();
-        return $this->description[$locale] ?? $this->description[config('app.fallback_locale', 'en')] ?? null;
+        return $this->meta_title ?: $this->name;
     }
 
-    /**
-     * Get translatable slug for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getSlug(?string $locale = null): ?string
+    public function getMetaDescription(): ?string
     {
-        $locale = $locale ?? app()->getLocale();
-        return $this->slug[$locale] ?? $this->slug[config('app.fallback_locale', 'en')] ?? null;
+        return $this->meta_description ?: $this->description;
     }
 
-    /**
-     * Get translatable short description for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getShortDescription(?string $locale = null): ?string
+    public function getSeoData(): array
     {
-        $locale = $locale ?? app()->getLocale();
-        $fallbackLocale = config('app.fallback_locale', 'en');
-        return $this->short_description[$locale] ?? $this->short_description[$fallbackLocale] ?? null;
+        return [
+            'meta_title' => $this->getMetaTitle(),
+            'meta_description' => $this->getMetaDescription(),
+        ];
     }
 }

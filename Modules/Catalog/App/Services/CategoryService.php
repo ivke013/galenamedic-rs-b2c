@@ -283,9 +283,7 @@ class CategoryService
     public function create(array $data): Category
     {
         $category = Category::create($data);
-
         event(new CategoryCreated($category->id));
-
         return $category;
     }
 
@@ -299,9 +297,7 @@ class CategoryService
     public function update(Category $category, array $data): Category
     {
         $category->update($data);
-
         event(new CategoryUpdated($category->id));
-
         return $category;
     }
 

@@ -35,11 +35,9 @@
                         <div class="form-group">
                             <label for="name">Product Name *</label>
                             @php
-                                $currentLocale = app()->getLocale();
-                                $fallbackLocale = config('app.fallback_locale', 'en');
-                                $nameValue = old('name', $product->name[$currentLocale] ?? $product->name[$fallbackLocale] ?? '');
+                                $nameValue = old('name', $product->name ?? '');
                             @endphp
-                            <input type="text" class="form-control" id="name" name="name[{{ $currentLocale }}]" value="{{ $nameValue }}" required>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ $nameValue }}" required>
                         </div>
                         
                         <div class="form-group">
@@ -72,9 +70,9 @@
                         <div class="form-group">
                             <label for="description">Description</label>
                             @php
-                                $descriptionValue = old('description', $product->description[$currentLocale] ?? $product->description[$fallbackLocale] ?? '');
+                                $descriptionValue = old('description', $product->description ?? '');
                             @endphp
-                            <textarea class="form-control" id="description" name="description[{{ $currentLocale }}]" rows="5">{{ $descriptionValue }}</textarea>
+                            <textarea class="form-control" id="description" name="description" rows="5">{{ $descriptionValue }}</textarea>
                         </div>
                     </div>
                 </div>

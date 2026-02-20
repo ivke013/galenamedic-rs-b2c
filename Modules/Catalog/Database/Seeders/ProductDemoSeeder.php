@@ -131,27 +131,22 @@ class ProductDemoSeeder extends Seeder
                 $slug = Str::slug($fullName) . '-' . ($created + 1);
 
                 $product = Product::create([
-                    'name' => ['sr' => $fullName, 'en' => $fullName],
-                    'slug' => ['sr' => $slug, 'en' => $slug],
-                    'description' => [
-                        'sr' => $this->opisi[array_rand($this->opisi)] . ' ' . $fullName . '.',
-                        'en' => $this->opisi[array_rand($this->opisi)] . ' ' . $fullName . '.',
-                    ],
-                    'short_description' => [
-                        'sr' => 'Kvalitetan ' . mb_strtolower($fullName) . ' za profesionalnu i kućnu upotrebu.',
-                        'en' => 'Quality ' . mb_strtolower($fullName) . ' for professional and home use.',
-                    ],
                     'sku' => 'DEMO-' . str_pad($created + 1, 5, '0', STR_PAD_LEFT),
                     'type' => 'simple',
                     'price' => rand(15000, 250000),
                     'vat_rate' => 20,
-                    'enabled' => (bool) rand(0, 1),
                     'enabled' => true,
                     'stock_status' => ['in_stock', 'in_stock', 'out_of_stock'][rand(0, 2)],
                     'visibility' => 'catalog_search',
                     'brand_id' => !empty($brandIds) ? $brandIds[array_rand($brandIds)] : null,
-                    'meta_title' => ['sr' => $fullName . ' - Kupi online', 'en' => $fullName . ' - Buy online'],
-                    'meta_description' => ['sr' => 'Naruči ' . $fullName . ' po najboljim cenama. Brza dostava.', 'en' => 'Order ' . $fullName . ' at best prices. Fast delivery.'],
+                ]);
+                $product->update([
+                    'name' => $fullName,
+                    'slug' => $slug,
+                    'description' => $this->opisi[array_rand($this->opisi)] . ' ' . $fullName . '.',
+                    'short_description' => 'Kvalitetan ' . mb_strtolower($fullName) . ' za profesionalnu i kućnu upotrebu.',
+                    'meta_title' => $fullName . ' - Kupi online',
+                    'meta_description' => 'Naruči ' . $fullName . ' po najboljim cenama. Brza dostava.',
                 ]);
 
                 $product->categories()->attach($item['cat']->id, ['position' => $created]);

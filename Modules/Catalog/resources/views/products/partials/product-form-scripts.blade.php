@@ -1231,8 +1231,8 @@ function initializeAJAXForm() {
         // Use hidden textarea (synced from Quill or HTML source)
         const descInput = document.getElementById('description');
         const shortDescInput = document.getElementById('short_description');
-        if (descInput) formData.set('description[{{ $currentLocale }}]', descInput.value);
-        if (shortDescInput) formData.set('short_description[{{ $currentLocale }}]', shortDescInput.value);
+        if (descInput) formData.set('description', descInput.value);
+        if (shortDescInput) formData.set('short_description', shortDescInput.value);
         
         // Show preloader
         showPreloader();
