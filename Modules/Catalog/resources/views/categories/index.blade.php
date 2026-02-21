@@ -44,6 +44,7 @@
     <button type="button" class="action-default primary" id="btn-save-scope">{{ __('catalog::catalog.save') }}</button>
 </div>
 
+@include('catalog::categories.partials._product-picker-modal')
 @php
     $categoriesConfig = [
         'urls' => [
@@ -53,6 +54,8 @@
             'checkSlug' => route('catalog.categories.check-slug'),
             'suggestSlug' => route('catalog.categories.suggest-slug'),
             'mediaUpload' => url(route('media.upload')),
+            'productsSearch' => route('catalog.products.search'),
+            'storefrontUrl' => route('storefront.url', ['path' => '__PATH__']),
         ],
         'defaultCategoryId' => $defaultCategoryId ?? null,
         'locale' => app()->getLocale(),
@@ -90,6 +93,7 @@
             'mediaUploaded' => __('media::media.uploaded'),
             'mediaUploadError' => __('media::media.upload_error'),
             'enterProductId' => __('catalog::catalog.enter_product_id'),
+            'search_products_hint' => __('catalog::catalog.search_products_hint'),
             'removeProductConfirm' => __('catalog::catalog.remove_product_confirm'),
         ],
     ];
@@ -170,6 +174,16 @@
                         <label class="form-label">{{ __('catalog::catalog.slug') }}</label>
                         <input type="text" class="form-control" name="slug" id="slug" placeholder="">
                         <div id="slug-feedback" class="feedback d-none"></div>
+                        <div id="category-url-display" class="mt-2 d-none">
+                            <small class="text-muted d-block mb-1">{{ __('catalog::catalog.category_url') }}:</small>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <code id="category-url-text" class="small text-break">/</code>
+                                <a id="category-preview-link" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-light-primary" style="display:none">
+                                    <i class="ki-duotone ki-eye fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
+                                    {{ __('catalog::catalog.preview_category') }}
+                                </a>
+                            </div>
+                        </div>
                     </div>
                     <p id="store-scope-hint" class="text-muted small mt-3 d-none">{{ __('catalog::catalog.scope_select_store_hint') }}</p>
                     <div class="mt-5">

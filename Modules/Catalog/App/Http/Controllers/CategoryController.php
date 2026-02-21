@@ -164,6 +164,8 @@ class CategoryController extends Controller
         }
 
         $breadcrumb = $this->categoryService->getBreadcrumb($category);
+        $slug = $pivot?->slug;
+        $previewUrl = $slug ? route('storefront.url', ['path' => $slug]) : null;
 
         return response()->json([
             'id' => $category->id,
@@ -171,7 +173,8 @@ class CategoryController extends Controller
             'breadcrumb' => $breadcrumb,
             'name' => $category->name,
             'store_ids' => $storeIds,
-            'slug' => $pivot?->slug,
+            'slug' => $slug,
+            'preview_url' => $previewUrl,
             'enabled' => $pivot?->is_active ?? true,
             'include_in_menu' => (bool) ($pivot?->include_in_menu ?? false),
             'is_default' => $category->is_default,

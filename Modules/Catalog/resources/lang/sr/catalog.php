@@ -67,6 +67,10 @@ return [
     'gallery_coming_soon' => 'Izbor iz galerije uskoro',
     'select_category_first' => 'Izaberite kategoriju prvo',
     'enter_product_id' => 'Unesite ID proizvoda',
+    'select_products' => 'Izaberi proizvode',
+    'search_products_placeholder' => 'Pretraži po nazivu ili SKU...',
+    'search_products_hint' => 'Ukucajte za pretragu. Izaberite jedan ili više za dodavanje.',
+    'add_selected_products' => 'Dodaj izabrane',
     'remove_product_confirm' => 'Ukloniti ovaj proizvod iz kategorije?',
     'scope' => 'Obuhvat',
     'all_store_views' => 'Sve prodavnice',
@@ -105,6 +109,8 @@ return [
     'saved_no_redirect' => 'Sačuvano (bez redirekcije)',
     'redirect_yes' => 'Da, kreiraj redirekciju',
     'redirect_no' => 'Ne',
+    'preview_category' => 'Pregled',
+    'category_url' => 'URL kategorije',
 
     // Brands
     'brands' => 'Brendovi',

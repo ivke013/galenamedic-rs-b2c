@@ -67,6 +67,10 @@ return [
     'gallery_coming_soon' => 'Gallery selection coming soon',
     'select_category_first' => 'Please select a category first',
     'enter_product_id' => 'Enter product ID',
+    'select_products' => 'Select Products',
+    'search_products_placeholder' => 'Search by name or SKU...',
+    'search_products_hint' => 'Type to search products. Select one or more to add.',
+    'add_selected_products' => 'Add Selected',
     'remove_product_confirm' => 'Remove this product from category?',
     'scope' => 'Scope',
     'all_store_views' => 'All Store Views',
@@ -105,6 +109,8 @@ return [
     'saved_no_redirect' => 'Saved (no redirect created)',
     'redirect_yes' => 'Yes, create redirect',
     'redirect_no' => 'No',
+    'preview_category' => 'Preview',
+    'category_url' => 'Category URL',
 
     // Brands
     'brands' => 'Brands',

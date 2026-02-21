@@ -1098,6 +1098,7 @@ class ProductController extends Controller
     {
         $search = $request->input('search', '');
         $excludeId = $request->input('exclude_id');
+        $excludeIds = $request->input('exclude_ids');
         
         $query = Product::query();
         
@@ -1112,6 +1113,12 @@ class ProductController extends Controller
         
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
+        }
+        if ($excludeIds) {
+            $ids = is_array($excludeIds) ? $excludeIds : array_filter(array_map('intval', explode(',', $excludeIds)));
+            if (!empty($ids)) {
+                $query->whereNotIn('id', $ids);
+            }
         }
         
         $products = $query->limit(50)->get()->map(function ($product) {
