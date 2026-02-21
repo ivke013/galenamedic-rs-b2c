@@ -34,6 +34,7 @@ class CategoryConfigService
             'duplicateWithOptions' => route('catalog.categories.duplicate-with-options'),
             'restore' => route('catalog.categories.restore', ['id' => '__ID__']),
             'revisions' => route('catalog.categories.revisions', ['category' => '__ID__']),
+            'revert' => route('catalog.categories.revert', ['category' => '__ID__', 'activityId' => '__ACTIVITY_ID__']),
             'redirects' => route('catalog.categories.redirects', ['category' => '__ID__']),
         ];
     }
@@ -109,6 +110,9 @@ class CategoryConfigService
             'noPreview' => __('catalog::catalog.no_preview'),
             'loadMore' => __('catalog::catalog.load_more'),
             'noRevisionsYet' => __('catalog::catalog.no_revisions_yet'),
+            'revertToRevision' => __('catalog::catalog.revert_to_revision'),
+            'revertRevisionSuccess' => __('catalog::catalog.revert_revision_success'),
+            'revertNoData' => __('catalog::catalog.revert_no_data'),
             'noRedirectsYet' => __('catalog::catalog.no_redirects_yet'),
             'customFieldCode' => __('catalog::catalog.custom_field_code'),
             'customFieldValue' => __('catalog::catalog.custom_field_value'),

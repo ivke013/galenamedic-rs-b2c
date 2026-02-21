@@ -22,6 +22,8 @@ class UpdateCategoryAction
         $validated = $request->validated();
         $storeId = $request->input('store_id') ? (int) $request->input('store_id') : null;
 
+        $oldSnapshot = $this->captureOldSnapshot($category, $storeId);
+
         $category->update(['name' => $validated['name']]);
 
         $rawSlug = $validated['slug'] ?? null;
@@ -124,10 +126,19 @@ class UpdateCategoryAction
             }
         }
 
+        $category->refresh();
+        $category->load(['stores', 'customAttributes']);
+        $newSnapshot = $this->captureOldSnapshot($category, $storeId);
+        $properties = [
+            'store_id' => $storeId,
+            'old' => $oldSnapshot,
+            'attributes' => $newSnapshot,
+        ];
+
         activity()
             ->performedOn($category)
             ->causedBy(auth()->user())
-            ->withProperties(['store_id' => $storeId])
+            ->withProperties($properties)
             ->useLog(LogNames::CATALOG)
             ->log('updated');
 
@@ -136,4 +147,36 @@ class UpdateCategoryAction
             'redirect_info' => $redirectInfo,
         ];
     }
+
+    protected function captureOldSnapshot(Category $category, ?int $storeId): array
+    {
+        $snapshot = ['name' => $category->name];
+        $stores = $storeId ? $category->stores()->where('stores.id', $storeId)->get() : $category->stores;
+        $pivotByStore = [];
+        foreach ($stores as $store) {
+            $pivot = $category->storePivot($store->id);
+            if ($pivot) {
+                $pivotByStore[$store->id] = [
+                    'is_active' => $pivot->is_active ?? true,
+                    'include_in_menu' => (bool) ($pivot->include_in_menu ?? false),
+                    'slug' => $pivot->slug ?? '',
+                    'description_above' => $pivot->description_above ?? '',
+                    'description_below' => $pivot->description_below ?? '',
+                    'meta_title' => $pivot->meta_title ?? '',
+                    'meta_description' => $pivot->meta_description ?? '',
+                    'display_mode' => $pivot->display_mode ?? 'products_and_page',
+                    'sort_by' => $pivot->sort_by ?? 'position',
+                ];
+            }
+        }
+        if (!empty($pivotByStore)) {
+            $snapshot['pivot'] = $pivotByStore;
+        }
+        $customAttrs = $category->customAttributes->mapWithKeys(fn ($a) => [$a->attribute_code => $a->value])->all();
+        if (!empty($customAttrs)) {
+            $snapshot['custom_attributes'] = $customAttrs;
+        }
+        return $snapshot;
+    }
+
 }

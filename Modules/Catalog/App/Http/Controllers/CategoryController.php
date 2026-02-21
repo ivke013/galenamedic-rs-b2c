@@ -16,6 +16,7 @@ use Modules\Catalog\App\Actions\CreateCategoryAction;
 use Modules\Catalog\App\Actions\DeleteCategoryAction;
 use Modules\Catalog\App\Actions\RestoreCategoryAction;
 use Modules\Catalog\App\Actions\UpdateCategoryAction;
+use Modules\Catalog\App\Actions\RevertCategoryAction;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Services\CategoryConfigService;
@@ -340,6 +341,16 @@ class CategoryController extends Controller
                 'has_more' => ($page * $perPage) < $total,
             ],
         ]);
+    }
+
+    public function revert(Category $category, int $activityId, RevertCategoryAction $action): JsonResponse
+    {
+        $this->authorize('update', $category);
+        $result = $action->execute($category, $activityId);
+        if (!($result['reverted'] ?? false)) {
+            return response()->json(['reverted' => false, 'message' => $result['message'] ?? 'Cannot revert'], 422);
+        }
+        return response()->json(['reverted' => true]);
     }
 
     public function move(Request $request, Category $category): JsonResponse

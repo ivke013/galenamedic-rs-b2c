@@ -42,6 +42,7 @@
         var duplicateWithOptionsUrl = urls.duplicateWithOptions || '';
         var restoreUrl = urls.restore || '';
         var revisionsUrl = urls.revisions || '';
+        var revertUrl = urls.revert || '';
         var redirectsUrl = urls.redirects || '';
         var storefrontUrlTemplate = urls.storefrontUrl || '';
         var defaultCategoryId = cfg.defaultCategoryId != null ? cfg.defaultCategoryId : null;
@@ -440,15 +441,102 @@
     var revisionsHasMore = false;
     var revisionsCategoryId = null;
 
-    function appendRevisionsItems(listEl, revisions) {
+    function formatDiffValue(v) {
+        if (v === null || v === undefined || v === '') return '—';
+        if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+        return String(v);
+    }
+
+    function buildDiffHtml(props) {
+        if (!props || !props.old) return '';
+        var oldData = props.old || {};
+        var newData = props.attributes || {};
+        var parts = [];
+        if (oldData.name !== undefined && oldData.name !== newData.name) {
+            parts.push('<div class="small"><span class="text-danger">' + escapeHtml(formatDiffValue(oldData.name)) + '</span> → <span class="text-success">' + escapeHtml(formatDiffValue(newData.name)) + '</span></div>');
+        }
+        var pivotOld = oldData.pivot || {};
+        var pivotNew = newData.pivot || {};
+        Object.keys(pivotOld).forEach(function(storeId) {
+            var po = pivotOld[storeId] || {};
+            var pn = pivotNew[storeId] || {};
+            ['is_active', 'include_in_menu', 'slug', 'description_above', 'description_below', 'meta_title', 'meta_description', 'display_mode', 'sort_by'].forEach(function(k) {
+                if (po[k] !== pn[k]) {
+                    parts.push('<div class="small"><strong>Store ' + storeId + ' ' + k + ':</strong> <span class="text-danger">' + escapeHtml(formatDiffValue(po[k])) + '</span> → <span class="text-success">' + escapeHtml(formatDiffValue(pn[k])) + '</span></div>');
+                }
+            });
+        });
+        var caOld = oldData.custom_attributes || {};
+        var caNew = newData.custom_attributes || {};
+        var allKeys = Object.keys(caOld).concat(Object.keys(caNew)).filter(function(k, i, arr) { return arr.indexOf(k) === i; });
+        allKeys.forEach(function(k) {
+            if (caOld[k] !== caNew[k]) {
+                parts.push('<div class="small"><strong>' + escapeHtml(k) + ':</strong> <span class="text-danger">' + escapeHtml(formatDiffValue(caOld[k])) + '</span> → <span class="text-success">' + escapeHtml(formatDiffValue(caNew[k])) + '</span></div>');
+            }
+        });
+        return parts.length ? '<div class="mt-1 revision-diff">' + parts.join('') + '</div>' : '';
+    }
+
+    function appendRevisionsItems(listEl, revisions, categoryId) {
         revisions.forEach(function(r) {
             var item = document.createElement('div');
             item.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-start py-2 px-3';
             var desc = (r.description || '').replace(/\bupdated\b/gi, 'Updated').replace(/\bcreated\b/gi, 'Created').replace(/\bdeleted\b/gi, 'Deleted');
             var date = r.created_at ? new Date(r.created_at).toLocaleString(locale) : '';
-            item.innerHTML = '<div class="ms-2 me-auto"><small class="fw-semibold">' + (desc || '—') + '</small><br><span class="text-muted small">' + (r.causer_name || '') + ' · ' + date + '</span></div>';
+            var diffHtml = buildDiffHtml(r.properties || {});
+            var canRevert = r.properties && r.properties.old;
+            var revertBtn = '';
+            if (canRevert && revertUrl && categoryId) {
+                var rUrl = revertUrl.replace('__ID__', String(categoryId)).replace('__ACTIVITY_ID__', String(r.id));
+                revertBtn = ' <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1 ms-1 revision-revert-btn" data-revert-url="' + escapeHtml(rUrl) + '" title="' + (t.revertToRevision || 'Revert to this version') + '">' + (t.revertToRevision || 'Revert') + '</button>';
+            }
+            item.innerHTML = '<div class="ms-2 me-auto flex-grow-1"><small class="fw-semibold">' + (desc || '—') + revertBtn + '</small><br><span class="text-muted small">' + (r.causer_name || '') + ' · ' + date + '</span>' + diffHtml + '</div>';
             listEl.appendChild(item);
         });
+        listEl.querySelectorAll('.revision-revert-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var url = btn.getAttribute('data-revert-url');
+                if (!url) return;
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: t.revertToRevision || 'Revert',
+                        text: 'Restore category to this version?',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: t.revertToRevision || 'Revert',
+                        cancelButtonText: t.cancel || 'Cancel'
+                    }).then(function(result) {
+                        if (result.isConfirmed) doRevert(url, listEl);
+                    });
+                } else if (confirm(t.revertToRevision || 'Revert to this version?')) {
+                    doRevert(url, listEl);
+                }
+            });
+        });
+    }
+
+    function doRevert(url, listEl) {
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.reverted) {
+                    showSuccessToast(t.revertRevisionSuccess || 'Category reverted');
+                    if (selectedNodeId) {
+                        loadCategory(selectedNodeId);
+                        loadRevisions(revisionsCategoryId, 1, false);
+                    }
+                } else {
+                    showErrorToast(res.message || t.revertNoData || 'Cannot revert');
+                }
+            })
+            .catch(function() {
+                showErrorToast(t.saveError || 'Error');
+            });
     }
 
     function loadRevisions(categoryId, page, append) {
@@ -479,7 +567,7 @@
                 } else if (revisions.length > 0) {
                     var loadMoreWrap = document.getElementById('revisions-load-more');
                     if (loadMoreWrap) loadMoreWrap.remove();
-                    appendRevisionsItems(listEl, revisions);
+                    appendRevisionsItems(listEl, revisions, categoryId);
                     if (revisionsHasMore) {
                         var wrap = document.createElement('div');
                         wrap.className = 'list-group-item border-0 py-2';

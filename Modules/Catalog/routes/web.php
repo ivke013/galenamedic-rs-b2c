@@ -58,6 +58,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::post('categories/import-csv', [CategoryController::class, 'importCsv'])->name('categories.import-csv');
     Route::post('categories/duplicate-with-options', [CategoryController::class, 'duplicateWithOptions'])->name('categories.duplicate-with-options');
     Route::get('categories/{category}/revisions', [CategoryController::class, 'revisions'])->name('categories.revisions');
+    Route::post('categories/{category}/revert/{activityId}', [CategoryController::class, 'revert'])->name('categories.revert')->whereNumber('activityId');
     Route::get('categories/{category}/redirects', [CategoryController::class, 'redirects'])->name('categories.redirects');
     Route::put('categories/{category}/move', [CategoryController::class, 'move'])->name('categories.move');
     Route::post('categories/restore/{id}', [CategoryController::class, 'restore'])->name('categories.restore')->whereNumber('id');
