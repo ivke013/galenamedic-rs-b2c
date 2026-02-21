@@ -336,6 +336,25 @@
 
 {{-- Toast container for delete Undo --}}
 <div class="toast-container position-fixed bottom-0 end-0 p-3" id="category-toast-container"></div>
+
+{{-- HTML templates for XSS-safe rendering (Plan 2.3) --}}
+<template id="product-row-tpl">
+    <tr data-product-id="">
+        <td class="cursor-move"><i class="ki-duotone ki-row-horizontal fs-5 text-gray-400"><span class="path1"></span><span class="path2"></span></i></td>
+        <td><a href="#" class="text-primary text-hover-primary product-name-link d-none"></a><span class="product-name-text"></span></td>
+        <td><code class="small product-sku"></code></td>
+        <td><span class="badge badge-light-info product-type"></span></td>
+        <td class="text-end product-price"></td>
+        <td class="text-end product-position"></td>
+        <td class="text-end product-preview-cell"></td>
+    </tr>
+</template>
+<template id="breadcrumb-item-link-tpl">
+    <li class="breadcrumb-item"><a href="#" data-cat-id="" data-bs-toggle="tooltip" title=""></a></li>
+</template>
+<template id="breadcrumb-item-span-tpl">
+    <li class="breadcrumb-item active"><span data-bs-toggle="tooltip" title=""></span></li>
+</template>
 @endsection
 
 {{--

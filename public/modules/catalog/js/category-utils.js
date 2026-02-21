@@ -4,7 +4,7 @@
 (function(window) {
     'use strict';
     var ANIM_DURATION = 450;
-    var DEBOUNCE_SLUG = 250;
+    var DEBOUNCE_SLUG = 500;
     var UNDO_DELAY_MS = 5000;
     var PRODUCTS_PER_PAGE = 10;
 

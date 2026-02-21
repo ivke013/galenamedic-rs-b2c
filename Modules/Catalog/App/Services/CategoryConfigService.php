@@ -2,6 +2,8 @@
 
 namespace Modules\Catalog\App\Services;
 
+use Illuminate\Support\Facades\Route;
+
 class CategoryConfigService
 {
     public function getCategoriesIndexConfig(?int $defaultCategoryId = null): array
@@ -22,8 +24,8 @@ class CategoryConfigService
             'categoriesBase' => url('admin/catalog/categories'),
             'checkSlug' => route('catalog.categories.check-slug'),
             'suggestSlug' => route('catalog.categories.suggest-slug'),
-            'mediaUpload' => url(route('media.upload')),
-            'productsSearch' => route('catalog.products.search'),
+            'mediaUpload' => Route::has('media.upload') ? url(route('media.upload')) : '',
+            'productsSearch' => Route::has('catalog.products.search') ? route('catalog.products.search') : '',
             'storefrontUrl' => route('storefront.url', ['path' => '__PATH__']),
             'exportTree' => route('catalog.categories.export-tree'),
             'importTree' => route('catalog.categories.import-tree'),
