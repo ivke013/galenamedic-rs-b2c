@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * Tests for Catalog module CSS/JS extraction.
- * Verifies that products index uses external asset files instead of inline styles/scripts.
+ * Verifies that products and categories use external asset files instead of inline styles/scripts.
  */
 class CatalogAssetsExtractionTest extends TestCase
 {
@@ -82,5 +82,51 @@ class CatalogAssetsExtractionTest extends TestCase
         // Should NOT contain the old inline functions (toggleFilters, massAction, etc. - now in external JS)
         $this->assertStringNotContainsString('function toggleFilters()', $content);
         $this->assertStringNotContainsString('function massAction(action)', $content);
+    }
+
+    public function test_categories_index_includes_external_css_link(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('catalog.categories.index'));
+
+        $response->assertOk();
+        $content = $response->getContent();
+        $this->assertStringContainsString('modules/catalog/css/categories-index.css', $content);
+    }
+
+    public function test_categories_index_includes_external_js_script(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('catalog.categories.index'));
+
+        $response->assertOk();
+        $content = $response->getContent();
+        $this->assertStringContainsString('modules/catalog/js/categories-index.js', $content);
+    }
+
+    public function test_categories_index_includes_config_for_js(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('catalog.categories.index'));
+
+        $response->assertOk();
+        $content = $response->getContent();
+        $this->assertStringContainsString('id="categories-index-config"', $content);
+    }
+
+    public function test_categories_index_extracted_styles_not_inline(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('catalog.categories.index'));
+
+        $response->assertOk();
+        $content = $response->getContent();
+        $this->assertStringNotContainsString('#category-content-wrapper { position: relative; min-height: 200px; }', $content);
+    }
+
+    public function test_categories_index_extracted_js_not_inline(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('catalog.categories.index'));
+
+        $response->assertOk();
+        $content = $response->getContent();
+        $this->assertStringNotContainsString('function initDescriptionEditors()', $content);
+        $this->assertStringNotContainsString('function slugify(s)', $content);
     }
 }

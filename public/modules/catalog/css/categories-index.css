@@ -1,0 +1,167 @@
+/**
+ * Catalog Module - Categories Index Styles
+ * ========================================
+ * Layout: resizable tree (left) + form (right), loading overlay,
+ * breadcrumb, jsTree overrides. Magento-style category management.
+ * Used by: categories/index.blade.php
+ */
+
+/* --- Category content wrapper & loading overlay --- */
+#category-content-wrapper {
+    position: relative;
+    min-height: 200px;
+}
+
+#category-content-inner {
+    transition: filter 0.2s;
+}
+
+#category-content-wrapper.content-loading #category-content-inner {
+    filter: blur(4px);
+    pointer-events: none;
+    user-select: none;
+}
+
+#category-content-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.7);
+}
+
+#category-content-overlay.loading {
+    display: flex;
+}
+
+/* --- Resizable layout: tree (left) + form (right) --- */
+#categories-resizable {
+    display: flex;
+    min-height: 500px;
+}
+
+#category-tree-wrapper {
+    flex: 0 0 auto;
+    min-width: 320px;
+    max-width: 70%;
+}
+
+#category-tree-wrapper .card-body {
+    overflow-x: auto;
+    overflow-y: auto;
+    min-height: 450px;
+}
+
+#category-tree-resizer {
+    width: 8px;
+    background: var(--bs-gray-200);
+    cursor: col-resize;
+    flex-shrink: 0;
+    transition: background 0.15s;
+}
+
+#category-tree-resizer:hover,
+#category-tree-resizer:active {
+    background: var(--bs-primary);
+}
+
+/* --- jsTree: root = gray icon, folders = folder icons --- */
+.jstree-default .jstree-root > .jstree-anchor .jstree-themeicon,
+.jstree-default .jstree-node[data-type="root"] > .jstree-anchor .jstree-themeicon {
+    opacity: 0.65;
+    filter: grayscale(1);
+}
+
+@media (max-width: 991.98px) {
+    #categories-resizable {
+        flex-direction: column;
+    }
+
+    #category-tree-resizer {
+        display: none;
+    }
+
+    #category-tree-wrapper {
+        max-width: none;
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: none;
+    }
+}
+
+#category-form-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* --- Slug field & store scope dependent blocks --- */
+#slug-field-wrap {
+    min-width: 0;
+    overflow: hidden;
+}
+
+#slug-field-wrap .form-control {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.store-scope-dependent.scope-disabled {
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+#description_above,
+#description_below {
+    min-height: 150px;
+}
+
+/* --- Category breadcrumb with arrow separators --- */
+#category-breadcrumb-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0;
+    font-size: 0.925rem;
+}
+
+#category-breadcrumb-nav .breadcrumb-item {
+    display: inline-flex;
+    align-items: center;
+    color: var(--bs-gray-600);
+    padding: 0.15rem 0;
+    white-space: nowrap;
+}
+
+#category-breadcrumb-nav .breadcrumb-item:not(:first-child)::before {
+    content: '';
+    display: inline-block;
+    width: 0;
+    height: 0;
+    margin-right: 1rem;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 5px solid var(--bs-gray-400);
+    vertical-align: middle;
+    opacity: 0.8;
+    flex-shrink: 0;
+}
+
+#category-breadcrumb-nav .breadcrumb-item a {
+    color: var(--bs-gray-600);
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+#category-breadcrumb-nav .breadcrumb-item a:hover {
+    color: var(--bs-primary);
+}
+
+#category-breadcrumb-nav .breadcrumb-item.active {
+    color: var(--bs-gray-900);
+    font-weight: 600;
+}

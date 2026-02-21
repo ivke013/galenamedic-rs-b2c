@@ -1,0 +1,1164 @@
+/**
+ * Catalog Module - Categories Index
+ * ==================================
+ * jsTree category hierarchy, CRUD, drag-drop, Summernote editors,
+ * slug validation, image upload, products-in-category management.
+ * Requires: jQuery, jstree, Sortable (draggable), Summernote, SweetAlert2 (Swal)
+ * Config: #categories-index-config script (JSON) or data-config on #categories-resizable or window.__CATEGORIES_INDEX_CONFIG__
+ */
+
+(function() {
+    'use strict';
+
+    var csrfEl = document.querySelector('meta[name="csrf-token"]');
+    var csrf = csrfEl ? csrfEl.content : '';
+
+    function init() {
+        var cfg = {};
+        try {
+            var scriptEl = document.getElementById('categories-index-config');
+            if (scriptEl && scriptEl.textContent) {
+                cfg = JSON.parse(scriptEl.textContent);
+            } else {
+                var el = document.getElementById('categories-resizable');
+                if (el && el.getAttribute('data-config')) {
+                    cfg = JSON.parse(atob(el.getAttribute('data-config')));
+                }
+            }
+        } catch (e) {}
+        cfg = cfg || window.__CATEGORIES_INDEX_CONFIG__ || {};
+        var urls = cfg.urls || {};
+        var treeUrl = urls.tree || '';
+        var storeUrl = urls.store || '';
+        var categoriesBaseUrl = urls.categoriesBase || '';
+        var checkSlugUrl = urls.checkSlug || '';
+        var suggestSlugUrl = urls.suggestSlug || '';
+        var mediaUploadUrl = urls.mediaUpload || '';
+        var defaultCategoryId = cfg.defaultCategoryId != null ? cfg.defaultCategoryId : null;
+        var locale = cfg.locale || 'en';
+        var t = cfg.t || {};
+    /* --- Tree resizer: localStorage-persisted width --- */
+    (function initTreeResizer() {
+        var treeWrap = document.getElementById('category-tree-wrapper');
+        var resizer = document.getElementById('category-tree-resizer');
+        var storageKey = 'catalog_category_tree_width';
+        var minW = 320, maxW = 800;
+
+        function setTreeWidth(w) {
+            if (!treeWrap) return;
+            w = Math.max(minW, Math.min(maxW, w));
+            treeWrap.style.width = w + 'px';
+            treeWrap.style.flexBasis = w + 'px';
+            treeWrap.style.minWidth = w + 'px';
+            treeWrap.style.maxWidth = w + 'px';
+            try { localStorage.setItem(storageKey, String(w)); } catch (e) {}
+        }
+
+        if (treeWrap && resizer && window.innerWidth >= 992) {
+            var saved = localStorage.getItem(storageKey);
+            setTreeWidth(saved ? parseInt(saved, 10) : 420);
+
+            resizer.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                var startX = e.clientX, startW = treeWrap.offsetWidth;
+                function onMove(ev) {
+                    setTreeWidth(startW + (ev.clientX - startX));
+                }
+                function onUp() {
+                    document.removeEventListener('mousemove', onMove);
+                    document.removeEventListener('mouseup', onUp);
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                }
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+                document.addEventListener('mousemove', onMove);
+                document.addEventListener('mouseup', onUp);
+            });
+        }
+    })();
+
+    /* --- Main category logic --- */
+    var selectedNodeId = null;
+    var categoryForm = document.getElementById('category-form');
+    var noSelected = document.getElementById('no-category-selected');
+    var contentWrapper = document.getElementById('category-content-wrapper');
+    var contentOverlay = document.getElementById('category-content-overlay');
+    var dndStorageKey = 'catalog_category_dnd_enabled';
+
+    function getStoreId() {
+        var el = document.getElementById('scope-store');
+        return el && el.value ? el.value : '';
+    }
+
+    function getStoreIdForSlugCheck() {
+        var id = getStoreId();
+        if (id) return id;
+        var sel = document.getElementById('scope-store');
+        if (sel && sel.options.length > 1) return sel.options[1].value || '';
+        return '';
+    }
+
+    function setContentLoading(loading) {
+        if (!contentWrapper || !contentOverlay) return;
+        if (loading) {
+            contentWrapper.classList.add('content-loading');
+            contentOverlay.classList.add('loading');
+            contentOverlay.setAttribute('aria-hidden', 'false');
+        } else {
+            contentWrapper.classList.remove('content-loading');
+            contentOverlay.classList.remove('loading');
+            contentOverlay.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    function showForm(show) {
+        if (categoryForm) categoryForm.classList.toggle('d-none', !show);
+        if (noSelected) noSelected.classList.toggle('d-none', show);
+    }
+
+    function updateStoreScopeFields() {
+        document.querySelectorAll('.store-scope-dependent').forEach(function(el) {
+            el.classList.remove('scope-disabled');
+        });
+        var hint = document.getElementById('store-scope-hint');
+        if (hint) hint.classList.toggle('d-none', true);
+    }
+
+    /* --- Slugify with Cyrillic support --- */
+    function slugify(s) {
+        if (!s) return '';
+        var cyrillicMap = {
+            'а':'a','б':'b','в':'v','г':'g','д':'d','ђ':'d','е':'e','ж':'z','з':'z',
+            'и':'i','ј':'j','к':'k','л':'l','љ':'l','м':'m','н':'n','њ':'n','о':'o',
+            'п':'p','р':'r','с':'s','т':'t','ћ':'c','у':'u','ф':'f','х':'h','ц':'c',
+            'ч':'c','џ':'d','ш':'s'
+        };
+        return String(s).toLowerCase()
+            .replace(/[\u0400-\u04FF]/g, function(ch) { return cyrillicMap[ch] || ch; })
+            .replace(/\s+/g, '-')
+            .replace(/[^\w\-]+/g, '')
+            .replace(/\-\-+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'category';
+    }
+
+    var slugManuallyEdited = false;
+    var slugAlreadySaved = false;
+    var originalSlug = null;
+    var slugCheckTimeout = null;
+    var slugCheckInFlight = null;
+    var slugLastAvailable = null;
+
+    function clearSlugFeedback() {
+        var inp = document.getElementById('slug');
+        var fb = document.getElementById('slug-feedback');
+        if (inp) inp.classList.remove('is-invalid', 'is-valid');
+        if (fb) { fb.classList.add('d-none'); fb.textContent = ''; }
+        slugLastAvailable = null;
+    }
+
+    function checkSlugAvailability() {
+        var slugInp = document.getElementById('slug');
+        var storeId = getStoreIdForSlugCheck();
+        var slug = slugInp && slugInp.value ? slugInp.value.trim() : '';
+        var fb = document.getElementById('slug-feedback');
+        if (!slug) { clearSlugFeedback(); slugLastAvailable = null; return; }
+        if (!storeId) { clearSlugFeedback(); slugLastAvailable = null; return; }
+        if (slugCheckInFlight) slugCheckInFlight.abort();
+        slugCheckInFlight = new AbortController();
+        var excludeId = document.getElementById('category-id').value || '';
+        var url = checkSlugUrl + '?slug=' + encodeURIComponent(slug) + '&store_id=' + encodeURIComponent(storeId);
+        if (excludeId) url += '&exclude_category_id=' + encodeURIComponent(excludeId);
+        fetch(url, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            signal: slugCheckInFlight.signal
+        })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                slugCheckInFlight = null;
+                if (fb && slugInp) {
+                    slugLastAvailable = !!data.available;
+                    if (data.available) {
+                        slugInp.classList.remove('is-invalid');
+                        slugInp.classList.add('is-valid');
+                        fb.className = 'valid-feedback';
+                        fb.textContent = t.slugAvailable || 'Available';
+                        fb.classList.remove('d-none');
+                    } else {
+                        slugInp.classList.remove('is-valid');
+                        slugInp.classList.add('is-invalid');
+                        fb.className = 'invalid-feedback';
+                        fb.textContent = t.slugTaken || 'Taken';
+                        fb.classList.remove('d-none');
+                    }
+                }
+            })
+            .catch(function(err) {
+                slugCheckInFlight = null;
+                if (err.name !== 'AbortError') { clearSlugFeedback(); slugLastAvailable = null; }
+            });
+    }
+
+    function debouncedSlugCheck() {
+        if (slugCheckTimeout) clearTimeout(slugCheckTimeout);
+        slugCheckTimeout = setTimeout(checkSlugAvailability, 250);
+    }
+
+    /* --- Summernote init & data --- */
+    var descAboveEditor = null;
+    var descBelowEditor = null;
+
+    function initDescriptionEditors() {
+        if (descAboveEditor) return;
+        if (typeof $ === 'undefined' || !$.fn.summernote) return;
+        var $above = $('#description_above');
+        var $below = $('#description_below');
+        if (!$above.length || !$below.length) return;
+        var toolbar = [
+            ['style', ['style', 'bold', 'italic', 'underline', 'clear']],
+            ['para', ['ul', 'ol', 'paragraph']],
+            ['insert', ['link', 'picture']],
+            ['view', ['codeview']]
+        ];
+        var uploadImg = function($editor, files) {
+            if (!files || !files[0]) return;
+            var fd = new FormData();
+            fd.append('file', files[0]);
+            fd.append('_token', csrf);
+            fetch(mediaUploadUrl, {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success && data.media && data.media.url) {
+                        $editor.summernote('insertImage', data.media.url);
+                    }
+                })
+                .catch(function() {});
+        };
+        $above.summernote({
+            height: 200,
+            toolbar: toolbar,
+            callbacks: { onImageUpload: function(files) { uploadImg($above, files); } }
+        });
+        $below.summernote({
+            height: 200,
+            toolbar: toolbar,
+            callbacks: { onImageUpload: function(files) { uploadImg($below, files); } }
+        });
+        descAboveEditor = true;
+        descBelowEditor = true;
+    }
+
+    function setDescriptionEditorsData(above, below) {
+        var $a = $('#description_above');
+        var $b = $('#description_below');
+        try {
+            if ($a.data('summernote')) $a.summernote('code', above || '');
+            else $a.val(above || '');
+        } catch (e) { $a.val(above || ''); }
+        try {
+            if ($b.data('summernote')) $b.summernote('code', below || '');
+            else $b.val(below || '');
+        } catch (e) { $b.val(below || ''); }
+    }
+
+    /* --- Load category (AJAX) --- */
+    function loadCategory(id) {
+        setContentLoading(true);
+        var storeId = getStoreId();
+        var url = categoriesBaseUrl + '/' + id + (storeId ? '?store_id=' + storeId : '');
+        fetch(url)
+            .then(function(r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(function(data) {
+                document.getElementById('category-id').value = data.id;
+                document.getElementById('form-parent-id').value =
+                    (data.parent_id != null && data.parent_id !== '') ? data.parent_id : '';
+                document.getElementById('form-method').value = 'PUT';
+                document.getElementById('name').value = data.name;
+
+                var bc = document.getElementById('category-breadcrumb');
+                var ol = bc && document.getElementById('category-breadcrumb-nav');
+                if (ol && data.breadcrumb && data.breadcrumb.length) {
+                    ol.innerHTML = data.breadcrumb.map(function(item, i) {
+                        var isLast = i === data.breadcrumb.length - 1;
+                        var escaped = (item.name || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        var content = isLast ? '<span>' + escaped + '</span>' :
+                            '<a href="#" data-cat-id="' + item.id + '">' + escaped + '</a>';
+                        return '<li class="breadcrumb-item' + (isLast ? ' active' : '') + '">' + content + '</li>';
+                    }).join('');
+                    bc.classList.remove('d-none');
+                    ol.querySelectorAll('a[data-cat-id]').forEach(function(a) {
+                        a.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            var cid = this.dataset.catId;
+                            if (cid && typeof $ !== 'undefined') {
+                                $('#category-tree').jstree('select_node', String(cid));
+                            }
+                        });
+                    });
+                } else {
+                    if (bc) bc.classList.add('d-none');
+                }
+
+                document.getElementById('slug').value = data.slug || '';
+                originalSlug = (data.slug && String(data.slug).trim()) || null;
+                slugManuallyEdited = false;
+                slugAlreadySaved = !!(data.slug && String(data.slug).trim());
+                clearSlugFeedback();
+
+                document.getElementById('enabled').checked = data.enabled;
+                document.getElementById('include_in_menu').checked = data.include_in_menu;
+                var descAbove = (data.description_above && data.description_above[locale]) || '';
+                var descBelow = (data.description_below && data.description_below[locale]) || '';
+                setDescriptionEditorsData(descAbove, descBelow);
+                document.getElementById('display_mode').value = data.display_mode || 'products_and_page';
+                document.getElementById('sort_by').value = data.sort_by || 'position';
+                document.getElementById('meta_title').value = (data.meta_title && data.meta_title[locale]) || '';
+                document.getElementById('meta_description').value = (data.meta_description && data.meta_description[locale]) || '';
+
+                updateCategoryImageUI(data.image_url || null);
+                document.getElementById('image-media-id').value = '';
+                document.getElementById('remove-image').value = '0';
+                document.getElementById('btn-delete-category').style.display = data.is_default ? 'none' : 'inline-block';
+
+                renderProducts(data.products || []);
+                updateStoreScopeFields();
+                showForm(true);
+                initDescriptionEditors();
+                if (getStoreIdForSlugCheck() && (data.slug || document.getElementById('slug').value)) {
+                    debouncedSlugCheck();
+                }
+            })
+            .catch(function(err) {
+                console.error('loadCategory error:', err);
+                showForm(false);
+            })
+            .finally(function() { setContentLoading(false); });
+    }
+
+    /* --- Products in category: Sortable --- */
+    var productsSortable = null;
+
+    function renderProducts(products) {
+        var tbody = document.getElementById('products-tbody');
+        var empty = document.getElementById('products-empty');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        products.forEach(function(p, i) {
+            var tr = document.createElement('tr');
+            tr.dataset.productId = p.id;
+            tr.innerHTML = '<td class="cursor-move"><i class="ki-duotone ki-row-horizontal fs-5 text-gray-400"><span class="path1"></span><span class="path2"></span></i></td><td>' +
+                (p.name || '-') + '</td><td class="text-end">' + (p.position != null ? p.position : i) +
+                '</td><td class="text-end"><button type="button" class="btn btn-sm btn-icon btn-light-danger btn-remove-product" data-id="' + p.id +
+                '"><i class="ki-duotone ki-trash fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i></button></td>';
+            tbody.appendChild(tr);
+        });
+        if (empty) empty.classList.toggle('d-none', products.length > 0);
+        initProductsSortable();
+    }
+
+    function initProductsSortable() {
+        var tbody = document.getElementById('products-tbody');
+        if (productsSortable) { try { productsSortable.destroy(); } catch (e) {} productsSortable = null; }
+        if (typeof Sortable === 'function' && tbody && tbody.children.length) {
+            try {
+                productsSortable = new Sortable(tbody, {
+                    handle: '.cursor-move',
+                    animation: 150,
+                    onEnd: function() {
+                        var cid = document.getElementById('category-id').value;
+                        if (!cid) return;
+                        var ids = Array.from(tbody.querySelectorAll('tr')).map(function(r) { return r.dataset.productId; });
+                        fetch(categoriesBaseUrl + '/' + cid + '/products/reorder', {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrf,
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({ product_ids: ids, _token: csrf })
+                        });
+                    }
+                });
+            } catch (e) {
+                if (typeof console !== 'undefined' && console.warn) console.warn('Products sortable init failed:', e);
+            }
+        }
+    }
+
+    function getTreeDataUrl() {
+        if (!treeUrl) return '';
+        var storeId = getStoreId();
+        return storeId ? treeUrl + '?store_id=' + storeId : treeUrl;
+    }
+
+    function isDndEnabled() {
+        try {
+            var v = localStorage.getItem(dndStorageKey);
+            return v === null ? true : v === '1' || v === 'true';
+        } catch (e) { return true; }
+    }
+
+    function updateCategoryImageUI(url) {
+        var preview = document.getElementById('image-preview');
+        var placeholder = document.getElementById('image-upload-placeholder');
+        var btnRemove = document.getElementById('btn-remove-image');
+        if (url) {
+            if (preview) {
+                preview.style.backgroundImage = 'url(' + url + ')';
+                preview.style.backgroundSize = 'cover';
+            }
+            if (placeholder) placeholder.classList.add('d-none');
+            if (btnRemove) btnRemove.classList.remove('d-none');
+        } else {
+            if (preview) {
+                preview.style.backgroundImage = '';
+                preview.style.backgroundSize = '';
+            }
+            if (placeholder) placeholder.classList.remove('d-none');
+            if (btnRemove) btnRemove.classList.add('d-none');
+        }
+    }
+
+    function uploadCategoryImage(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        var statusEl = document.getElementById('image-upload-status');
+        var imageMediaIdInput = document.getElementById('image-media-id');
+        var removeImageInput = document.getElementById('remove-image');
+        if (statusEl) {
+            statusEl.classList.remove('d-none');
+            statusEl.textContent = (t.loading || 'Loading') + '...';
+        }
+        var fd = new FormData();
+        fd.append('file', file);
+        fd.append('_token', csrf);
+        fetch(mediaUploadUrl, {
+            method: 'POST',
+            body: fd,
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }
+        })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success && data.media) {
+                    updateCategoryImageUI(data.media.url);
+                    if (imageMediaIdInput) imageMediaIdInput.value = data.media.id || '';
+                    if (removeImageInput) removeImageInput.value = '0';
+                    if (statusEl) {
+                        statusEl.textContent = t.mediaUploaded || 'Uploaded';
+                        statusEl.classList.add('text-success');
+                        setTimeout(function() { statusEl.classList.add('d-none'); }, 1500);
+                    }
+                } else {
+                    if (statusEl) {
+                        statusEl.textContent = data.message || (t.mediaUploadError || 'Upload failed');
+                        statusEl.classList.add('text-danger');
+                    }
+                }
+            })
+            .catch(function() {
+                if (statusEl) {
+                    statusEl.textContent = t.mediaUploadError || 'Upload failed';
+                    statusEl.classList.add('text-danger');
+                }
+            });
+    }
+
+    /* --- jsTree init (requires jQuery) --- */
+    var hasJq = typeof $ !== 'undefined';
+    var hasJstree = hasJq && $ && $.fn && !!$.fn.jstree;
+    var treeEl = document.getElementById('category-tree');
+    if (!hasJq || !hasJstree || !treeUrl) return;
+
+    var $tree = $('#category-tree');
+    if (!$tree.length) return;
+
+    var dragState = { nodeId: null, oldParent: null, oldPosition: null };
+
+    $tree.jstree({
+        core: {
+            data: function(node, cb) {
+                var url = getTreeDataUrl();
+                if (!url) { cb([]); return; }
+                $.ajax({
+                    url: url,
+                    dataType: 'json',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                }).done(function(d) {
+                    cb(Array.isArray(d) ? d : []);
+                }).fail(function(x,s,e) {
+                    cb([]);
+                });
+            },
+            check_callback: function(op, node, par, pos, more) {
+                if (op === 'delete_node' && node && node.type === 'root') return false;
+                if (op === 'move_node') {
+                    if (!isDndEnabled()) return false;
+                    if (node && node.type === 'root') return false;
+                    if (par && par !== '#') {
+                        var parNode = $tree.jstree('get_node', par);
+                        var nodeRoot = (node.li_attr && node.li_attr['data-root-id']) ? node.li_attr['data-root-id'] : null;
+                        var parRoot = (parNode && parNode.li_attr && parNode.li_attr['data-root-id']) ? parNode.li_attr['data-root-id'] : null;
+                        if (nodeRoot && parRoot && nodeRoot !== parRoot) {
+                            setTimeout(function() {
+                                if (typeof Swal !== 'undefined') {
+                                    Swal.fire({
+                                        icon: 'warning',
+                                        title: t.cannotMoveToDifferentRoot || 'Cannot move to different root',
+                                        timer: 2500,
+                                        showConfirmButton: false
+                                    });
+                                }
+                            }, 150);
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+        },
+        plugins: ['types', 'contextmenu', 'dnd'],
+        types: {
+            root: { icon: 'fa fa-sitemap' },
+            folder: {},
+            default: {}
+        },
+        contextmenu: {
+            select_node: true,
+            items: function(node) {
+                var isRoot = node.type === 'root';
+                return {
+                    add_child: {
+                        separator_before: false,
+                        separator_after: false,
+                        label: t.contextCreate || 'Create',
+                        action: function(obj) {
+                            var inst = $.jstree.reference(obj.reference);
+                            var n = inst ? inst.get_node(obj.reference) : null;
+                            if (!n) return;
+                            var nodeId = n.id;
+                            setTimeout(function() {
+                                var name = prompt(t.enterCategoryName || 'Enter category name');
+                                if (!name || !name.trim()) return;
+                                var parentId = nodeId === '#' ? null : nodeId;
+                                var fd = new FormData();
+                                fd.append('name', name.trim());
+                                fd.append('_token', csrf);
+                                if (parentId) fd.append('parent_id', parentId);
+                                var storeId = getStoreId();
+                                if (storeId) fd.append('store_id', storeId);
+                                fetch(storeUrl, {
+                                    method: 'POST',
+                                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                    body: fd
+                                })
+                                    .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
+                                    .then(function(res) {
+                                        if (res.ok && res.data && res.data.id) {
+                                            $tree.jstree('refresh');
+                                            $tree.jstree('open_node', node);
+                                            setTimeout(function() { $tree.jstree('select_node', String(res.data.id)); }, 400);
+                                        } else {
+                                            var msg = res.data && res.data.errors ? Object.values(res.data.errors).flat().join(' ') : (res.data && res.data.message) || (t.saveError || 'Error');
+                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg }); else alert(msg);
+                                            $tree.jstree('refresh');
+                                        }
+                                    })
+                                    .catch(function() {
+                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: t.saveError || 'Error' });
+                                        $tree.jstree('refresh');
+                                    });
+                            }, 50);
+                        }
+                    },
+                    rename: {
+                        label: t.contextRename || 'Rename',
+                        action: function(obj) {
+                            var n = $.jstree.reference(obj.reference).get_node(obj.reference);
+                            if (n) $tree.jstree('edit', n);
+                        }
+                    },
+                    duplicate: {
+                        label: t.contextDuplicate || 'Duplicate',
+                        _disabled: isRoot,
+                        action: function(obj) {
+                            var n = $.jstree.reference(obj.reference).get_node(obj.reference);
+                            if (!n || !n.id) return;
+                            var catName = n.text || '';
+                            var parentId = (n.parent && n.parent !== '#') ? n.parent : null;
+                            var parentName = parentId ? ($tree.jstree('get_node', parentId) || {}).text : (t.root || 'Root');
+                            var newName = catName + (t.duplicateSuffix || ' (copy)');
+                            var confirmMsg = (t.duplicateConfirm || 'Duplicate {name}?').replace('{name}', catName || '');
+                            var doDuplicate = function() {
+                                var fd = new FormData();
+                                fd.append('name', newName);
+                                fd.append('_token', csrf);
+                                if (parentId) fd.append('parent_id', parentId);
+                                var storeId = getStoreId();
+                                if (storeId) fd.append('store_id', storeId);
+                                fetch(storeUrl, {
+                                    method: 'POST',
+                                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                    body: fd
+                                })
+                                    .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
+                                    .then(function(res) {
+                                        if (res.ok && res.data && res.data.id) {
+                                            var d = res.data;
+                                            $tree.jstree('refresh');
+                                            $tree.jstree('open_node', parentId || '#');
+                                            setTimeout(function() { $tree.jstree('select_node', String(d.id)); }, 400);
+                                            var successMsg = (t.duplicateSuccess || 'Created {name} under {parent}')
+                                                .replace('{name}', newName).replace('{parent}', parentName || t.root || 'Root');
+                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: successMsg, timer: 2500, showConfirmButton: false });
+                                            else alert(successMsg);
+                                        } else {
+                                            var err = (res.data && res.data.errors && Object.values(res.data.errors).flat().join(' ')) || res.data.message || (t.saveError || 'Error');
+                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: err }); else alert(err);
+                                        }
+                                    })
+                                    .catch(function() {
+                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: t.saveError || 'Error' });
+                                        else alert(t.saveError || 'Error');
+                                    });
+                            };
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    icon: 'question',
+                                    title: confirmMsg,
+                                    showCancelButton: true,
+                                    confirmButtonText: t.contextDuplicate || 'Duplicate',
+                                    cancelButtonText: t.cancel || 'Cancel'
+                                }).then(function(r) { if (r.isConfirmed) doDuplicate(); });
+                            } else if (confirm(confirmMsg)) { doDuplicate(); }
+                        }
+                    },
+                    delete: {
+                        label: t.contextDelete || 'Delete',
+                        _disabled: isRoot,
+                        action: function(obj) {
+                            var n = $.jstree.reference(obj.reference).get_node(obj.reference);
+                            if (!n || !n.id) return;
+                            if (!confirm(t.deleteConfirm || 'Delete this category?')) return;
+                            var fd = new FormData();
+                            fd.append('_method', 'DELETE');
+                            fd.append('_token', csrf);
+                            fetch(categoriesBaseUrl + '/' + n.id, {
+                                method: 'POST',
+                                body: fd,
+                                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                            })
+                                .then(function(r) { return r.json(); })
+                                .then(function(d) {
+                                    if (d.deleted) {
+                                        showForm(false);
+                                        selectedNodeId = null;
+                                        $tree.jstree('refresh');
+                                    } else if (d.error) {
+                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: d.error });
+                                        else alert(d.error);
+                                    }
+                                });
+                        }
+                    }
+                };
+            }
+        }
+    });
+
+    $tree.on('rename_node.jstree', function(e, data) {
+        fetch(categoriesBaseUrl + '/' + data.node.id + '/rename', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ name: data.text, _token: csrf })
+        })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (!d.renamed && d.errors) $tree.jstree('refresh');
+            })
+            .catch(function() { $tree.jstree('refresh'); });
+    });
+
+    $(document).on('dnd_start.vakata.jstree', function(ev, dndData) {
+        if (dndData.data && dndData.data.jstree && dndData.data.nodes && dndData.data.nodes.length === 1) {
+            var nid = dndData.data.nodes[0];
+            var node = $tree.jstree('get_node', nid);
+            if (node) {
+                var par = node.parent || '#';
+                var parNode = (par && par !== '#') ? $tree.jstree('get_node', par) : $tree.jstree('get_node', '#');
+                var pos = (parNode && parNode.children) ? parNode.children.indexOf(nid) : 0;
+                if (pos < 0) pos = 0;
+                dragState = { nodeId: nid, oldParent: par, oldPosition: pos };
+            }
+        }
+    });
+
+    $tree.on('move_node.jstree', function(e, data) {
+        var nodeName = data.node.text;
+        var newParentId = data.parent === '#' ? '#' : data.parent;
+        var isReorder = (newParentId === dragState.oldParent);
+        var parentLabel = newParentId === '#' ? (t.root || 'Root') : (($tree.jstree('get_node', newParentId) || {}).text || '');
+        var msg = isReorder
+            ? (t.reorderConfirm || 'Reorder {name}?').replace('{name}', '"' + nodeName + '"')
+            : (t.moveConfirmDetail || 'Move {name} under {parent}?').replace('{name}', '"' + nodeName + '"').replace('{parent}', '"' + parentLabel + '"');
+        if (!confirm(msg)) {
+            $tree.jstree('move_node', data.node.id, dragState.oldParent, dragState.oldPosition);
+            return;
+        }
+        var parent = data.parent === '#' ? null : data.parent;
+        var body = { parent_id: parent, position: data.position, _token: csrf };
+        var storeId = getStoreId();
+        if (storeId) body.store_id = storeId;
+        fetch(categoriesBaseUrl + '/' + data.node.id + '/move', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify(body)
+        })
+            .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+            .then(function(res) {
+                if (res.ok && res.data && res.data.moved) {
+                    var oldParent = dragState.oldParent;
+                    var oldPosition = dragState.oldPosition;
+                    var nodeId = data.node.id;
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: t.moveSuccess || 'Moved',
+                            showDenyButton: true,
+                            denyButtonText: t.moveUndo || 'Undo',
+                            timer: 5000,
+                            timerProgressBar: true
+                        }).then(function(r) {
+                            if (r.isDenied) {
+                                var undoBody = { parent_id: oldParent === '#' ? null : oldParent, position: oldPosition, _token: csrf };
+                                var us = getStoreId();
+                                if (us) undoBody.store_id = us;
+                                fetch(categoriesBaseUrl + '/' + nodeId + '/move', {
+                                    method: 'PUT',
+                                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                    body: JSON.stringify(undoBody)
+                                })
+                                    .then(function(r2) { return r2.text().then(function(txt) { try { return { ok: r2.ok, data: JSON.parse(txt) }; } catch (e) { return { ok: false, data: {} }; } }); })
+                                    .then(function(undoRes) {
+                                        if (undoRes.ok && undoRes.data && undoRes.data.moved) {
+                                            $tree.jstree('refresh');
+                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: t.revertSuccess || 'Reverted', timer: 1500, showConfirmButton: false });
+                                        } else {
+                                            var err = (undoRes.data && undoRes.data.error) || (t.saveError || 'Error');
+                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: err });
+                                            else alert(err);
+                                        }
+                                    })
+                                    .catch(function() {
+                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: t.saveError || 'Error' });
+                                        else alert(t.saveError || 'Error');
+                                    });
+                            }
+                        });
+                    }
+                } else {
+                    if (res.data && res.data.error && typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: res.data.error });
+                    $tree.jstree('move_node', data.node.id, dragState.oldParent, dragState.oldPosition);
+                }
+            })
+            .catch(function() {
+                $tree.jstree('move_node', data.node.id, dragState.oldParent, dragState.oldPosition);
+            });
+    });
+
+    /* --- Event bindings --- */
+    var scopeStore = document.getElementById('scope-store');
+    if (scopeStore) {
+        scopeStore.addEventListener('change', function() {
+            $tree.jstree('refresh');
+            if (selectedNodeId) loadCategory(selectedNodeId);
+            updateStoreScopeFields();
+        });
+    }
+
+    var toggleDnd = document.getElementById('toggle-drag-drop');
+    if (toggleDnd) {
+        var savedDnd = localStorage.getItem(dndStorageKey);
+        toggleDnd.checked = savedDnd === null ? true : (savedDnd === '1' || savedDnd === 'true');
+        toggleDnd.addEventListener('change', function() {
+            try { localStorage.setItem(dndStorageKey, this.checked ? '1' : '0'); } catch (e) {}
+        });
+    }
+
+    var searchInput = document.getElementById('category-tree-search');
+    if (searchInput) {
+        var searchTimeout;
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            var v = (this.value || '').trim().toLowerCase();
+            searchTimeout = setTimeout(function() {
+                var inst = $tree.jstree(true);
+                if (!inst) return;
+                if (!v) { inst.show_all(); return; }
+                var root = inst.get_node('#');
+                if (!root || !root.children_d) return;
+                var toShow = {};
+                root.children_d.forEach(function(id) {
+                    var n = inst.get_node(id);
+                    if (!n) return;
+                    if (n.text && n.text.toLowerCase().indexOf(v) >= 0) {
+                        toShow[id] = 1;
+                        (n.parents || []).forEach(function(pid) { if (pid && pid !== '#') toShow[pid] = 1; });
+                    }
+                });
+                root.children_d.forEach(function(id) {
+                    inst[toShow[id] ? 'show_node' : 'hide_node'](id);
+                });
+                Object.keys(toShow).forEach(function(id) { inst.open_node(id, false, 0); });
+            }, 250);
+        });
+    }
+
+    $tree.on('ready.jstree', function() {
+        updateStoreScopeFields();
+        if (defaultCategoryId) $tree.jstree('select_node', String(defaultCategoryId));
+    });
+
+    $tree.on('select_node.jstree', function(e, data) {
+        selectedNodeId = data.node.id;
+        var btnAddSub = document.getElementById('btn-add-sub');
+        if (btnAddSub) btnAddSub.disabled = false;
+        loadCategory(selectedNodeId);
+    });
+
+    $tree.on('open_node.jstree', function(e, data) {
+        if (data.node && data.node.id) {
+            selectedNodeId = data.node.id;
+            var btnAddSub = document.getElementById('btn-add-sub');
+            if (btnAddSub) btnAddSub.disabled = false;
+            $tree.jstree('select_node', data.node.id, true);
+            loadCategory(selectedNodeId);
+        }
+    });
+
+    var btnAddRoot = document.getElementById('btn-add-root');
+    if (btnAddRoot) {
+        btnAddRoot.addEventListener('click', function() {
+            var name = prompt(t.enterCategoryName || 'Enter category name');
+            if (!name) return;
+            var storeId = getStoreId();
+            var body = { parent_id: null, name: name, _token: csrf };
+            if (storeId) body.store_id = storeId;
+            fetch(storeUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(body)
+            })
+                .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
+                .then(function(res) {
+                    $tree.jstree('refresh');
+                    if (res.data && res.data.id) $tree.jstree('select_node', String(res.data.id));
+                });
+        });
+    }
+
+    var btnAddSub = document.getElementById('btn-add-sub');
+    if (btnAddSub) {
+        btnAddSub.addEventListener('click', function() {
+            if (!selectedNodeId) return;
+            var name = prompt(t.enterCategoryName || 'Enter category name');
+            if (!name) return;
+            var storeId = getStoreId();
+            var body = { parent_id: selectedNodeId, name: name, _token: csrf };
+            if (storeId) body.store_id = storeId;
+            fetch(storeUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(body)
+            })
+                .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
+                .then(function(res) {
+                    $tree.jstree('refresh');
+                    $tree.jstree('open_node', selectedNodeId);
+                    if (res.data && res.data.id) $tree.jstree('select_node', String(res.data.id));
+                });
+        });
+    }
+
+    var btnCollapse = document.getElementById('btn-collapse');
+    var btnExpand = document.getElementById('btn-expand');
+    if (btnCollapse) btnCollapse.addEventListener('click', function() { $tree.jstree('close_all'); });
+    if (btnExpand) btnExpand.addEventListener('click', function() { $tree.jstree('open_all'); });
+
+    /* --- Slug suggest + check --- */
+    var suggestSlugTimeout = null;
+    var suggestSlugInFlight = null;
+
+    function fetchSuggestSlug(parentId, name, storeId, excludeId, cb) {
+        if (suggestSlugInFlight) suggestSlugInFlight.abort();
+        suggestSlugInFlight = new AbortController();
+        var url = suggestSlugUrl + '?name=' + encodeURIComponent(name) + '&store_id=' + encodeURIComponent(storeId);
+        if (parentId) url += '&parent_id=' + encodeURIComponent(parentId);
+        if (excludeId) url += '&exclude_category_id=' + encodeURIComponent(excludeId);
+        fetch(url, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            signal: suggestSlugInFlight.signal
+        })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                suggestSlugInFlight = null;
+                if (cb) cb(d.slug || slugify(name));
+            })
+            .catch(function(err) {
+                suggestSlugInFlight = null;
+                if (err.name !== 'AbortError' && cb) cb(slugify(name));
+            });
+    }
+
+    var nameInput = document.getElementById('name');
+    if (nameInput) {
+        nameInput.addEventListener('input', function() {
+            var slugInp = document.getElementById('slug');
+            if (!slugManuallyEdited && !slugAlreadySaved && slugInp) {
+                var parentId = document.getElementById('form-parent-id');
+                parentId = parentId ? parentId.value : '';
+                var storeId = getStoreIdForSlugCheck();
+                var nameVal = (this.value || '').trim();
+                if (storeId && nameVal) {
+                    if (suggestSlugTimeout) clearTimeout(suggestSlugTimeout);
+                    suggestSlugTimeout = setTimeout(function() {
+                        var excludeId = document.getElementById('category-id');
+                        excludeId = excludeId ? excludeId.value : '';
+                        fetchSuggestSlug(parentId || null, nameVal, storeId, excludeId || null, function(suggested) {
+                            if (!slugManuallyEdited && !slugAlreadySaved && slugInp) slugInp.value = suggested;
+                            clearSlugFeedback();
+                            debouncedSlugCheck();
+                        });
+                    }, 200);
+                } else {
+                    slugInp.value = slugify(this.value);
+                    clearSlugFeedback();
+                    debouncedSlugCheck();
+                }
+            }
+        });
+    }
+
+    var slugInput = document.getElementById('slug');
+    if (slugInput) {
+        slugInput.addEventListener('input', function() {
+            slugManuallyEdited = true;
+            clearSlugFeedback();
+            debouncedSlugCheck();
+        });
+        slugInput.addEventListener('blur', function() {
+            if (slugCheckTimeout) clearTimeout(slugCheckTimeout);
+            slugCheckTimeout = null;
+            checkSlugAvailability();
+        });
+    }
+
+    var btnSaveScope = document.getElementById('btn-save-scope');
+    if (btnSaveScope) {
+        btnSaveScope.addEventListener('click', function() {
+            var form = document.getElementById('category-form');
+            if (!form || form.classList.contains('d-none')) return;
+            if (typeof form.requestSubmit === 'function') form.requestSubmit();
+            else {
+                var sb = form.querySelector('button[type="submit"]');
+                if (sb && !sb.disabled) sb.click();
+            }
+        });
+    }
+
+    var categoryFormEl = document.getElementById('category-form');
+    if (categoryFormEl) {
+        categoryFormEl.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var btn = this.querySelector('button[type="submit"]');
+            if (btn && btn.disabled) return;
+            var slugInp = document.getElementById('slug');
+            var storeId = getStoreIdForSlugCheck();
+            if (storeId && slugInp && slugInp.value && slugInp.value.trim() && slugLastAvailable === false) {
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: t.saveError || 'Error', text: t.slugTaken || 'Slug taken' });
+                else alert(t.slugTaken || 'Slug taken');
+                return;
+            }
+            var newSlug = slugInp && slugInp.value ? slugInp.value.trim() : '';
+            var slugChanged = originalSlug !== null && newSlug !== '' && newSlug !== originalSlug;
+            var doSubmit = function(createRedirect) {
+                if (btn) btn.disabled = true;
+                document.getElementById('form-store-id').value = getStoreId();
+                document.getElementById('create-redirect').value = createRedirect ? '1' : '0';
+                var id = document.getElementById('category-id').value;
+                var url = id ? categoriesBaseUrl + '/' + id : storeUrl;
+                var formData = new FormData(document.getElementById('category-form'));
+                if (id) formData.set('_method', 'PUT');
+                fetch(url, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                    .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, status: r.status, data: d }; }); })
+                    .then(function(res) {
+                        if (res.ok && res.data && res.data.saved) {
+                            var slugVal = document.getElementById('slug');
+                            slugVal = slugVal ? slugVal.value.trim() : '';
+                            if (slugVal) { slugAlreadySaved = true; originalSlug = slugVal; }
+                            var successMsg = t.saved || 'Saved';
+                            if (res.data.redirect_created && res.data.redirect_from && res.data.redirect_to) {
+                                successMsg = (t.saved || 'Saved') + '\n' + (t.redirectCreated || 'Redirect created')
+                                    .replace('{from}', res.data.redirect_from).replace('{to}', res.data.redirect_to);
+                            } else if (slugChanged && !res.data.redirect_created) {
+                                successMsg = t.savedNoRedirect || 'Saved (no redirect)';
+                            }
+                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: successMsg, timer: 2500, showConfirmButton: false });
+                            $tree.jstree('refresh');
+                        } else if (res.data && res.data.errors) {
+                            var msg = Object.values(res.data.errors).flat().join(' ');
+                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: t.saveError || 'Error', text: msg });
+                            else alert(msg);
+                        } else if (res.data && res.data.message) {
+                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: res.data.message });
+                            else alert(res.data.message);
+                        } else {
+                            var errMsg = (res.data && res.data.error) || (t.saveError || 'Error');
+                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: errMsg });
+                            else alert(errMsg);
+                        }
+                    })
+                    .catch(function(err) {
+                        console.error('Save error:', err);
+                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: t.saveError || 'Error', text: err.message || '' });
+                        else alert(t.saveError || 'Error');
+                    })
+                    .finally(function() {
+                        var b = document.getElementById('category-form');
+                        b = b ? b.querySelector('button[type="submit"]') : null;
+                        if (b) b.disabled = false;
+                    });
+            };
+            if (slugChanged && storeId && typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'question',
+                    title: t.redirectConfirmTitle || 'Create redirect?',
+                    html: '<p>' + (t.redirectConfirmText || 'Old URL will redirect to new.') + '</p><p class="mt-3"><strong>' + (t.redirectFrom || 'From') + ':</strong> /' + (originalSlug || '').replace(/</g, '&lt;') + '</p><p><strong>' + (t.redirectTo || 'To') + ':</strong> /' + (newSlug || '').replace(/</g, '&lt;') + '</p>',
+                    showCancelButton: true,
+                    confirmButtonText: t.redirectYes || 'Yes',
+                    cancelButtonText: t.redirectNo || 'No'
+                }).then(function(result) {
+                    if (result.isConfirmed) doSubmit(true);
+                    else if (result.dismiss === Swal.DismissReason.cancel) doSubmit(false);
+                });
+                return;
+            }
+            if (slugChanged && storeId && typeof Swal === 'undefined') {
+                if (confirm((t.redirectConfirmText || 'Create redirect?') + '\n\n/' + (t.redirectFrom || 'From') + ': ' + (originalSlug || '') + '\n/' + (t.redirectTo || 'To') + ': ' + (newSlug || ''))) {
+                    doSubmit(true);
+                } else {
+                    doSubmit(false);
+                }
+                return;
+            }
+            doSubmit(true);
+        });
+    }
+
+    var btnDeleteCategory = document.getElementById('btn-delete-category');
+    if (btnDeleteCategory) {
+        btnDeleteCategory.addEventListener('click', function() {
+            if (!confirm(t.deleteConfirm || 'Delete this category?')) return;
+            var id = document.getElementById('category-id').value;
+            var fd = new FormData();
+            fd.append('_method', 'DELETE');
+            fd.append('_token', csrf);
+            fetch(categoriesBaseUrl + '/' + id, {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    if (d.deleted) {
+                        showForm(false);
+                        selectedNodeId = null;
+                        $tree.jstree('refresh');
+                    } else if (d.error && typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: d.error });
+                });
+        });
+    }
+
+    var imageZone = document.getElementById('category-image-zone');
+    var imageInput = document.getElementById('category-image-input');
+    if (imageZone) {
+        imageZone.addEventListener('click', function() { if (imageInput) imageInput.click(); });
+        imageZone.addEventListener('dragover', function(e) { e.preventDefault(); this.style.borderColor = 'var(--bs-primary)'; });
+        imageZone.addEventListener('dragleave', function(e) { this.style.borderColor = ''; });
+        imageZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.style.borderColor = '';
+            var files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files[0] && files[0].type.startsWith('image/')) uploadCategoryImage(files[0]);
+        });
+    }
+    if (imageInput) {
+        imageInput.addEventListener('change', function() {
+            var f = this.files && this.files[0];
+            if (f) uploadCategoryImage(f);
+            this.value = '';
+        });
+    }
+
+    var btnRemoveImage = document.getElementById('btn-remove-image');
+    if (btnRemoveImage) {
+        btnRemoveImage.addEventListener('click', function() {
+            updateCategoryImageUI(null);
+            var mid = document.getElementById('image-media-id');
+            var ri = document.getElementById('remove-image');
+            if (mid) mid.value = '';
+            if (ri) ri.value = '1';
+        });
+    }
+
+    var btnAddProduct = document.getElementById('btn-add-product');
+    if (btnAddProduct) {
+        btnAddProduct.addEventListener('click', function() {
+            var cid = document.getElementById('category-id').value;
+            if (!cid) return;
+            var productId = prompt(t.enterProductId || 'Enter product ID');
+            if (!productId) return;
+            fetch(categoriesBaseUrl + '/' + cid + '/products', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ product_id: productId, _token: csrf })
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.added) loadCategory(cid); });
+        });
+    }
+
+    var productsTbody = document.getElementById('products-tbody');
+    if (productsTbody) {
+        productsTbody.addEventListener('click', function(e) {
+            var btn = e.target.closest('.btn-remove-product');
+            if (!btn) return;
+            var productId = btn.dataset.id;
+            var cid = document.getElementById('category-id').value;
+            if (!cid || !confirm(t.removeProductConfirm || 'Remove product from category?')) return;
+            fetch(categoriesBaseUrl + '/' + cid + '/products/' + productId + '/remove', {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(d) { if (d.removed) loadCategory(cid); });
+        });
+    }
+    } /* end init() */
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
