@@ -111,6 +111,7 @@ return [
     'redirect_no' => 'Ne',
     'preview_category' => 'Pregled',
     'category_url' => 'URL kategorije',
+    'rename_confirm' => 'Preimenovati u "{name}"?',
     'rename_success' => 'Kategorija preimenovana',
     'delete_undo' => 'Poništi',
     'restore_success' => 'Kategorija vraćena',
@@ -122,6 +123,7 @@ return [
     'bulk_enable' => 'Omogući',
     'bulk_disable' => 'Onemogući',
     'bulk_delete' => 'Obriši',
+    'categories_selected' => 'izabrano',
 
     // Brands
     'brands' => 'Brendovi',

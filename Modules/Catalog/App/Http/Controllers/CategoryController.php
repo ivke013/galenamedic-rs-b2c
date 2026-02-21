@@ -451,4 +451,117 @@ class CategoryController extends Controller
         $category->update(['name' => $validated['name']]);
         return response()->json(['renamed' => true, 'name' => $category->name]);
     }
+
+    public function exportTree(Request $request): JsonResponse
+    {
+        $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
+        $roots = $storeId
+            ? (Store::find($storeId)?->rootCategory ? collect([Store::find($storeId)->rootCategory]) : collect())
+            : Category::with('children')->whereNull('parent_id')->orderBy('id')->get();
+        $tree = $this->buildExportNodes($roots, $storeId);
+        return response()->json($tree, 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    }
+
+    protected function buildExportNodes($categories, ?int $storeId): array
+    {
+        return $categories->map(function (Category $cat) use ($storeId) {
+            $children = $cat->relationLoaded('children') ? $cat->children : Category::where('parent_id', $cat->id)->get();
+            $node = ['name' => $cat->name];
+            if ($children->isNotEmpty()) {
+                $node['children'] = $this->buildExportNodes($children, $storeId);
+            } else {
+                $node['children'] = [];
+            }
+            return $node;
+        })->values()->all();
+    }
+
+    public function importTree(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'tree' => 'required|array',
+            'parent_id' => 'nullable|exists:categories,id',
+            'store_id' => 'nullable|exists:stores,id',
+        ]);
+        $parentId = $validated['parent_id'] ?? null;
+        $storeId = isset($validated['store_id']) ? (int) $validated['store_id'] : null;
+        $created = $this->importTreeRecursive($validated['tree'], $parentId, $storeId);
+        return response()->json(['imported' => true, 'count' => $created]);
+    }
+
+    protected function importTreeRecursive(array $nodes, ?int $parentId, ?int $storeId): int
+    {
+        $count = 0;
+        foreach ($nodes as $n) {
+            $name = $n['name'] ?? 'Category';
+            $category = $this->categoryService->create(['parent_id' => $parentId, 'name' => $name]);
+            $storeIds = $storeId ? [$storeId] : $this->categoryService->getStoreIdsForNewCategory($parentId);
+            foreach ($storeIds as $sid) {
+                $this->categoryService->attachToStore($category, $sid);
+            }
+            $count++;
+            $children = $n['children'] ?? [];
+            if (!empty($children)) {
+                $count += $this->importTreeRecursive($children, $category->id, $storeId);
+            }
+        }
+        return $count;
+    }
+
+    public function bulkAction(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:enable,disable,delete',
+            'ids' => 'required|array',
+            'ids.*' => 'integer|exists:categories,id',
+        ]);
+        $ids = array_map('intval', $validated['ids']);
+        $storeId = $request->input('store_id') ? (int) $request->input('store_id') : null;
+        $affected = 0;
+        foreach ($ids as $id) {
+            $cat = Category::find($id);
+            if (!$cat || $cat->is_default || $cat->parent_id === null) {
+                continue;
+            }
+            if ($validated['action'] === 'enable') {
+                foreach ($cat->stores as $store) {
+                    $sid = $store->id;
+                    if ($storeId && $sid !== $storeId) continue;
+                    $cat->stores()->updateExistingPivot($sid, ['is_active' => true]);
+                    $affected++;
+                }
+            } elseif ($validated['action'] === 'disable') {
+                foreach ($cat->stores as $store) {
+                    $sid = $store->id;
+                    if ($storeId && $sid !== $storeId) continue;
+                    $cat->stores()->updateExistingPivot($sid, ['is_active' => false]);
+                    $affected++;
+                }
+            } elseif ($validated['action'] === 'delete') {
+                $this->categoryService->delete($cat);
+                $affected++;
+            }
+        }
+        return response()->json(['done' => true, 'affected' => $affected]);
+    }
+
+    public function duplicateWithOptions(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'with_children' => 'boolean',
+            'store_id' => 'nullable|exists:stores,id',
+        ]);
+        $src = Category::findOrFail($validated['category_id']);
+        $withChildren = (bool) ($validated['with_children'] ?? false);
+        $storeId = isset($validated['store_id']) ? (int) $validated['store_id'] : null;
+        $newCat = $this->categoryService->duplicate($src, $withChildren);
+        $storeIds = $storeId ? [$storeId] : $this->categoryService->getStoreIdsForCategoryTree($src);
+        foreach ($storeIds as $sid) {
+            if (!$newCat->stores()->where('stores.id', $sid)->exists()) {
+                $this->categoryService->attachToStore($newCat, $sid);
+            }
+        }
+        return response()->json(['id' => $newCat->id, 'name' => $newCat->name]);
+    }
 }

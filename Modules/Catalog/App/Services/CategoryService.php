@@ -302,6 +302,41 @@ class CategoryService
     }
 
     /**
+     * Duplicate a category, optionally with all descendants.
+     */
+    public function duplicate(Category $source, bool $withChildren = false): Category
+    {
+        $newCat = $this->create([
+            'parent_id' => $source->parent_id,
+            'name' => $source->name . ' (copy)',
+        ]);
+        $storeIds = $this->getStoreIdsForCategoryTree($source);
+        foreach ($storeIds as $sid) {
+            $this->attachToStore($newCat, $sid);
+        }
+        if ($withChildren) {
+            $children = $source->children()->get();
+            foreach ($children as $child) {
+                $this->duplicateRecursive($child, $newCat->id, $storeIds);
+            }
+        }
+        return $newCat;
+    }
+
+    protected function duplicateRecursive(Category $source, int $newParentId, array $storeIds): void
+    {
+        $newCat = $this->create(['parent_id' => $newParentId, 'name' => $source->name . ' (copy)']);
+        foreach ($storeIds as $sid) {
+            if (!$newCat->stores()->where('stores.id', $sid)->exists()) {
+                $this->attachToStore($newCat, $sid);
+            }
+        }
+        foreach ($source->children()->get() as $child) {
+            $this->duplicateRecursive($child, $newCat->id, $storeIds);
+        }
+    }
+
+    /**
      * Delete category
      * 
      * @param Category $category Category instance

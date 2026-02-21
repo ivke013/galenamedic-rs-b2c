@@ -52,6 +52,10 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
     Route::get('categories/suggest-slug', [CategoryController::class, 'suggestSlug'])->name('categories.suggest-slug');
     Route::get('categories/check-slug', [CategoryController::class, 'checkSlug'])->name('categories.check-slug');
+    Route::get('categories/export-tree', [CategoryController::class, 'exportTree'])->name('categories.export-tree');
+    Route::post('categories/import-tree', [CategoryController::class, 'importTree'])->name('categories.import-tree');
+    Route::post('categories/bulk-action', [CategoryController::class, 'bulkAction'])->name('categories.bulk-action');
+    Route::post('categories/duplicate-with-options', [CategoryController::class, 'duplicateWithOptions'])->name('categories.duplicate-with-options');
     Route::put('categories/{category}/move', [CategoryController::class, 'move'])->name('categories.move');
     Route::patch('categories/{category}/rename', [CategoryController::class, 'rename'])->name('categories.rename');
     Route::post('categories/{category}/products', [CategoryController::class, 'addProduct'])->name('categories.products.add');

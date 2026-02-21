@@ -111,6 +111,7 @@ return [
     'redirect_no' => 'No',
     'preview_category' => 'Preview',
     'category_url' => 'Category URL',
+    'rename_confirm' => 'Rename to "{name}"?',
     'rename_success' => 'Category renamed successfully',
     'delete_undo' => 'Undo',
     'restore_success' => 'Category restored',
@@ -122,6 +123,7 @@ return [
     'bulk_enable' => 'Enable',
     'bulk_disable' => 'Disable',
     'bulk_delete' => 'Delete',
+    'categories_selected' => 'selected',
 
     // Brands
     'brands' => 'Brands',

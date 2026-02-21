@@ -60,7 +60,6 @@
             'exportTree' => route('catalog.categories.export-tree'),
             'importTree' => route('catalog.categories.import-tree'),
             'bulkAction' => route('catalog.categories.bulk-action'),
-            'restore' => url('admin/catalog/categories/restore'),
             'duplicateWithOptions' => route('catalog.categories.duplicate-with-options'),
         ],
         'defaultCategoryId' => $defaultCategoryId ?? null,
@@ -101,6 +100,7 @@
             'enterProductId' => __('catalog::catalog.enter_product_id'),
             'search_products_hint' => __('catalog::catalog.search_products_hint'),
             'removeProductConfirm' => __('catalog::catalog.remove_product_confirm'),
+            'renameConfirm' => __('catalog::catalog.rename_confirm'),
             'renameSuccess' => __('catalog::catalog.rename_success'),
             'deleteUndo' => __('catalog::catalog.delete_undo'),
             'restoreSuccess' => __('catalog::catalog.restore_success'),
@@ -111,6 +111,7 @@
             'bulkEnable' => __('catalog::catalog.bulk_enable'),
             'bulkDisable' => __('catalog::catalog.bulk_disable'),
             'bulkDelete' => __('catalog::catalog.bulk_delete'),
+            'categoriesSelected' => __('catalog::catalog.categories_selected'),
         ],
     ];
 @endphp
@@ -362,6 +363,7 @@
 --}}
 @push('vendor-scripts')
 <script src="{{ asset('admin-default/assets/plugins/custom/jstree/jstree.bundle.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/jstree@3.3.15/dist/jstree.checkbox.min.js"></script>
 <script src="{{ asset('admin-default/assets/plugins/custom/draggable/draggable.bundle.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script src="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.js') }}"></script>

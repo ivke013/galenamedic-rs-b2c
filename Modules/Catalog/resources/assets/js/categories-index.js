@@ -38,7 +38,6 @@
         var exportTreeUrl = urls.exportTree || '';
         var importTreeUrl = urls.importTree || '';
         var bulkActionUrl = urls.bulkAction || '';
-        var restoreBaseUrl = urls.restore || '';
         var duplicateWithOptionsUrl = urls.duplicateWithOptions || '';
         var defaultCategoryId = cfg.defaultCategoryId != null ? cfg.defaultCategoryId : null;
         var locale = cfg.locale || 'en';
@@ -607,7 +606,12 @@
                 return true;
             }
         },
-        plugins: ['types', 'contextmenu', 'dnd'],
+        plugins: ['types', 'contextmenu', 'dnd', 'checkbox'],
+        checkbox: {
+            keep_selected_style: true,
+            tie_selection: false,
+            cascade: 'undetermined'
+        },
         types: {
             root: { icon: 'fa fa-sitemap' },
             folder: {},
@@ -673,54 +677,42 @@
                         _disabled: isRoot,
                         action: function(obj) {
                             var n = $.jstree.reference(obj.reference).get_node(obj.reference);
-                            if (!n || !n.id) return;
+                            if (!n || !n.id || !duplicateWithOptionsUrl) return;
                             var catName = n.text || '';
                             var parentId = (n.parent && n.parent !== '#') ? n.parent : null;
-                            var parentName = parentId ? ($tree.jstree('get_node', parentId) || {}).text : (t.root || 'Root');
-                            var newName = catName + (t.duplicateSuffix || ' (copy)');
-                            var confirmMsg = (t.duplicateConfirm || 'Duplicate {name}?').replace('{name}', catName || '');
-                            var doDuplicate = function() {
-                                var fd = new FormData();
-                                fd.append('name', newName);
-                                fd.append('_token', csrf);
-                                if (parentId) fd.append('parent_id', parentId);
+                            var doDuplicate = function(withChildren) {
                                 var storeId = getStoreId();
-                                if (storeId) fd.append('store_id', storeId);
-                                fetch(storeUrl, {
+                                var body = { category_id: n.id, with_children: withChildren, _token: csrf };
+                                if (storeId) body.store_id = storeId;
+                                fetch(duplicateWithOptionsUrl, {
                                     method: 'POST',
-                                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                                    body: fd
+                                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                    body: JSON.stringify(body)
                                 })
-                                    .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
-                                    .then(function(res) {
-                                        if (res.ok && res.data && res.data.id) {
-                                            var d = res.data;
+                                    .then(function(r) { return r.json(); })
+                                    .then(function(d) {
+                                        if (d.id) {
                                             $tree.jstree('refresh');
                                             $tree.jstree('open_node', parentId || '#');
                                             setTimeout(function() { $tree.jstree('select_node', String(d.id)); }, 400);
-                                            var successMsg = (t.duplicateSuccess || 'Created {name} under {parent}')
-                                                .replace('{name}', newName).replace('{parent}', parentName || t.root || 'Root');
-                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: successMsg, timer: 2500, showConfirmButton: false });
-                                            else alert(successMsg);
-                                        } else {
-                                            var err = (res.data && res.data.errors && Object.values(res.data.errors).flat().join(' ')) || res.data.message || (t.saveError || 'Error');
-                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: err }); else alert(err);
+                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: t.duplicateSuccess || 'Duplicated', timer: 2500, showConfirmButton: false });
                                         }
-                                    })
-                                    .catch(function() {
-                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: t.saveError || 'Error' });
-                                        else alert(t.saveError || 'Error');
                                     });
                             };
                             if (typeof Swal !== 'undefined') {
                                 Swal.fire({
                                     icon: 'question',
-                                    title: confirmMsg,
+                                    title: (t.duplicateConfirm || 'Duplicate {name}?').replace('{name}', catName),
+                                    showDenyButton: true,
                                     showCancelButton: true,
-                                    confirmButtonText: t.contextDuplicate || 'Duplicate',
+                                    confirmButtonText: t.duplicateWithChildren || 'With subcategories',
+                                    denyButtonText: t.duplicateParentOnly || 'Parent only',
                                     cancelButtonText: t.cancel || 'Cancel'
-                                }).then(function(r) { if (r.isConfirmed) doDuplicate(); });
-                            } else if (confirm(confirmMsg)) { doDuplicate(); }
+                                }).then(function(r) {
+                                    if (r.isConfirmed) doDuplicate(true);
+                                    else if (r.isDenied) doDuplicate(false);
+                                });
+                            } else if (confirm((t.duplicateConfirm || 'Duplicate?').replace('{name}', catName))) doDuplicate(false);
                         }
                     },
                     delete: {
@@ -729,26 +721,7 @@
                         action: function(obj) {
                             var n = $.jstree.reference(obj.reference).get_node(obj.reference);
                             if (!n || !n.id) return;
-                            if (!confirm(t.deleteConfirm || 'Delete this category?')) return;
-                            var fd = new FormData();
-                            fd.append('_method', 'DELETE');
-                            fd.append('_token', csrf);
-                            fetch(categoriesBaseUrl + '/' + n.id, {
-                                method: 'POST',
-                                body: fd,
-                                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-                            })
-                                .then(function(r) { return r.json(); })
-                                .then(function(d) {
-                                    if (d.deleted) {
-                                        showForm(false);
-                                        selectedNodeId = null;
-                                        $tree.jstree('refresh');
-                                    } else if (d.error) {
-                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: d.error });
-                                        else alert(d.error);
-                                    }
-                                });
+                            deleteWithUndo(n.id);
                         }
                     }
                 };
@@ -757,20 +730,37 @@
     });
 
     $tree.on('rename_node.jstree', function(e, data) {
-        fetch(categoriesBaseUrl + '/' + data.node.id + '/rename', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            body: JSON.stringify({ name: data.text, _token: csrf })
-        })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                if (d.renamed && typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'success', title: t.renameSuccess || 'Renamed', timer: 1500, showConfirmButton: false });
-                } else if (!d.renamed && d.errors) {
-                    $tree.jstree('refresh');
-                }
+        var newName = (data.text || '').trim();
+        var confirmMsg = (t.renameConfirm || 'Rename to "{name}"?').replace('{name}', newName);
+        var doRename = function() {
+            fetch(categoriesBaseUrl + '/' + data.node.id + '/rename', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ name: newName, _token: csrf })
             })
-            .catch(function() { $tree.jstree('refresh'); });
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    if (d.renamed && typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'success', title: t.renameSuccess || 'Renamed', timer: 1500, showConfirmButton: false });
+                    } else if (!d.renamed) {
+                        $tree.jstree('refresh');
+                    }
+                })
+                .catch(function() { $tree.jstree('refresh'); });
+        };
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'question',
+                title: confirmMsg,
+                showCancelButton: true,
+                confirmButtonText: t.contextRename || 'Rename',
+                cancelButtonText: t.cancel || 'Cancel'
+            }).then(function(r) { if (r.isConfirmed) doRename(); else $tree.jstree('refresh'); });
+        } else if (confirm(confirmMsg)) {
+            doRename();
+        } else {
+            $tree.jstree('refresh');
+        }
     });
 
     $(document).on('dnd_start.vakata.jstree', function(ev, dndData) {
@@ -913,22 +903,33 @@
         if (defaultCategoryId) $tree.jstree('select_node', String(defaultCategoryId));
     });
 
+    function updateBulkActionsBar() {
+        var bulkBar = document.getElementById('category-bulk-actions');
+        var countEl = document.getElementById('bulk-selected-count');
+        if (!bulkBar) return;
+        var checked = [];
+        try {
+            checked = $tree.jstree('get_checked') || [];
+        } catch (e) {}
+        var ids = checked.filter(function(id) {
+            var n = $tree.jstree('get_node', id);
+            return n && n.type !== 'root';
+        });
+        if (ids.length) {
+            bulkBar.classList.remove('d-none');
+            if (countEl) countEl.textContent = ids.length + ' ' + (t.of || 'of') + ' ' + (t.categoriesSelected || t.categories_selected || 'selected');
+        } else {
+            bulkBar.classList.add('d-none');
+        }
+        return ids;
+    }
+    $tree.on('check_node.jstree uncheck_node.jstree changed.jstree', function() { updateBulkActionsBar(); });
+
     $tree.on('select_node.jstree', function(e, data) {
         selectedNodeId = data.node.id;
         var btnAddSub = document.getElementById('btn-add-sub');
         if (btnAddSub) btnAddSub.disabled = false;
         loadCategory(selectedNodeId);
-    });
-
-    $tree.on('dblclick.jstree', function(e) {
-        var $li = $(e.target).closest('li.jstree-node');
-        if (!$li.length) return;
-        var node = $tree.jstree('get_node', $li[0]);
-        if (node && node.id && node.type !== 'root') {
-            e.preventDefault();
-            e.stopPropagation();
-            $tree.jstree('edit', node);
-        }
     });
 
     $tree.on('open_node.jstree', function(e, data) {
@@ -989,6 +990,89 @@
     var btnExpand = document.getElementById('btn-expand');
     if (btnCollapse) btnCollapse.addEventListener('click', function() { $tree.jstree('close_all'); });
     if (btnExpand) btnExpand.addEventListener('click', function() { $tree.jstree('open_all'); });
+
+    function doBulkAction(action) {
+        var ids = updateBulkActionsBar();
+        if (!ids.length) return;
+        var storeId = getStoreId();
+        var body = { action: action, ids: ids, _token: csrf };
+        if (storeId) body.store_id = storeId;
+        fetch(bulkActionUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify(body)
+        })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.done) {
+                    $tree.jstree('uncheck_all');
+                    $tree.jstree('refresh');
+                    if (selectedNodeId && ids.indexOf(selectedNodeId) >= 0) showForm(false);
+                }
+            });
+    }
+    document.getElementById('bulk-enable')?.addEventListener('click', function() { doBulkAction('enable'); });
+    document.getElementById('bulk-disable')?.addEventListener('click', function() { doBulkAction('disable'); });
+    document.getElementById('bulk-delete')?.addEventListener('click', function() {
+        var ids = updateBulkActionsBar();
+        if (!ids.length) return;
+        if (!confirm((t.bulkDelete || 'Delete') + ' ' + ids.length + '?')) return;
+        doBulkAction('delete');
+    });
+
+    document.getElementById('btn-export-tree')?.addEventListener('click', function() {
+        if (!exportTreeUrl) return;
+        var storeId = getStoreId();
+        var url = exportTreeUrl + (storeId ? '?store_id=' + storeId : '');
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'categories-export.json';
+                a.click();
+                URL.revokeObjectURL(a.href);
+            });
+    });
+
+    var importModal = document.getElementById('import-tree-modal');
+    var importTextarea = document.getElementById('import-tree-json');
+    var importError = document.getElementById('import-tree-error');
+    document.getElementById('btn-import-tree')?.addEventListener('click', function() {
+        if (importModal && importTextarea) {
+            importTextarea.value = '';
+            if (importError) importError.textContent = '';
+            if (typeof bootstrap !== 'undefined' && bootstrap.Modal) new bootstrap.Modal(importModal).show();
+        }
+    });
+    document.getElementById('import-tree-confirm')?.addEventListener('click', function() {
+        var json = (importTextarea && importTextarea.value) || '';
+        var tree;
+        try {
+            tree = JSON.parse(json);
+        } catch (e) {
+            if (importError) importError.textContent = 'Invalid JSON';
+            return;
+        }
+        if (!Array.isArray(tree)) {
+            if (importError) importError.textContent = 'Expected JSON array';
+            return;
+        }
+        var storeId = getStoreId();
+        fetch(importTreeUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ tree: tree, parent_id: null, store_id: storeId || null, _token: csrf })
+        })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (d.imported && bootstrap.Modal) {
+                    bootstrap.Modal.getInstance(importModal).hide();
+                    $tree.jstree('refresh');
+                }
+            });
+    });
 
     /* --- Slug suggest + check --- */
     var suggestSlugTimeout = null;
@@ -1175,15 +1259,16 @@
         });
     }
 
-    var btnDeleteCategory = document.getElementById('btn-delete-category');
-    if (btnDeleteCategory) {
-        btnDeleteCategory.addEventListener('click', function() {
-            if (!confirm(t.deleteConfirm || 'Delete this category?')) return;
-            var id = document.getElementById('category-id').value;
+    function deleteWithUndo(categoryId) {
+        if (!confirm(t.deleteConfirm || 'Delete this category?')) return;
+        var undone = false;
+        var doDelete = function() {
+            if (undone) return;
+            undone = true;
             var fd = new FormData();
             fd.append('_method', 'DELETE');
             fd.append('_token', csrf);
-            fetch(categoriesBaseUrl + '/' + id, {
+            fetch(categoriesBaseUrl + '/' + categoryId, {
                 method: 'POST',
                 body: fd,
                 headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
@@ -1196,6 +1281,33 @@
                         $tree.jstree('refresh');
                     } else if (d.error && typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: d.error });
                 });
+        };
+        if (typeof Swal !== 'undefined') {
+            var undoTimeoutId = setTimeout(doDelete, 5000);
+            Swal.fire({
+                icon: 'info',
+                title: t.contextDelete || 'Delete',
+                text: t.deleteUndo || 'Undo',
+                showConfirmButton: true,
+                showCancelButton: true,
+                confirmButtonText: t.deleteUndo || 'Undo',
+                cancelButtonText: t.cancel || 'OK',
+                timer: 5000,
+                timerProgressBar: true
+            }).then(function(r) {
+                clearTimeout(undoTimeoutId);
+                if (r.isConfirmed) undone = true;
+                else doDelete();
+            });
+        } else {
+            doDelete();
+        }
+    }
+    var btnDeleteCategory = document.getElementById('btn-delete-category');
+    if (btnDeleteCategory) {
+        btnDeleteCategory.addEventListener('click', function() {
+            var id = document.getElementById('category-id').value;
+            if (id) deleteWithUndo(id);
         });
     }
 
