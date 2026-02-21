@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\App\Actions;
 
+use App\Activity\LogNames;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\App\Models\Category;
@@ -122,6 +123,13 @@ class UpdateCategoryAction
                 }
             }
         }
+
+        activity()
+            ->performedOn($category)
+            ->causedBy(auth()->user())
+            ->withProperties(['store_id' => $storeId])
+            ->useLog(LogNames::CATALOG)
+            ->log('updated');
 
         return [
             'saved' => true,

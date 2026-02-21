@@ -225,3 +225,82 @@
     border-radius: 4px;
     animation: category-skeleton-pulse 1.5s ease-in-out infinite;
 }
+
+/* --- Category form accordion (product-form style) --- */
+.category-accordion {
+    width: 100%;
+    background: #fff;
+}
+.category-accordion .accordion {
+    border: none;
+}
+.category-accordion .accordion-item {
+    border: none;
+    border-bottom: 1px solid #e3e3e3;
+    background: #fff;
+}
+.category-accordion .accordion-item:last-child {
+    border-bottom: none;
+}
+.category-accordion .accordion-header {
+    margin: 0;
+}
+.category-accordion .accordion-button::after {
+    display: none;
+}
+.category-accordion .accordion-button {
+    background: #fff;
+    border: none;
+    padding: 1rem 1.5rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #303030;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+    position: relative;
+}
+.category-accordion .accordion-button:not(.collapsed) {
+    background: #fff;
+    color: #303030;
+    box-shadow: none;
+}
+.category-accordion .accordion-button:focus {
+    box-shadow: none;
+    border: none;
+    outline: none;
+}
+.category-accordion .accordion-title {
+    flex: 1;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #303030;
+}
+.category-accordion .accordion-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+}
+.category-accordion .accordion-button:not(.collapsed) .accordion-icon {
+    transform: rotate(180deg);
+}
+.category-accordion .accordion-icon i {
+    color: #303030;
+    font-size: 1rem;
+}
+.category-accordion .accordion-collapse {
+    border: none;
+}
+.category-accordion .accordion-body {
+    padding: 1.5rem;
+    background: #fff;
+}

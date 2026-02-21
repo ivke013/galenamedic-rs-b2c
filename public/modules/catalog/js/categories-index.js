@@ -436,45 +436,70 @@
             .finally(function() { setContentLoading(false); });
     }
 
-    function loadRevisions(categoryId) {
+    var revisionsPage = 1;
+    var revisionsHasMore = false;
+    var revisionsCategoryId = null;
+
+    function appendRevisionsItems(listEl, revisions) {
+        revisions.forEach(function(r) {
+            var item = document.createElement('div');
+            item.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-start py-2 px-3';
+            var desc = (r.description || '').replace(/\bupdated\b/gi, 'Updated').replace(/\bcreated\b/gi, 'Created').replace(/\bdeleted\b/gi, 'Deleted');
+            var date = r.created_at ? new Date(r.created_at).toLocaleString(locale) : '';
+            item.innerHTML = '<div class="ms-2 me-auto"><small class="fw-semibold">' + (desc || '—') + '</small><br><span class="text-muted small">' + (r.causer_name || '') + ' · ' + date + '</span></div>';
+            listEl.appendChild(item);
+        });
+    }
+
+    function loadRevisions(categoryId, page, append) {
         var listEl = document.getElementById('category-revisions-list');
-        var placeholder = document.getElementById('revisions-placeholder');
         if (!listEl || !revisionsUrl) return;
-        var url = revisionsUrl.replace('__ID__', String(categoryId));
-        listEl.innerHTML = '';
-        if (placeholder) {
-            var loadingEl = document.createElement('p');
-            loadingEl.className = 'text-muted small mb-0';
-            loadingEl.textContent = t.loading || 'Loading...';
-            listEl.appendChild(loadingEl);
+        var baseUrl = revisionsUrl.replace('__ID__', String(categoryId));
+        var url = baseUrl + (baseUrl.indexOf('?') >= 0 ? '&' : '?') + 'page=' + (page || 1) + '&per_page=10';
+        if (!append) {
+            listEl.innerHTML = '<p class="text-muted small mb-0 py-2">' + (t.loading || 'Loading...') + '</p>';
+        } else {
+            var loadMoreWrap = document.getElementById('revisions-load-more');
+            if (loadMoreWrap) loadMoreWrap.innerHTML = '<span class="text-muted small">' + (t.loading || 'Loading...') + '</span>';
         }
         fetch(url, { headers: { 'Accept': 'application/json' } })
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 var revisions = res.revisions || [];
-                listEl.innerHTML = '';
-                if (revisions.length === 0) {
+                var meta = res.meta || {};
+                revisionsHasMore = meta.has_more === true;
+                revisionsPage = meta.page || page || 1;
+                revisionsCategoryId = categoryId;
+                if (!append) listEl.innerHTML = '';
+                if (!append && revisions.length === 0) {
                     var emptyEl = document.createElement('p');
                     emptyEl.className = 'text-muted small mb-0';
                     emptyEl.textContent = t.noRevisionsYet || 'No changes recorded yet.';
                     listEl.appendChild(emptyEl);
-                } else {
-                    revisions.forEach(function(r) {
-                        var item = document.createElement('div');
-                        item.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-start py-2 px-3';
-                        var desc = (r.description || '').replace(/\bupdated\b/gi, 'Updated').replace(/\bcreated\b/gi, 'Created').replace(/\bdeleted\b/gi, 'Deleted');
-                        var date = r.created_at ? new Date(r.created_at).toLocaleString(locale) : '';
-                        item.innerHTML = '<div class="ms-2 me-auto"><small class="fw-semibold">' + (desc || '—') + '</small><br><span class="text-muted small">' + (r.causer_name || '') + ' · ' + date + '</span></div>';
-                        listEl.appendChild(item);
-                    });
+                } else if (revisions.length > 0) {
+                    var loadMoreWrap = document.getElementById('revisions-load-more');
+                    if (loadMoreWrap) loadMoreWrap.remove();
+                    appendRevisionsItems(listEl, revisions);
+                    if (revisionsHasMore) {
+                        var wrap = document.createElement('div');
+                        wrap.className = 'list-group-item border-0 py-2';
+                        wrap.id = 'revisions-load-more';
+                        wrap.innerHTML = '<button type="button" class="btn btn-sm btn-light-primary w-100" id="revisions-load-more-btn">' + (t.loadMore || 'Load more') + '</button>';
+                        listEl.appendChild(wrap);
+                        document.getElementById('revisions-load-more-btn').onclick = function() {
+                            loadRevisions(revisionsCategoryId, revisionsPage + 1, true);
+                        };
+                    }
                 }
             })
             .catch(function() {
-                listEl.innerHTML = '';
-                var errEl = document.createElement('p');
-                errEl.className = 'text-muted small mb-0';
-                errEl.textContent = t.saveError || 'Error loading history';
-                listEl.appendChild(errEl);
+                if (!append) {
+                    listEl.innerHTML = '';
+                    var errEl = document.createElement('p');
+                    errEl.className = 'text-muted small mb-0';
+                    errEl.textContent = t.saveError || 'Error loading history';
+                    listEl.appendChild(errEl);
+                }
             });
     }
 

@@ -65,6 +65,7 @@
 @include('catalog::categories.partials._import-tree-modal')
 @include('catalog::categories.partials._import-csv-modal')
 @include('catalog::categories.partials._new-category-modal')
+@include('catalog::categories.partials._custom-fields-info-modal')
 @php
     $categoriesConfig = $categoriesConfig ?? [];
 @endphp
@@ -165,162 +166,216 @@
                 </div>
             </div>
 
-            <div class="card card-flush mb-5">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.image') }}</h3>
-                </div>
-                <div class="card-body pt-0">
-                    <p class="text-muted small mb-3">{{ __('catalog::catalog.image_upload_help') }}</p>
-                    <div class="d-flex gap-3 align-items-start flex-wrap">
-                        <div id="category-image-zone" class="position-relative" style="width: 125px; height: 125px; border: 2px dashed var(--bs-gray-400); border-radius: 8px; overflow: hidden; cursor: pointer; transition: border-color 0.2s;">
-                            <div id="image-preview" class="w-100 h-100 bg-light d-flex align-items-center justify-content-center" style="background-size: cover; background-position: center; background-repeat: no-repeat;"></div>
-                            <div id="image-upload-placeholder" class="position-absolute inset-0 d-flex flex-column align-items-center justify-content-center text-gray-500 p-1 text-center">
-                                <i class="ki-duotone ki-picture fs-2x mb-1"><span class="path1"></span><span class="path2"></span></i>
-                                <small>{{ __('catalog::catalog.image_upload_click') }}</small>
-                            </div>
-                            <input type="file" id="category-image-input" accept=".png,.jpg,.jpeg,.webp" class="d-none">
-                        </div>
-                        <div class="d-flex flex-column gap-1">
-                            <button type="button" class="btn btn-sm btn-light-danger d-none" id="btn-remove-image">
-                                <i class="ki-duotone ki-trash fs-5 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
-                                {{ __('media::media.delete') }}
+            <div class="category-accordion mt-4">
+                <div class="accordion accordion-icon-collapse" id="categoryAccordion">
+                    <div class="accordion-item">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryImageSection" aria-expanded="false" aria-controls="categoryImageSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.image') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
                             </button>
-                            <small id="image-upload-status" class="text-muted d-none"></small>
+                        </div>
+                        <div id="categoryImageSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <p class="text-muted small mb-3">{{ __('catalog::catalog.image_upload_help') }}</p>
+                                <div class="d-flex gap-3 align-items-start flex-wrap">
+                                    <div id="category-image-zone" class="position-relative" style="width: 125px; height: 125px; border: 2px dashed var(--bs-gray-400); border-radius: 8px; overflow: hidden; cursor: pointer; transition: border-color 0.2s;">
+                                        <div id="image-preview" class="w-100 h-100 bg-light d-flex align-items-center justify-content-center" style="background-size: cover; background-position: center; background-repeat: no-repeat;"></div>
+                                        <div id="image-upload-placeholder" class="position-absolute inset-0 d-flex flex-column align-items-center justify-content-center text-gray-500 p-1 text-center">
+                                            <i class="ki-duotone ki-picture fs-2x mb-1"><span class="path1"></span><span class="path2"></span></i>
+                                            <small>{{ __('catalog::catalog.image_upload_click') }}</small>
+                                        </div>
+                                        <input type="file" id="category-image-input" accept=".png,.jpg,.jpeg,.webp" class="d-none">
+                                    </div>
+                                    <div class="d-flex flex-column gap-1">
+                                        <button type="button" class="btn btn-sm btn-light-danger d-none" id="btn-remove-image">
+                                            <i class="ki-duotone ki-trash fs-5 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
+                                            {{ __('media::media.delete') }}
+                                        </button>
+                                        <small id="image-upload-status" class="text-muted d-none"></small>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <div class="card card-flush mb-5 store-scope-dependent" id="card-description-above">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.description_above_products') }}</h3>
-                </div>
-                <div class="card-body pt-0">
-                    <textarea class="form-control" name="description_above" id="description_above" rows="6"></textarea>
-                </div>
-            </div>
-
-            <div class="card card-flush mb-5 store-scope-dependent" id="card-description-below">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.description_below_products') }}</h3>
-                </div>
-                <div class="card-body pt-0">
-                    <textarea class="form-control" name="description_below" id="description_below" rows="6"></textarea>
-                </div>
-            </div>
-
-            <div class="card card-flush mb-5 store-scope-dependent" id="card-display-settings">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.display_settings') }}</h3>
-                </div>
-                <div class="card-body pt-0">
-                    <div class="row">
-                        <div class="col-md-6 mb-5">
-                            <label class="form-label">{{ __('catalog::catalog.display_mode') }}</label>
-                            <select class="form-select" name="display_mode" id="display_mode">
-                                <option value="products">{{ __('catalog::catalog.display_products_only') }}</option>
-                                <option value="page">{{ __('catalog::catalog.display_page_only') }}</option>
-                                <option value="products_and_page" selected>{{ __('catalog::catalog.display_products_and_page') }}</option>
-                            </select>
+                    <div class="accordion-item store-scope-dependent" id="card-descriptions">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryDescriptionsSection" aria-expanded="false" aria-controls="categoryDescriptionsSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.description') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
                         </div>
-                        <div class="col-md-6 mb-5">
-                            <label class="form-label">{{ __('catalog::catalog.sort_by') }}</label>
-                            <select class="form-select" name="sort_by" id="sort_by">
-                                <option value="position">{{ __('catalog::catalog.sort_position') }}</option>
-                                <option value="name">{{ __('catalog::catalog.sort_name') }}</option>
-                                <option value="price">{{ __('catalog::catalog.sort_price') }}</option>
-                                <option value="newest">{{ __('catalog::catalog.sort_newest') }}</option>
-                            </select>
+                        <div id="categoryDescriptionsSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <ul class="nav nav-tabs nav-line-tabs mb-4" role="tablist">
+                                    <li class="nav-item">
+                                        <a class="nav-link active" data-bs-toggle="tab" href="#categoryDescAboveTab" role="tab">{{ __('catalog::catalog.description_above_products') }}</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link" data-bs-toggle="tab" href="#categoryDescBelowTab" role="tab">{{ __('catalog::catalog.description_below_products') }}</a>
+                                    </li>
+                                </ul>
+                                <div class="tab-content">
+                                    <div id="categoryDescAboveTab" class="tab-pane fade show active" role="tabpanel">
+                                        <textarea class="form-control" name="description_above" id="description_above" rows="6"></textarea>
+                                    </div>
+                                    <div id="categoryDescBelowTab" class="tab-pane fade" role="tabpanel">
+                                        <textarea class="form-control" name="description_below" id="description_below" rows="6"></textarea>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <div class="card card-flush mb-5 store-scope-dependent" id="card-seo">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.seo') }}</h3>
-                </div>
-                <div class="card-body pt-0">
-                    <div class="mb-5">
-                        <label class="form-label">{{ __('catalog::catalog.meta_title') }}</label>
-                        <input type="text" class="form-control" name="meta_title" id="meta_title">
-                    </div>
-                    <div>
-                        <label class="form-label">{{ __('catalog::catalog.meta_description') }}</label>
-                        <textarea class="form-control" name="meta_description" id="meta_description" rows="3"></textarea>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card card-flush mb-5 store-scope-dependent" id="card-custom-fields">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.custom_fields') }}</h3>
-                    <div class="card-toolbar">
-                        <button type="button" class="btn btn-sm btn-light-primary" id="btn-add-custom-field">
-                            <i class="ki-duotone ki-plus fs-5"></i>{{ __('catalog::catalog.add_custom_field') }}
-                        </button>
-                    </div>
-                </div>
-                <div class="card-body pt-0">
-                    <div id="custom-fields-list" class="mb-0"></div>
-                </div>
-            </div>
-
-            <div class="card card-flush mb-5 store-scope-dependent" id="card-history">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.history') }}</h3>
-                </div>
-                <div class="card-body pt-0">
-                    <div id="category-revisions-list" class="list-group list-group-flush">
-                        <p class="text-muted small mb-0" id="revisions-placeholder">{{ __('catalog::catalog.no_revisions_yet') }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card card-flush mb-5 store-scope-dependent" id="card-redirects">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.redirects_301') }}</h3>
-                </div>
-                <div class="card-body pt-0">
-                    <div id="category-redirects-list" class="list-group list-group-flush">
-                        <p class="text-muted small mb-0" id="redirects-placeholder">{{ __('catalog::catalog.no_redirects_yet') }}</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card card-flush mb-5">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('catalog::catalog.products_in_category') }}</h3>
-                    <div class="card-toolbar d-flex gap-2 flex-wrap">
-                        <div class="input-group input-group-sm" style="width: 200px;">
-                            <span class="input-group-text"><i class="ki-duotone ki-magnifier fs-5"><span class="path1"></span><span class="path2"></span></i></span>
-                            <input type="text" class="form-control" id="products-list-search" placeholder="{{ __('catalog::catalog.search_products_placeholder') }}" aria-label="{{ __('catalog::catalog.search_products_placeholder') }}">
+                    <div class="accordion-item store-scope-dependent" id="card-display-settings">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryDisplaySection" aria-expanded="false" aria-controls="categoryDisplaySection">
+                                <span class="accordion-title">{{ __('catalog::catalog.display_settings') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
                         </div>
-                        <button type="button" class="action-default primary" id="btn-add-product">{{ __('catalog::catalog.add_product') }}</button>
+                        <div id="categoryDisplaySection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-5">
+                                        <label class="form-label">{{ __('catalog::catalog.display_mode') }}</label>
+                                        <select class="form-select" name="display_mode" id="display_mode">
+                                            <option value="products">{{ __('catalog::catalog.display_products_only') }}</option>
+                                            <option value="page">{{ __('catalog::catalog.display_page_only') }}</option>
+                                            <option value="products_and_page" selected>{{ __('catalog::catalog.display_products_and_page') }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-5">
+                                        <label class="form-label">{{ __('catalog::catalog.sort_by') }}</label>
+                                        <select class="form-select" name="sort_by" id="sort_by">
+                                            <option value="position">{{ __('catalog::catalog.sort_position') }}</option>
+                                            <option value="name">{{ __('catalog::catalog.sort_name') }}</option>
+                                            <option value="price">{{ __('catalog::catalog.sort_price') }}</option>
+                                            <option value="newest">{{ __('catalog::catalog.sort_newest') }}</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-                <div class="card-body pt-0">
-                    <div id="products-list" class="table-responsive">
-                        <table class="table table-row-dashed align-middle gs-0 gy-3">
-                            <thead>
-                                <tr>
-                                    <th style="width: 40px"></th>
-                                    <th>{{ __('catalog::catalog.product_name') }}</th>
-                                    <th>{{ __('catalog::catalog.sku') }}</th>
-                                    <th>{{ __('catalog::catalog.type') }}</th>
-                                    <th class="text-end">{{ __('catalog::catalog.price') }}</th>
-                                    <th class="text-end" style="width: 80px">{{ __('catalog::catalog.position') }}</th>
-                                    <th class="text-end" style="width: 90px"></th>
-                                </tr>
-                            </thead>
-                            <tbody id="products-tbody"></tbody>
-                        </table>
-                        <p id="products-empty" class="text-muted py-4 d-none">{{ __('catalog::catalog.no_products_in_category') }}</p>
+
+                    <div class="accordion-item store-scope-dependent" id="card-seo">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categorySeoSection" aria-expanded="false" aria-controls="categorySeoSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.seo') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categorySeoSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <div class="mb-5">
+                                    <label class="form-label">{{ __('catalog::catalog.meta_title') }}</label>
+                                    <input type="text" class="form-control" name="meta_title" id="meta_title">
+                                </div>
+                                <div>
+                                    <label class="form-label">{{ __('catalog::catalog.meta_description') }}</label>
+                                    <textarea class="form-control" name="meta_description" id="meta_description" rows="3"></textarea>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <nav id="products-pagination" class="d-flex justify-content-between align-items-center mt-3 d-none" aria-label="Products pagination">
-                        <small class="text-muted" id="products-pagination-info"></small>
-                        <ul class="pagination pagination-sm mb-0" id="products-pagination-nav"></ul>
-                    </nav>
+
+                    <div class="accordion-item store-scope-dependent" id="card-custom-fields">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryCustomFieldsSection" aria-expanded="false" aria-controls="categoryCustomFieldsSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.custom_fields') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categoryCustomFieldsSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <button type="button" class="btn btn-sm btn-light-info d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#custom-fields-info-modal" title="{{ __('catalog::catalog.custom_fields_info_title') }}">
+                                        <i class="ki-duotone ki-information-5 fs-5 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
+                                        {{ __('catalog::catalog.custom_fields_info_title') }}
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-light-primary" id="btn-add-custom-field">
+                                        <i class="ki-duotone ki-plus fs-5"></i>{{ __('catalog::catalog.add_custom_field') }}
+                                    </button>
+                                </div>
+                                <div id="custom-fields-list" class="mb-0"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item store-scope-dependent" id="card-history">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryHistorySection" aria-expanded="false" aria-controls="categoryHistorySection">
+                                <span class="accordion-title">{{ __('catalog::catalog.history') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categoryHistorySection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <div id="category-revisions-list" class="list-group list-group-flush">
+                                    <p class="text-muted small mb-0" id="revisions-placeholder">{{ __('catalog::catalog.no_revisions_yet') }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item store-scope-dependent" id="card-redirects">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryRedirectsSection" aria-expanded="false" aria-controls="categoryRedirectsSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.redirects_301') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categoryRedirectsSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <div id="category-redirects-list" class="list-group list-group-flush">
+                                    <p class="text-muted small mb-0" id="redirects-placeholder">{{ __('catalog::catalog.no_redirects_yet') }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryProductsSection" aria-expanded="false" aria-controls="categoryProductsSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.products_in_category') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categoryProductsSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <div class="d-flex gap-2 flex-wrap mb-3">
+                                    <div class="input-group input-group-sm" style="width: 200px;">
+                                        <span class="input-group-text"><i class="ki-duotone ki-magnifier fs-5"><span class="path1"></span><span class="path2"></span></i></span>
+                                        <input type="text" class="form-control" id="products-list-search" placeholder="{{ __('catalog::catalog.search_products_placeholder') }}" aria-label="{{ __('catalog::catalog.search_products_placeholder') }}">
+                                    </div>
+                                    <button type="button" class="action-default primary" id="btn-add-product">{{ __('catalog::catalog.add_product') }}</button>
+                                </div>
+                                <div id="products-list" class="table-responsive">
+                                    <table class="table table-row-dashed align-middle gs-0 gy-3">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 40px"></th>
+                                                <th>{{ __('catalog::catalog.product_name') }}</th>
+                                                <th>{{ __('catalog::catalog.sku') }}</th>
+                                                <th>{{ __('catalog::catalog.type') }}</th>
+                                                <th class="text-end">{{ __('catalog::catalog.price') }}</th>
+                                                <th class="text-end" style="width: 80px">{{ __('catalog::catalog.position') }}</th>
+                                                <th class="text-end" style="width: 90px"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="products-tbody"></tbody>
+                                    </table>
+                                    <p id="products-empty" class="text-muted py-4 d-none">{{ __('catalog::catalog.no_products_in_category') }}</p>
+                                </div>
+                                <nav id="products-pagination" class="d-flex justify-content-between align-items-center mt-3 d-none" aria-label="Products pagination">
+                                    <small class="text-muted" id="products-pagination-info"></small>
+                                    <ul class="pagination pagination-sm mb-0" id="products-pagination-nav"></ul>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -335,7 +390,7 @@
 </div>
 
 {{-- Toast container for delete Undo --}}
-<div class="toast-container position-fixed bottom-0 end-0 p-3" id="category-toast-container"></div>
+<div class="toast-container position-fixed top-0 end-0 p-3" id="category-toast-container"></div>
 
 {{-- HTML templates for XSS-safe rendering (Plan 2.3) --}}
 <template id="product-row-tpl">

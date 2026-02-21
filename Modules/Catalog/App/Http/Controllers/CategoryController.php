@@ -309,14 +309,18 @@ class CategoryController extends Controller
         return response()->json(['redirects' => $audits]);
     }
 
-    public function revisions(Category $category): JsonResponse
+    public function revisions(Request $request, Category $category): JsonResponse
     {
         $this->authorize('view', $category);
-        $activities = $category->activity()
+        $perPage = min(50, max(5, (int) $request->query('per_page', 10)));
+        $page = max(1, (int) $request->query('page', 1));
+
+        $query = $category->activities()
             ->with('causer:id,name')
-            ->orderByDesc('created_at')
-            ->limit(50)
-            ->get()
+            ->orderByDesc('created_at');
+
+        $total = $query->count();
+        $activities = $query->skip(($page - 1) * $perPage)->take($perPage)->get()
             ->map(function ($a) {
                 return [
                     'id' => $a->id,
@@ -327,7 +331,15 @@ class CategoryController extends Controller
                 ];
             });
 
-        return response()->json(['revisions' => $activities]);
+        return response()->json([
+            'revisions' => $activities,
+            'meta' => [
+                'total' => $total,
+                'page' => $page,
+                'per_page' => $perPage,
+                'has_more' => ($page * $perPage) < $total,
+            ],
+        ]);
     }
 
     public function move(Request $request, Category $category): JsonResponse
