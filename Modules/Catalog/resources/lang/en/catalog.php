@@ -111,6 +111,17 @@ return [
     'redirect_no' => 'No',
     'preview_category' => 'Preview',
     'category_url' => 'Category URL',
+    'rename_success' => 'Category renamed successfully',
+    'delete_undo' => 'Undo',
+    'restore_success' => 'Category restored',
+    'export_tree' => 'Export JSON',
+    'import_tree' => 'Import JSON',
+    'import_tree_hint' => 'Paste JSON array of categories. Format: [{"name":"Name","children":[]}]',
+    'duplicate_with_children' => 'Duplicate with subcategories',
+    'duplicate_parent_only' => 'Duplicate parent only',
+    'bulk_enable' => 'Enable',
+    'bulk_disable' => 'Disable',
+    'bulk_delete' => 'Delete',
 
     // Brands
     'brands' => 'Brands',

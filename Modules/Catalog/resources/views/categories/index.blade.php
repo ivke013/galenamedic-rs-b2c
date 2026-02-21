@@ -45,6 +45,7 @@
 </div>
 
 @include('catalog::categories.partials._product-picker-modal')
+@include('catalog::categories.partials._import-tree-modal')
 @php
     $categoriesConfig = [
         'urls' => [
@@ -56,6 +57,11 @@
             'mediaUpload' => url(route('media.upload')),
             'productsSearch' => route('catalog.products.search'),
             'storefrontUrl' => route('storefront.url', ['path' => '__PATH__']),
+            'exportTree' => route('catalog.categories.export-tree'),
+            'importTree' => route('catalog.categories.import-tree'),
+            'bulkAction' => route('catalog.categories.bulk-action'),
+            'restore' => url('admin/catalog/categories/restore'),
+            'duplicateWithOptions' => route('catalog.categories.duplicate-with-options'),
         ],
         'defaultCategoryId' => $defaultCategoryId ?? null,
         'locale' => app()->getLocale(),
@@ -95,6 +101,16 @@
             'enterProductId' => __('catalog::catalog.enter_product_id'),
             'search_products_hint' => __('catalog::catalog.search_products_hint'),
             'removeProductConfirm' => __('catalog::catalog.remove_product_confirm'),
+            'renameSuccess' => __('catalog::catalog.rename_success'),
+            'deleteUndo' => __('catalog::catalog.delete_undo'),
+            'restoreSuccess' => __('catalog::catalog.restore_success'),
+            'exportTree' => __('catalog::catalog.export_tree'),
+            'importTree' => __('catalog::catalog.import_tree'),
+            'duplicateWithChildren' => __('catalog::catalog.duplicate_with_children'),
+            'duplicateParentOnly' => __('catalog::catalog.duplicate_parent_only'),
+            'bulkEnable' => __('catalog::catalog.bulk_enable'),
+            'bulkDisable' => __('catalog::catalog.bulk_disable'),
+            'bulkDelete' => __('catalog::catalog.bulk_delete'),
         ],
     ];
 @endphp
@@ -118,6 +134,16 @@
                     <button type="button" class="btn btn-icon btn-sm btn-light-primary" id="btn-add-sub" disabled data-bs-toggle="tooltip" title="{{ __('catalog::catalog.add_subcategory') }}"><i class="ki-duotone ki-element-plus fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i></button>
                     <button type="button" class="btn btn-icon btn-sm btn-light" id="btn-collapse" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.collapse_all') }}"><i class="ki-duotone ki-double-up fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
                     <button type="button" class="btn btn-icon btn-sm btn-light" id="btn-expand" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.expand_all') }}"><i class="ki-duotone ki-double-down fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
+                    <button type="button" class="btn btn-sm btn-light" id="btn-export-tree" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.export_tree') }}"><i class="ki-duotone ki-file-down fs-5 me-1"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.export_tree') }}</button>
+                    <button type="button" class="btn btn-sm btn-light" id="btn-import-tree" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.import_tree') }}"><i class="ki-duotone ki-file-up fs-5 me-1"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.import_tree') }}</button>
+                </div>
+            </div>
+            <div id="category-bulk-actions" class="card-body py-2 border-top d-none">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="small text-muted" id="bulk-selected-count"></span>
+                    <button type="button" class="btn btn-sm btn-success" id="bulk-enable">{{ __('catalog::catalog.bulk_enable') }}</button>
+                    <button type="button" class="btn btn-sm btn-warning" id="bulk-disable">{{ __('catalog::catalog.bulk_disable') }}</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="bulk-delete">{{ __('catalog::catalog.bulk_delete') }}</button>
                 </div>
             </div>
             <div class="card-body pt-0 overflow-auto">
@@ -282,7 +308,11 @@
             <div class="card card-flush mb-5">
                 <div class="card-header">
                     <h3 class="card-title">{{ __('catalog::catalog.products_in_category') }}</h3>
-                    <div class="card-toolbar">
+                    <div class="card-toolbar d-flex gap-2 flex-wrap">
+                        <div class="input-group input-group-sm" style="width: 200px;">
+                            <span class="input-group-text"><i class="ki-duotone ki-magnifier fs-5"><span class="path1"></span><span class="path2"></span></i></span>
+                            <input type="text" class="form-control" id="products-list-search" placeholder="{{ __('catalog::catalog.search_products_placeholder') }}" aria-label="{{ __('catalog::catalog.search_products_placeholder') }}">
+                        </div>
                         <button type="button" class="action-default primary" id="btn-add-product">{{ __('catalog::catalog.add_product') }}</button>
                     </div>
                 </div>
@@ -301,6 +331,10 @@
                         </table>
                         <p id="products-empty" class="text-muted py-4 d-none">{{ __('catalog::catalog.no_products_in_category') }}</p>
                     </div>
+                    <nav id="products-pagination" class="d-flex justify-content-between align-items-center mt-3 d-none" aria-label="Products pagination">
+                        <small class="text-muted" id="products-pagination-info"></small>
+                        <ul class="pagination pagination-sm mb-0" id="products-pagination-nav"></ul>
+                    </nav>
                 </div>
             </div>
 

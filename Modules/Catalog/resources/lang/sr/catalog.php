@@ -111,6 +111,17 @@ return [
     'redirect_no' => 'Ne',
     'preview_category' => 'Pregled',
     'category_url' => 'URL kategorije',
+    'rename_success' => 'Kategorija preimenovana',
+    'delete_undo' => 'Poništi',
+    'restore_success' => 'Kategorija vraćena',
+    'export_tree' => 'Izvoz JSON',
+    'import_tree' => 'Uvoz JSON',
+    'import_tree_hint' => 'Nalepite JSON niz kategorija. Format: [{"name":"Naziv","children":[]}]',
+    'duplicate_with_children' => 'Dupliciraj sa podkategorijama',
+    'duplicate_parent_only' => 'Samo roditelj',
+    'bulk_enable' => 'Omogući',
+    'bulk_disable' => 'Onemogući',
+    'bulk_delete' => 'Obriši',
 
     // Brands
     'brands' => 'Brendovi',
