@@ -14,6 +14,7 @@
 
 #category-content-inner {
     transition: filter 0.2s;
+    padding-left: 1.25rem;
 }
 
 #category-content-wrapper.content-loading #category-content-inner {
@@ -40,18 +41,30 @@
 #categories-resizable {
     display: flex;
     min-height: 500px;
+    max-height: calc(100vh - 140px);
 }
 
 #category-tree-wrapper {
     flex: 0 0 auto;
     min-width: 320px;
     max-width: 70%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+#category-tree-wrapper .card {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
 }
 
 #category-tree-wrapper .card-body {
     overflow-x: auto;
     overflow-y: auto;
-    min-height: 450px;
+    flex: 1;
+    min-height: 0;
 }
 
 #category-tree-resizer {
@@ -94,7 +107,16 @@
 #category-form-wrapper {
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
+}
+
+#category-form-wrapper #category-content-wrapper {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 /* --- Slug field & store scope dependent blocks --- */
@@ -164,4 +186,18 @@
 #category-breadcrumb-nav .breadcrumb-item.active {
     color: var(--bs-gray-900);
     font-weight: 600;
+}
+
+/* --- Darker top bar buttons (Export, Preview) --- */
+#tree-export-dropdown,
+#btn-preview-category {
+    background-color: #dee2e6 !important;
+    border-color: #495057 !important;
+    color: #212529 !important;
+}
+#tree-export-dropdown:hover:not(:disabled),
+#btn-preview-category:hover:not(:disabled) {
+    background-color: #ced4da !important;
+    border-color: #343a40 !important;
+    color: #000 !important;
 }

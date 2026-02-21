@@ -26,9 +26,9 @@
 @endsection
 
 @section('content')
-{{-- Scope bar: store selector + Save --}}
+{{-- Top bar: scope (left), actions (right) --}}
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 py-3 px-4 mb-4 bg-body border border-gray-200 border-dashed rounded">
-    <div class="d-flex align-items-center gap-2 flex-wrap">
+    <div class="d-flex align-items-center gap-2">
         <span class="fw-bold text-gray-700">{{ __('catalog::catalog.scope') }}:</span>
         <select class="form-select form-select-sm" style="width: auto; min-width: 180px" id="scope-store">
             <option value="">{{ __('catalog::catalog.all_store_views') }}</option>
@@ -39,9 +39,25 @@
         <span class="btn btn-icon btn-sm btn-light-primary" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.scope_help') }}" aria-label="{{ __('catalog::catalog.scope_help') }}">
             <i class="ki-duotone ki-information-5 fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
         </span>
-        <small class="text-muted">{{ __('catalog::catalog.scope_edit_hint') }}</small>
     </div>
-    <button type="button" class="action-default primary" id="btn-save-scope">{{ __('catalog::catalog.save') }}</button>
+    <div class="d-flex gap-2 align-items-center">
+        <button type="button" class="action-default primary" id="btn-save-scope">{{ __('catalog::catalog.save') }}</button>
+        <button type="button" class="action-secondary" id="btn-delete-category">{{ __('catalog::catalog.delete') }}</button>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="tree-export-dropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="ki-duotone ki-file-down fs-5 me-1"><span class="path1"></span><span class="path2"></span></i>
+                {{ __('catalog::catalog.export_import') }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="tree-export-dropdown">
+                <li><a class="dropdown-item" href="#" id="btn-export-tree"><i class="ki-duotone ki-file-down fs-5 me-2"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.export_tree') }}</a></li>
+                <li><a class="dropdown-item" href="#" id="btn-import-tree"><i class="ki-duotone ki-file-up fs-5 me-2"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.import_tree') }}</a></li>
+            </ul>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-preview-category" disabled data-bs-toggle="tooltip" title="{{ __('catalog::catalog.preview_category') }}">
+            <i class="ki-duotone ki-eye fs-5 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
+            {{ __('catalog::catalog.preview_category') }}
+        </button>
+    </div>
 </div>
 
 @include('catalog::categories.partials._product-picker-modal')
@@ -59,7 +75,6 @@
             'storefrontUrl' => route('storefront.url', ['path' => '__PATH__']),
             'exportTree' => route('catalog.categories.export-tree'),
             'importTree' => route('catalog.categories.import-tree'),
-            'bulkAction' => route('catalog.categories.bulk-action'),
             'duplicateWithOptions' => route('catalog.categories.duplicate-with-options'),
         ],
         'defaultCategoryId' => $defaultCategoryId ?? null,
@@ -78,6 +93,9 @@
             'cancel' => __('catalog::catalog.cancel'),
             'contextDelete' => __('catalog::catalog.context_delete'),
             'deleteConfirm' => __('catalog::catalog.delete_confirm'),
+            'deleteConfirmSubcategories' => __('catalog::catalog.delete_confirm_subcategories'),
+            'deleteSuccess' => __('catalog::catalog.delete_success'),
+            'cannotDeleteHasProducts' => __('catalog::catalog.cannot_delete_has_products'),
             'reorderConfirm' => __('catalog::catalog.reorder_confirm'),
             'moveConfirmDetail' => __('catalog::catalog.move_confirm_detail'),
             'moveSuccess' => __('catalog::catalog.move_success'),
@@ -95,10 +113,14 @@
             'redirectCreated' => __('catalog::catalog.redirect_created'),
             'savedNoRedirect' => __('catalog::catalog.saved_no_redirect'),
             'loading' => __('catalog::catalog.loading'),
+            'saving' => __('catalog::catalog.saving'),
+            'deleting' => __('catalog::catalog.deleting'),
             'mediaUploaded' => __('media::media.uploaded'),
             'mediaUploadError' => __('media::media.upload_error'),
             'enterProductId' => __('catalog::catalog.enter_product_id'),
             'search_products_hint' => __('catalog::catalog.search_products_hint'),
+            'viewProduct' => __('catalog::catalog.view_product'),
+            'previewInStorefront' => __('catalog::catalog.preview_in_storefront'),
             'removeProductConfirm' => __('catalog::catalog.remove_product_confirm'),
             'renameConfirm' => __('catalog::catalog.rename_confirm'),
             'renameSuccess' => __('catalog::catalog.rename_success'),
@@ -108,10 +130,8 @@
             'importTree' => __('catalog::catalog.import_tree'),
             'duplicateWithChildren' => __('catalog::catalog.duplicate_with_children'),
             'duplicateParentOnly' => __('catalog::catalog.duplicate_parent_only'),
-            'bulkEnable' => __('catalog::catalog.bulk_enable'),
-            'bulkDisable' => __('catalog::catalog.bulk_disable'),
-            'bulkDelete' => __('catalog::catalog.bulk_delete'),
-            'categoriesSelected' => __('catalog::catalog.categories_selected'),
+            'previewCategory' => __('catalog::catalog.preview_category'),
+            'noPreview' => __('catalog::catalog.no_preview'),
         ],
     ];
 @endphp
@@ -120,31 +140,25 @@
     {{-- Left: Category tree (resizable) --}}
     <div id="category-tree-wrapper" class="mb-0">
         <div class="card card-flush h-100">
-            <div class="card-header flex-column align-items-stretch gap-2">
-                <h3 class="card-title">{{ __('catalog::catalog.category_tree') }}</h3>
-                <div class="card-toolbar flex-wrap gap-1">
-                    <div class="input-group input-group-sm" style="width: 180px;">
+            <div class="card-header flex-wrap align-items-center gap-2 py-3">
+                <h3 class="card-title mb-0">{{ __('catalog::catalog.category_tree') }}</h3>
+                <div class="card-toolbar d-flex flex-wrap align-items-center gap-2 ms-auto">
+                    <div class="input-group input-group-sm" style="width: 200px;">
                         <span class="input-group-text"><i class="ki-duotone ki-magnifier fs-5"><span class="path1"></span><span class="path2"></span></i></span>
                         <input type="text" class="form-control" id="category-tree-search" placeholder="{{ __('catalog::catalog.search_categories') }}" aria-label="{{ __('catalog::catalog.search_categories') }}">
                     </div>
-                    <div class="form-check form-check-sm form-check-custom form-check-solid">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-light-primary" id="btn-add-root" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.add_root_category') }}"><i class="ki-duotone ki-plus fs-5"></i></button>
+                        <button type="button" class="btn btn-light-primary" id="btn-add-sub" disabled data-bs-toggle="tooltip" title="{{ __('catalog::catalog.add_subcategory') }}"><i class="ki-duotone ki-element-plus fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i></button>
+                    </div>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-light" id="btn-collapse" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.collapse_all') }}"><i class="ki-duotone ki-double-up fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
+                        <button type="button" class="btn btn-light" id="btn-expand" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.expand_all') }}"><i class="ki-duotone ki-double-down fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
+                    </div>
+                    <div class="form-check form-check-sm form-check-custom form-check-solid mb-0">
                         <input class="form-check-input" type="checkbox" id="toggle-drag-drop" checked>
                         <label class="form-check-label text-gray-600 small" for="toggle-drag-drop">{{ __('catalog::catalog.enable_drag_drop') }}</label>
                     </div>
-                    <button type="button" class="btn btn-icon btn-sm btn-light-primary" id="btn-add-root" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.add_root_category') }}"><i class="ki-duotone ki-plus fs-5"><span class="path1"></span><span class="path2"></span></i></button>
-                    <button type="button" class="btn btn-icon btn-sm btn-light-primary" id="btn-add-sub" disabled data-bs-toggle="tooltip" title="{{ __('catalog::catalog.add_subcategory') }}"><i class="ki-duotone ki-element-plus fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i></button>
-                    <button type="button" class="btn btn-icon btn-sm btn-light" id="btn-collapse" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.collapse_all') }}"><i class="ki-duotone ki-double-up fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
-                    <button type="button" class="btn btn-icon btn-sm btn-light" id="btn-expand" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.expand_all') }}"><i class="ki-duotone ki-double-down fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
-                    <button type="button" class="btn btn-sm btn-light" id="btn-export-tree" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.export_tree') }}"><i class="ki-duotone ki-file-down fs-5 me-1"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.export_tree') }}</button>
-                    <button type="button" class="btn btn-sm btn-light" id="btn-import-tree" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.import_tree') }}"><i class="ki-duotone ki-file-up fs-5 me-1"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.import_tree') }}</button>
-                </div>
-            </div>
-            <div id="category-bulk-actions" class="card-body py-2 border-top d-none">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="small text-muted" id="bulk-selected-count"></span>
-                    <button type="button" class="btn btn-sm btn-success" id="bulk-enable">{{ __('catalog::catalog.bulk_enable') }}</button>
-                    <button type="button" class="btn btn-sm btn-warning" id="bulk-disable">{{ __('catalog::catalog.bulk_disable') }}</button>
-                    <button type="button" class="btn btn-sm btn-danger" id="bulk-delete">{{ __('catalog::catalog.bulk_delete') }}</button>
                 </div>
             </div>
             <div class="card-body pt-0 overflow-auto">
@@ -157,7 +171,10 @@
     <div id="category-form-wrapper" class="mb-0">
         <div id="category-content-wrapper">
             <div id="category-content-overlay" aria-hidden="true">
-                <div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ __('catalog::catalog.loading') }}</span></div>
+                <div class="d-flex flex-column align-items-center gap-2">
+                    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ __('catalog::catalog.loading') }}</span></div>
+                    <span id="category-content-overlay-msg" class="text-gray-700 fw-semibold small"></span>
+                </div>
             </div>
             <div id="category-content-inner">
         <form id="category-form" class="d-none">
@@ -174,6 +191,15 @@
                 <ol id="category-breadcrumb-nav" class="mb-0 list-unstyled d-flex flex-wrap align-items-center">
                 </ol>
             </nav>
+            <div id="category-root-stores-info" class="mb-4 d-none">
+                <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
+                    <span class="fw-semibold">{{ __('catalog::catalog.root_category') }}:</span>
+                    <span id="category-root-name">—</span>
+                    <span class="mx-1">|</span>
+                    <span class="fw-semibold">{{ __('catalog::catalog.shown_in_stores') }}:</span>
+                    <span id="category-stores-list">—</span>
+                </div>
+            </div>
 
             <div class="card card-flush mb-5">
                 <div class="card-header">
@@ -201,21 +227,8 @@
                         <label class="form-label">{{ __('catalog::catalog.slug') }}</label>
                         <input type="text" class="form-control" name="slug" id="slug" placeholder="">
                         <div id="slug-feedback" class="feedback d-none"></div>
-                        <div id="category-url-display" class="mt-2 d-none">
-                            <small class="text-muted d-block mb-1">{{ __('catalog::catalog.category_url') }}:</small>
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                <code id="category-url-text" class="small text-break">/</code>
-                                <a id="category-preview-link" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-light-primary" style="display:none">
-                                    <i class="ki-duotone ki-eye fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
-                                    {{ __('catalog::catalog.preview_category') }}
-                                </a>
-                            </div>
-                        </div>
                     </div>
                     <p id="store-scope-hint" class="text-muted small mt-3 d-none">{{ __('catalog::catalog.scope_select_store_hint') }}</p>
-                    <div class="mt-5">
-                        <p class="text-muted small mb-0">{{ __('catalog::catalog.magento_style_hint') }}</p>
-                    </div>
                 </div>
             </div>
 
@@ -324,8 +337,11 @@
                                 <tr>
                                     <th style="width: 40px"></th>
                                     <th>{{ __('catalog::catalog.product_name') }}</th>
+                                    <th>{{ __('catalog::catalog.sku') }}</th>
+                                    <th>{{ __('catalog::catalog.type') }}</th>
+                                    <th class="text-end">{{ __('catalog::catalog.price') }}</th>
                                     <th class="text-end" style="width: 80px">{{ __('catalog::catalog.position') }}</th>
-                                    <th class="text-end" style="width: 80px"></th>
+                                    <th class="text-end" style="width: 90px"></th>
                                 </tr>
                             </thead>
                             <tbody id="products-tbody"></tbody>
@@ -339,10 +355,6 @@
                 </div>
             </div>
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="action-default primary">{{ __('catalog::catalog.save') }}</button>
-                <button type="button" class="btn btn-danger" id="btn-delete-category" style="display:none">{{ __('catalog::catalog.delete') }}</button>
-            </div>
         </form>
         <div id="no-category-selected" class="text-center text-muted py-10">
             <i class="ki-duotone ki-folder-down fs-3x text-gray-400 mb-3"><span class="path1"></span><span class="path2"></span></i>
@@ -363,9 +375,8 @@
 --}}
 @push('vendor-scripts')
 <script src="{{ asset('admin-default/assets/plugins/custom/jstree/jstree.bundle.js') }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/jstree@3.3.15/dist/jstree.checkbox.min.js"></script>
 <script src="{{ asset('admin-default/assets/plugins/custom/draggable/draggable.bundle.js') }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="{{ asset('modules/catalog/js/sortable.min.js') }}"></script>
 <script src="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.js') }}"></script>
 @endpush
 

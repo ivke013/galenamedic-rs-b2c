@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Catalog\App\Services\CategoryService;
 use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
@@ -80,11 +81,15 @@ class CategoryController extends Controller
         if ($storeId) {
             $store = Store::find($storeId);
             $rootCategory = $store?->rootCategory;
+            if ($rootCategory) {
+                $rootCategory->loadCount('products');
+            }
             $roots = $rootCategory
                 ? collect([$rootCategory])
                 : collect();
         } else {
             $roots = Category::with('children')
+                ->withCount('products')
                 ->whereNull('parent_id')
                 ->orderBy('id')
                 ->get();
@@ -101,7 +106,9 @@ class CategoryController extends Controller
     protected function loadChildrenRecursive(Category $category, ?int $storeId): void
     {
         if ($storeId) {
-            $children = Category::where('parent_id', $category->id)->get();
+            $children = Category::withCount('products')
+                ->where('parent_id', $category->id)
+                ->get();
             $positions = DB::table('category_store')
                 ->where('store_id', $storeId)
                 ->whereIn('category_id', $children->pluck('id'))
@@ -110,7 +117,7 @@ class CategoryController extends Controller
             $category->setRelation('children', $children);
         } else {
             $category->load(['children' => function ($q) {
-                $q->orderBy('id');
+                $q->withCount('products')->orderBy('id');
             }]);
         }
         foreach ($category->children as $child) {
@@ -124,9 +131,11 @@ class CategoryController extends Controller
             $currentRootId = $isRoot ? $cat->id : $rootId;
             $hasChildren = $cat->relationLoaded('children') && $cat->children->isNotEmpty();
             $nodeType = $isRoot ? 'root' : ($hasChildren ? 'folder' : 'default');
+            $count = (int) ($cat->products_count ?? 0);
+            $text = $cat->name . ' (' . $count . ')';
             $node = [
                 'id' => (string) $cat->id,
-                'text' => $cat->name,
+                'text' => $text,
                 'type' => $nodeType,
                 'state' => ['opened' => $isRoot],
                 'li_attr' => [
@@ -158,8 +167,22 @@ class CategoryController extends Controller
             }
         }
         $storeIds = [];
+        $rootCategory = null;
+        $storesInTree = [];
         try {
             $storeIds = $this->categoryService->getStoreIdsForCategoryTree($category);
+            $root = $this->categoryService->getTreeRootForCategory($category);
+            if ($root) {
+                $rootCategory = ['id' => $root->id, 'name' => $root->name];
+                $storesInTree = Store::query()
+                    ->where('root_category_id', $root->id)
+                    ->where('is_active', true)
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                    ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])
+                    ->values()
+                    ->all();
+            }
         } catch (\Throwable $e) {
         }
 
@@ -171,6 +194,8 @@ class CategoryController extends Controller
             'id' => $category->id,
             'parent_id' => $category->parent_id,
             'breadcrumb' => $breadcrumb,
+            'root_category' => $rootCategory,
+            'stores_in_tree' => $storesInTree,
             'name' => $category->name,
             'store_ids' => $storeIds,
             'slug' => $slug,
@@ -185,11 +210,30 @@ class CategoryController extends Controller
             'sort_by' => $pivot?->sort_by ?? 'position',
             'meta_title' => $pivot?->meta_title ?? '',
             'meta_description' => $pivot?->meta_description ?? '',
-            'products' => $category->products->map(fn (Product $p) => [
-                'id' => $p->id,
-                'name' => $p->getName(),
-                'position' => $p->pivot->position ?? 0,
-            ])->values(),
+            'products' => $category->products->map(function (Product $p) use ($storeId) {
+                $storeIdForUrl = $storeId ?? Store::query()->where('is_active', true)->orderBy('id')->value('id');
+                $path = $storeIdForUrl
+                    ? UrlRewrite::where('entity_type', UrlRewrite::ENTITY_PRODUCT)
+                        ->where('entity_id', $p->id)
+                        ->where('store_id', $storeIdForUrl)
+                        ->value('request_path')
+                    : null;
+                $path = $path ?: ($p->slug ?: 'p/' . $p->id);
+                $storefrontUrl = route('storefront.url', ['path' => $path]);
+                $priceFormatted = $p->price !== null ? number_format($p->price / 100, 2, ',', ' ') : '—';
+                return [
+                    'id' => $p->id,
+                    'name' => $p->getName(),
+                    'sku' => $p->sku ?? '—',
+                    'type' => $p->type ?? 'simple',
+                    'price' => $priceFormatted,
+                    'position' => $p->pivot->position ?? 0,
+                    'edit_url' => route('catalog.products.edit', $p),
+                    'storefront_url' => $storefrontUrl,
+                ];
+            })->values(),
+            'products_count' => $category->products->count(),
+            'children_count' => $category->children()->count(),
         ]);
     }
 
@@ -373,6 +417,15 @@ class CategoryController extends Controller
             return redirect()->route('catalog.categories.index')->with('error', $msg);
         }
 
+        $productsCount = $category->products()->count();
+        if ($productsCount > 0) {
+            $msg = __('catalog::catalog.cannot_delete_has_products', ['count' => $productsCount]);
+            if ($request->wantsJson()) {
+                return response()->json(['error' => $msg], 422);
+            }
+            return redirect()->route('catalog.categories.index')->with('error', $msg);
+        }
+
         $this->categoryService->delete($category);
 
         if ($request->wantsJson()) {
@@ -506,43 +559,6 @@ class CategoryController extends Controller
             }
         }
         return $count;
-    }
-
-    public function bulkAction(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'action' => 'required|in:enable,disable,delete',
-            'ids' => 'required|array',
-            'ids.*' => 'integer|exists:categories,id',
-        ]);
-        $ids = array_map('intval', $validated['ids']);
-        $storeId = $request->input('store_id') ? (int) $request->input('store_id') : null;
-        $affected = 0;
-        foreach ($ids as $id) {
-            $cat = Category::find($id);
-            if (!$cat || $cat->is_default || $cat->parent_id === null) {
-                continue;
-            }
-            if ($validated['action'] === 'enable') {
-                foreach ($cat->stores as $store) {
-                    $sid = $store->id;
-                    if ($storeId && $sid !== $storeId) continue;
-                    $cat->stores()->updateExistingPivot($sid, ['is_active' => true]);
-                    $affected++;
-                }
-            } elseif ($validated['action'] === 'disable') {
-                foreach ($cat->stores as $store) {
-                    $sid = $store->id;
-                    if ($storeId && $sid !== $storeId) continue;
-                    $cat->stores()->updateExistingPivot($sid, ['is_active' => false]);
-                    $affected++;
-                }
-            } elseif ($validated['action'] === 'delete') {
-                $this->categoryService->delete($cat);
-                $affected++;
-            }
-        }
-        return response()->json(['done' => true, 'affected' => $affected]);
     }
 
     public function duplicateWithOptions(Request $request): JsonResponse

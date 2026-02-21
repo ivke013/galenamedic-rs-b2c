@@ -337,13 +337,16 @@ class CategoryService
     }
 
     /**
-     * Delete category
-     * 
+     * Delete category and all its descendants (recursive).
+     *
      * @param Category $category Category instance
      * @return bool
      */
     public function delete(Category $category): bool
     {
+        foreach ($category->children()->get() as $child) {
+            $this->delete($child);
+        }
         $categoryId = $category->id;
         $this->urlRewriteService->deleteForEntity(UrlRewrite::ENTITY_CATEGORY, $categoryId);
         $deleted = $category->delete();

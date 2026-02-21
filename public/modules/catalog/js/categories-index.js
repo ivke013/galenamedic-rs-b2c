@@ -37,9 +37,8 @@
         var productsSearchUrl = urls.productsSearch || '';
         var exportTreeUrl = urls.exportTree || '';
         var importTreeUrl = urls.importTree || '';
-        var bulkActionUrl = urls.bulkAction || '';
-        var restoreBaseUrl = urls.restore || '';
         var duplicateWithOptionsUrl = urls.duplicateWithOptions || '';
+        var storefrontUrlTemplate = urls.storefrontUrl || '';
         var defaultCategoryId = cfg.defaultCategoryId != null ? cfg.defaultCategoryId : null;
         var locale = cfg.locale || 'en';
         var t = cfg.t || {};
@@ -86,6 +85,7 @@
 
     /* --- Main category logic --- */
     var selectedNodeId = null;
+    var currentPreviewUrl = null;
     var categoryForm = document.getElementById('category-form');
     var noSelected = document.getElementById('no-category-selected');
     var contentWrapper = document.getElementById('category-content-wrapper');
@@ -105,22 +105,30 @@
         return '';
     }
 
-    function setContentLoading(loading) {
+    function setContentLoading(loading, message) {
         if (!contentWrapper || !contentOverlay) return;
+        var msgEl = document.getElementById('category-content-overlay-msg');
         if (loading) {
             contentWrapper.classList.add('content-loading');
             contentOverlay.classList.add('loading');
             contentOverlay.setAttribute('aria-hidden', 'false');
+            if (msgEl) msgEl.textContent = message || (t.loading || 'Loading...');
         } else {
             contentWrapper.classList.remove('content-loading');
             contentOverlay.classList.remove('loading');
             contentOverlay.setAttribute('aria-hidden', 'true');
+            if (msgEl) msgEl.textContent = '';
         }
     }
 
     function showForm(show) {
         if (categoryForm) categoryForm.classList.toggle('d-none', !show);
         if (noSelected) noSelected.classList.toggle('d-none', show);
+        if (!show) {
+            currentPreviewUrl = null;
+            var btnPreview = document.getElementById('btn-preview-category');
+            if (btnPreview) btnPreview.disabled = true;
+        }
     }
 
     function updateStoreScopeFields() {
@@ -319,27 +327,30 @@
                     if (bc) bc.classList.add('d-none');
                 }
 
+                var rootStoresInfo = document.getElementById('category-root-stores-info');
+                var rootNameEl = document.getElementById('category-root-name');
+                var storesListEl = document.getElementById('category-stores-list');
+                if (rootStoresInfo && rootNameEl && storesListEl) {
+                    var root = data.root_category;
+                    var stores = data.stores_in_tree || [];
+                    if (root && root.name) {
+                        rootNameEl.textContent = root.name;
+                        storesListEl.textContent = stores.length ? stores.map(function(s) { return s.name || ''; }).filter(Boolean).join(', ') : '—';
+                        rootStoresInfo.classList.remove('d-none');
+                    } else {
+                        rootStoresInfo.classList.add('d-none');
+                    }
+                }
+
                 document.getElementById('slug').value = data.slug || '';
                 originalSlug = (data.slug && String(data.slug).trim()) || null;
                 slugManuallyEdited = false;
                 slugAlreadySaved = !!(data.slug && String(data.slug).trim());
                 clearSlugFeedback();
-                var urlDisplay = document.getElementById('category-url-display');
-                var urlText = document.getElementById('category-url-text');
-                var previewLink = document.getElementById('category-preview-link');
-                if (urlDisplay && urlText) {
-                    var slugPath = (data.slug && String(data.slug).trim()) ? String(data.slug).trim() : '';
-                    if (slugPath) {
-                        urlDisplay.classList.remove('d-none');
-                        urlText.textContent = '/' + slugPath;
-                        if (previewLink && data.preview_url) {
-                            previewLink.href = data.preview_url;
-                            previewLink.style.display = '';
-                        } else if (previewLink) previewLink.style.display = 'none';
-                    } else {
-                        urlDisplay.classList.add('d-none');
-                        if (previewLink) previewLink.style.display = 'none';
-                    }
+                currentPreviewUrl = data.preview_url || null;
+                var btnPreview = document.getElementById('btn-preview-category');
+                if (btnPreview) {
+                    btnPreview.disabled = !currentPreviewUrl;
                 }
 
                 document.getElementById('enabled').checked = data.enabled;
@@ -389,7 +400,9 @@
         if (!productsSearchFilter) return allProductsInCategory;
         var q = productsSearchFilter.toLowerCase();
         return allProductsInCategory.filter(function(p) {
-            return (p.name || '').toLowerCase().indexOf(q) >= 0;
+            return (p.name || '').toLowerCase().indexOf(q) >= 0 ||
+                (p.sku || '').toLowerCase().indexOf(q) >= 0 ||
+                (p.type || '').toLowerCase().indexOf(q) >= 0;
         });
     }
 
@@ -409,10 +422,17 @@
             var tr = document.createElement('tr');
             tr.dataset.productId = p.id;
             var pos = allProductsInCategory.findIndex(function(x) { return x.id === p.id; });
-            tr.innerHTML = '<td class="cursor-move"><i class="ki-duotone ki-row-horizontal fs-5 text-gray-400"><span class="path1"></span><span class="path2"></span></i></td><td>' +
-                (p.name || '-') + '</td><td class="text-end">' + (p.position != null ? p.position : pos) +
-                '</td><td class="text-end"><button type="button" class="btn btn-sm btn-icon btn-light-danger btn-remove-product" data-id="' + p.id +
-                '"><i class="ki-duotone ki-trash fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i></button></td>';
+            var editUrl = p.edit_url || (window.__CATEGORIES_INDEX_CONFIG__ && window.__CATEGORIES_INDEX_CONFIG__.urls ? window.__CATEGORIES_INDEX_CONFIG__.urls.categoriesBase.replace('/categories', '') + '/products/' + p.id + '/edit' : '#');
+            var storefrontUrl = p.storefront_url || '#';
+            var linkCell = editUrl !== '#' ? '<a href="' + editUrl.replace(/"/g, '&quot;') + '" class="text-primary text-hover-primary">' + (p.name || '-') + '</a>' : (p.name || '-');
+            var previewBtn = storefrontUrl !== '#' ? '<a href="' + storefrontUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" class="btn btn-sm btn-icon btn-light" data-bs-toggle="tooltip" title="' + (t.previewInStorefront || 'Preview') + '"><i class="ki-duotone ki-eye fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></a>' : '';
+            tr.innerHTML = '<td class="cursor-move"><i class="ki-duotone ki-row-horizontal fs-5 text-gray-400"><span class="path1"></span><span class="path2"></span></i></td>' +
+                '<td>' + linkCell + '</td>' +
+                '<td><code class="small">' + (p.sku || '—') + '</code></td>' +
+                '<td><span class="badge badge-light-info">' + (p.type || 'simple') + '</span></td>' +
+                '<td class="text-end">' + (p.price || '—') + '</td>' +
+                '<td class="text-end">' + (p.position != null ? p.position : pos) + '</td>' +
+                '<td class="text-end">' + previewBtn + '</td>';
             tbody.appendChild(tr);
         });
         if (empty) empty.classList.toggle('d-none', total > 0);
@@ -607,19 +627,14 @@
                 return true;
             }
         },
-        plugins: ['types', 'contextmenu', 'dnd', 'checkbox'],
-        checkbox: {
-            keep_selected_style: true,
-            tie_selection: false,
-            cascade: 'undetermined'
-        },
+        plugins: ['types', 'contextmenu', 'dnd'],
         types: {
             root: { icon: 'fa fa-sitemap' },
             folder: {},
             default: {}
         },
         contextmenu: {
-            select_node: true,
+            select_node: false,
             items: function(node) {
                 var isRoot = node.type === 'root';
                 return {
@@ -650,9 +665,14 @@
                                     .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
                                     .then(function(res) {
                                         if (res.ok && res.data && res.data.id) {
+                                            var newId = String(res.data.id);
                                             $tree.jstree('refresh');
-                                            $tree.jstree('open_node', node);
-                                            setTimeout(function() { $tree.jstree('select_node', String(res.data.id)); }, 400);
+                                            setTimeout(function() {
+                                                $tree.jstree('open_node', node);
+                                                $tree.jstree('select_node', newId);
+                                                selectedNodeId = newId;
+                                                loadCategory(newId);
+                                            }, 500);
                                         } else {
                                             var msg = res.data && res.data.errors ? Object.values(res.data.errors).flat().join(' ') : (res.data && res.data.message) || (t.saveError || 'Error');
                                             if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg }); else alert(msg);
@@ -714,6 +734,22 @@
                                     else if (r.isDenied) doDuplicate(false);
                                 });
                             } else if (confirm((t.duplicateConfirm || 'Duplicate?').replace('{name}', catName))) doDuplicate(false);
+                        }
+                    },
+                    preview: {
+                        label: t.previewCategory || 'Preview',
+                        separator_before: true,
+                        action: function(obj) {
+                            var n = $.jstree.reference(obj.reference).get_node(obj.reference);
+                            if (!n || !n.id) return;
+                            var storeId = getStoreId();
+                            var url = categoriesBaseUrl + '/' + n.id + (storeId ? '?store_id=' + storeId : '');
+                            fetch(url, { headers: { 'Accept': 'application/json' } })
+                                .then(function(r) { return r.json(); })
+                                .then(function(d) {
+                                    if (d.preview_url) window.open(d.preview_url, '_blank', 'noopener');
+                                    else if (typeof Swal !== 'undefined') Swal.fire({ icon: 'info', title: t.noPreview || 'No preview URL available for this category' });
+                                });
                         }
                     },
                     delete: {
@@ -904,43 +940,25 @@
         if (defaultCategoryId) $tree.jstree('select_node', String(defaultCategoryId));
     });
 
-    function updateBulkActionsBar() {
-        var bulkBar = document.getElementById('category-bulk-actions');
-        var countEl = document.getElementById('bulk-selected-count');
-        if (!bulkBar) return;
-        var checked = [];
-        try {
-            checked = $tree.jstree('get_checked') || [];
-        } catch (e) {}
-        var ids = checked.filter(function(id) {
-            var n = $tree.jstree('get_node', id);
-            return n && n.type !== 'root';
-        });
-        if (ids.length) {
-            bulkBar.classList.remove('d-none');
-            if (countEl) countEl.textContent = ids.length + ' ' + (t.of || 'of') + ' ' + (t.categoriesSelected || t.categories_selected || 'selected');
-        } else {
-            bulkBar.classList.add('d-none');
-        }
-        return ids;
-    }
-    $tree.on('check_node.jstree uncheck_node.jstree changed.jstree', function() { updateBulkActionsBar(); });
-
     $tree.on('select_node.jstree', function(e, data) {
+        var ev = e.originalEvent;
+        var target = ev && ev.target;
+        if (ev && ev.button === 2) {
+            /* Right-click: show context menu only, don't select - revert selection */
+            $tree.jstree('deselect_node', data.node.id);
+            if (selectedNodeId) $tree.jstree('select_node', selectedNodeId, true);
+            return;
+        }
+        if (target && typeof target.closest === 'function' && target.closest('.jstree-ocl')) {
+            /* User clicked expand/collapse icon only - don't load category, revert selection */
+            $tree.jstree('deselect_node', data.node.id);
+            if (selectedNodeId) $tree.jstree('select_node', selectedNodeId, true);
+            return;
+        }
         selectedNodeId = data.node.id;
         var btnAddSub = document.getElementById('btn-add-sub');
         if (btnAddSub) btnAddSub.disabled = false;
         loadCategory(selectedNodeId);
-    });
-
-    $tree.on('open_node.jstree', function(e, data) {
-        if (data.node && data.node.id) {
-            selectedNodeId = data.node.id;
-            var btnAddSub = document.getElementById('btn-add-sub');
-            if (btnAddSub) btnAddSub.disabled = false;
-            $tree.jstree('select_node', data.node.id, true);
-            loadCategory(selectedNodeId);
-        }
     });
 
     var btnAddRoot = document.getElementById('btn-add-root');
@@ -958,8 +976,17 @@
             })
                 .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
                 .then(function(res) {
-                    $tree.jstree('refresh');
-                    if (res.data && res.data.id) $tree.jstree('select_node', String(res.data.id));
+                    if (res.data && res.data.id) {
+                        var newId = String(res.data.id);
+                        $tree.jstree('refresh');
+                        setTimeout(function() {
+                            $tree.jstree('select_node', newId);
+                            selectedNodeId = newId;
+                            loadCategory(newId);
+                        }, 500);
+                    } else {
+                        $tree.jstree('refresh');
+                    }
                 });
         });
     }
@@ -980,9 +1007,19 @@
             })
                 .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
                 .then(function(res) {
-                    $tree.jstree('refresh');
-                    $tree.jstree('open_node', selectedNodeId);
-                    if (res.data && res.data.id) $tree.jstree('select_node', String(res.data.id));
+                    if (res.data && res.data.id) {
+                        var newId = String(res.data.id);
+                        var parentId = selectedNodeId;
+                        $tree.jstree('refresh');
+                        setTimeout(function() {
+                            $tree.jstree('open_node', parentId);
+                            $tree.jstree('select_node', newId);
+                            selectedNodeId = newId;
+                            loadCategory(newId);
+                        }, 500);
+                    } else {
+                        $tree.jstree('refresh');
+                    }
                 });
         });
     }
@@ -992,36 +1029,8 @@
     if (btnCollapse) btnCollapse.addEventListener('click', function() { $tree.jstree('close_all'); });
     if (btnExpand) btnExpand.addEventListener('click', function() { $tree.jstree('open_all'); });
 
-    function doBulkAction(action) {
-        var ids = updateBulkActionsBar();
-        if (!ids.length) return;
-        var storeId = getStoreId();
-        var body = { action: action, ids: ids, _token: csrf };
-        if (storeId) body.store_id = storeId;
-        fetch(bulkActionUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            body: JSON.stringify(body)
-        })
-            .then(function(r) { return r.json(); })
-            .then(function(d) {
-                if (d.done) {
-                    $tree.jstree('uncheck_all');
-                    $tree.jstree('refresh');
-                    if (selectedNodeId && ids.indexOf(selectedNodeId) >= 0) showForm(false);
-                }
-            });
-    }
-    document.getElementById('bulk-enable')?.addEventListener('click', function() { doBulkAction('enable'); });
-    document.getElementById('bulk-disable')?.addEventListener('click', function() { doBulkAction('disable'); });
-    document.getElementById('bulk-delete')?.addEventListener('click', function() {
-        var ids = updateBulkActionsBar();
-        if (!ids.length) return;
-        if (!confirm((t.bulkDelete || 'Delete') + ' ' + ids.length + '?')) return;
-        doBulkAction('delete');
-    });
-
-    document.getElementById('btn-export-tree')?.addEventListener('click', function() {
+    document.getElementById('btn-export-tree')?.addEventListener('click', function(e) {
+        e.preventDefault();
         if (!exportTreeUrl) return;
         var storeId = getStoreId();
         var url = exportTreeUrl + (storeId ? '?store_id=' + storeId : '');
@@ -1040,7 +1049,8 @@
     var importModal = document.getElementById('import-tree-modal');
     var importTextarea = document.getElementById('import-tree-json');
     var importError = document.getElementById('import-tree-error');
-    document.getElementById('btn-import-tree')?.addEventListener('click', function() {
+    document.getElementById('btn-import-tree')?.addEventListener('click', function(e) {
+        e.preventDefault();
         if (importModal && importTextarea) {
             importTextarea.value = '';
             if (importError) importError.textContent = '';
@@ -1167,6 +1177,13 @@
         });
     }
 
+    var btnPreviewCategory = document.getElementById('btn-preview-category');
+    if (btnPreviewCategory) {
+        btnPreviewCategory.addEventListener('click', function() {
+            if (currentPreviewUrl) window.open(currentPreviewUrl, '_blank', 'noopener');
+        });
+    }
+
     var categoryFormEl = document.getElementById('category-form');
     if (categoryFormEl) {
         categoryFormEl.addEventListener('submit', function(e) {
@@ -1184,6 +1201,7 @@
             var slugChanged = originalSlug !== null && newSlug !== '' && newSlug !== originalSlug;
             var doSubmit = function(createRedirect) {
                 if (btn) btn.disabled = true;
+                setContentLoading(true, t.saving || 'Saving...');
                 document.getElementById('form-store-id').value = getStoreId();
                 document.getElementById('create-redirect').value = createRedirect ? '1' : '0';
                 var id = document.getElementById('category-id').value;
@@ -1209,6 +1227,11 @@
                                 successMsg = t.savedNoRedirect || 'Saved (no redirect)';
                             }
                             if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: successMsg, timer: 2500, showConfirmButton: false });
+                            if (slugVal && storefrontUrlTemplate) {
+                                currentPreviewUrl = storefrontUrlTemplate.replace('__PATH__', slugVal);
+                                var bp = document.getElementById('btn-preview-category');
+                                if (bp) bp.disabled = false;
+                            }
                             $tree.jstree('refresh');
                         } else if (res.data && res.data.errors) {
                             var msg = Object.values(res.data.errors).flat().join(' ');
@@ -1229,6 +1252,7 @@
                         else alert(t.saveError || 'Error');
                     })
                     .finally(function() {
+                        setContentLoading(false);
                         var b = document.getElementById('category-form');
                         b = b ? b.querySelector('button[type="submit"]') : null;
                         if (b) b.disabled = false;
@@ -1261,48 +1285,74 @@
     }
 
     function deleteWithUndo(categoryId) {
-        if (!confirm(t.deleteConfirm || 'Delete this category?')) return;
-        var undone = false;
-        var doDelete = function() {
-            if (undone) return;
-            undone = true;
-            var fd = new FormData();
-            fd.append('_method', 'DELETE');
-            fd.append('_token', csrf);
-            fetch(categoriesBaseUrl + '/' + categoryId, {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        var storeId = getStoreId();
+        var url = categoriesBaseUrl + '/' + categoryId + (storeId ? '?store_id=' + storeId : '');
+        fetch(url, { headers: { 'Accept': 'application/json' } })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var productsCount = (data.products_count != null) ? parseInt(data.products_count, 10) : 0;
+                var childrenCount = (data.children_count != null) ? parseInt(data.children_count, 10) : 0;
+                if (productsCount > 0) {
+                    var msg = (t.cannotDeleteHasProducts || 'Cannot delete. Category has :count product(s).').replace(':count', productsCount);
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg });
+                    else alert(msg);
+                    return;
+                }
+                var doDelete = function() {
+                    setContentLoading(true, t.deleting || 'Deleting...');
+                    var fd = new FormData();
+                    fd.append('_method', 'DELETE');
+                    fd.append('_token', csrf);
+                    fetch(categoriesBaseUrl + '/' + categoryId, {
+                        method: 'POST',
+                        body: fd,
+                        headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    })
+                        .then(function(r) { return r.json(); })
+                        .then(function(d) {
+                            setContentLoading(false);
+                            if (d.deleted) {
+                                showForm(false);
+                                selectedNodeId = null;
+                                $tree.jstree('refresh');
+                                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: t.deleteSuccess || 'Deleted', timer: 2000, showConfirmButton: false });
+                            } else if (d.error) {
+                                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: d.error });
+                                else alert(d.error);
+                            }
+                        })
+                        .catch(function(err) {
+                            setContentLoading(false);
+                            var errMsg = t.saveError || 'Error';
+                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: errMsg, text: err.message || '' });
+                            else alert(errMsg);
+                        });
+                };
+                var confirmMsg = childrenCount > 0
+                    ? (t.deleteConfirmSubcategories || 'This category has :count subcategories. Continue?').replace(':count', childrenCount)
+                    : (t.deleteConfirm || 'Are you sure you want to delete this category?');
+                var confirmBtn = t.contextDelete || 'Delete';
+                var cancelBtn = t.cancel || 'Cancel';
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: confirmMsg,
+                        showCancelButton: true,
+                        confirmButtonText: confirmBtn,
+                        cancelButtonText: cancelBtn,
+                        confirmButtonColor: '#d33'
+                    }).then(function(r) {
+                        if (r.isConfirmed) doDelete();
+                    });
+                } else if (confirm(confirmMsg)) {
+                    doDelete();
+                }
             })
-                .then(function(r) { return r.json(); })
-                .then(function(d) {
-                    if (d.deleted) {
-                        showForm(false);
-                        selectedNodeId = null;
-                        $tree.jstree('refresh');
-                    } else if (d.error && typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: d.error });
-                });
-        };
-        if (typeof Swal !== 'undefined') {
-            var undoTimeoutId = setTimeout(doDelete, 5000);
-            Swal.fire({
-                icon: 'info',
-                title: t.contextDelete || 'Delete',
-                text: t.deleteUndo || 'Undo',
-                showConfirmButton: true,
-                showCancelButton: true,
-                confirmButtonText: t.deleteUndo || 'Undo',
-                cancelButtonText: t.cancel || 'OK',
-                timer: 5000,
-                timerProgressBar: true
-            }).then(function(r) {
-                clearTimeout(undoTimeoutId);
-                if (r.isConfirmed) undone = true;
-                else doDelete();
+            .catch(function(err) {
+                var msg = t.saveError || 'Error';
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg, text: err.message || '' });
+                else alert(msg);
             });
-        } else {
-            doDelete();
-        }
     }
     var btnDeleteCategory = document.getElementById('btn-delete-category');
     if (btnDeleteCategory) {
@@ -1469,23 +1519,6 @@
             }
         }
     });
-
-    var productsTbody = document.getElementById('products-tbody');
-    if (productsTbody) {
-        productsTbody.addEventListener('click', function(e) {
-            var btn = e.target.closest('.btn-remove-product');
-            if (!btn) return;
-            var productId = btn.dataset.id;
-            var cid = document.getElementById('category-id').value;
-            if (!cid || !confirm(t.removeProductConfirm || 'Remove product from category?')) return;
-            fetch(categoriesBaseUrl + '/' + cid + '/products/' + productId + '/remove', {
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-            })
-                .then(function(r) { return r.json(); })
-                .then(function(d) { if (d.removed) loadCategory(cid); });
-        });
-    }
 
     var productsListSearch = document.getElementById('products-list-search');
     if (productsListSearch) {
