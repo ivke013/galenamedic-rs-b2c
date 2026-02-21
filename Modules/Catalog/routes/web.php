@@ -54,10 +54,15 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('categories/check-slug', [CategoryController::class, 'checkSlug'])->name('categories.check-slug');
     Route::get('categories/export-tree', [CategoryController::class, 'exportTree'])->name('categories.export-tree');
     Route::post('categories/import-tree', [CategoryController::class, 'importTree'])->name('categories.import-tree');
-    Route::post('categories/bulk-action', [CategoryController::class, 'bulkAction'])->name('categories.bulk-action');
+    Route::post('categories/import-csv-preview', [CategoryController::class, 'importCsvPreview'])->name('categories.import-csv-preview');
+    Route::post('categories/import-csv', [CategoryController::class, 'importCsv'])->name('categories.import-csv');
     Route::post('categories/duplicate-with-options', [CategoryController::class, 'duplicateWithOptions'])->name('categories.duplicate-with-options');
+    Route::get('categories/{category}/revisions', [CategoryController::class, 'revisions'])->name('categories.revisions');
+    Route::get('categories/{category}/redirects', [CategoryController::class, 'redirects'])->name('categories.redirects');
     Route::put('categories/{category}/move', [CategoryController::class, 'move'])->name('categories.move');
+    Route::post('categories/restore/{id}', [CategoryController::class, 'restore'])->name('categories.restore')->whereNumber('id');
     Route::patch('categories/{category}/rename', [CategoryController::class, 'rename'])->name('categories.rename');
+    Route::get('categories/{category}/products', [CategoryController::class, 'products'])->name('categories.products.index');
     Route::post('categories/{category}/products', [CategoryController::class, 'addProduct'])->name('categories.products.add');
     Route::post('categories/{category}/products/{product}/remove', [CategoryController::class, 'removeProduct'])->name('categories.products.remove');
     Route::put('categories/{category}/products/reorder', [CategoryController::class, 'reorderProducts'])->name('categories.products.reorder');

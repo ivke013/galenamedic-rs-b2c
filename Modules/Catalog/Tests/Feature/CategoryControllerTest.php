@@ -4,10 +4,10 @@ namespace Modules\Catalog\Tests\Feature;
 
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Modules\Catalog\App\Models\Category;
 use Modules\Store\App\Models\Store;
 use Modules\UserManager\App\Models\User;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class CategoryControllerTest extends TestCase
@@ -114,5 +114,118 @@ class CategoryControllerTest extends TestCase
 
         $pivot = $this->category->stores()->where('stores.id', $store->id)->first()->pivot;
         $this->assertSame('store-specific-slug', $pivot->slug);
+    }
+
+    public function test_create_category(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $response = $this->actingAs($this->admin)->postJson(
+            route('catalog.categories.store'),
+            [
+                '_token' => csrf_token(),
+                'parent_id' => $root->id,
+                'name' => 'New Category',
+            ],
+            ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest']
+        );
+
+        $response->assertOk();
+        $response->assertJsonStructure(['id']);
+        $this->assertDatabaseHas('categories', ['name' => 'New Category', 'parent_id' => $root->id]);
+    }
+
+    public function test_delete_category_soft_deletes(): void
+    {
+        $response = $this->actingAs($this->admin)->deleteJson(
+            route('catalog.categories.destroy', $this->category),
+            ['_token' => csrf_token()],
+            ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest']
+        );
+
+        $response->assertOk();
+        $response->assertJson(['deleted' => true]);
+        $this->assertSoftDeleted('categories', ['id' => $this->category->id]);
+    }
+
+    public function test_restore_category(): void
+    {
+        $this->category->delete();
+        $this->assertSoftDeleted('categories', ['id' => $this->category->id]);
+
+        $response = $this->actingAs($this->admin)->postJson(
+            route('catalog.categories.restore', ['id' => $this->category->id]),
+            ['_token' => csrf_token()],
+            ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest']
+        );
+
+        $response->assertOk();
+        $response->assertJson(['restored' => true]);
+        $this->assertDatabaseHas('categories', ['id' => $this->category->id, 'deleted_at' => null]);
+    }
+
+    public function test_move_category(): void
+    {
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => Category::where('is_default', true)->first()->id]);
+        $store = Store::first();
+        $parent->stores()->attach($store->id, [
+            'slug' => 'parent',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 0,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $response = $this->actingAs($this->admin)->putJson(
+            route('catalog.categories.move', $this->category),
+            [
+                '_token' => csrf_token(),
+                'parent_id' => $parent->id,
+            ],
+            ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest']
+        );
+
+        $response->assertOk();
+        $response->assertJson(['moved' => true]);
+        $this->category->refresh();
+        $this->assertSame($parent->id, $this->category->parent_id);
+    }
+
+    public function test_duplicate_with_options(): void
+    {
+        $response = $this->actingAs($this->admin)->postJson(
+            route('catalog.categories.duplicate-with-options'),
+            [
+                '_token' => csrf_token(),
+                'category_id' => $this->category->id,
+                'with_children' => false,
+            ],
+            ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest']
+        );
+
+        $response->assertOk();
+        $response->assertJsonStructure(['id']);
+        $this->assertDatabaseHas('categories', ['name' => 'Test Category (copy)']);
+    }
+
+    public function test_import_csv_creates_categories(): void
+    {
+        $csv = "name,slug\nFoo Category,foo-category\nBar Category,bar-category";
+        $file = UploadedFile::fake()->createWithContent('categories.csv', $csv);
+
+        $response = $this->actingAs($this->admin)->post(
+            route('catalog.categories.import-csv'),
+            [
+                '_token' => csrf_token(),
+                'file' => $file,
+                'mappings' => ['name' => 'name', 'slug' => 'slug'],
+            ],
+            ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest']
+        );
+
+        $response->assertOk();
+        $response->assertJson(['imported' => true, 'created' => 2]);
+        $this->assertDatabaseHas('categories', ['name' => 'Foo Category']);
+        $this->assertDatabaseHas('categories', ['name' => 'Bar Category']);
     }
 }

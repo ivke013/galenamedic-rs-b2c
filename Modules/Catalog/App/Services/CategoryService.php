@@ -4,6 +4,7 @@ namespace Modules\Catalog\App\Services;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\UrlRedirectAudit;
 use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Catalog\App\Services\UrlRewriteService;
 use Modules\Store\App\Models\Store;
@@ -186,12 +187,36 @@ class CategoryService
                 // SEO: consolidate chains – redirects that point to oldSlug now point to newSlug
                 $this->urlRewriteService->consolidateRedirectsToTarget($storeId, $oldSlug, $newSlug);
                 $this->urlRewriteService->createRedirect($oldSlug, $newSlug, $storeId);
+                $this->logRedirectAudit($storeId, $oldSlug, $newSlug, UrlRewrite::ENTITY_CATEGORY, $category->id);
                 return ['redirect_created' => true, 'redirect_from' => $oldSlug, 'redirect_to' => $newSlug];
             }
         } catch (\Throwable $e) {
             // Ignore if url_rewrite not yet migrated
         }
         return null;
+    }
+
+    /**
+     * Log 301 redirect creation to audit table.
+     */
+    protected function logRedirectAudit(int $storeId, string $fromPath, string $toPath, string $entityType, int $entityId): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('url_redirect_audit')) {
+            return;
+        }
+        try {
+            UrlRedirectAudit::create([
+                'store_id' => $storeId,
+                'request_path' => trim($fromPath, '/'),
+                'target_path' => trim($toPath, '/'),
+                'entity_type' => $entityType,
+                'entity_id' => $entityId,
+                'user_id' => auth()->id(),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            // Ignore audit failure
+        }
     }
 
     /**
@@ -303,14 +328,18 @@ class CategoryService
 
     /**
      * Duplicate a category, optionally with all descendants.
+     * Optionally under a different parent (for paste-as-copy).
      */
-    public function duplicate(Category $source, bool $withChildren = false): Category
+    public function duplicate(Category $source, bool $withChildren = false, ?int $targetParentId = null): Category
     {
+        $newParentId = $targetParentId !== null ? $targetParentId : $source->parent_id;
         $newCat = $this->create([
-            'parent_id' => $source->parent_id,
+            'parent_id' => $newParentId,
             'name' => $source->name . ' (copy)',
         ]);
-        $storeIds = $this->getStoreIdsForCategoryTree($source);
+        $storeIds = $targetParentId !== null
+            ? $this->getStoreIdsForNewCategory($targetParentId)
+            : $this->getStoreIdsForCategoryTree($source);
         foreach ($storeIds as $sid) {
             $this->attachToStore($newCat, $sid);
         }
@@ -356,6 +385,19 @@ class CategoryService
         }
 
         return $deleted;
+    }
+
+    /**
+     * Restore category and re-sync url rewrites for all attached stores.
+     */
+    public function restoreWithUrlRewriteSync(Category $category): void
+    {
+        foreach ($category->stores as $store) {
+            $slug = $category->getSlugForStore($store->id);
+            if ($slug) {
+                $this->syncCategoryToUrlRewrite($category, $store->id, $slug);
+            }
+        }
     }
 
     /**

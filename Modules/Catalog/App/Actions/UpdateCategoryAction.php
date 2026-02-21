@@ -1,0 +1,131 @@
+<?php
+
+namespace Modules\Catalog\App\Actions;
+
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\CategoryCustomAttribute;
+use Modules\Catalog\App\Services\CategoryService;
+use Modules\Media\App\Services\MediaService;
+
+class UpdateCategoryAction
+{
+    public function __construct(
+        protected CategoryService $categoryService,
+        protected MediaService $mediaService
+    ) {}
+
+    public function execute(Category $category, Request $request): array
+    {
+        $validated = $request->validated();
+        $storeId = $request->input('store_id') ? (int) $request->input('store_id') : null;
+
+        $category->update(['name' => $validated['name']]);
+
+        $rawSlug = $validated['slug'] ?? null;
+        $slugToValidate = $rawSlug ? $this->categoryService->normalizeSlug($rawSlug) : $this->categoryService->normalizeSlug($category->name ?? '');
+
+        if ($slugToValidate) {
+            $checkStores = $storeId ? [$storeId] : $category->stores->pluck('id')->all();
+            foreach ($checkStores as $sid) {
+                if (!$this->categoryService->isSlugAvailableForStore($slugToValidate, $sid, $category->id)) {
+                    throw ValidationException::withMessages(['slug' => [__('catalog::catalog.slug_taken')]]);
+                }
+            }
+        }
+
+        $redirectInfo = null;
+
+        if ($storeId) {
+            $slug = $slugToValidate ?: 'category';
+            $pivotData = [
+                'is_active' => $request->boolean('enabled', true),
+                'include_in_menu' => $request->boolean('include_in_menu', false),
+                'slug' => $slug,
+                'description_above' => $request->input('description_above'),
+                'description_below' => $request->input('description_below'),
+                'meta_title' => $request->input('meta_title'),
+                'meta_description' => $request->input('meta_description'),
+                'display_mode' => $validated['display_mode'] ?? 'products_and_page',
+                'sort_by' => $validated['sort_by'] ?? 'position',
+            ];
+            if ($category->stores()->where('stores.id', $storeId)->exists()) {
+                $oldSlug = $category->getSlugForStore($storeId);
+                $category->stores()->updateExistingPivot($storeId, $pivotData);
+                $createRedirect = (bool) $request->input('create_redirect', true);
+                $redirectInfo = $this->categoryService->syncCategoryToUrlRewrite($category, $storeId, $slug, $oldSlug, $createRedirect);
+            } else {
+                $this->categoryService->attachToStore($category, $storeId, $pivotData);
+            }
+        } else {
+            $slugForAll = $slugToValidate ?: 'category';
+            foreach ($category->stores->pluck('id') as $sid) {
+                $updates = [
+                    'is_active' => $request->boolean('enabled', true),
+                    'include_in_menu' => $request->boolean('include_in_menu', false),
+                    'display_mode' => $validated['display_mode'] ?? 'products_and_page',
+                    'sort_by' => $validated['sort_by'] ?? 'position',
+                ];
+                if ($request->has('slug') && $slugForAll) {
+                    $updates['slug'] = $slugForAll;
+                }
+                if ($request->has('description_above')) {
+                    $updates['description_above'] = $request->description_above;
+                }
+                if ($request->has('description_below')) {
+                    $updates['description_below'] = $request->description_below;
+                }
+                if ($request->has('meta_title')) {
+                    $updates['meta_title'] = $request->meta_title;
+                }
+                if ($request->has('meta_description')) {
+                    $updates['meta_description'] = $request->meta_description;
+                }
+                $oldSlug = $category->getSlugForStore($sid);
+                $category->stores()->updateExistingPivot($sid, $updates);
+                if (isset($updates['slug'])) {
+                    $createRedirect = (bool) $request->input('create_redirect', true);
+                    $r = $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug'], $oldSlug, $createRedirect);
+                    if ($r) {
+                        $redirectInfo = $r;
+                    }
+                }
+            }
+        }
+
+        if ($request->boolean('remove_image')) {
+            $category->clearMediaCollection('image');
+        } elseif ($request->hasFile('image')) {
+            $category->clearMediaCollection('image');
+            $category->addMediaFromRequest('image')->toMediaCollection('image');
+        } elseif ($request->filled('image_media_id')) {
+            $mediaId = (int) $request->input('image_media_id');
+            if ($mediaId) {
+                $category->clearMediaCollection('image');
+                $this->mediaService->attachMediaToModel($category, $mediaId, 'image');
+            }
+        }
+
+        if ($request->has('custom_attributes')) {
+            $attrs = $request->input('custom_attributes', []);
+            if (is_array($attrs)) {
+                $category->customAttributes()->delete();
+                foreach ($attrs as $code => $value) {
+                    $code = trim((string) $code);
+                    if ($code !== '') {
+                        $category->customAttributes()->create([
+                            'attribute_code' => $code,
+                            'value' => $value !== null ? (string) $value : null,
+                        ]);
+                    }
+                }
+            }
+        }
+
+        return [
+            'saved' => true,
+            'redirect_info' => $redirectInfo,
+        ];
+    }
+}

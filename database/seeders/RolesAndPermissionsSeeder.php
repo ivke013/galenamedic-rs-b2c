@@ -30,6 +30,11 @@ class RolesAndPermissionsSeeder extends Seeder
             $this->call(\Modules\Theme\Database\Seeders\ThemePermissionsSeeder::class);
         }
 
+        // Catalog modul – permisije za kategorije
+        if (class_exists(\Modules\Catalog\Database\Seeders\CatalogPermissionsSeeder::class)) {
+            $this->call(\Modules\Catalog\Database\Seeders\CatalogPermissionsSeeder::class);
+        }
+
         $permissions = [
             // Users (UserManager)
             'users.view',
@@ -73,11 +78,11 @@ class RolesAndPermissionsSeeder extends Seeder
             Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }
 
-        // Ukloni stare dozvole koje više ne postoje (catalog, orders, cms, media, plugins, reviews, blog)
+        // Ukloni stare dozvole koje više ne postoje (orders, cms, media, plugins, reviews, blog)
+        // catalog.* ostaju – kreira ih CatalogPermissionsSeeder
         Permission::where('guard_name', 'web')
             ->where(function ($q) {
-                $q->where('name', 'like', 'catalog.%')
-                    ->orWhere('name', 'like', 'orders.%')
+                $q->where('name', 'like', 'orders.%')
                     ->orWhere('name', 'like', 'cms.%')
                     ->orWhere('name', 'like', 'media.%')
                     ->orWhere('name', 'like', 'plugins.%')
@@ -94,7 +99,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // Super Admin: sve dozvole
         $superAdmin->syncPermissions(Permission::where('guard_name', 'web')->pluck('name'));
 
-        // Admin: users, roles, permissions, settings; NEMA admin/super_admin dozvole po defaultu (Super Admin ih dodeljuje ručno)
+        // Admin: users, roles, permissions, settings, catalog; NEMA admin/super_admin dozvole po defaultu (Super Admin ih dodeljuje ručno)
         $adminBasePermissions = [
             'users.view', 'users.create', 'users.update', 'users.delete',
             'roles.view', 'roles.create', 'roles.update', 'roles.delete',
@@ -102,6 +107,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'settings.payments.*', 'settings.shipping.*',
             'settings.seo.*', 'settings.notifications.*', 'settings.localization.*', 'settings.redirects.*',
             'themes.manage',
+            'catalog.categories.view', 'catalog.categories.create', 'catalog.categories.update', 'catalog.categories.delete', 'catalog.categories.restore',
         ];
         // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
         $storePermissions = Permission::where('guard_name', 'web')->where('name', 'like', 'stores.%')->pluck('name')->toArray();

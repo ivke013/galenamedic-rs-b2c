@@ -38,6 +38,7 @@
         var exportTreeUrl = urls.exportTree || '';
         var importTreeUrl = urls.importTree || '';
         var duplicateWithOptionsUrl = urls.duplicateWithOptions || '';
+        var restoreUrl = urls.restore || '';
         var storefrontUrlTemplate = urls.storefrontUrl || '';
         var defaultCategoryId = cfg.defaultCategoryId != null ? cfg.defaultCategoryId : null;
         var locale = cfg.locale || 'en';
@@ -279,9 +280,31 @@
         } catch (e) { $b.val(below || ''); }
     }
 
+    function renderProductsSkeleton() {
+        var tbody = document.getElementById('products-tbody');
+        var empty = document.getElementById('products-empty');
+        if (!tbody) return;
+        tbody.classList.add('skeleton-loading');
+        tbody.innerHTML = '';
+        for (var i = 0; i < 5; i++) {
+            var tr = document.createElement('tr');
+            tr.className = 'category-skeleton-row';
+            tr.innerHTML = '<td><span class="category-skeleton-cell d-inline-block" style="width:24px;height:24px"></span></td>' +
+                '<td><span class="category-skeleton-cell d-inline-block" style="width:60%;height:18px"></span></td>' +
+                '<td><span class="category-skeleton-cell d-inline-block" style="width:80px;height:18px"></span></td>' +
+                '<td><span class="category-skeleton-cell d-inline-block" style="width:50px;height:18px"></span></td>' +
+                '<td><span class="category-skeleton-cell d-inline-block" style="width:60px;height:18px"></span></td>' +
+                '<td><span class="category-skeleton-cell d-inline-block" style="width:40px;height:18px"></span></td>' +
+                '<td></td>';
+            tbody.appendChild(tr);
+        }
+        if (empty) empty.classList.add('d-none');
+    }
+
     /* --- Load category (AJAX) --- */
     function loadCategory(id) {
         setContentLoading(true);
+        renderProductsSkeleton();
         var storeId = getStoreId();
         var url = categoriesBaseUrl + '/' + id + (storeId ? '?store_id=' + storeId : '');
         fetch(url)
@@ -312,8 +335,12 @@
                         a.addEventListener('click', function(e) {
                             e.preventDefault();
                             var cid = this.dataset.catId;
-                            if (cid && typeof $ !== 'undefined') {
-                                $('#category-tree').jstree('select_node', String(cid));
+                            if (cid) {
+                                selectedNodeId = String(cid);
+                                if (typeof $ !== 'undefined' && $('#category-tree').length) {
+                                    $('#category-tree').jstree('select_node', selectedNodeId);
+                                }
+                                loadCategory(selectedNodeId);
                             }
                         });
                     });
@@ -409,6 +436,7 @@
     function renderProductsPage() {
         var tbody = document.getElementById('products-tbody');
         var empty = document.getElementById('products-empty');
+        if (tbody) tbody.classList.remove('skeleton-loading');
         var paginationNav = document.getElementById('products-pagination');
         var paginationInfo = document.getElementById('products-pagination-info');
         if (!tbody) return;
@@ -646,44 +674,23 @@
                             var inst = $.jstree.reference(obj.reference);
                             var n = inst ? inst.get_node(obj.reference) : null;
                             if (!n) return;
-                            var nodeId = n.id;
-                            setTimeout(function() {
-                                var name = prompt(t.enterCategoryName || 'Enter category name');
-                                if (!name || !name.trim()) return;
-                                var parentId = nodeId === '#' ? null : nodeId;
-                                var fd = new FormData();
-                                fd.append('name', name.trim());
-                                fd.append('_token', csrf);
-                                if (parentId) fd.append('parent_id', parentId);
-                                var storeId = getStoreId();
-                                if (storeId) fd.append('store_id', storeId);
-                                fetch(storeUrl, {
-                                    method: 'POST',
-                                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                                    body: fd
-                                })
-                                    .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
-                                    .then(function(res) {
-                                        if (res.ok && res.data && res.data.id) {
-                                            var newId = String(res.data.id);
-                                            $tree.jstree('refresh');
-                                            setTimeout(function() {
-                                                $tree.jstree('open_node', node);
-                                                $tree.jstree('select_node', newId);
-                                                selectedNodeId = newId;
-                                                loadCategory(newId);
-                                            }, 500);
-                                        } else {
-                                            var msg = res.data && res.data.errors ? Object.values(res.data.errors).flat().join(' ') : (res.data && res.data.message) || (t.saveError || 'Error');
-                                            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg }); else alert(msg);
-                                            $tree.jstree('refresh');
-                                        }
-                                    })
-                                    .catch(function() {
-                                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: t.saveError || 'Error' });
-                                        $tree.jstree('refresh');
-                                    });
-                            }, 50);
+                            openNewCategoryModal({
+                                parentNodeId: n.id,
+                                parentNode: node,
+                                onCreated: function(newId) {
+                                    $tree.jstree('refresh');
+                                    setTimeout(function() {
+                                        $tree.jstree('open_node', node);
+                                        $tree.jstree('select_node', newId);
+                                        selectedNodeId = newId;
+                                        loadCategory(newId);
+                                    }, 500);
+                                },
+                                onError: function(msg) {
+                                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg }); else alert(msg);
+                                    $tree.jstree('refresh');
+                                }
+                            });
                         }
                     },
                     rename: {
@@ -964,30 +971,22 @@
     var btnAddRoot = document.getElementById('btn-add-root');
     if (btnAddRoot) {
         btnAddRoot.addEventListener('click', function() {
-            var name = prompt(t.enterCategoryName || 'Enter category name');
-            if (!name) return;
-            var storeId = getStoreId();
-            var body = { parent_id: null, name: name, _token: csrf };
-            if (storeId) body.store_id = storeId;
-            fetch(storeUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                body: JSON.stringify(body)
-            })
-                .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
-                .then(function(res) {
-                    if (res.data && res.data.id) {
-                        var newId = String(res.data.id);
-                        $tree.jstree('refresh');
-                        setTimeout(function() {
-                            $tree.jstree('select_node', newId);
-                            selectedNodeId = newId;
-                            loadCategory(newId);
-                        }, 500);
-                    } else {
-                        $tree.jstree('refresh');
-                    }
-                });
+            openNewCategoryModal({
+                parentNodeId: null,
+                parentNode: null,
+                onCreated: function(newId) {
+                    $tree.jstree('refresh');
+                    setTimeout(function() {
+                        $tree.jstree('select_node', newId);
+                        selectedNodeId = newId;
+                        loadCategory(newId);
+                    }, 500);
+                },
+                onError: function(msg) {
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg }); else alert(msg);
+                    $tree.jstree('refresh');
+                }
+            });
         });
     }
 
@@ -995,32 +994,24 @@
     if (btnAddSub) {
         btnAddSub.addEventListener('click', function() {
             if (!selectedNodeId) return;
-            var name = prompt(t.enterCategoryName || 'Enter category name');
-            if (!name) return;
-            var storeId = getStoreId();
-            var body = { parent_id: selectedNodeId, name: name, _token: csrf };
-            if (storeId) body.store_id = storeId;
-            fetch(storeUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                body: JSON.stringify(body)
-            })
-                .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
-                .then(function(res) {
-                    if (res.data && res.data.id) {
-                        var newId = String(res.data.id);
-                        var parentId = selectedNodeId;
-                        $tree.jstree('refresh');
-                        setTimeout(function() {
-                            $tree.jstree('open_node', parentId);
-                            $tree.jstree('select_node', newId);
-                            selectedNodeId = newId;
-                            loadCategory(newId);
-                        }, 500);
-                    } else {
-                        $tree.jstree('refresh');
-                    }
-                });
+            var parentNode = $tree.jstree('get_node', selectedNodeId);
+            openNewCategoryModal({
+                parentNodeId: selectedNodeId,
+                parentNode: parentNode,
+                onCreated: function(newId) {
+                    $tree.jstree('refresh');
+                    setTimeout(function() {
+                        $tree.jstree('open_node', selectedNodeId);
+                        $tree.jstree('select_node', newId);
+                        selectedNodeId = newId;
+                        loadCategory(newId);
+                    }, 500);
+                },
+                onError: function(msg) {
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: msg }); else alert(msg);
+                    $tree.jstree('refresh');
+                }
+            });
         });
     }
 
@@ -1284,6 +1275,105 @@
         });
     }
 
+    var UNDO_DELAY_MS = (typeof CategoryUtils !== 'undefined' && CategoryUtils.UNDO_DELAY_MS) ? CategoryUtils.UNDO_DELAY_MS : 5000;
+    function openNewCategoryModal(opts) {
+        opts = opts || {};
+        var parentNodeId = opts.parentNodeId;
+        var parentNode = opts.parentNode;
+        var onCreated = opts.onCreated || function() {};
+        var onError = opts.onError || function() {};
+        var modalEl = document.getElementById('new-category-modal');
+        var inputEl = document.getElementById('new-category-name-input');
+        var errorEl = document.getElementById('new-category-name-error');
+        var confirmBtn = document.getElementById('new-category-confirm');
+        if (!modalEl || !inputEl) return;
+        inputEl.value = '';
+        if (errorEl) { errorEl.textContent = ''; errorEl.classList.add('d-none'); inputEl.classList.remove('is-invalid'); }
+        var bsModal = typeof bootstrap !== 'undefined' && bootstrap.Modal ? new bootstrap.Modal(modalEl) : null;
+        if (bsModal) bsModal.show();
+        inputEl.focus();
+        function doCreate() {
+            var name = (inputEl.value || '').trim();
+            if (!name) {
+                if (errorEl) { errorEl.textContent = t.enterCategoryName || 'Enter category name'; errorEl.classList.remove('d-none'); inputEl.classList.add('is-invalid'); }
+                return;
+            }
+            var parentId = parentNodeId === '#' ? null : parentNodeId;
+            var fd = new FormData();
+            fd.append('name', name);
+            fd.append('_token', csrf);
+            if (parentId) fd.append('parent_id', parentId);
+            var storeId = getStoreId();
+            if (storeId) fd.append('store_id', storeId);
+            if (confirmBtn) confirmBtn.disabled = true;
+            fetch(storeUrl, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            })
+                .then(function(r) { return r.text().then(function(txt) { var d; try { d = JSON.parse(txt); } catch (e) { d = {}; } return { ok: r.ok, data: d }; }); })
+                .then(function(res) {
+                    if (confirmBtn) confirmBtn.disabled = false;
+                    if (bsModal) bsModal.hide();
+                    if (res.ok && res.data && res.data.id) {
+                        onCreated(String(res.data.id));
+                    } else {
+                        var msg = res.data && res.data.errors ? Object.values(res.data.errors).flat().join(' ') : (res.data && res.data.message) || (t.saveError || 'Error');
+                        onError(msg);
+                    }
+                })
+                .catch(function() {
+                    if (confirmBtn) confirmBtn.disabled = false;
+                    if (bsModal) bsModal.hide();
+                    onError(t.saveError || 'Error');
+                });
+        }
+        confirmBtn.onclick = doCreate;
+        inputEl.onkeydown = function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); doCreate(); }
+        };
+    }
+    function showDeleteUndoToast(categoryId) {
+        if (!restoreUrl) return;
+        var container = document.getElementById('category-toast-container');
+        if (!container) return;
+        var toastId = 'toast-delete-undo-' + categoryId;
+        var toastEl = document.createElement('div');
+        toastEl.className = 'toast align-items-center text-bg-secondary border-0';
+        toastEl.id = toastId;
+        toastEl.setAttribute('role', 'alert');
+        toastEl.innerHTML = '<div class="d-flex"><div class="toast-body">' + (t.deleteSuccess || 'Deleted') + '</div><div class="btn-group p-2"><button type="button" class="btn btn-sm btn-light" id="toast-undo-btn">' + (t.deleteUndo || 'Undo') + '</button><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div></div>';
+        container.appendChild(toastEl);
+        var bsToast = typeof bootstrap !== 'undefined' && bootstrap.Toast ? new bootstrap.Toast(toastEl, { delay: UNDO_DELAY_MS }) : null;
+        var undoBtn = toastEl.querySelector('#toast-undo-btn');
+        var undone = false;
+        function cleanup() {
+            toastEl.remove();
+        }
+        function doUndo() {
+            if (undone) return;
+            undone = true;
+            if (bsToast) bsToast.dispose();
+            fetch(restoreUrl.replace('__ID__', String(categoryId)), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ _token: csrf })
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    if (d.restored && d.id) {
+                        $tree.jstree('refresh');
+                        setTimeout(function() { $tree.jstree('select_node', String(d.id)); loadCategory(String(d.id)); }, 400);
+                        if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: t.restoreSuccess || 'Restored', timer: 1500, showConfirmButton: false });
+                    }
+                });
+            cleanup();
+        }
+        undoBtn.addEventListener('click', doUndo);
+        toastEl.addEventListener('hidden.bs.toast', cleanup);
+        if (bsToast) bsToast.show();
+    }
+
     function deleteWithUndo(categoryId) {
         var storeId = getStoreId();
         var url = categoriesBaseUrl + '/' + categoryId + (storeId ? '?store_id=' + storeId : '');
@@ -1315,7 +1405,7 @@
                                 showForm(false);
                                 selectedNodeId = null;
                                 $tree.jstree('refresh');
-                                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: t.deleteSuccess || 'Deleted', timer: 2000, showConfirmButton: false });
+                                showDeleteUndoToast(categoryId);
                             } else if (d.error) {
                                 if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: d.error });
                                 else alert(d.error);

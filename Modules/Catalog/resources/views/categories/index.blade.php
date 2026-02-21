@@ -51,6 +51,7 @@
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="tree-export-dropdown">
                 <li><a class="dropdown-item" href="#" id="btn-export-tree"><i class="ki-duotone ki-file-down fs-5 me-2"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.export_tree') }}</a></li>
                 <li><a class="dropdown-item" href="#" id="btn-import-tree"><i class="ki-duotone ki-file-up fs-5 me-2"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.import_tree') }}</a></li>
+                <li><a class="dropdown-item" href="#" id="btn-import-csv"><i class="ki-duotone ki-document fs-5 me-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>{{ __('catalog::catalog.import_csv') }}</a></li>
             </ul>
         </div>
         <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-preview-category" disabled data-bs-toggle="tooltip" title="{{ __('catalog::catalog.preview_category') }}">
@@ -62,78 +63,10 @@
 
 @include('catalog::categories.partials._product-picker-modal')
 @include('catalog::categories.partials._import-tree-modal')
+@include('catalog::categories.partials._import-csv-modal')
+@include('catalog::categories.partials._new-category-modal')
 @php
-    $categoriesConfig = [
-        'urls' => [
-            'tree' => route('catalog.categories.tree'),
-            'store' => route('catalog.categories.store'),
-            'categoriesBase' => url('admin/catalog/categories'),
-            'checkSlug' => route('catalog.categories.check-slug'),
-            'suggestSlug' => route('catalog.categories.suggest-slug'),
-            'mediaUpload' => url(route('media.upload')),
-            'productsSearch' => route('catalog.products.search'),
-            'storefrontUrl' => route('storefront.url', ['path' => '__PATH__']),
-            'exportTree' => route('catalog.categories.export-tree'),
-            'importTree' => route('catalog.categories.import-tree'),
-            'duplicateWithOptions' => route('catalog.categories.duplicate-with-options'),
-        ],
-        'defaultCategoryId' => $defaultCategoryId ?? null,
-        'locale' => app()->getLocale(),
-        't' => [
-            'cannotMoveToDifferentRoot' => __('catalog::catalog.cannot_move_to_different_root'),
-            'contextCreate' => __('catalog::catalog.context_create'),
-            'enterCategoryName' => __('catalog::catalog.enter_category_name'),
-            'saveError' => __('catalog::catalog.save_error'),
-            'contextRename' => __('catalog::catalog.context_rename'),
-            'contextDuplicate' => __('catalog::catalog.context_duplicate'),
-            'root' => __('catalog::catalog.root'),
-            'duplicateSuffix' => __('catalog::catalog.duplicate_suffix'),
-            'duplicateConfirm' => __('catalog::catalog.duplicate_confirm'),
-            'duplicateSuccess' => __('catalog::catalog.duplicate_success'),
-            'cancel' => __('catalog::catalog.cancel'),
-            'contextDelete' => __('catalog::catalog.context_delete'),
-            'deleteConfirm' => __('catalog::catalog.delete_confirm'),
-            'deleteConfirmSubcategories' => __('catalog::catalog.delete_confirm_subcategories'),
-            'deleteSuccess' => __('catalog::catalog.delete_success'),
-            'cannotDeleteHasProducts' => __('catalog::catalog.cannot_delete_has_products'),
-            'reorderConfirm' => __('catalog::catalog.reorder_confirm'),
-            'moveConfirmDetail' => __('catalog::catalog.move_confirm_detail'),
-            'moveSuccess' => __('catalog::catalog.move_success'),
-            'moveUndo' => __('catalog::catalog.move_undo'),
-            'revertSuccess' => __('catalog::catalog.revert_success'),
-            'slugAvailable' => __('catalog::catalog.slug_available'),
-            'slugTaken' => __('catalog::catalog.slug_taken'),
-            'redirectConfirmTitle' => __('catalog::catalog.redirect_confirm_title'),
-            'redirectConfirmText' => __('catalog::catalog.redirect_confirm_text'),
-            'redirectFrom' => __('catalog::catalog.redirect_from'),
-            'redirectTo' => __('catalog::catalog.redirect_to'),
-            'redirectYes' => __('catalog::catalog.redirect_yes'),
-            'redirectNo' => __('catalog::catalog.redirect_no'),
-            'saved' => __('catalog::catalog.saved'),
-            'redirectCreated' => __('catalog::catalog.redirect_created'),
-            'savedNoRedirect' => __('catalog::catalog.saved_no_redirect'),
-            'loading' => __('catalog::catalog.loading'),
-            'saving' => __('catalog::catalog.saving'),
-            'deleting' => __('catalog::catalog.deleting'),
-            'mediaUploaded' => __('media::media.uploaded'),
-            'mediaUploadError' => __('media::media.upload_error'),
-            'enterProductId' => __('catalog::catalog.enter_product_id'),
-            'search_products_hint' => __('catalog::catalog.search_products_hint'),
-            'viewProduct' => __('catalog::catalog.view_product'),
-            'previewInStorefront' => __('catalog::catalog.preview_in_storefront'),
-            'removeProductConfirm' => __('catalog::catalog.remove_product_confirm'),
-            'renameConfirm' => __('catalog::catalog.rename_confirm'),
-            'renameSuccess' => __('catalog::catalog.rename_success'),
-            'deleteUndo' => __('catalog::catalog.delete_undo'),
-            'restoreSuccess' => __('catalog::catalog.restore_success'),
-            'exportTree' => __('catalog::catalog.export_tree'),
-            'importTree' => __('catalog::catalog.import_tree'),
-            'duplicateWithChildren' => __('catalog::catalog.duplicate_with_children'),
-            'duplicateParentOnly' => __('catalog::catalog.duplicate_parent_only'),
-            'previewCategory' => __('catalog::catalog.preview_category'),
-            'noPreview' => __('catalog::catalog.no_preview'),
-        ],
-    ];
+    $categoriesConfig = $categoriesConfig ?? [];
 @endphp
 <script type="application/json" id="categories-index-config">{!! json_encode($categoriesConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}</script>
 <div id="categories-resizable" class="gap-0">
@@ -319,6 +252,42 @@
                 </div>
             </div>
 
+            <div class="card card-flush mb-5 store-scope-dependent" id="card-custom-fields">
+                <div class="card-header">
+                    <h3 class="card-title">{{ __('catalog::catalog.custom_fields') }}</h3>
+                    <div class="card-toolbar">
+                        <button type="button" class="btn btn-sm btn-light-primary" id="btn-add-custom-field">
+                            <i class="ki-duotone ki-plus fs-5"></i>{{ __('catalog::catalog.add_custom_field') }}
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body pt-0">
+                    <div id="custom-fields-list" class="mb-0"></div>
+                </div>
+            </div>
+
+            <div class="card card-flush mb-5 store-scope-dependent" id="card-history">
+                <div class="card-header">
+                    <h3 class="card-title">{{ __('catalog::catalog.history') }}</h3>
+                </div>
+                <div class="card-body pt-0">
+                    <div id="category-revisions-list" class="list-group list-group-flush">
+                        <p class="text-muted small mb-0" id="revisions-placeholder">{{ __('catalog::catalog.no_revisions_yet') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-flush mb-5 store-scope-dependent" id="card-redirects">
+                <div class="card-header">
+                    <h3 class="card-title">{{ __('catalog::catalog.redirects_301') }}</h3>
+                </div>
+                <div class="card-body pt-0">
+                    <div id="category-redirects-list" class="list-group list-group-flush">
+                        <p class="text-muted small mb-0" id="redirects-placeholder">{{ __('catalog::catalog.no_redirects_yet') }}</p>
+                    </div>
+                </div>
+            </div>
+
             <div class="card card-flush mb-5">
                 <div class="card-header">
                     <h3 class="card-title">{{ __('catalog::catalog.products_in_category') }}</h3>
@@ -364,6 +333,9 @@
         </div>
     </div>
 </div>
+
+{{-- Toast container for delete Undo --}}
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="category-toast-container"></div>
 @endsection
 
 {{--
@@ -381,5 +353,6 @@
 @endpush
 
 @push('scripts')
+<script src="{{ asset('modules/catalog/js/category-utils.js') }}"></script>
 <script src="{{ asset('modules/catalog/js/categories-index.js') }}"></script>
 @endpush

@@ -3,6 +3,7 @@
 namespace Modules\Catalog\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -11,7 +12,7 @@ use App\Activity\LogNames;
 
 class Category extends Model implements HasMedia
 {
-    use InteractsWithMedia, LogsActivity;
+    use InteractsWithMedia, LogsActivity, SoftDeletes;
 
     public const DISPLAY_PRODUCTS = 'products';
     public const DISPLAY_PAGE = 'page';
@@ -54,6 +55,11 @@ class Category extends Model implements HasMedia
     public function children()
     {
         return $this->hasMany(Category::class, 'parent_id');
+    }
+
+    public function customAttributes()
+    {
+        return $this->hasMany(CategoryCustomAttribute::class);
     }
 
     public function stores()

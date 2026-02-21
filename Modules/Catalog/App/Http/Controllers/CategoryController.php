@@ -8,9 +8,17 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Modules\Catalog\App\Http\Requests\StoreCategoryRequest;
+use Modules\Catalog\App\Http\Requests\UpdateCategoryRequest;
+use Modules\Catalog\App\Http\Resources\CategoryShowResource;
+use Modules\Catalog\App\Http\Resources\CategoryTreeResource;
+use Modules\Catalog\App\Actions\CreateCategoryAction;
+use Modules\Catalog\App\Actions\DeleteCategoryAction;
+use Modules\Catalog\App\Actions\RestoreCategoryAction;
+use Modules\Catalog\App\Actions\UpdateCategoryAction;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
-use Modules\Catalog\App\Models\UrlRewrite;
+use Modules\Catalog\App\Services\CategoryConfigService;
 use Modules\Catalog\App\Services\CategoryService;
 use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
@@ -59,8 +67,9 @@ class CategoryController extends Controller
         return response()->json(['available' => !$taken]);
     }
 
-    public function index(): View
+    public function index(CategoryConfigService $configService): View
     {
+        $this->authorize('viewAny', Category::class);
         $defaultCategory = Category::getDefault();
         $stores = collect();
         try {
@@ -68,14 +77,17 @@ class CategoryController extends Controller
         } catch (\Throwable $e) {
             // Store module may not be installed
         }
+        $categoriesConfig = $configService->getCategoriesIndexConfig($defaultCategory?->id);
         return view('catalog::categories.index', [
             'defaultCategoryId' => $defaultCategory?->id,
             'stores' => $stores,
+            'categoriesConfig' => $categoriesConfig,
         ]);
     }
 
     public function tree(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', Category::class);
         $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
 
         if ($storeId) {
@@ -88,7 +100,8 @@ class CategoryController extends Controller
                 ? collect([$rootCategory])
                 : collect();
         } else {
-            $roots = Category::with('children')
+            $roots = Category::withoutTrashed()
+                ->with('children')
                 ->withCount('products')
                 ->whereNull('parent_id')
                 ->orderBy('id')
@@ -99,14 +112,15 @@ class CategoryController extends Controller
             $this->loadChildrenRecursive($root, $storeId);
         }
 
-        $nodes = $this->buildTreeNodes($roots->values(), $storeId);
+        $nodes = CategoryTreeResource::buildTreeNodes($roots->values(), $storeId);
         return response()->json($nodes);
     }
 
     protected function loadChildrenRecursive(Category $category, ?int $storeId): void
     {
         if ($storeId) {
-            $children = Category::withCount('products')
+            $children = Category::withoutTrashed()
+                ->withCount('products')
                 ->where('parent_id', $category->id)
                 ->get();
             $positions = DB::table('category_store')
@@ -117,7 +131,7 @@ class CategoryController extends Controller
             $category->setRelation('children', $children);
         } else {
             $category->load(['children' => function ($q) {
-                $q->withCount('products')->orderBy('id');
+                $q->withoutTrashed()->withCount('products')->orderBy('id');
             }]);
         }
         foreach ($category->children as $child) {
@@ -125,147 +139,59 @@ class CategoryController extends Controller
         }
     }
 
-    protected function buildTreeNodes($categories, ?int $storeId, bool $isRoot = true, ?int $rootId = null): array
-    {
-        return $categories->map(function (Category $cat) use ($storeId, $isRoot, $rootId) {
-            $currentRootId = $isRoot ? $cat->id : $rootId;
-            $hasChildren = $cat->relationLoaded('children') && $cat->children->isNotEmpty();
-            $nodeType = $isRoot ? 'root' : ($hasChildren ? 'folder' : 'default');
-            $count = (int) ($cat->products_count ?? 0);
-            $text = $cat->name . ' (' . $count . ')';
-            $node = [
-                'id' => (string) $cat->id,
-                'text' => $text,
-                'type' => $nodeType,
-                'state' => ['opened' => $isRoot],
-                'li_attr' => [
-                    'data-type' => $nodeType,
-                    'data-root-id' => (string) $currentRootId,
-                    'data-is-default' => $cat->is_default ? '1' : '0',
-                    'data-parent-id' => (string) ($cat->parent_id ?? ''),
-                ],
-            ];
-            if ($hasChildren) {
-                $node['children'] = $this->buildTreeNodes($cat->children, $storeId, false, $currentRootId);
-            } else {
-                $node['children'] = [];
-            }
-            return $node;
-        })->values()->all();
-    }
-
     public function show(Request $request, Category $category): JsonResponse
     {
+        $this->authorize('view', $category);
         $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
-        $category->load('products');
+        $category->loadCount('products')->load(['customAttributes', 'stores']);
 
-        $pivot = $category->storePivot($storeId);
-        if (!$pivot) {
-            $firstStore = $category->stores()->first();
-            if ($firstStore) {
-                $pivot = $category->storePivot($firstStore->id);
-            }
-        }
-        $storeIds = [];
-        $rootCategory = null;
-        $storesInTree = [];
-        try {
-            $storeIds = $this->categoryService->getStoreIdsForCategoryTree($category);
-            $root = $this->categoryService->getTreeRootForCategory($category);
-            if ($root) {
-                $rootCategory = ['id' => $root->id, 'name' => $root->name];
-                $storesInTree = Store::query()
-                    ->where('root_category_id', $root->id)
-                    ->where('is_active', true)
-                    ->orderBy('name')
-                    ->get(['id', 'name'])
-                    ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])
-                    ->values()
-                    ->all();
-            }
-        } catch (\Throwable $e) {
+        $resource = CategoryShowResource::withStoreContext($category, $storeId);
+        return response()->json($resource->toArray($request));
+    }
+
+    public function products(Request $request, Category $category): JsonResponse
+    {
+        $this->authorize('view', $category);
+        $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = min(100, max(5, (int) $request->query('per_page', 20)));
+        $search = trim((string) $request->query('search', ''));
+
+        $query = $category->products()->orderBy('product_category.position');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('products.name', 'like', '%' . $search . '%')
+                    ->orWhere('products.sku', 'like', '%' . $search . '%')
+                    ->orWhere('products.type', 'like', '%' . $search . '%');
+            });
         }
 
-        $breadcrumb = $this->categoryService->getBreadcrumb($category);
-        $slug = $pivot?->slug;
-        $previewUrl = $slug ? route('storefront.url', ['path' => $slug]) : null;
+        $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+
+        $products = collect($paginator->items())->map(fn ($p) => (new \Modules\Catalog\App\Http\Resources\CategoryProductResource($p, $storeId))->toArray($request))->values()->all();
 
         return response()->json([
-            'id' => $category->id,
-            'parent_id' => $category->parent_id,
-            'breadcrumb' => $breadcrumb,
-            'root_category' => $rootCategory,
-            'stores_in_tree' => $storesInTree,
-            'name' => $category->name,
-            'store_ids' => $storeIds,
-            'slug' => $slug,
-            'preview_url' => $previewUrl,
-            'enabled' => $pivot?->is_active ?? true,
-            'include_in_menu' => (bool) ($pivot?->include_in_menu ?? false),
-            'is_default' => $category->is_default,
-            'image_url' => $category->getFirstMediaUrl('image'),
-            'description_above' => $pivot?->description_above ?? '',
-            'description_below' => $pivot?->description_below ?? '',
-            'display_mode' => $pivot?->display_mode ?? 'products_and_page',
-            'sort_by' => $pivot?->sort_by ?? 'position',
-            'meta_title' => $pivot?->meta_title ?? '',
-            'meta_description' => $pivot?->meta_description ?? '',
-            'products' => $category->products->map(function (Product $p) use ($storeId) {
-                $storeIdForUrl = $storeId ?? Store::query()->where('is_active', true)->orderBy('id')->value('id');
-                $path = $storeIdForUrl
-                    ? UrlRewrite::where('entity_type', UrlRewrite::ENTITY_PRODUCT)
-                        ->where('entity_id', $p->id)
-                        ->where('store_id', $storeIdForUrl)
-                        ->value('request_path')
-                    : null;
-                $path = $path ?: ($p->slug ?: 'p/' . $p->id);
-                $storefrontUrl = route('storefront.url', ['path' => $path]);
-                $priceFormatted = $p->price !== null ? number_format($p->price / 100, 2, ',', ' ') : '—';
-                return [
-                    'id' => $p->id,
-                    'name' => $p->getName(),
-                    'sku' => $p->sku ?? '—',
-                    'type' => $p->type ?? 'simple',
-                    'price' => $priceFormatted,
-                    'position' => $p->pivot->position ?? 0,
-                    'edit_url' => route('catalog.products.edit', $p),
-                    'storefront_url' => $storefrontUrl,
-                ];
-            })->values(),
-            'products_count' => $category->products->count(),
-            'children_count' => $category->children()->count(),
+            'data' => $products,
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
         ]);
     }
 
-    public function store(Request $request): JsonResponse|RedirectResponse
+    public function store(StoreCategoryRequest $request): JsonResponse|RedirectResponse
     {
-        $validated = $request->validate([
-            'parent_id' => 'nullable|exists:categories,id',
-            'name' => 'required|string|max:255',
-            'store_id' => 'nullable|exists:stores,id',
-            'image_media_id' => 'nullable|integer|exists:media,id',
-        ]);
-
-        $category = $this->categoryService->create([
-            'parent_id' => $validated['parent_id'] ?? null,
-            'name' => $validated['name'],
-        ]);
-
-        // Magento-style: attach to stores whose root contains the parent
-        $storeIds = $this->categoryService->getStoreIdsForNewCategory($category->parent_id);
-        foreach ($storeIds as $sid) {
-            $this->categoryService->attachToStore($category, $sid);
-        }
-        // Ensure attachment to requested store (e.g. when getStoreIdsForNewCategory returns empty)
-        $requestedStoreId = $request->input('store_id') ? (int) $request->input('store_id') : null;
-        if ($requestedStoreId && !$category->stores()->where('stores.id', $requestedStoreId)->exists()) {
-            $this->categoryService->attachToStore($category, $requestedStoreId);
-        }
-
-        $mediaId = $request->input('image_media_id') ? (int) $request->input('image_media_id') : null;
-        if ($mediaId && $this->mediaService->attachMediaToModel($category, $mediaId, 'image')) {
-            // Image attached from gallery
-        }
+        $this->authorize('create', Category::class);
+        $category = app(CreateCategoryAction::class)->execute(array_merge(
+            $request->validated(),
+            [
+                'store_id' => $request->input('store_id') ? (int) $request->input('store_id') : null,
+                'image_media_id' => $request->input('image_media_id') ? (int) $request->input('image_media_id') : null,
+            ]
+        ));
 
         if ($request->wantsJson()) {
             return response()->json(['id' => $category->id, 'redirect' => false]);
@@ -273,122 +199,25 @@ class CategoryController extends Controller
         return redirect()->route('catalog.categories.index');
     }
 
-    public function update(Request $request, Category $category): JsonResponse|RedirectResponse
+    public function update(UpdateCategoryRequest $request, Category $category): JsonResponse|RedirectResponse
     {
+        $this->authorize('update', $category);
         $request->merge([
             'store_id' => $request->input('store_id') ? (int) $request->input('store_id') : null,
         ]);
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'store_id' => 'nullable|exists:stores,id',
-            'slug' => 'nullable|string|max:255',
-            'enabled' => 'boolean',
-            'include_in_menu' => 'boolean',
-            'description_above' => 'nullable|string',
-            'description_below' => 'nullable|string',
-            'display_mode' => 'nullable|in:products,page,products_and_page',
-            'sort_by' => 'nullable|in:position,name,price,newest',
-            'meta_title' => 'nullable|string',
-            'meta_description' => 'nullable|string',
-            'image_media_id' => 'nullable|integer|exists:media,id',
-            'remove_image' => 'boolean',
-        ]);
-
-        $category->update(['name' => $validated['name']]);
-
-        $storeId = $request->input('store_id') ? (int) $request->input('store_id') : null;
-
-        $rawSlug = $validated['slug'] ?? null;
-        $slugToValidate = $rawSlug ? $this->categoryService->normalizeSlug($rawSlug) : $this->categoryService->normalizeSlug($category->name ?? '');
-
-        if ($slugToValidate) {
-            $checkStores = $storeId ? [$storeId] : $category->stores->pluck('id')->all();
-            foreach ($checkStores as $sid) {
-                if (!$this->categoryService->isSlugAvailableForStore($slugToValidate, $sid, $category->id)) {
-                    if ($request->wantsJson()) {
-                        return response()->json(['errors' => ['slug' => [__('catalog::catalog.slug_taken')]]], 422);
-                    }
-                    return redirect()->back()->withErrors(['slug' => __('catalog::catalog.slug_taken')])->withInput();
-                }
+        try {
+            $result = app(UpdateCategoryAction::class)->execute($category, $request);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['errors' => $e->errors()], 422);
             }
-        }
-
-        // 1. Scope: update pivot for the selected store (slug, meta, descriptions, etc.)
-        if ($storeId) {
-            $slug = $slugToValidate ?: 'category';
-            $pivotData = [
-                'is_active' => $request->boolean('enabled', true),
-                'include_in_menu' => $request->boolean('include_in_menu', false),
-                'slug' => $slug,
-                'description_above' => $request->input('description_above'),
-                'description_below' => $request->input('description_below'),
-                'meta_title' => $request->input('meta_title'),
-                'meta_description' => $request->input('meta_description'),
-                'display_mode' => $validated['display_mode'] ?? 'products_and_page',
-                'sort_by' => $validated['sort_by'] ?? 'position',
-            ];
-            $redirectInfo = null;
-            if ($category->stores()->where('stores.id', $storeId)->exists()) {
-                $oldSlug = $category->getSlugForStore($storeId);
-                $category->stores()->updateExistingPivot($storeId, $pivotData);
-                $createRedirect = (bool) $request->input('create_redirect', true);
-                $redirectInfo = $this->categoryService->syncCategoryToUrlRewrite($category, $storeId, $slug, $oldSlug, $createRedirect);
-            } else {
-                $this->categoryService->attachToStore($category, $storeId, $pivotData);
-            }
-        } else {
-            $redirectInfo = null;
-            $slugForAll = $slugToValidate ?: 'category';
-            foreach ($category->stores->pluck('id') as $sid) {
-                $updates = [
-                    'is_active' => $request->boolean('enabled', true),
-                    'include_in_menu' => $request->boolean('include_in_menu', false),
-                    'display_mode' => $validated['display_mode'] ?? 'products_and_page',
-                    'sort_by' => $validated['sort_by'] ?? 'position',
-                ];
-                if ($request->has('slug') && $slugForAll) {
-                    $updates['slug'] = $slugForAll;
-                }
-                if ($request->has('description_above')) {
-                    $updates['description_above'] = $request->description_above;
-                }
-                if ($request->has('description_below')) {
-                    $updates['description_below'] = $request->description_below;
-                }
-                if ($request->has('meta_title')) {
-                    $updates['meta_title'] = $request->meta_title;
-                }
-                if ($request->has('meta_description')) {
-                    $updates['meta_description'] = $request->meta_description;
-                }
-                $oldSlug = $category->getSlugForStore($sid);
-                $category->stores()->updateExistingPivot($sid, $updates);
-                if (isset($updates['slug'])) {
-                    $createRedirect = (bool) $request->input('create_redirect', true);
-                    $r = $this->categoryService->syncCategoryToUrlRewrite($category, $sid, $updates['slug'], $oldSlug, $createRedirect);
-                    if ($r) {
-                        $redirectInfo = $r;
-                    }
-                }
-            }
-        }
-
-        if ($request->boolean('remove_image')) {
-            $category->clearMediaCollection('image');
-        } elseif ($request->hasFile('image')) {
-            $category->clearMediaCollection('image');
-            $category->addMediaFromRequest('image')->toMediaCollection('image');
-        } elseif ($request->filled('image_media_id')) {
-            $mediaId = (int) $request->input('image_media_id');
-            if ($mediaId) {
-                $category->clearMediaCollection('image');
-                $this->mediaService->attachMediaToModel($category, $mediaId, 'image');
-            }
+            return redirect()->back()->withErrors($e->errors())->withInput();
         }
 
         if ($request->wantsJson()) {
             $res = ['saved' => true];
+            $redirectInfo = $result['redirect_info'] ?? null;
             if (!empty($redirectInfo)) {
                 $res['redirect_created'] = true;
                 $res['redirect_from'] = $redirectInfo['redirect_from'] ?? '';
@@ -401,32 +230,16 @@ class CategoryController extends Controller
 
     public function destroy(Request $request, Category $category): JsonResponse|RedirectResponse
     {
-        if ($category->is_default) {
-            $msg = __('catalog::catalog.cannot_delete_default');
+        $this->authorize('delete', $category);
+        try {
+            app(DeleteCategoryAction::class)->execute($category);
+        } catch (\RuntimeException $e) {
+            $msg = $e->getMessage();
             if ($request->wantsJson()) {
                 return response()->json(['error' => $msg], 422);
             }
             return redirect()->route('catalog.categories.index')->with('error', $msg);
         }
-
-        if ($category->parent_id === null) {
-            $msg = __('catalog::catalog.cannot_delete_root');
-            if ($request->wantsJson()) {
-                return response()->json(['error' => $msg], 422);
-            }
-            return redirect()->route('catalog.categories.index')->with('error', $msg);
-        }
-
-        $productsCount = $category->products()->count();
-        if ($productsCount > 0) {
-            $msg = __('catalog::catalog.cannot_delete_has_products', ['count' => $productsCount]);
-            if ($request->wantsJson()) {
-                return response()->json(['error' => $msg], 422);
-            }
-            return redirect()->route('catalog.categories.index')->with('error', $msg);
-        }
-
-        $this->categoryService->delete($category);
 
         if ($request->wantsJson()) {
             return response()->json(['deleted' => true]);
@@ -434,8 +247,22 @@ class CategoryController extends Controller
         return redirect()->route('catalog.categories.index');
     }
 
+    public function restore(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $category = Category::withTrashed()->findOrFail($id);
+        $this->authorize('restore', $category);
+
+        app(RestoreCategoryAction::class)->execute($category);
+
+        if ($request->wantsJson()) {
+            return response()->json(['restored' => true, 'id' => $category->id]);
+        }
+        return redirect()->route('catalog.categories.index');
+    }
+
     public function addProduct(Request $request, Category $category): JsonResponse
     {
+        $this->authorize('update', $category);
         $productId = $request->validate(['product_id' => 'required|exists:products,id'])['product_id'];
         $maxPos = $category->products()->max('product_category.position') ?? 0;
         $category->products()->attach($productId, ['position' => $maxPos + 1]);
@@ -444,12 +271,14 @@ class CategoryController extends Controller
 
     public function removeProduct(Request $request, Category $category, Product $product): JsonResponse
     {
+        $this->authorize('update', $category);
         $category->products()->detach($product->id);
         return response()->json(['removed' => true]);
     }
 
     public function reorderProducts(Request $request, Category $category): JsonResponse
     {
+        $this->authorize('update', $category);
         $order = $request->validate(['product_ids' => 'required|array', 'product_ids.*' => 'exists:products,id'])['product_ids'];
         foreach ($order as $i => $productId) {
             $category->products()->updateExistingPivot($productId, ['position' => $i]);
@@ -457,8 +286,53 @@ class CategoryController extends Controller
         return response()->json(['reordered' => true]);
     }
 
+    public function redirects(Category $category): JsonResponse
+    {
+        $this->authorize('view', $category);
+        $audits = \Modules\Catalog\App\Models\UrlRedirectAudit::where('entity_type', 'category')
+            ->where('entity_id', $category->id)
+            ->with(['store:id,name', 'user:id,name'])
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get()
+            ->map(function ($a) {
+                return [
+                    'id' => $a->id,
+                    'store_name' => $a->store?->name ?? '',
+                    'request_path' => $a->request_path,
+                    'target_path' => $a->target_path,
+                    'user_name' => $a->user?->name ?? 'System',
+                    'created_at' => $a->created_at?->toIso8601String(),
+                ];
+            });
+
+        return response()->json(['redirects' => $audits]);
+    }
+
+    public function revisions(Category $category): JsonResponse
+    {
+        $this->authorize('view', $category);
+        $activities = $category->activity()
+            ->with('causer:id,name')
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get()
+            ->map(function ($a) {
+                return [
+                    'id' => $a->id,
+                    'description' => $a->description,
+                    'properties' => $a->properties?->toArray(),
+                    'causer_name' => $a->causer?->name ?? 'System',
+                    'created_at' => $a->created_at?->toIso8601String(),
+                ];
+            });
+
+        return response()->json(['revisions' => $activities]);
+    }
+
     public function move(Request $request, Category $category): JsonResponse
     {
+        $this->authorize('update', $category);
         $parentId = $request->input('parent_id');
         if ($parentId === '' || $parentId === '#' || $parentId === null) {
             $request->merge(['parent_id' => null]);
@@ -500,6 +374,7 @@ class CategoryController extends Controller
 
     public function rename(Request $request, Category $category): JsonResponse
     {
+        $this->authorize('update', $category);
         $validated = $request->validate(['name' => 'required|string|max:255']);
         $category->update(['name' => $validated['name']]);
         return response()->json(['renamed' => true, 'name' => $category->name]);
@@ -507,10 +382,11 @@ class CategoryController extends Controller
 
     public function exportTree(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', Category::class);
         $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
         $roots = $storeId
             ? (Store::find($storeId)?->rootCategory ? collect([Store::find($storeId)->rootCategory]) : collect())
-            : Category::with('children')->whereNull('parent_id')->orderBy('id')->get();
+            : Category::withoutTrashed()->with('children')->whereNull('parent_id')->orderBy('id')->get();
         $tree = $this->buildExportNodes($roots, $storeId);
         return response()->json($tree, 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     }
@@ -529,8 +405,59 @@ class CategoryController extends Controller
         })->values()->all();
     }
 
+    public function importCsvPreview(Request $request): JsonResponse
+    {
+        $this->authorize('create', Category::class);
+        $request->validate(['file' => 'required|file|mimes:csv,txt|max:5120']);
+        $file = $request->file('file');
+        $handle = fopen($file->getRealPath(), 'r');
+        if ($handle === false) {
+            return response()->json(['error' => 'Could not read file'], 422);
+        }
+        $headers = fgetcsv($handle);
+        fclose($handle);
+        if ($headers === false || empty($headers)) {
+            return response()->json(['error' => 'File is empty or invalid CSV'], 422);
+        }
+        return response()->json(['headers' => array_map('trim', $headers)]);
+    }
+
+    public function importCsv(Request $request): JsonResponse
+    {
+        $this->authorize('create', Category::class);
+        $mappings = $request->input('mappings');
+        if (is_string($mappings)) {
+            $mappings = json_decode($mappings, true) ?: [];
+        }
+        $request->merge(['mappings' => $mappings]);
+        $validated = $request->validate([
+            'file' => 'required|file|mimes:csv,txt|max:5120',
+            'mappings' => 'required|array',
+            'parent_id' => 'nullable|exists:categories,id',
+            'store_id' => 'nullable|exists:stores,id',
+        ]);
+        $parentId = isset($validated['parent_id']) ? (int) $validated['parent_id'] : null;
+        $storeId = isset($validated['store_id']) ? (int) $validated['store_id'] : null;
+        try {
+            $result = app(\Modules\Catalog\App\Actions\ImportCategoriesCsvAction::class)->execute(
+                $validated['file'],
+                $validated['mappings'],
+                $parentId,
+                $storeId
+            );
+            return response()->json([
+                'imported' => true,
+                'created' => $result['created'],
+                'errors' => $result['errors'] ?? [],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
     public function importTree(Request $request): JsonResponse
     {
+        $this->authorize('create', Category::class);
         $validated = $request->validate([
             'tree' => 'required|array',
             'parent_id' => 'nullable|exists:categories,id',
@@ -563,16 +490,22 @@ class CategoryController extends Controller
 
     public function duplicateWithOptions(Request $request): JsonResponse
     {
+        $this->authorize('create', Category::class);
         $validated = $request->validate([
             'category_id' => 'required|exists:categories,id',
             'with_children' => 'boolean',
             'store_id' => 'nullable|exists:stores,id',
+            'target_parent_id' => 'nullable|exists:categories,id',
         ]);
         $src = Category::findOrFail($validated['category_id']);
         $withChildren = (bool) ($validated['with_children'] ?? false);
         $storeId = isset($validated['store_id']) ? (int) $validated['store_id'] : null;
-        $newCat = $this->categoryService->duplicate($src, $withChildren);
-        $storeIds = $storeId ? [$storeId] : $this->categoryService->getStoreIdsForCategoryTree($src);
+        $targetParentId = isset($validated['target_parent_id']) ? (int) $validated['target_parent_id'] : null;
+        $newCat = $this->categoryService->duplicate($src, $withChildren, $targetParentId);
+        $sourceTreeRoot = $targetParentId !== null
+            ? $this->categoryService->getTreeRootForCategory(Category::find($targetParentId))
+            : $this->categoryService->getTreeRootForCategory($src);
+        $storeIds = $storeId ? [$storeId] : ($sourceTreeRoot ? $this->categoryService->getStoreIdsForCategoryTree($sourceTreeRoot) : []);
         foreach ($storeIds as $sid) {
             if (!$newCat->stores()->where('stores.id', $sid)->exists()) {
                 $this->categoryService->attachToStore($newCat, $sid);

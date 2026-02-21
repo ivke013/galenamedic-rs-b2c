@@ -3,7 +3,10 @@
 namespace Modules\Catalog\App\Providers;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Policies\CategoryPolicy;
 
 class CatalogServiceProvider extends ServiceProvider
 {
@@ -16,6 +19,7 @@ class CatalogServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Category::class, CategoryPolicy::class);
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();
