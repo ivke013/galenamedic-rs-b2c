@@ -49,6 +49,7 @@ class CategoryShowResource extends JsonResource
             'include_in_menu' => (bool) ($pivot?->include_in_menu ?? false),
             'is_default' => $category->is_default,
             'image_url' => $category->getFirstMediaUrl('image'),
+            'image_media_id' => $this->getCategoryImageMediaId($category),
             'description_above' => $pivot?->description_above ?? '',
             'description_below' => $pivot?->description_below ?? '',
             'display_mode' => $pivot?->display_mode ?? 'products_and_page',
@@ -113,6 +114,16 @@ class CategoryShowResource extends JsonResource
         }
 
         return new self($category, $storeId, $breadcrumb, $rootCategory, $storesInTree, $previewUrl);
+    }
+
+    protected function getCategoryImageMediaId(Category $category): ?int
+    {
+        $media = $category->getFirstMedia('image');
+        if (!$media) {
+            return null;
+        }
+        $sourceId = $media->getCustomProperty('source_media_id');
+        return $sourceId ? (int) $sourceId : (int) $media->id;
     }
 
     protected function getResolvedOgImageUrl($category, $pivot): ?string

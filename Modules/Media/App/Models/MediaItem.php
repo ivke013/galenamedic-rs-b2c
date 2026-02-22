@@ -54,11 +54,13 @@ class MediaItem extends Model implements HasMedia
         }
 
         $this->addMediaConversion('thumb')
+            ->nonQueued()
             ->width(150)
             ->height(150)
             ->sharpen(10);
 
         $this->addMediaConversion('preview')
+            ->nonQueued()
             ->width(300)
             ->height(300)
             ->sharpen(10);

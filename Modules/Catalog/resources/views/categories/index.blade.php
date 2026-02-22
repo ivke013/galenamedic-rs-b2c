@@ -13,7 +13,6 @@
 <link href="{{ asset('admin-default/assets/plugins/custom/jstree/jstree.bundle.css') }}" rel="stylesheet" type="text/css" />
 <link href="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.css') }}" rel="stylesheet" type="text/css" />
 <link href="{{ asset('modules/catalog/css/categories-index.css') }}" rel="stylesheet" type="text/css" />
-<style>#media-picker-modal .modal-body{max-height:70vh;overflow-y:auto}#media-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:.5rem}#media-picker-grid .picker-item{cursor:pointer;border:2px solid transparent;border-radius:6px;overflow:hidden;aspect-ratio:1}#media-picker-grid .picker-item:hover,#media-picker-grid .picker-item.selected{border-color:var(--bs-primary)}#media-picker-grid .picker-item img{width:100%;height:100%;object-fit:cover}</style>
 @endpush
 
 @section('toolbar')
@@ -63,7 +62,7 @@
 </div>
 
 @include('catalog::categories.partials._product-picker-modal')
-@include('media::partials.picker-modal')
+@include('media::partials.picker')
 @include('catalog::categories.partials._import-tree-modal')
 @include('catalog::categories.partials._import-csv-modal')
 @include('catalog::categories.partials._new-category-modal')
@@ -654,7 +653,6 @@
 @endpush
 
 @push('scripts')
-@include('media::partials.picker-script')
 <script src="{{ asset('modules/catalog/js/category-utils.js') }}"></script>
 <script src="{{ asset('modules/catalog/js/categories-index.js') }}"></script>
 @endpush

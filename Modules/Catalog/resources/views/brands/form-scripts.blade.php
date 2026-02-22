@@ -12,10 +12,9 @@
 <script src="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.js') }}"></script>
 @endpush
 
-@include('media::partials.picker-modal')
+@include('media::partials.picker')
 
 @push('scripts')
-@include('media::partials.picker-script')
 {{-- Inline script: slug check, Summernote init, logo zone, AJAX submit (edit) --}}
 <script>
 (function() {

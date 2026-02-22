@@ -31,11 +31,6 @@
 #media-upload-zone { border: 2px dashed var(--bs-gray-400); border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; transition: border-color 0.2s; margin-bottom: 1rem; }
 #media-upload-zone:hover, #media-upload-zone.dragover { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), 0.05); }
 #media-detail-modal .modal-body img { max-width: 100%; max-height: 70vh; object-fit: contain; }
-#media-picker-modal .modal-body { max-height: 70vh; overflow-y: auto; }
-#media-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 0.5rem; }
-#media-picker-grid .picker-item { cursor: pointer; border: 2px solid transparent; border-radius: 6px; overflow: hidden; aspect-ratio: 1; }
-#media-picker-grid .picker-item:hover, #media-picker-grid .picker-item.selected { border-color: var(--bs-primary); }
-#media-picker-grid .picker-item img { width: 100%; height: 100%; object-fit: cover; }
 .bulk-actions-bar { display: none; padding: 0.5rem 0; }
 .bulk-actions-bar.show { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 </style>

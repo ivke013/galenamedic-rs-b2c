@@ -23,5 +23,6 @@ Route::prefix('admin/media')->middleware(['web', 'auth'])->name('media.')->group
     Route::patch('/{id}', [MediaController::class, 'update'])->name('update');
     Route::delete('/{id}', [MediaController::class, 'destroy'])->name('destroy');
     Route::get('/picker', [MediaController::class, 'picker'])->name('picker');
+    Route::get('/{id}', [MediaController::class, 'show'])->name('show');
     Route::post('/attach', [MediaController::class, 'attach'])->name('attach');
 });

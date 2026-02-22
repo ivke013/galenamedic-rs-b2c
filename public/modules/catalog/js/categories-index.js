@@ -505,7 +505,7 @@
                 document.getElementById('meta_description').value = (typeof data.meta_description === 'string' ? data.meta_description : (data.meta_description && data.meta_description[locale])) || '';
 
                 updateCategoryImageUI(data.image_url || null);
-                document.getElementById('image-media-id').value = '';
+                document.getElementById('image-media-id').value = data.image_media_id || '';
                 document.getElementById('remove-image').value = '0';
                 document.getElementById('btn-delete-category').style.display = data.is_default ? 'none' : 'inline-block';
 
@@ -898,7 +898,6 @@
     document.getElementById('btn-hero-select-gallery')?.addEventListener('click', function() {
         if (typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
         MediaPicker.open({
-            folderId: categoryHeroFolderId,
             onSelect: function(item) {
                 if (item && item.id) {
                     document.getElementById('hero-media-id').value = item.id;
@@ -967,7 +966,6 @@
     document.getElementById('btn-og-select-gallery')?.addEventListener('click', function() {
         if (typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
         MediaPicker.open({
-            folderId: categoryOgFolderId,
             onSelect: function(item) {
                 if (item && item.id) {
                     document.getElementById('og-image-media-id').value = item.id;
@@ -994,7 +992,6 @@
         if (typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
         MediaPicker.open({
             multiple: true,
-            folderId: categoryGalleryFolderId,
             onSelect: function(selected) {
                 var arr = Array.isArray(selected) ? selected : (selected ? [selected] : []);
                 var ids = arr.map(function(it) { return it && it.id ? it.id : 0; }).filter(Boolean);
@@ -2492,7 +2489,6 @@
     document.getElementById('btn-image-select-gallery')?.addEventListener('click', function() {
         if (typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
         MediaPicker.open({
-            folderId: categoryImageFolderId,
             onSelect: function(item) {
                 if (item && item.id) {
                     var mid = document.getElementById('image-media-id');

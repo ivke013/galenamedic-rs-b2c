@@ -180,7 +180,7 @@ class UpdateCategoryAction
             $category->addMediaFromRequest('image')->toMediaCollection('image');
         } elseif ($request->filled('image_media_id')) {
             $mediaId = (int) $request->input('image_media_id');
-            if ($mediaId) {
+            if ($mediaId > 0 && $this->mediaService->getMedia($mediaId)) {
                 $category->clearMediaCollection('image');
                 $this->mediaService->attachMediaToModel($category, $mediaId, 'image');
             }

@@ -1,8 +1,10 @@
 {{-- Media Picker JavaScript - include on pages that need the picker (e.g. Catalog categories) --}}
 <script>
 window.MediaPicker = (function() {
+    var baseUrl = '{{ rtrim(route("media.index"), "/") }}';
     var pickerUrl = '{{ route("media.picker") }}';
     var attachUrl = '{{ route("media.attach") }}';
+    var uploadUrl = '{{ route("media.upload") }}';
     var csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
     var modalEl = null;
     var modal = null;
@@ -10,67 +12,244 @@ window.MediaPicker = (function() {
     var selectedIds = [];
     var options = {};
     var currentPage = 1;
+    var treeInitialized = false;
 
     function init() {
         if (modalEl) return;
         modalEl = document.getElementById('media-picker-modal');
         if (!modalEl) return;
         modal = typeof bootstrap !== 'undefined' && bootstrap.Modal ? new bootstrap.Modal(modalEl) : null;
+        modalEl.addEventListener('hide.bs.modal', function() {
+            var focused = document.activeElement;
+            if (focused && modalEl.contains(focused)) focused.blur();
+        }, { capture: true });
         document.getElementById('picker-select-btn')?.addEventListener('click', onSelect);
         document.getElementById('picker-search-btn')?.addEventListener('click', loadPage);
         document.getElementById('picker-search')?.addEventListener('keydown', function(e) { if (e.key === 'Enter') loadPage(); });
+        document.getElementById('picker-info-save')?.addEventListener('click', onInfoSave);
+        var uploadZone = document.getElementById('picker-upload-zone');
+        var uploadInput = document.getElementById('picker-upload-input');
+        if (uploadZone && uploadInput) {
+            uploadZone.addEventListener('click', function() { uploadInput.click(); });
+            uploadZone.addEventListener('dragover', function(e) { e.preventDefault(); uploadZone.classList.add('dragover'); });
+            uploadZone.addEventListener('dragleave', function() { uploadZone.classList.remove('dragover'); });
+            uploadZone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                var files = e.dataTransfer?.files;
+                if (files && files.length) for (var i = 0; i < files.length; i++) if (files[i].type && files[i].type.startsWith('image/')) { doUpload(files[i]); break; }
+            });
+            uploadInput.addEventListener('change', function() {
+                var f = uploadInput.files && uploadInput.files[0];
+                if (f && f.type && f.type.startsWith('image/')) doUpload(f);
+                uploadInput.value = '';
+            });
+        }
     }
 
-    function loadPage(page) {
+    function showUploadView() {
+        var iv = document.getElementById('picker-info-view');
+        if (iv) iv.classList.add('d-none');
+    }
+
+    function showInfoView() {
+        var iv = document.getElementById('picker-info-view');
+        if (iv) iv.classList.remove('d-none');
+    }
+
+    function loadMediaDetail(id) {
+        fetch(baseUrl + '/' + id, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.error) return;
+                document.getElementById('picker-info-id').value = data.id;
+                document.getElementById('picker-info-name').value = data.name || '';
+                document.getElementById('picker-info-file-name').value = data.file_name || '';
+                document.getElementById('picker-info-alt').value = data.alt || '';
+                document.getElementById('picker-info-title').value = data.title || '';
+                document.getElementById('picker-info-description').value = data.description || '';
+                var prev = document.getElementById('picker-info-preview');
+                if (prev) prev.src = data.thumb_url || data.url || '';
+                showInfoView();
+            })
+            .catch(function() {});
+    }
+
+    function onInfoSave() {
+        var id = document.getElementById('picker-info-id')?.value;
+        if (!id) return;
+        var fd = new FormData();
+        fd.append('_token', csrf);
+        fd.append('_method', 'PATCH');
+        fd.append('name', document.getElementById('picker-info-name')?.value || '');
+        fd.append('file_name', document.getElementById('picker-info-file-name')?.value || '');
+        fd.append('alt', document.getElementById('picker-info-alt')?.value || '');
+        fd.append('title', document.getElementById('picker-info-title')?.value || '');
+        fd.append('description', document.getElementById('picker-info-description')?.value || '');
+        fetch(baseUrl + '/' + id, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (!res.error) {
+                    var item = document.querySelector('#media-picker-grid .picker-item[data-id="' + id + '"]');
+                    if (item && item.querySelector('.picker-item-name')) {
+                        var name = document.getElementById('picker-info-name')?.value || document.getElementById('picker-info-file-name')?.value || '';
+                        item.querySelector('.picker-item-name').textContent = name;
+                        item.dataset.name = name;
+                    }
+                }
+            })
+            .catch(function() {});
+    }
+
+    function doUpload(file) {
+        var fd = new FormData();
+        fd.append('file', file);
+        fd.append('_token', csrf);
+        fd.append('collection', 'gallery');
+        var fid = options.folderId;
+        if (fid !== undefined && fid !== null && fid !== 0) fd.append('folder_id', fid);
+        fetch(uploadUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.success && res.media) {
+                    loadPage(1);
+                    if (!options.multiple) {
+                        selectedId = res.media.id;
+                        setTimeout(function() {
+                            var items = document.querySelectorAll('#media-picker-grid .picker-item');
+                            items.forEach(function(el) {
+                                el.classList.toggle('selected', parseInt(el.dataset.id) === res.media.id);
+                            });
+                            loadMediaDetail(res.media.id);
+                        }, 100);
+                    }
+                } else {
+                    alert(res.message || '{{ __("media::media.upload_error") }}');
+                }
+            })
+            .catch(function() { alert('{{ __("media::media.upload_error") }}'); });
+    }
+
+    function renderFolderTree(folders, activeFolderId) {
+        var treeEl = document.getElementById('picker-folder-tree');
+        if (!treeEl || typeof $ === 'undefined' || !$.fn || !$.fn.jstree) return;
+        var $tree = $('#picker-folder-tree');
+        var nodeId = (activeFolderId === undefined || activeFolderId === null) ? 'all' : (activeFolderId === 0 ? '0' : String(activeFolderId));
+        if (treeInitialized) {
+            $tree.jstree('select_node', nodeId, true);
+            return;
+        }
+        if ($tree.jstree(true)) {
+            $tree.jstree('destroy');
+        }
+        $tree.jstree({
+            core: {
+                data: folders || [],
+                multiple: false
+            }
+        }).on('select_node.jstree', function(e, data) {
+            var id = data.node.id;
+            options.folderId = (id === 'all' || id === '') ? undefined : (id === '0' ? 0 : parseInt(id, 10));
+            loadPage(1);
+        });
+        treeInitialized = true;
+        $tree.jstree('select_node', nodeId, true);
+    }
+
+    function setPreloader(show) {
+        var preloader = document.getElementById('picker-preloader');
+        if (!preloader) return;
+        preloader.classList.toggle('d-none', !show);
+        preloader.classList.toggle('d-flex', show);
+    }
+
+    function appendItemsToGrid(grid, items) {
+        (items || []).forEach(function(m) {
+            var div = document.createElement('div');
+            div.className = 'picker-item' + (selectedId === m.id || selectedIds.indexOf(m.id) >= 0 ? ' selected' : '');
+            div.dataset.id = m.id;
+            div.dataset.url = m.url || m.thumb_url;
+            div.dataset.name = m.name || m.file_name || '';
+            var nameEsc = (m.name || m.file_name || '').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+            div.innerHTML = '<img src="' + (m.thumb_url || m.url) + '" alt="" loading="eager">' +
+                '<span class="picker-item-name">' + nameEsc + '</span>';
+            div.addEventListener('click', function() {
+                if (options.multiple) {
+                    var idx = selectedIds.indexOf(m.id);
+                    if (idx >= 0) selectedIds.splice(idx, 1);
+                    else selectedIds.push(m.id);
+                    grid.querySelectorAll('.picker-item').forEach(function(el) {
+                        el.classList.toggle('selected', selectedIds.indexOf(parseInt(el.dataset.id)) >= 0);
+                    });
+                    showUploadView();
+                } else {
+                    selectedId = m.id;
+                    grid.querySelectorAll('.picker-item').forEach(function(el) { el.classList.remove('selected'); });
+                    div.classList.add('selected');
+                    loadMediaDetail(m.id);
+                }
+            });
+            grid.appendChild(div);
+        });
+    }
+
+    function renderLoadMore(currentPage, lastPage) {
+        var wrap = document.getElementById('picker-load-more-wrap');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        if (lastPage > 1 && currentPage < lastPage) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-outline-primary';
+            btn.textContent = '{{ __("media::media.load_more") }}';
+            btn.addEventListener('click', function() {
+                loadPage(currentPage + 1, true);
+            });
+            wrap.appendChild(btn);
+        }
+    }
+
+    function loadPage(page, append) {
         page = page || 1;
-        currentPage = page;
+        append = !!append;
+        if (!append) currentPage = 1;
         var search = document.getElementById('picker-search')?.value || '';
         var params = new URLSearchParams({ page: page, per_page: 24, type: 'image' });
         if (search) params.set('search', search);
-        if (options.folderId) params.set('folder_id', options.folderId);
-        fetch(pickerUrl + '?' + params, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        if (options.folderId !== undefined && options.folderId !== null) params.set('folder_id', options.folderId);
+        var url = pickerUrl + '?' + params;
+        setPreloader(true);
+        fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function(r) { return r.json(); })
             .then(function(res) {
+                setPreloader(false);
                 var grid = document.getElementById('media-picker-grid');
                 if (!grid) return;
-                grid.innerHTML = '';
-                (res.data || []).forEach(function(m) {
-                    var div = document.createElement('div');
-                    div.className = 'picker-item' + (selectedId === m.id || selectedIds.indexOf(m.id) >= 0 ? ' selected' : '');
-                    div.dataset.id = m.id;
-                    div.dataset.url = m.url || m.thumb_url;
-                    div.innerHTML = '<img src="' + (m.thumb_url || m.url) + '" alt="" loading="lazy">';
-                    div.addEventListener('click', function() {
-                        if (options.multiple) {
-                            var idx = selectedIds.indexOf(m.id);
-                            if (idx >= 0) selectedIds.splice(idx, 1);
-                            else selectedIds.push(m.id);
-                            grid.querySelectorAll('.picker-item').forEach(function(el) {
-                                el.classList.toggle('selected', selectedIds.indexOf(parseInt(el.dataset.id)) >= 0);
-                            });
-                        } else {
-                            selectedId = m.id;
-                            grid.querySelectorAll('.picker-item').forEach(function(el) { el.classList.remove('selected'); });
-                            div.classList.add('selected');
-                        }
-                    });
-                    grid.appendChild(div);
-                });
-                var pagination = document.getElementById('picker-pagination');
-                if (pagination && res.meta && res.meta.last_page > 1) {
-                    var html = '';
-                    for (var i = 1; i <= res.meta.last_page; i++) {
-                        html += '<button type="button" class="btn btn-sm ' + (i === currentPage ? 'btn-primary' : 'btn-light') + ' me-1" data-page="' + i + '">' + i + '</button>';
-                    }
-                    pagination.innerHTML = html;
-                    pagination.querySelectorAll('button').forEach(function(btn) {
-                        btn.addEventListener('click', function() { loadPage(parseInt(this.dataset.page)); });
-                    });
-                } else if (pagination) {
-                    pagination.innerHTML = '';
+                if (!append) grid.innerHTML = '';
+                if (res && res.error) {
+                    if (!append) grid.innerHTML = '<p class="text-danger small">' + (res.error || 'Error').replace(/</g, '&lt;') + '</p>';
+                    return;
                 }
+                if (!append) renderFolderTree(res.folders, options.folderId);
+                appendItemsToGrid(grid, res.data || []);
+                currentPage = page;
+                var lastPage = res.meta && res.meta.last_page ? res.meta.last_page : 1;
+                renderLoadMore(currentPage, lastPage);
             })
-            .catch(function() { document.getElementById('media-picker-grid').innerHTML = '<p class="text-muted">{{ __("media::media.load_error") }}</p>'; });
+            .catch(function(err) {
+                setPreloader(false);
+                var g = document.getElementById('media-picker-grid');
+                if (g && !append) g.innerHTML = '<p class="text-muted">{{ __("media::media.load_error") }}</p>';
+            });
+    }
+
+    function hideModal() {
+        if (!modal || !modalEl) return;
+        var focused = document.activeElement;
+        if (focused && modalEl.contains(focused)) {
+            focused.blur();
+        }
+        modal.hide();
     }
 
     function onSelect() {
@@ -87,7 +266,7 @@ window.MediaPicker = (function() {
                 .then(function(r) { return r.json(); })
                 .then(function(res) {
                     if (res.success && options.onAttach) options.onAttach(res);
-                    if (modal) modal.hide();
+                    hideModal();
                 })
                 .catch(function() { alert('{{ __("media::media.attach_error") }}'); });
         } else if (options.onSelect) {
@@ -95,7 +274,7 @@ window.MediaPicker = (function() {
             var items = Array.from(document.querySelectorAll('#media-picker-grid .picker-item.selected'));
             var selected = items.map(function(el) { return { id: parseInt(el.dataset.id), url: el.dataset.url }; });
             options.onSelect(options.multiple ? selected : selected[0]);
-            if (modal) modal.hide();
+            hideModal();
         }
     }
 
@@ -105,7 +284,9 @@ window.MediaPicker = (function() {
             options = opts || {};
             selectedId = null;
             selectedIds = [];
+            treeInitialized = false;
             document.getElementById('picker-search').value = '';
+            showUploadView();
             loadPage(1);
             if (modal) modal.show();
         }

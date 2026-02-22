@@ -48,11 +48,12 @@ class MediaService
      *
      * @param int|null $folderId null = all, 0 = root (no folder)
      * @param bool $sourceProductImages when true, show Product images (from proizvodi folder)
+     * @param int|null $page current page (uses request when null)
      */
-    public function listGalleryMedia(int $perPage = 24, string $type = 'image', ?string $search = null, ?int $folderId = null, bool $sourceProductImages = false): LengthAwarePaginator
+    public function listGalleryMedia(int $perPage = 24, string $type = 'image', ?string $search = null, ?int $folderId = null, bool $sourceProductImages = false, ?int $page = null): LengthAwarePaginator
     {
         if ($sourceProductImages) {
-            return $this->listProductImages($perPage, $type, $search);
+            return $this->listProductImages($perPage, $type, $search, $page);
         }
 
         $query = Media::query()
@@ -78,13 +79,13 @@ class MediaService
             });
         }
 
-        return $query->orderByDesc('created_at')->paginate($perPage);
+        return $query->orderByDesc('created_at')->paginate($perPage, ['*'], 'page', $page);
     }
 
     /**
      * List product images (Media attached to Product, collection 'images').
      */
-    public function listProductImages(int $perPage = 24, string $type = 'image', ?string $search = null): LengthAwarePaginator
+    public function listProductImages(int $perPage = 24, string $type = 'image', ?string $search = null, ?int $page = null): LengthAwarePaginator
     {
         $query = Media::query()
             ->where('model_type', Product::class)
@@ -101,7 +102,7 @@ class MediaService
             });
         }
 
-        return $query->orderByDesc('created_at')->paginate($perPage);
+        return $query->orderByDesc('created_at')->paginate($perPage, ['*'], 'page', $page);
     }
 
     /**
@@ -276,6 +277,55 @@ class MediaService
             ->withCount('mediaItems')
             ->with(['children' => fn ($q) => $q->withCount('mediaItems')->orderBy('position')->orderBy('name')])
             ->get();
+    }
+
+    /**
+     * Get folder tree in jsTree format for picker (recursive, nested).
+     */
+    public function getFolderTreeForPicker(): array
+    {
+        $roots = MediaFolder::whereNull('parent_id')
+            ->orderBy('position')
+            ->orderBy('name')
+            ->withCount('mediaItems')
+            ->get();
+
+        foreach ($roots as $root) {
+            $this->loadFolderChildrenRecursive($root);
+        }
+
+        $tree = [
+            ['id' => 'all', 'text' => __('media::media.all_media'), 'children' => []],
+            ['id' => '0', 'text' => __('media::media.uncategorized'), 'children' => []],
+        ];
+
+        foreach ($roots as $f) {
+            $tree[] = $this->folderToJsTreeNode($f);
+        }
+
+        return $tree;
+    }
+
+    protected function loadFolderChildrenRecursive(MediaFolder $folder): void
+    {
+        $folder->load(['children' => fn ($q) => $q->withCount('mediaItems')->orderBy('position')->orderBy('name')]);
+        foreach ($folder->children as $child) {
+            $this->loadFolderChildrenRecursive($child);
+        }
+    }
+
+    protected function folderToJsTreeNode(MediaFolder $folder): array
+    {
+        $count = $folder->media_items_count ?? 0;
+        $hasChildren = $folder->relationLoaded('children') && $folder->children->isNotEmpty();
+
+        return [
+            'id' => (string) $folder->id,
+            'text' => $folder->name . ' (' . $count . ')',
+            'children' => $hasChildren
+                ? array_map(fn ($c) => $this->folderToJsTreeNode($c), $folder->children->all())
+                : [],
+        ];
     }
 
     /**

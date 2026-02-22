@@ -86,6 +86,30 @@ class MediaController extends Controller
     }
 
     /**
+     * Show single media metadata (AJAX) - for picker info panel.
+     */
+    public function show(int $id): JsonResponse
+    {
+        $media = $this->mediaService->getMedia($id);
+        if (!$media) {
+            return response()->json(['error' => __('media::media.not_found')], 404);
+        }
+        $custom = $media->custom_properties ?? [];
+        return response()->json([
+            'id' => $media->id,
+            'name' => $media->name,
+            'file_name' => $media->file_name,
+            'url' => $media->getUrl(),
+            'thumb_url' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
+            'alt' => $custom['alt'] ?? null,
+            'title' => $custom['title'] ?? null,
+            'description' => $custom['description'] ?? null,
+            'size' => $media->size,
+            'created_at' => $media->created_at?->toIso8601String(),
+        ]);
+    }
+
+    /**
      * Delete media (AJAX).
      */
     public function destroy(int $id): JsonResponse
@@ -105,6 +129,16 @@ class MediaController extends Controller
      */
     public function picker(Request $request): JsonResponse
     {
+        try {
+            return $this->pickerResponse($request);
+        } catch (\Throwable $e) {
+            \Log::error('Media picker error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json(['error' => $e->getMessage(), 'data' => []], 500);
+        }
+    }
+
+    protected function pickerResponse(Request $request): JsonResponse
+    {
         $perPage = min((int) $request->input('per_page', 24), 48);
         $type = $request->input('type', 'image');
         $search = $request->input('search');
@@ -114,8 +148,7 @@ class MediaController extends Controller
             $folderId = 0;
         }
 
-        $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId);
-        $paginator->setCurrentPage($page);
+        $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, false, $page);
 
         $items = $paginator->getCollection()->map(function ($media) {
             return [
@@ -130,8 +163,11 @@ class MediaController extends Controller
             ];
         });
 
+        $folders = $this->mediaService->getFolderTreeForPicker();
+
         return response()->json([
             'data' => $items->values(),
+            'folders' => $folders,
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -148,7 +184,7 @@ class MediaController extends Controller
     {
         $validated = $request->validate([
             'media_id' => 'required|integer|exists:media,id',
-            'model_type' => 'required|string|in:category',
+            'model_type' => 'required|string|in:category,brand,product',
             'model_id' => 'required|integer',
             'collection' => 'nullable|string|max:50',
         ]);
@@ -159,6 +195,8 @@ class MediaController extends Controller
 
         $model = match ($modelType) {
             'category' => \Modules\Catalog\App\Models\Category::find($modelId),
+            'brand' => \Modules\Catalog\App\Models\Brand::find($modelId),
+            'product' => \Modules\Catalog\App\Models\Product::find($modelId),
             default => null,
         };
 
@@ -166,8 +204,10 @@ class MediaController extends Controller
             return response()->json(['success' => false, 'message' => __('media::media.invalid_model')], 422);
         }
 
-        if ($model->getMedia($collection)->isNotEmpty() && $model instanceof \Modules\Catalog\App\Models\Category) {
-            $model->clearMediaCollection($collection);
+        if ($model->getMedia($collection)->isNotEmpty()) {
+            if ($model instanceof \Modules\Catalog\App\Models\Category || $model instanceof \Modules\Catalog\App\Models\Brand) {
+                $model->clearMediaCollection($collection);
+            }
         }
 
         $this->mediaService->attachMediaToModel($model, (int) $validated['media_id'], $collection);
