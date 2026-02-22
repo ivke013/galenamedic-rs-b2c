@@ -244,4 +244,59 @@ class CategoryTest extends TestCase
 
         $this->assertFalse($category->isVisibleBySchedule($store->id));
     }
+
+    public function test_get_description_below_returns_pivot_value(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'description_below' => '<p>Below content</p>',
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $this->assertSame('<p>Below content</p>', $category->getDescriptionBelow($store->id));
+    }
+
+    public function test_is_visible_by_schedule_returns_false_after_visible_until(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $past = now()->subDays(1)->format('Y-m-d H:i:s');
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'visible_until' => $past,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $this->assertFalse($category->isVisibleBySchedule($store->id));
+    }
+
+    public function test_get_layout_returns_pivot_value(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'layout' => 'full_width',
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $this->assertSame('full_width', $category->getLayout($store->id));
+    }
 }

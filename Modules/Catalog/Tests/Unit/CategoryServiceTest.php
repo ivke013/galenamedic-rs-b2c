@@ -448,4 +448,38 @@ class CategoryServiceTest extends TestCase
         $this->assertSame(1, $countBefore);
         $this->assertSame(1, $countAfter);
     }
+
+    public function test_is_slug_available_for_store_returns_true_when_free(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('url_rewrite')) {
+            $this->markTestSkipped('url_rewrite table not migrated');
+        }
+        $store = Store::first();
+        $available = $this->service->isSlugAvailableForStore('free-slug', $store->id);
+        $this->assertTrue($available);
+    }
+
+    public function test_is_slug_available_for_store_returns_false_when_taken(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('url_rewrite')) {
+            $this->markTestSkipped('url_rewrite table not migrated');
+        }
+        $store = Store::first();
+        $root = Category::where('is_default', true)->first();
+        $this->service->attachToStore(
+            Category::create(['name' => 'Taken', 'parent_id' => $root->id]),
+            $store->id,
+            ['slug' => 'taken-slug', 'position' => 1]
+        );
+        $available = $this->service->isSlugAvailableForStore('taken-slug', $store->id);
+        $this->assertFalse($available);
+    }
+
+    public function test_get_tree_returns_roots_with_children(): void
+    {
+        $tree = $this->service->getTree();
+        $this->assertNotNull($tree);
+        $roots = Category::whereNull('parent_id')->get();
+        $this->assertCount($roots->count(), $tree);
+    }
 }
