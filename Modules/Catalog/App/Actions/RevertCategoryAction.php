@@ -5,12 +5,14 @@ namespace Modules\Catalog\App\Actions;
 use Illuminate\Http\Request;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Services\CategoryService;
+use Modules\Media\App\Services\MediaService;
 use Spatie\Activitylog\Models\Activity;
 
 class RevertCategoryAction
 {
     public function __construct(
-        protected CategoryService $categoryService
+        protected CategoryService $categoryService,
+        protected MediaService $mediaService
     ) {}
 
     public function execute(Category $category, int $activityId): array
@@ -29,6 +31,12 @@ class RevertCategoryAction
         if (isset($old['name'])) {
             $category->update(['name' => $old['name']]);
         }
+        if (array_key_exists('image_media_id', $old)) {
+            $category->clearMediaCollection('image');
+            if (!empty($old['image_media_id'])) {
+                $this->mediaService->attachMediaToModel($category, (int) $old['image_media_id'], 'image');
+            }
+        }
         if (isset($old['pivot']) && is_array($old['pivot'])) {
             foreach ($old['pivot'] as $storeId => $pivotData) {
                 $storeId = (int) $storeId;
@@ -45,9 +53,23 @@ class RevertCategoryAction
                         'meta_description' => $pivotData['meta_description'] ?? '',
                         'meta_robots' => $pivotData['meta_robots'] ?? null,
                         'og_image_override' => $pivotData['og_image_override'] ?? null,
+                        'og_image_media_id' => $pivotData['og_image_media_id'] ?? null,
                         'canonical_override' => $pivotData['canonical_override'] ?? null,
                         'seo_data' => $pivotData['seo_data'] ?? null,
                         'include_in_sitemap' => (bool) ($pivotData['include_in_sitemap'] ?? true),
+                        'faq_items' => $pivotData['faq_items'] ?? [],
+                        'hero_media_id' => $pivotData['hero_media_id'] ?? null,
+                        'hero_image_url' => $pivotData['hero_image_url'] ?? null,
+                        'hero_link_url' => $pivotData['hero_link_url'] ?? null,
+                        'layout' => $pivotData['layout'] ?? 'default',
+                        'subcategory_display' => $pivotData['subcategory_display'] ?? 'grid',
+                        'subcategory_columns' => (int) ($pivotData['subcategory_columns'] ?? 3),
+                        'filterable_attribute_ids' => $pivotData['filterable_attribute_ids'] ?? [],
+                        'is_anchor' => (bool) ($pivotData['is_anchor'] ?? true),
+                        'visible_from' => $pivotData['visible_from'] ?? null,
+                        'visible_until' => $pivotData['visible_until'] ?? null,
+                        'gallery_media_ids' => $pivotData['gallery_media_ids'] ?? [],
+                        'featured_product_ids' => $pivotData['featured_product_ids'] ?? [],
                         'display_mode' => $pivotData['display_mode'] ?? 'products_and_page',
                         'sort_by' => $pivotData['sort_by'] ?? 'position',
                     ]);

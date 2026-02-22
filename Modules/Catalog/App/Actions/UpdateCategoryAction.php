@@ -52,6 +52,7 @@ class UpdateCategoryAction
                 'meta_description' => $request->input('meta_description'),
                 'meta_robots' => $request->input('meta_robots'),
                 'og_image_override' => $request->filled('og_image_override') ? $request->input('og_image_override') : null,
+                'og_image_media_id' => $request->filled('og_image_media_id') ? (int) $request->input('og_image_media_id') : null,
                 'canonical_override' => $request->filled('canonical_override') ? $request->input('canonical_override') : null,
                 'seo_data' => $request->has('seo_data') && is_array($request->seo_data) ? $request->seo_data : null,
                 'faq_items' => $this->normalizeFaqItems($request->input('faq_items')),
@@ -108,6 +109,9 @@ class UpdateCategoryAction
                 }
                 if ($request->has('og_image_override')) {
                     $updates['og_image_override'] = $request->filled('og_image_override') ? $request->og_image_override : null;
+                }
+                if ($request->has('og_image_media_id')) {
+                    $updates['og_image_media_id'] = $request->filled('og_image_media_id') ? (int) $request->input('og_image_media_id') : null;
                 }
                 if ($request->has('canonical_override')) {
                     $updates['canonical_override'] = $request->filled('canonical_override') ? $request->canonical_override : null;
@@ -222,7 +226,9 @@ class UpdateCategoryAction
 
     protected function captureOldSnapshot(Category $category, ?int $storeId): array
     {
-        $snapshot = ['name' => $category->name];
+        $firstMedia = $category->getFirstMedia('image');
+        $imageMediaId = $firstMedia?->getCustomProperty('source_media_id') ?? null;
+        $snapshot = ['name' => $category->name, 'image_media_id' => $imageMediaId];
         $stores = $storeId ? $category->stores()->where('stores.id', $storeId)->get() : $category->stores;
         $pivotByStore = [];
         foreach ($stores as $store) {
@@ -238,6 +244,7 @@ class UpdateCategoryAction
                     'meta_description' => $pivot->meta_description ?? '',
                     'meta_robots' => $pivot->meta_robots ?? '',
                     'og_image_override' => $pivot->og_image_override ?? '',
+                    'og_image_media_id' => $pivot->og_image_media_id ?? null,
                     'canonical_override' => $pivot->canonical_override ?? '',
                     'seo_data' => $pivot->seo_data ?? [],
                     'include_in_sitemap' => (bool) ($pivot->include_in_sitemap ?? true),

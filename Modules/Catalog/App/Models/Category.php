@@ -68,7 +68,7 @@ class Category extends Model implements HasMedia
             ->using(CategoryStore::class)
             ->withPivot([
                 'is_active', 'include_in_menu', 'slug', 'meta_title', 'meta_description', 'meta_robots',
-                'og_image_override', 'canonical_override', 'seo_data', 'include_in_sitemap', 'faq_items',
+                'og_image_override', 'og_image_media_id', 'canonical_override', 'seo_data', 'include_in_sitemap', 'faq_items',
                 'description_above', 'description_below', 'position', 'display_mode', 'sort_by',
                 'hero_media_id', 'hero_image_url', 'hero_link_url', 'layout', 'subcategory_display', 'subcategory_columns',
                 'filterable_attribute_ids', 'is_anchor', 'visible_from', 'visible_until',
@@ -210,6 +210,26 @@ class Category extends Model implements HasMedia
     {
         $pivot = $storeId ? $this->storePivot($storeId) : null;
         return $pivot ? ($pivot->og_image_override ?? null) : null;
+    }
+
+    /** Resolved OG image URL: og_image_override > og_image_media_id > category image. */
+    public function getOgImageUrl(?int $storeId = null): ?string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $override = $pivot?->og_image_override ?? null;
+        if (!empty($override)) {
+            return str_starts_with($override, 'http') ? $override : url($override);
+        }
+        $mediaId = $pivot?->og_image_media_id ?? null;
+        if ($mediaId) {
+            $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::find($mediaId);
+            $url = $media?->getUrl();
+            if ($url) {
+                return str_starts_with($url, 'http') ? $url : url($url);
+            }
+        }
+        $url = $this->getFirstMediaUrl('image');
+        return $url ? (str_starts_with($url, 'http') ? $url : url($url)) : null;
     }
 
     public function getCanonicalOverride(?int $storeId = null): ?string

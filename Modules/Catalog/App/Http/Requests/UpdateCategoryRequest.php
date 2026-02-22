@@ -28,6 +28,7 @@ class UpdateCategoryRequest extends FormRequest
             'meta_description' => 'nullable|string',
             'meta_robots' => 'nullable|string|max:100',
             'og_image_override' => 'nullable|string|max:500',
+            'og_image_media_id' => 'nullable|integer|exists:media,id',
             'canonical_override' => 'nullable|string|max:500',
             'seo_data' => 'nullable|array',
             'faq_items' => 'nullable|array',

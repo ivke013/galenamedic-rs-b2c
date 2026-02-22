@@ -20,5 +20,6 @@ class MediaDatabaseSeeder extends Seeder
         $mediaService->getOrCreateFolderByName('Hero', $parent->id);
         $mediaService->getOrCreateFolderByName('Galerija', $parent->id);
         $mediaService->getOrCreateFolderByName('Slika', $parent->id);
+        $mediaService->getOrCreateFolderByName('OG', $parent->id);
     }
 }

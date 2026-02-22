@@ -5,10 +5,8 @@
     $metaTitle = $category->getMetaTitle($store?->id);
     $metaDescription = $category->getMetaDescription($store?->id);
     $metaRobots = $category->getMetaRobots($store?->id);
-    $ogImageOverride = $category->getOgImageOverride($store?->id);
     $canonicalOverride = $category->getCanonicalOverride($store?->id);
-    $categoryImage = $category->getFirstMediaUrl('image');
-    $ogImage = $ogImageOverride ?: ($categoryImage ? url($categoryImage) : null);
+    $ogImage = $category->getOgImageUrl($store?->id);
     $canonicalUrl = $canonicalOverride ?: url()->current();
 @endphp
 

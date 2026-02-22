@@ -429,7 +429,21 @@
                                 </div>
                                 <div class="mb-4">
                                     <label class="form-label">{{ __('catalog::catalog.og_image_override') }}</label>
-                                    <input type="text" class="form-control" name="og_image_override" id="og_image_override" placeholder="https://...">
+                                    <div class="d-flex gap-3 align-items-start flex-wrap mb-2">
+                                        <div id="og-image-zone" class="position-relative" style="width: 120px; height: 63px; border: 2px dashed var(--bs-gray-400); border-radius: 8px; overflow: hidden; cursor: pointer;">
+                                            <div id="og-image-preview" class="w-100 h-100 bg-light" style="background-size: cover; background-position: center;"></div>
+                                            <div id="og-image-placeholder" class="position-absolute inset-0 d-flex align-items-center justify-content-center text-gray-500 small text-center p-1">
+                                                {{ __('catalog::catalog.image_upload_click') }}
+                                            </div>
+                                            <input type="file" id="og-image-input" accept=".png,.jpg,.jpeg,.webp" class="d-none">
+                                        </div>
+                                        <div class="d-flex flex-column gap-1">
+                                            <input type="hidden" name="og_image_media_id" id="og-image-media-id" value="">
+                                            <button type="button" class="btn btn-sm btn-light-primary" id="btn-og-select-gallery">{{ __('catalog::catalog.select_from_gallery') }}</button>
+                                            <button type="button" class="btn btn-sm btn-light-danger d-none" id="btn-remove-og">{{ __('media::media.delete') }}</button>
+                                        </div>
+                                    </div>
+                                    <input type="text" class="form-control form-control-sm mt-1" name="og_image_override" id="og_image_override" placeholder="https://... ili ostavite prazno za sliku iz galerije">
                                     <div class="form-text">{{ __('catalog::catalog.og_image_override_hint') }}</div>
                                 </div>
                                 <div class="mb-4">

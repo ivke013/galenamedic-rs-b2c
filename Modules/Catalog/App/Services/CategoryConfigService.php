@@ -34,10 +34,12 @@ class CategoryConfigService
         $heroFolder = $this->mediaService->getOrCreateFolderByName('Hero', $parent->id);
         $galleryFolder = $this->mediaService->getOrCreateFolderByName('Galerija', $parent->id);
         $imageFolder = $this->mediaService->getOrCreateFolderByName('Slika', $parent->id);
+        $ogFolder = $this->mediaService->getOrCreateFolderByName('OG', $parent->id);
         return [
             'hero' => $heroFolder->id,
             'gallery' => $galleryFolder->id,
             'image' => $imageFolder->id,
+            'og' => $ogFolder->id,
         ];
     }
 

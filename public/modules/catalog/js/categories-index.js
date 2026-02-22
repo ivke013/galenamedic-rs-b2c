@@ -37,6 +37,8 @@
         var mediaFolders = cfg.mediaFolders || {};
         var categoryHeroFolderId = mediaFolders.hero || null;
         var categoryGalleryFolderId = mediaFolders.gallery || null;
+        var categoryImageFolderId = mediaFolders.image || null;
+        var categoryOgFolderId = mediaFolders.og || null;
         var productsSearchUrl = urls.productsSearch || '';
         var attributesSearchUrl = urls.attributesSearch || '';
         var exportTreeUrl = urls.exportTree || '';
@@ -522,6 +524,9 @@
                 if (metaRobotsEl) metaRobotsEl.value = data.meta_robots || '';
                 var ogImgEl = document.getElementById('og_image_override');
                 if (ogImgEl) ogImgEl.value = data.og_image_override || '';
+                var ogMediaEl = document.getElementById('og-image-media-id');
+                if (ogMediaEl) ogMediaEl.value = data.og_image_media_id || '';
+                updateOgImageUI(data.og_image_url || data.og_image_override || null);
                 var canonEl = document.getElementById('canonical_override');
                 if (canonEl) canonEl.value = data.canonical_override || '';
                 var sitemapEl = document.getElementById('include_in_sitemap');
@@ -893,6 +898,7 @@
     document.getElementById('btn-hero-select-gallery')?.addEventListener('click', function() {
         if (typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
         MediaPicker.open({
+            folderId: categoryHeroFolderId,
             onSelect: function(item) {
                 if (item && item.id) {
                     document.getElementById('hero-media-id').value = item.id;
@@ -903,6 +909,98 @@
                     }
                     updateHeroImageUI(url);
                 }
+            }
+        });
+    });
+
+    function updateGalleryPreview(items) {
+        var el = document.getElementById('gallery-media-preview');
+        if (!el) return;
+        el.innerHTML = '';
+        (items || []).forEach(function(it) {
+            var img = document.createElement('img');
+            img.src = it.url || '';
+            img.alt = '';
+            img.className = 'rounded border';
+            img.style.width = '48px';
+            img.style.height = '48px';
+            img.style.objectFit = 'cover';
+            el.appendChild(img);
+        });
+    }
+    function updateOgImageUI(url) {
+        var preview = document.getElementById('og-image-preview');
+        var placeholder = document.getElementById('og-image-placeholder');
+        var removeBtn = document.getElementById('btn-remove-og');
+        if (preview) preview.style.backgroundImage = url ? 'url(' + url + ')' : '';
+        if (placeholder) placeholder.classList.toggle('d-none', !!url);
+        if (removeBtn) removeBtn.classList.toggle('d-none', !url);
+    }
+    var ogImageZone = document.getElementById('og-image-zone');
+    var ogImageInput = document.getElementById('og-image-input');
+    if (ogImageZone && ogImageInput) {
+        ogImageZone.addEventListener('click', function() { ogImageInput.click(); });
+        ogImageInput.addEventListener('change', function() {
+            if (!this.files || !this.files[0] || !mediaUploadUrl) return;
+            var fd = new FormData();
+            fd.append('file', this.files[0]);
+            fd.append('_token', csrf);
+            if (categoryOgFolderId) fd.append('folder_id', categoryOgFolderId);
+            fetch(mediaUploadUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    var id = d && d.media && d.media.id;
+                    if (id) {
+                        document.getElementById('og-image-media-id').value = id;
+                        updateOgImageUI(d.media.url || d.media.getUrl || '');
+                        document.getElementById('og_image_override').value = '';
+                    }
+                });
+            this.value = '';
+        });
+    }
+    document.getElementById('btn-remove-og')?.addEventListener('click', function() {
+        document.getElementById('og-image-media-id').value = '';
+        document.getElementById('og_image_override').value = '';
+        updateOgImageUI(null);
+    });
+    document.getElementById('btn-og-select-gallery')?.addEventListener('click', function() {
+        if (typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
+        MediaPicker.open({
+            folderId: categoryOgFolderId,
+            onSelect: function(item) {
+                if (item && item.id) {
+                    document.getElementById('og-image-media-id').value = item.id;
+                    var url = item.url || '';
+                    if (url && !url.startsWith('http')) url = window.location.origin + (url.startsWith('/') ? url : '/' + url);
+                    updateOgImageUI(url);
+                    document.getElementById('og_image_override').value = '';
+                }
+            }
+        });
+    });
+    document.getElementById('og_image_override')?.addEventListener('input', function() {
+        var url = this.value ? this.value.trim() : '';
+        if (url) {
+            if (!url.startsWith('http')) url = window.location.origin + (url.startsWith('/') ? url : '/' + url);
+            updateOgImageUI(url);
+            document.getElementById('og-image-media-id').value = '';
+        } else if (!document.getElementById('og-image-media-id').value) {
+            updateOgImageUI(null);
+        }
+    });
+
+    document.getElementById('btn-gallery-select')?.addEventListener('click', function() {
+        if (typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
+        MediaPicker.open({
+            multiple: true,
+            folderId: categoryGalleryFolderId,
+            onSelect: function(selected) {
+                var arr = Array.isArray(selected) ? selected : (selected ? [selected] : []);
+                var ids = arr.map(function(it) { return it && it.id ? it.id : 0; }).filter(Boolean);
+                var input = document.getElementById('gallery_media_ids');
+                if (input) input.value = ids.join(',');
+                updateGalleryPreview(arr);
             }
         });
     });
@@ -1181,7 +1279,7 @@
         var fd = new FormData();
         fd.append('file', file);
         fd.append('_token', csrf);
-        if (categoryGalleryFolderId) fd.append('folder_id', categoryGalleryFolderId);
+        if (categoryImageFolderId) fd.append('folder_id', categoryImageFolderId);
         fetch(mediaUploadUrl, {
             method: 'POST',
             body: fd,

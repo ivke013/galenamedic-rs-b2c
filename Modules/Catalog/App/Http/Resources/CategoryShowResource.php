@@ -57,6 +57,8 @@ class CategoryShowResource extends JsonResource
             'meta_description' => $pivot?->meta_description ?? '',
             'meta_robots' => $pivot?->meta_robots ?? '',
             'og_image_override' => $pivot?->og_image_override ?? '',
+            'og_image_media_id' => $pivot?->og_image_media_id,
+            'og_image_url' => $this->getResolvedOgImageUrl($category, $pivot),
             'canonical_override' => $pivot?->canonical_override ?? '',
             'seo_data' => $pivot?->seo_data ?? [],
             'faq_items' => $pivot?->faq_items ?? [],
@@ -111,6 +113,24 @@ class CategoryShowResource extends JsonResource
         }
 
         return new self($category, $storeId, $breadcrumb, $rootCategory, $storesInTree, $previewUrl);
+    }
+
+    protected function getResolvedOgImageUrl($category, $pivot): ?string
+    {
+        $override = $pivot?->og_image_override ?? null;
+        if (!empty($override)) {
+            return str_starts_with($override, 'http') ? $override : url($override);
+        }
+        $mediaId = $pivot?->og_image_media_id ?? null;
+        if ($mediaId) {
+            $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::find($mediaId);
+            $url = $media?->getUrl();
+            if ($url) {
+                return str_starts_with($url, 'http') ? $url : url($url);
+            }
+        }
+        $url = $category->getFirstMediaUrl('image');
+        return $url ? (str_starts_with($url, 'http') ? $url : url($url)) : null;
     }
 
     protected function getResolvedHeroImageUrl($pivot): ?string
