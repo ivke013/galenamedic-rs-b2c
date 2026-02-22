@@ -190,6 +190,10 @@
                                         <input type="file" id="category-image-input" accept=".png,.jpg,.jpeg,.webp" class="d-none">
                                     </div>
                                     <div class="d-flex flex-column gap-1">
+                                        <button type="button" class="btn btn-sm btn-light-primary" id="btn-image-select-gallery">
+                                            <i class="ki-duotone ki-picture fs-5 me-1"><span class="path1"></span><span class="path2"></span></i>
+                                            {{ __('catalog::catalog.select_from_gallery') }}
+                                        </button>
                                         <button type="button" class="btn btn-sm btn-light-danger d-none" id="btn-remove-image">
                                             <i class="ki-duotone ki-trash fs-5 me-1"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span><span class="path5"></span></i>
                                             {{ __('media::media.delete') }}

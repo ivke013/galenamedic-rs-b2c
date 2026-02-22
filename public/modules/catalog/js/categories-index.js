@@ -2489,6 +2489,26 @@
         });
     }
 
+    document.getElementById('btn-image-select-gallery')?.addEventListener('click', function() {
+        if (typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
+        MediaPicker.open({
+            folderId: categoryImageFolderId,
+            onSelect: function(item) {
+                if (item && item.id) {
+                    var mid = document.getElementById('image-media-id');
+                    var ri = document.getElementById('remove-image');
+                    if (mid) mid.value = item.id;
+                    if (ri) ri.value = '0';
+                    var url = item.url || '';
+                    if (url && !url.startsWith('http')) {
+                        url = window.location.origin + (url.startsWith('/') ? url : '/' + url);
+                    }
+                    updateCategoryImageUI(url || null);
+                }
+            }
+        });
+    });
+
     /* --- Product picker modal --- */
     var productPickerModal = document.getElementById('category-product-picker-modal');
     var productSearchInput = document.getElementById('category-product-search-input');
