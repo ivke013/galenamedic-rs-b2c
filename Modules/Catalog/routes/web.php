@@ -70,6 +70,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::resource('categories', CategoryController::class)->names('categories')->except(['create', 'edit']);
     
     // Attributes routes
+    Route::get('attributes/search', [AttributeController::class, 'search'])->name('attributes.search');
     Route::get('attributes', [AttributeController::class, 'index'])->name('attributes.index');
     Route::get('attributes/create', [AttributeController::class, 'create'])->name('attributes.create');
     Route::post('attributes', [AttributeController::class, 'store'])->name('attributes.store');

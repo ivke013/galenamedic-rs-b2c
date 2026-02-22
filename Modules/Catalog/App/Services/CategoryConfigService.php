@@ -26,6 +26,7 @@ class CategoryConfigService
             'suggestSlug' => route('catalog.categories.suggest-slug'),
             'mediaUpload' => Route::has('media.upload') ? url(route('media.upload')) : '',
             'productsSearch' => Route::has('catalog.products.search') ? route('catalog.products.search') : '',
+            'attributesSearch' => Route::has('catalog.attributes.search') ? route('catalog.attributes.search') : '',
             'storefrontUrl' => route('storefront.url', ['path' => '__PATH__']),
             'exportTree' => route('catalog.categories.export-tree'),
             'importTree' => route('catalog.categories.import-tree'),

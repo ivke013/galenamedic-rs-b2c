@@ -56,6 +56,17 @@ class UpdateCategoryAction
                 'seo_data' => $request->has('seo_data') && is_array($request->seo_data) ? $request->seo_data : null,
                 'faq_items' => $this->normalizeFaqItems($request->input('faq_items')),
                 'include_in_sitemap' => $request->boolean('include_in_sitemap', true),
+                'hero_media_id' => $request->filled('hero_media_id') ? (int) $request->input('hero_media_id') : null,
+                'hero_link_url' => $request->filled('hero_link_url') ? $request->input('hero_link_url') : null,
+                'layout' => $request->input('layout') ?: 'default',
+                'subcategory_display' => $request->input('subcategory_display') ?: 'grid',
+                'subcategory_columns' => $this->clampInt($request->input('subcategory_columns'), 3, 2, 6),
+                'filterable_attribute_ids' => $this->normalizeIntArray($request->input('filterable_attribute_ids')),
+                'is_anchor' => $request->boolean('is_anchor', true),
+                'visible_from' => $request->filled('visible_from') ? $request->input('visible_from') : null,
+                'visible_until' => $request->filled('visible_until') ? $request->input('visible_until') : null,
+                'gallery_media_ids' => $this->normalizeIntArray($request->input('gallery_media_ids')),
+                'featured_product_ids' => $this->normalizeIntArray($request->input('featured_product_ids')),
                 'display_mode' => $validated['display_mode'] ?? 'products_and_page',
                 'sort_by' => $validated['sort_by'] ?? 'position',
             ];
@@ -108,6 +119,39 @@ class UpdateCategoryAction
                 }
                 if ($request->has('include_in_sitemap')) {
                     $updates['include_in_sitemap'] = $request->boolean('include_in_sitemap', true);
+                }
+                if ($request->has('hero_media_id')) {
+                    $updates['hero_media_id'] = $request->filled('hero_media_id') ? (int) $request->input('hero_media_id') : null;
+                }
+                if ($request->has('hero_link_url')) {
+                    $updates['hero_link_url'] = $request->filled('hero_link_url') ? $request->input('hero_link_url') : null;
+                }
+                if ($request->has('layout')) {
+                    $updates['layout'] = $request->input('layout') ?: 'default';
+                }
+                if ($request->has('subcategory_display')) {
+                    $updates['subcategory_display'] = $request->input('subcategory_display') ?: 'grid';
+                }
+                if ($request->has('subcategory_columns')) {
+                    $updates['subcategory_columns'] = $this->clampInt($request->input('subcategory_columns'), 3, 2, 6);
+                }
+                if ($request->has('filterable_attribute_ids')) {
+                    $updates['filterable_attribute_ids'] = $this->normalizeIntArray($request->input('filterable_attribute_ids'));
+                }
+                if ($request->has('is_anchor')) {
+                    $updates['is_anchor'] = $request->boolean('is_anchor', true);
+                }
+                if ($request->has('visible_from')) {
+                    $updates['visible_from'] = $request->filled('visible_from') ? $request->input('visible_from') : null;
+                }
+                if ($request->has('visible_until')) {
+                    $updates['visible_until'] = $request->filled('visible_until') ? $request->input('visible_until') : null;
+                }
+                if ($request->has('gallery_media_ids')) {
+                    $updates['gallery_media_ids'] = $this->normalizeIntArray($request->input('gallery_media_ids'));
+                }
+                if ($request->has('featured_product_ids')) {
+                    $updates['featured_product_ids'] = $this->normalizeIntArray($request->input('featured_product_ids'));
                 }
                 $oldSlug = $category->getSlugForStore($sid);
                 $category->stores()->updateExistingPivot($sid, $updates);
@@ -194,6 +238,17 @@ class UpdateCategoryAction
                     'seo_data' => $pivot->seo_data ?? [],
                     'include_in_sitemap' => (bool) ($pivot->include_in_sitemap ?? true),
                     'faq_items' => $pivot->faq_items ?? [],
+                    'hero_media_id' => $pivot->hero_media_id ?? null,
+                    'hero_link_url' => $pivot->hero_link_url ?? null,
+                    'layout' => $pivot->layout ?? 'default',
+                    'subcategory_display' => $pivot->subcategory_display ?? 'grid',
+                    'subcategory_columns' => $pivot->subcategory_columns ?? 3,
+                    'filterable_attribute_ids' => $pivot->filterable_attribute_ids ?? [],
+                    'is_anchor' => (bool) ($pivot->is_anchor ?? true),
+                    'visible_from' => $pivot->visible_from ?? null,
+                    'visible_until' => $pivot->visible_until ?? null,
+                    'gallery_media_ids' => $pivot->gallery_media_ids ?? [],
+                    'featured_product_ids' => $pivot->featured_product_ids ?? [],
                     'display_mode' => $pivot->display_mode ?? 'products_and_page',
                     'sort_by' => $pivot->sort_by ?? 'position',
                 ];
@@ -226,6 +281,21 @@ class UpdateCategoryAction
             }
         }
         return empty($items) ? null : $items;
+    }
+
+    protected function normalizeIntArray(mixed $input): ?array
+    {
+        if (!is_array($input)) {
+            return null;
+        }
+        $ids = array_values(array_filter(array_map('intval', $input)));
+        return empty($ids) ? null : $ids;
+    }
+
+    protected function clampInt(mixed $value, int $default, int $min, int $max): int
+    {
+        $v = $value !== null && $value !== '' ? (int) $value : $default;
+        return max($min, min($max, $v));
     }
 
 }

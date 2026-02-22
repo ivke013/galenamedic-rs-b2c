@@ -60,6 +60,19 @@ class CategoryShowResource extends JsonResource
             'canonical_override' => $pivot?->canonical_override ?? '',
             'seo_data' => $pivot?->seo_data ?? [],
             'faq_items' => $pivot?->faq_items ?? [],
+            'hero_media_id' => $pivot?->hero_media_id,
+            'hero_image_url' => $this->getHeroImageUrl($pivot?->hero_media_id),
+            'hero_link_url' => $pivot?->hero_link_url ?? '',
+            'layout' => $pivot?->layout ?? 'default',
+            'subcategory_display' => $pivot?->subcategory_display ?? 'grid',
+            'subcategory_columns' => (int) ($pivot?->subcategory_columns ?? 3),
+            'filterable_attribute_ids' => $pivot?->filterable_attribute_ids ?? [],
+            'is_anchor' => (bool) ($pivot?->is_anchor ?? true),
+            'visible_from' => $pivot?->visible_from?->format('Y-m-d\TH:i'),
+            'visible_until' => $pivot?->visible_until?->format('Y-m-d\TH:i'),
+            'gallery_media_ids' => $pivot?->gallery_media_ids ?? [],
+            'featured_product_ids' => $pivot?->featured_product_ids ?? [],
+            'featured_products' => $this->getFeaturedProductsDetail($category, $pivot),
             'include_in_sitemap' => (bool) ($pivot?->include_in_sitemap ?? true),
             'custom_attributes' => $category->customAttributes->mapWithKeys(fn ($a) => [$a->attribute_code => $a->value])->all(),
             'products' => [],
@@ -97,5 +110,29 @@ class CategoryShowResource extends JsonResource
         }
 
         return new self($category, $storeId, $breadcrumb, $rootCategory, $storesInTree, $previewUrl);
+    }
+
+    protected function getHeroImageUrl(?int $mediaId): ?string
+    {
+        if (!$mediaId) {
+            return null;
+        }
+        $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::find($mediaId);
+        return $media?->getUrl();
+    }
+
+    protected function getFeaturedProductsDetail($category, $pivot): array
+    {
+        $ids = $pivot?->featured_product_ids ?? [];
+        if (!is_array($ids) || empty($ids)) {
+            return [];
+        }
+        $products = Product::query()->whereIn('id', $ids)->get(['id', 'name', 'sku']);
+        $order = array_flip(array_values(array_filter(array_map('intval', $ids))));
+        return $products->sortBy(fn ($p) => $order[$p->id] ?? 999)->values()->map(fn ($p) => [
+            'id' => $p->id,
+            'name' => $p->name,
+            'sku' => $p->sku ?? '',
+        ])->all();
     }
 }

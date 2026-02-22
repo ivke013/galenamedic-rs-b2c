@@ -16,6 +16,13 @@ class CategoryStore extends Pivot
         'position' => 'integer',
         'seo_data' => 'array',
         'faq_items' => 'array',
+        'is_anchor' => 'boolean',
+        'subcategory_columns' => 'integer',
+        'filterable_attribute_ids' => 'array',
+        'gallery_media_ids' => 'array',
+        'featured_product_ids' => 'array',
+        'visible_from' => 'datetime',
+        'visible_until' => 'datetime',
     ];
 
     public function category()

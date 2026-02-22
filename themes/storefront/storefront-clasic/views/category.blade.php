@@ -119,8 +119,23 @@
 @endpush
 
 @section('content')
-<div class="bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+@php
+    $containerClass = match($layout ?? 'default') {
+        'full_width' => 'max-w-full px-4 sm:px-6 lg:px-8',
+        'landing' => 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
+        'minimal' => 'max-w-4xl mx-auto px-4 sm:px-6',
+        default => 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
+    };
+    $gridCols = match((int)($subcategoryColumns ?? 3)) {
+        2 => 'grid-cols-1 sm:grid-cols-2',
+        4 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+        5 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5',
+        6 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
+        default => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+    };
+@endphp
+<div class="bg-white {{ $layout === 'full_width' ? '' : '' }}">
+    <div class="{{ $containerClass }} py-8">
         {{-- Breadcrumb --}}
         <nav class="mb-6" aria-label="Breadcrumb">
             <ol class="flex items-center space-x-2 text-sm">
@@ -196,15 +211,25 @@
 
             {{-- Main Content --}}
             <div class="flex-1">
+                {{-- Hero / Banner --}}
+                @php
+                    $bannerImage = $heroImageUrl ?? ($categoryImage ?? null);
+                @endphp
+                @if($bannerImage)
+                <div class="mb-6">
+                    @if($heroLinkUrl ?? null)
+                    <a href="{{ $heroLinkUrl }}" class="block">
+                        <img src="{{ $bannerImage }}" alt="{{ $category->name }}" class="w-full h-48 sm:h-64 object-cover rounded-lg shadow-md hover:opacity-95 transition-opacity">
+                    </a>
+                    @else
+                    <img src="{{ $bannerImage }}" alt="{{ $category->name }}" class="w-full h-48 sm:h-64 object-cover rounded-lg shadow-md">
+                    @endif
+                </div>
+                @endif
+
                 {{-- Category Header --}}
                 <div class="mb-6">
                     <h1 class="text-3xl font-bold text-gray-900 mb-4">{{ $category->name }}</h1>
-                    
-                    @if($categoryImage)
-                    <div class="mb-6">
-                        <img src="{{ $categoryImage }}" alt="{{ $category->name }}" class="w-full h-64 object-cover rounded-lg shadow-md">
-                    </div>
-                    @endif
 
                     @if(in_array($displayMode ?? 'products_and_page', ['products_and_page', 'page']))
                         @php
@@ -215,6 +240,43 @@
                         @endif
                     @endif
                 </div>
+
+                {{-- Gallery --}}
+                @if(isset($galleryUrls) && $galleryUrls->isNotEmpty())
+                <div class="mb-8 overflow-x-auto">
+                    <div class="flex gap-4 pb-2">
+                        @foreach($galleryUrls as $url)
+                        <img src="{{ $url }}" alt="" class="h-32 w-auto object-cover rounded-lg shadow-sm flex-shrink-0">
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+
+                {{-- Featured Products --}}
+                @if(isset($featuredProducts) && $featuredProducts->isNotEmpty())
+                <div class="mb-8">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">{{ __('catalog::catalog.featured_products', [], 'Featured') }}</h2>
+                    <div class="grid {{ $gridCols }} gap-6 mb-6">
+                        @foreach($featuredProducts as $product)
+                        <a href="{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}" class="group block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
+                            <div class="relative overflow-hidden bg-gray-100">
+                                @if($product->getFirstMediaUrl('image'))
+                                    <img src="{{ $product->getFirstMediaUrl('image') }}" alt="{{ $product->getName() }}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200">
+                                @else
+                                    <div class="w-full h-48 flex items-center justify-center text-gray-400">
+                                        <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    </div>
+                                @endif
+                            </div>
+                            <div class="p-4">
+                                <h3 class="font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-gray-600 transition-colors">{{ $product->getName() }}</h3>
+                                <p class="text-lg font-bold text-gray-900">{{ number_format($product->price / 100, 2) }} {{ $store?->currency ?? 'RSD' }}</p>
+                            </div>
+                        </a>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
 
                 {{-- Products Section --}}
                 @if(in_array($displayMode ?? 'products_and_page', ['products', 'products_and_page']))
@@ -249,7 +311,7 @@
                         </div>
 
                         {{-- Products Grid --}}
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                        <div class="grid {{ $gridCols }} gap-6 mb-8">
                             @foreach($products as $product)
                                 <a href="{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}" class="group block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
                                     <div class="relative overflow-hidden bg-gray-100">

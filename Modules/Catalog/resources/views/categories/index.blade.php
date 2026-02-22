@@ -255,7 +255,132 @@
                                             <option value="newest">{{ __('catalog::catalog.sort_newest') }}</option>
                                         </select>
                                     </div>
+                                    <div class="col-md-6 mb-5">
+                                        <label class="form-label">{{ __('catalog::catalog.layout') }}</label>
+                                        <select class="form-select" name="layout" id="layout">
+                                            <option value="default">{{ __('catalog::catalog.layout_default') }}</option>
+                                            <option value="full_width">{{ __('catalog::catalog.layout_full_width') }}</option>
+                                            <option value="landing">{{ __('catalog::catalog.layout_landing') }}</option>
+                                            <option value="minimal">{{ __('catalog::catalog.layout_minimal') }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-5">
+                                        <label class="form-label">{{ __('catalog::catalog.subcategory_display') }}</label>
+                                        <select class="form-select" name="subcategory_display" id="subcategory_display">
+                                            <option value="grid">{{ __('catalog::catalog.subcategory_display_grid') }}</option>
+                                            <option value="dropdown">{{ __('catalog::catalog.subcategory_display_dropdown') }}</option>
+                                            <option value="list">{{ __('catalog::catalog.subcategory_display_list') }}</option>
+                                            <option value="mega_menu">{{ __('catalog::catalog.subcategory_display_mega_menu') }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-5">
+                                        <label class="form-label">{{ __('catalog::catalog.subcategory_columns') }}</label>
+                                        <select class="form-select" name="subcategory_columns" id="subcategory_columns">
+                                            <option value="2">2</option>
+                                            <option value="3" selected>3</option>
+                                            <option value="4">4</option>
+                                            <option value="5">5</option>
+                                            <option value="6">6</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-5">
+                                        <div class="form-check mt-5">
+                                            <input type="hidden" name="is_anchor" value="0">
+                                            <input class="form-check-input" type="checkbox" name="is_anchor" id="is_anchor" value="1" checked>
+                                            <label class="form-check-label" for="is_anchor">{{ __('catalog::catalog.is_anchor') }}</label>
+                                        </div>
+                                        <div class="form-text">{{ __('catalog::catalog.is_anchor_hint') }}</div>
+                                    </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item store-scope-dependent" id="card-hero-gallery">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryHeroGallerySection" aria-expanded="false" aria-controls="categoryHeroGallerySection">
+                                <span class="accordion-title">{{ __('catalog::catalog.hero_banner') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categoryHeroGallerySection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <div class="mb-4">
+                                    <label class="form-label">{{ __('catalog::catalog.hero_image') }}</label>
+                                    <div class="d-flex gap-3 align-items-start">
+                                        <div id="hero-image-zone" class="position-relative" style="width: 160px; height: 90px; border: 2px dashed var(--bs-gray-400); border-radius: 8px; overflow: hidden; cursor: pointer;">
+                                            <div id="hero-image-preview" class="w-100 h-100 bg-light d-flex align-items-center justify-content-center" style="background-size: cover; background-position: center;"></div>
+                                            <div id="hero-image-placeholder" class="position-absolute inset-0 d-flex align-items-center justify-content-center text-gray-500 small text-center p-1">
+                                                {{ __('catalog::catalog.image_upload_click') }}
+                                            </div>
+                                            <input type="file" id="hero-image-input" accept=".png,.jpg,.jpeg,.webp" class="d-none">
+                                        </div>
+                                        <div>
+                                            <input type="hidden" name="hero_media_id" id="hero-media-id" value="">
+                                            <button type="button" class="btn btn-sm btn-light-danger d-none" id="btn-remove-hero">{{ __('media::media.delete') }}</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">{{ __('catalog::catalog.hero_link_url') }}</label>
+                                    <input type="text" class="form-control" name="hero_link_url" id="hero_link_url" placeholder="https://...">
+                                    <div class="form-text">{{ __('catalog::catalog.hero_link_hint') }}</div>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">{{ __('catalog::catalog.gallery_images') }}</label>
+                                    <input type="text" class="form-control" name="gallery_media_ids" id="gallery_media_ids" placeholder="1,2,3">
+                                    <div class="form-text">{{ __('catalog::catalog.gallery_images_hint') }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item store-scope-dependent" id="card-filters-scheduling">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryFiltersSection" aria-expanded="false" aria-controls="categoryFiltersSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.filterable_attributes') }} / {{ __('catalog::catalog.scheduling') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categoryFiltersSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <div class="mb-4">
+                                    <label class="form-label">{{ __('catalog::catalog.filterable_attributes') }}</label>
+                                    <select class="form-select" name="filterable_attribute_ids[]" id="filterable_attribute_ids" multiple size="5">
+                                    </select>
+                                    <div class="form-text">{{ __('catalog::catalog.filterable_attributes_hint') }}</div>
+                                </div>
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label">{{ __('catalog::catalog.visible_from') }}</label>
+                                        <input type="datetime-local" class="form-control" name="visible_from" id="visible_from">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">{{ __('catalog::catalog.visible_until') }}</label>
+                                        <input type="datetime-local" class="form-control" name="visible_until" id="visible_until">
+                                    </div>
+                                    <div class="col-12"><div class="form-text">{{ __('catalog::catalog.scheduling_hint') }}</div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item store-scope-dependent" id="card-featured-products">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryFeaturedSection" aria-expanded="false" aria-controls="categoryFeaturedSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.featured_products') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categoryFeaturedSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <p class="text-muted small mb-3">{{ __('catalog::catalog.featured_products_hint') }}</p>
+                                <div class="mb-3">
+                                    <button type="button" class="btn btn-sm btn-light-primary" id="btn-add-featured-product">
+                                        <i class="ki-duotone ki-plus fs-5"></i>{{ __('catalog::catalog.add_featured_product') }}
+                                    </button>
+                                </div>
+                                <div id="featured-products-list" class="list-group list-group-flush"></div>
                             </div>
                         </div>
                     </div>

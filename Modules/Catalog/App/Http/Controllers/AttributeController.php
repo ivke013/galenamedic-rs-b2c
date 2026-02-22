@@ -173,6 +173,25 @@ class AttributeController extends Controller
     }
 
     /**
+     * Search attributes for filter dropdown (JSON).
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->input('search', ''));
+        $query = Attribute::query()->orderBy('name');
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)->orWhere('code', 'like', $like);
+            });
+        }
+        $attributes = $query->limit(100)->get(['id', 'name', 'code']);
+        return response()->json([
+            'data' => $attributes->map(fn ($a) => ['id' => $a->id, 'name' => $a->getName(), 'code' => $a->code ?? '']),
+        ]);
+    }
+
+    /**
      * AJAX endpoint for creating attribute from modal
      */
     public function storeAjax(Request $request): JsonResponse

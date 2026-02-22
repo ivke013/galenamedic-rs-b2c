@@ -55,6 +55,10 @@ class StorefrontCategoryController extends Controller
     protected function renderCategoryPage(Request $request, Category $category): View
     {
         $store = currentStore();
+
+        if (!$category->isVisibleBySchedule($store->id)) {
+            abort(404);
+        }
         
         // Load children with proper sorting by position
         $children = Category::where('parent_id', $category->id)
@@ -112,11 +116,42 @@ class StorefrontCategoryController extends Controller
             $products = $q->paginate($perPage > 0 ? $perPage : 12)->withQueryString();
         }
 
+        $featuredProductIds = $category->getFeaturedProductIds($store->id);
+        $featuredProducts = collect();
+        if (!empty($featuredProductIds)) {
+            $featuredProducts = Product::query()
+                ->whereIn('id', $featuredProductIds)
+                ->where('enabled', true)
+                ->get()
+                ->sortBy(fn ($p) => array_search($p->id, $featuredProductIds));
+        }
+
+        $heroMediaId = $category->getHeroMediaId($store->id);
+        $heroImageUrl = null;
+        if ($heroMediaId) {
+            $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::find($heroMediaId);
+            $heroImageUrl = $media?->getUrl();
+        }
+
+        $galleryMediaIds = $category->getGalleryMediaIds($store->id);
+        $galleryUrls = collect();
+        if (!empty($galleryMediaIds)) {
+            $galleryMedia = \Spatie\MediaLibrary\MediaCollections\Models\Media::whereIn('id', $galleryMediaIds)->get()->keyBy('id');
+            $galleryUrls = collect($galleryMediaIds)->map(fn ($id) => $galleryMedia->get($id)?->getUrl())->filter();
+        }
+
         return view('category', [
             'category' => $category,
             'products' => $products,
+            'featuredProducts' => $featuredProducts,
             'displayMode' => $displayMode,
             'sortBy' => $sortBy,
+            'layout' => $category->getLayout($store->id),
+            'subcategoryDisplay' => $category->getSubcategoryDisplay($store->id),
+            'subcategoryColumns' => $category->getSubcategoryColumns($store->id),
+            'heroImageUrl' => $heroImageUrl,
+            'heroLinkUrl' => $category->getHeroLinkUrl($store->id),
+            'galleryUrls' => $galleryUrls,
         ]);
     }
 }

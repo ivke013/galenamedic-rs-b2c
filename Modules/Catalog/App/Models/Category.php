@@ -70,6 +70,9 @@ class Category extends Model implements HasMedia
                 'is_active', 'include_in_menu', 'slug', 'meta_title', 'meta_description', 'meta_robots',
                 'og_image_override', 'canonical_override', 'seo_data', 'include_in_sitemap', 'faq_items',
                 'description_above', 'description_below', 'position', 'display_mode', 'sort_by',
+                'hero_media_id', 'hero_link_url', 'layout', 'subcategory_display', 'subcategory_columns',
+                'filterable_attribute_ids', 'is_anchor', 'visible_from', 'visible_until',
+                'gallery_media_ids', 'featured_product_ids',
             ])
             ->withTimestamps();
     }
@@ -240,6 +243,92 @@ class Category extends Model implements HasMedia
             return [];
         }
         return array_values(array_filter($items, fn ($i) => !empty($i['question'] ?? '') || !empty($i['answer'] ?? '')));
+    }
+
+    public function getHeroMediaId(?int $storeId = null): ?int
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $v = $pivot?->hero_media_id ?? null;
+        return $v ? (int) $v : null;
+    }
+
+    public function getHeroLinkUrl(?int $storeId = null): ?string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? ($pivot->hero_link_url ?? null) : null;
+    }
+
+    public function getLayout(?int $storeId = null): string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? ($pivot->layout ?? 'default') : 'default';
+    }
+
+    public function getSubcategoryDisplay(?int $storeId = null): string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? ($pivot->subcategory_display ?? 'grid') : 'grid';
+    }
+
+    public function getSubcategoryColumns(?int $storeId = null): int
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $v = $pivot?->subcategory_columns ?? 3;
+        return max(2, min(6, (int) $v));
+    }
+
+    public function getFilterableAttributeIds(?int $storeId = null): array
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $ids = $pivot?->filterable_attribute_ids ?? null;
+        return is_array($ids) ? array_values(array_filter(array_map('intval', $ids))) : [];
+    }
+
+    public function getIsAnchor(?int $storeId = null): bool
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? (bool) ($pivot->is_anchor ?? true) : true;
+    }
+
+    public function getVisibleFrom(?int $storeId = null): ?\Carbon\Carbon
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot?->visible_from ?? null;
+    }
+
+    public function getVisibleUntil(?int $storeId = null): ?\Carbon\Carbon
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot?->visible_until ?? null;
+    }
+
+    public function getGalleryMediaIds(?int $storeId = null): array
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $ids = $pivot?->gallery_media_ids ?? null;
+        return is_array($ids) ? array_values(array_filter(array_map('intval', $ids))) : [];
+    }
+
+    public function getFeaturedProductIds(?int $storeId = null): array
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $ids = $pivot?->featured_product_ids ?? null;
+        return is_array($ids) ? array_values(array_filter(array_map('intval', $ids))) : [];
+    }
+
+    /** Whether this category is currently visible (within scheduling window). */
+    public function isVisibleBySchedule(?int $storeId = null): bool
+    {
+        $now = now();
+        $from = $this->getVisibleFrom($storeId);
+        $until = $this->getVisibleUntil($storeId);
+        if ($from && $now->lt($from)) {
+            return false;
+        }
+        if ($until && $now->gt($until)) {
+            return false;
+        }
+        return true;
     }
 
     /**
