@@ -653,6 +653,6 @@
 @endpush
 
 @push('scripts')
-<script src="{{ asset('modules/catalog/js/category-utils.js') }}"></script>
+<script src="{{ asset('modules/catalog/js/catalog-utils.js') }}"></script>
 <script src="{{ asset('modules/catalog/js/categories-index.js') }}"></script>
 @endpush

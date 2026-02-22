@@ -3,37 +3,7 @@
 @section('page-title', __('media::media.page_title'))
 
 @push('vendor-styles')
-<style>
-#media-library-layout { display: flex; gap: 1rem; min-height: 60vh; }
-#media-sidebar { width: 220px; flex-shrink: 0; }
-#media-sidebar .list-group-item { cursor: pointer; border-radius: 6px; margin-bottom: 2px; }
-#media-sidebar .list-group-item.active { background: var(--bs-primary); border-color: var(--bs-primary); }
-#media-sidebar .folder-children { padding-left: 1rem; }
-.folder-row { display: flex; align-items: center; margin-bottom: 2px; border-radius: 6px; }
-.folder-row:hover .folder-actions { opacity: 1; }
-.folder-row .folder-link { flex: 1; text-decoration: none; padding: 0.5rem 0.75rem; border-radius: 6px; color: inherit; }
-.folder-row .folder-link.active { background: var(--bs-primary); color: #fff; }
-.folder-actions { opacity: 0; }
-#media-main { flex: 1; min-width: 0; }
-#media-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; }
-#media-library-grid.view-list { grid-template-columns: 1fr; }
-#media-library-grid.view-list .media-card { aspect-ratio: unset; flex-direction: row; display: flex; align-items: center; }
-#media-library-grid.view-list .media-card img { width: 60px; height: 60px; object-fit: cover; flex-shrink: 0; }
-#media-library-grid.view-list .media-card .media-name { position: static; background: transparent; color: inherit; padding: 0.5rem 1rem; flex: 1; }
-#media-library-grid.view-list .media-card .media-actions { position: static; opacity: 1; }
-#media-library-grid.view-list .media-card .media-checkbox { margin-left: 0.5rem; }
-.media-card { position: relative; border-radius: 8px; overflow: hidden; background: var(--bs-gray-100); aspect-ratio: 1; cursor: pointer; }
-.media-card img { width: 100%; height: 100%; object-fit: cover; }
-.media-card .media-actions { position: absolute; top: 0; right: 0; opacity: 0; transition: opacity 0.2s; padding: 4px; z-index: 2; }
-.media-card:hover .media-actions { opacity: 1; }
-.media-card .media-checkbox { position: absolute; top: 4px; left: 4px; z-index: 2; }
-.media-card .media-name { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.7)); color: #fff; padding: 8px; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#media-upload-zone { border: 2px dashed var(--bs-gray-400); border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; transition: border-color 0.2s; margin-bottom: 1rem; }
-#media-upload-zone:hover, #media-upload-zone.dragover { border-color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), 0.05); }
-#media-detail-modal .modal-body img { max-width: 100%; max-height: 70vh; object-fit: contain; }
-.bulk-actions-bar { display: none; padding: 0.5rem 0; }
-.bulk-actions-bar.show { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-</style>
+<link href="{{ asset('modules/media/css/media-index.css') }}" rel="stylesheet" type="text/css">
 @endpush
 
 @section('toolbar')

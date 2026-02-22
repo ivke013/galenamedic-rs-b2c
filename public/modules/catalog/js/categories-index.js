@@ -152,21 +152,9 @@
         if (hint) hint.classList.toggle('d-none', true);
     }
 
-    /* --- Slugify with Cyrillic support --- */
+    /* --- Slugify (uses CatalogUtils) --- */
     function slugify(s) {
-        if (!s) return '';
-        var cyrillicMap = {
-            'а':'a','б':'b','в':'v','г':'g','д':'d','ђ':'d','е':'e','ж':'z','з':'z',
-            'и':'i','ј':'j','к':'k','л':'l','љ':'l','м':'m','н':'n','њ':'n','о':'o',
-            'п':'p','р':'r','с':'s','т':'t','ћ':'c','у':'u','ф':'f','х':'h','ц':'c',
-            'ч':'c','џ':'d','ш':'s'
-        };
-        return String(s).toLowerCase()
-            .replace(/[\u0400-\u04FF]/g, function(ch) { return cyrillicMap[ch] || ch; })
-            .replace(/\s+/g, '-')
-            .replace(/[^\w\-]+/g, '')
-            .replace(/\-\-+/g, '-')
-            .replace(/^-+|-+$/g, '') || 'category';
+        return (typeof CatalogUtils !== 'undefined' && CatalogUtils.slugify) ? CatalogUtils.slugify(s, 'category') : String(s || '').toLowerCase().replace(/\s+/g, '-').replace(/[^\w\-]+/g, '').replace(/^-+|-+$/g, '') || 'category';
     }
 
     var slugManuallyEdited = false;
@@ -228,7 +216,7 @@
 
     function debouncedSlugCheck() {
         if (slugCheckTimeout) clearTimeout(slugCheckTimeout);
-        slugCheckTimeout = setTimeout(checkSlugAvailability, (typeof CategoryUtils !== 'undefined' && CategoryUtils.DEBOUNCE_SLUG) ? CategoryUtils.DEBOUNCE_SLUG : 500);
+        slugCheckTimeout = setTimeout(checkSlugAvailability, (typeof CatalogUtils !== 'undefined' && CatalogUtils.DEBOUNCE_SLUG) ? CatalogUtils.DEBOUNCE_SLUG : 500);
     }
 
     /* --- Summernote init & data --- */
@@ -1070,7 +1058,7 @@
     var productsSortable = null;
     var allProductsInCategory = [];
     var productsPage = 1;
-    var productsPerPage = (typeof CategoryUtils !== 'undefined' && CategoryUtils.PRODUCTS_PER_PAGE) ? CategoryUtils.PRODUCTS_PER_PAGE : 20;
+    var productsPerPage = (typeof CatalogUtils !== 'undefined' && CatalogUtils.PRODUCTS_PER_PAGE) ? CatalogUtils.PRODUCTS_PER_PAGE : 20;
     var productsSearchFilter = '';
     var productsTotal = 0;
     var productsLastPage = 1;
@@ -1881,7 +1869,7 @@
     });
 
     /* --- Import CSV modal --- */
-    function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function escapeHtml(s) { return (typeof CatalogUtils !== 'undefined' && CatalogUtils.escapeHtml) ? CatalogUtils.escapeHtml(s) : String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     var importCsvModal = document.getElementById('import-csv-modal');
     var importCsvFile = document.getElementById('import-csv-file');
     var importCsvMappingSection = document.getElementById('import-csv-mapping-section');
@@ -2243,7 +2231,7 @@
         });
     }
 
-    var UNDO_DELAY_MS = (typeof CategoryUtils !== 'undefined' && CategoryUtils.UNDO_DELAY_MS) ? CategoryUtils.UNDO_DELAY_MS : 5000;
+    var UNDO_DELAY_MS = (typeof CatalogUtils !== 'undefined' && CatalogUtils.UNDO_DELAY_MS) ? CatalogUtils.UNDO_DELAY_MS : 5000;
 
     function showSuccessToast(message) {
         var container = document.getElementById('category-toast-container');

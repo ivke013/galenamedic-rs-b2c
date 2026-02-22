@@ -27,6 +27,18 @@ class MediaServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/migrations'));
+        $this->publishAssets();
+    }
+
+    /**
+     * Publish Media module assets.
+     * Run: php artisan vendor:publish --tag=media-assets --force
+     */
+    protected function publishAssets(): void
+    {
+        $this->publishes([
+            module_path($this->moduleName, 'resources/assets') => public_path('modules/' . $this->moduleNameLower),
+        ], 'media-assets');
     }
 
     /**

@@ -1,0 +1,208 @@
+/**
+ * Catalog Module - Admin Common Styles
+ * =====================================
+ * Shared page layout: actions bar, filters, data grid, buttons.
+ * Used by: attributes index/edit, products index, and other admin list pages.
+ */
+
+/* --- Page actions bar --- */
+.page-main-actions {
+    background: #f5f5f5;
+    border-top: 1px solid #d0d0d0;
+    border-bottom: 1px solid #d0d0d0;
+    padding: 1rem 1.5rem;
+    margin: 0 0 1.5rem 0;
+}
+
+.page-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2.5rem;
+}
+
+.page-action-link {
+    background: none;
+    border: none;
+    color: #303030;
+    font-weight: bold;
+    font-size: 1.1rem;
+    text-decoration: none;
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.2s;
+}
+
+.page-action-link:hover {
+    color: #000;
+    text-decoration: underline;
+}
+
+.page-action-button {
+    background: #0d6efd;
+    border: 1px solid #0d6efd;
+    color: #fff;
+    font-weight: bold;
+    font-size: 1.1rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.page-action-button:hover {
+    background: #0b5ed7;
+    border-color: #0a58ca;
+}
+
+.page-action-button:disabled {
+    background: #ccc;
+    border-color: #ccc;
+    cursor: not-allowed;
+}
+
+/* --- Card layout --- */
+.card.card-flush .card-header,
+.card.card-flush .card-body {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+}
+
+/* --- Data grid header --- */
+.admin__data-grid-header {
+    background: #fff;
+    border-bottom: 1px solid #e3e3e3;
+    padding: 1rem 1.5rem;
+    margin: 0 0 1rem 0;
+}
+
+.admin__data-grid-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.admin__filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.admin__control-support-text {
+    font-size: 1.1rem;
+    color: #303030;
+    white-space: nowrap;
+}
+
+.mass-select-info {
+    margin-left: 1rem;
+}
+
+.mass-select-info._empty {
+    display: none;
+}
+
+.admin__data-grid-pager-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.admin__data-grid-pager {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: 0.5rem;
+}
+
+/* --- Action buttons --- */
+.action-default {
+    background: #fff;
+    border: 1px solid #adadad;
+    color: #514943;
+    font-size: 1.1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.action-default:hover {
+    background: #f5f5f5;
+    border-color: #878787;
+}
+
+.action-secondary {
+    background: #514943;
+    border-color: #514943;
+    color: #fff;
+}
+
+.action-secondary:hover {
+    background: #3d3d3d;
+    border-color: #3d3d3d;
+}
+
+.action-tertiary {
+    background: transparent;
+    border-color: transparent;
+    color: #514943;
+}
+
+.action-tertiary:hover {
+    background: #f5f5f5;
+    border-color: #adadad;
+}
+
+.action-previous,
+.action-next {
+    background: #fff;
+    border: 1px solid #adadad;
+    color: #514943;
+    font-size: 1.1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.action-previous:hover,
+.action-next:hover {
+    background: #f5f5f5;
+}
+
+.action-previous.disabled,
+.action-next.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* --- Form controls --- */
+.admin__control-text,
+.admin__control-select {
+    border: 1px solid #adadad;
+    border-radius: 0.3rem;
+    font-size: 1.1rem;
+    color: #303030;
+}
+
+.admin__control-text:focus,
+.admin__control-select:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+/* --- Table --- */
+.table-responsive table thead th {
+    padding: 1rem 1.5rem !important;
+}
+
+.table-responsive table tbody td {
+    padding: 1rem 1.5rem !important;
+}
