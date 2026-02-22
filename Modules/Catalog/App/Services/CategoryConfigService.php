@@ -116,6 +116,8 @@ class CategoryConfigService
             'noRedirectsYet' => __('catalog::catalog.no_redirects_yet'),
             'customFieldCode' => __('catalog::catalog.custom_field_code'),
             'customFieldValue' => __('catalog::catalog.custom_field_value'),
+            'seoPreviewDesktop' => __('catalog::catalog.seo_preview_desktop'),
+            'seoPreviewMobile' => __('catalog::catalog.seo_preview_mobile'),
         ];
     }
 }

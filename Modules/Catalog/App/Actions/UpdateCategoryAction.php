@@ -50,6 +50,11 @@ class UpdateCategoryAction
                 'description_below' => $request->input('description_below'),
                 'meta_title' => $request->input('meta_title'),
                 'meta_description' => $request->input('meta_description'),
+                'meta_robots' => $request->input('meta_robots'),
+                'og_image_override' => $request->filled('og_image_override') ? $request->input('og_image_override') : null,
+                'canonical_override' => $request->filled('canonical_override') ? $request->input('canonical_override') : null,
+                'seo_data' => $request->has('seo_data') && is_array($request->seo_data) ? $request->seo_data : null,
+                'include_in_sitemap' => $request->boolean('include_in_sitemap', true),
                 'display_mode' => $validated['display_mode'] ?? 'products_and_page',
                 'sort_by' => $validated['sort_by'] ?? 'position',
             ];
@@ -84,6 +89,21 @@ class UpdateCategoryAction
                 }
                 if ($request->has('meta_description')) {
                     $updates['meta_description'] = $request->meta_description;
+                }
+                if ($request->has('meta_robots')) {
+                    $updates['meta_robots'] = $request->meta_robots;
+                }
+                if ($request->has('og_image_override')) {
+                    $updates['og_image_override'] = $request->filled('og_image_override') ? $request->og_image_override : null;
+                }
+                if ($request->has('canonical_override')) {
+                    $updates['canonical_override'] = $request->filled('canonical_override') ? $request->canonical_override : null;
+                }
+                if ($request->has('seo_data')) {
+                    $updates['seo_data'] = is_array($request->seo_data) ? $request->seo_data : null;
+                }
+                if ($request->has('include_in_sitemap')) {
+                    $updates['include_in_sitemap'] = $request->boolean('include_in_sitemap', true);
                 }
                 $oldSlug = $category->getSlugForStore($sid);
                 $category->stores()->updateExistingPivot($sid, $updates);
@@ -164,6 +184,11 @@ class UpdateCategoryAction
                     'description_below' => $pivot->description_below ?? '',
                     'meta_title' => $pivot->meta_title ?? '',
                     'meta_description' => $pivot->meta_description ?? '',
+                    'meta_robots' => $pivot->meta_robots ?? '',
+                    'og_image_override' => $pivot->og_image_override ?? '',
+                    'canonical_override' => $pivot->canonical_override ?? '',
+                    'seo_data' => $pivot->seo_data ?? [],
+                    'include_in_sitemap' => (bool) ($pivot->include_in_sitemap ?? true),
                     'display_mode' => $pivot->display_mode ?? 'products_and_page',
                     'sort_by' => $pivot->sort_by ?? 'position',
                 ];

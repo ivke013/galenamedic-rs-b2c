@@ -12,7 +12,9 @@ class CategoryStore extends Pivot
     protected $casts = [
         'is_active' => 'boolean',
         'include_in_menu' => 'boolean',
+        'include_in_sitemap' => 'boolean',
         'position' => 'integer',
+        'seo_data' => 'array',
     ];
 
     public function category()

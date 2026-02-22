@@ -269,13 +269,64 @@
                         </div>
                         <div id="categorySeoSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
                             <div class="accordion-body">
-                                <div class="mb-5">
+                                <div class="mb-4">
                                     <label class="form-label">{{ __('catalog::catalog.meta_title') }}</label>
-                                    <input type="text" class="form-control" name="meta_title" id="meta_title">
+                                    <input type="text" class="form-control" name="meta_title" id="meta_title" maxlength="70">
+                                    <div id="meta_title_seo_bar" class="seo-progress-wrap mt-1"><div class="seo-progress-bar"><div class="seo-progress-fill"></div></div><span class="seo-progress-label">0 / 70</span></div>
                                 </div>
-                                <div>
+                                <div class="mb-4">
                                     <label class="form-label">{{ __('catalog::catalog.meta_description') }}</label>
-                                    <textarea class="form-control" name="meta_description" id="meta_description" rows="3"></textarea>
+                                    <textarea class="form-control" name="meta_description" id="meta_description" rows="3" maxlength="320"></textarea>
+                                    <div id="meta_description_seo_bar" class="seo-progress-wrap mt-1"><div class="seo-progress-bar"><div class="seo-progress-fill"></div></div><span class="seo-progress-label">0 / 320</span></div>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">{{ __('catalog::catalog.meta_robots') }}</label>
+                                    <select class="form-select" name="meta_robots" id="meta_robots">
+                                        <option value="">{{ __('catalog::catalog.meta_robots_default') }}</option>
+                                        <option value="noindex,nofollow">{{ __('catalog::catalog.meta_robots_noindex_nofollow') }}</option>
+                                        <option value="noindex,follow">{{ __('catalog::catalog.meta_robots_noindex_follow') }}</option>
+                                        <option value="index,nofollow">{{ __('catalog::catalog.meta_robots_index_nofollow') }}</option>
+                                    </select>
+                                    <div class="form-text">{{ __('catalog::catalog.meta_robots_hint') }}</div>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">{{ __('catalog::catalog.og_image_override') }}</label>
+                                    <input type="text" class="form-control" name="og_image_override" id="og_image_override" placeholder="https://...">
+                                    <div class="form-text">{{ __('catalog::catalog.og_image_override_hint') }}</div>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">{{ __('catalog::catalog.canonical_override') }}</label>
+                                    <input type="text" class="form-control" name="canonical_override" id="canonical_override" placeholder="https://...">
+                                    <div class="form-text">{{ __('catalog::catalog.canonical_override_hint') }}</div>
+                                </div>
+                                <div class="mb-4">
+                                    <div class="form-check">
+                                        <input type="hidden" name="include_in_sitemap" value="0">
+                                        <input class="form-check-input" type="checkbox" name="include_in_sitemap" id="include_in_sitemap" value="1" checked>
+                                        <label class="form-check-label" for="include_in_sitemap">{{ __('catalog::catalog.include_in_sitemap') }}</label>
+                                    </div>
+                                    <div class="form-text">{{ __('catalog::catalog.include_in_sitemap_hint') }}</div>
+                                </div>
+                                <div class="mt-4" id="seo-preview-wrap">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <small class="text-muted">{{ __('catalog::catalog.seo_preview_title') }}</small>
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <input type="radio" class="btn-check" name="seo-preview-device" id="seo-preview-desktop" value="desktop" checked>
+                                            <label class="btn btn-outline-secondary" for="seo-preview-desktop">{{ __('catalog::catalog.seo_preview_desktop') }}</label>
+                                            <input type="radio" class="btn-check" name="seo-preview-device" id="seo-preview-mobile" value="mobile">
+                                            <label class="btn btn-outline-secondary" for="seo-preview-mobile">{{ __('catalog::catalog.seo_preview_mobile') }}</label>
+                                        </div>
+                                    </div>
+                                    <div id="seo-serp-desktop" class="seo-serp-preview seo-serp-desktop">
+                                        <div class="seo-serp-url" id="seo-preview-url-desktop">—</div>
+                                        <div class="seo-serp-title" id="seo-preview-title-desktop">—</div>
+                                        <div class="seo-serp-desc" id="seo-preview-desc-desktop">—</div>
+                                    </div>
+                                    <div id="seo-serp-mobile" class="seo-serp-preview seo-serp-mobile d-none">
+                                        <div class="seo-serp-url" id="seo-preview-url-mobile">—</div>
+                                        <div class="seo-serp-title" id="seo-preview-title-mobile">—</div>
+                                        <div class="seo-serp-desc" id="seo-preview-desc-mobile">—</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

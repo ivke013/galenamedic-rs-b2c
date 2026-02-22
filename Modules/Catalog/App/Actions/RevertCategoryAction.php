@@ -43,6 +43,11 @@ class RevertCategoryAction
                         'description_below' => $pivotData['description_below'] ?? '',
                         'meta_title' => $pivotData['meta_title'] ?? '',
                         'meta_description' => $pivotData['meta_description'] ?? '',
+                        'meta_robots' => $pivotData['meta_robots'] ?? null,
+                        'og_image_override' => $pivotData['og_image_override'] ?? null,
+                        'canonical_override' => $pivotData['canonical_override'] ?? null,
+                        'seo_data' => $pivotData['seo_data'] ?? null,
+                        'include_in_sitemap' => (bool) ($pivotData['include_in_sitemap'] ?? true),
                         'display_mode' => $pivotData['display_mode'] ?? 'products_and_page',
                         'sort_by' => $pivotData['sort_by'] ?? 'position',
                     ]);

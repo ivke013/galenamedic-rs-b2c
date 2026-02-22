@@ -4,16 +4,22 @@
     $store = function_exists('currentStore') ? currentStore() : null;
     $metaTitle = $category->getMetaTitle($store?->id);
     $metaDescription = $category->getMetaDescription($store?->id);
+    $metaRobots = $category->getMetaRobots($store?->id);
+    $ogImageOverride = $category->getOgImageOverride($store?->id);
+    $canonicalOverride = $category->getCanonicalOverride($store?->id);
     $categoryImage = $category->getFirstMediaUrl('image');
+    $ogImage = $ogImageOverride ?: ($categoryImage ? url($categoryImage) : null);
+    $canonicalUrl = $canonicalOverride ?: url()->current();
 @endphp
 
 @section('title', $metaTitle)
+@section('robots', $metaRobots ?: 'index, follow')
 @section('meta_title', $metaTitle)
 @section('meta_description', $metaDescription)
-@section('canonical', url()->current())
+@section('canonical', $canonicalUrl)
 @section('og_type', 'website')
-@if($categoryImage)
-@section('og_image', url($categoryImage))
+@if($ogImage)
+@section('og_image', str_starts_with($ogImage, 'http') ? $ogImage : url($ogImage))
 @endif
 
 @push('head')
@@ -35,11 +41,12 @@
     "@type": "CollectionPage",
     "name": "{{ $category->name }}",
     "description": "{{ $metaDescription ?? $category->name }}",
-    "url": "{{ url()->current() }}",
-    @if($categoryImage)
+    "url": "{{ $canonicalUrl }}",
+    "numberOfItems": {{ method_exists($products, 'total') ? $products->total() : $products->count() }},
+    @if($ogImage)
     "image": {
         "@type": "ImageObject",
-        "url": "{{ url($categoryImage) }}"
+        "url": "{{ str_starts_with($ogImage, 'http') ? $ogImage : url($ogImage) }}"
     },
     @endif
     "breadcrumb": {
@@ -55,6 +62,21 @@
             @endforeach
         ]
     }
+    @if(isset($products) && $products->isNotEmpty())
+    ,"mainEntity": {
+        "@type": "ItemList",
+        "numberOfItems": {{ method_exists($products, 'total') ? $products->total() : $products->count() }},
+        "itemListElement": [
+            @foreach($products as $index => $product)
+            {
+                "@type": "ListItem",
+                "position": {{ $index + 1 }},
+                "url": "{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}"
+            }@if(!$loop->last),@endif
+            @endforeach
+        ]
+    }
+    @endif
 }
 </script>
 @endpush

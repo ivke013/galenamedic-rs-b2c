@@ -286,6 +286,89 @@
         } catch (e) { $b.val(below || ''); }
     }
 
+    var seoProgressInitialized = false;
+    function initSeoProgressBars() {
+        if (seoProgressInitialized) return;
+        var limits = { metaTitle: { optimal: 60, max: 70 }, metaDescription: { optimal: 160, max: 320 } };
+        function updateBar(input, barWrap, lim) {
+            if (!input || !barWrap) return;
+            var len = (input.value || '').length;
+            var pct = Math.min(100, (len / lim.max) * 100);
+            var fill = barWrap.querySelector('.seo-progress-fill');
+            var label = barWrap.querySelector('.seo-progress-label');
+            if (fill) fill.style.width = pct + '%';
+            if (label) label.textContent = len + ' / ' + lim.max;
+            barWrap.classList.remove('seo-optimal', 'seo-warning', 'seo-over');
+            if (len <= lim.optimal) barWrap.classList.add('seo-optimal');
+            else if (len <= lim.max) barWrap.classList.add('seo-warning');
+            else barWrap.classList.add('seo-over');
+        }
+        function attach(inputId, barId, lim) {
+            var input = document.getElementById(inputId);
+            var barWrap = document.getElementById(barId);
+            if (!input || !barWrap) return;
+            var update = function() { updateBar(input, barWrap, lim); };
+            input.addEventListener('input', update);
+            input.addEventListener('keyup', update);
+            update();
+        }
+        attach('meta_title', 'meta_title_seo_bar', limits.metaTitle);
+        attach('meta_description', 'meta_description_seo_bar', limits.metaDescription);
+        seoProgressInitialized = true;
+    }
+
+    var SERP_LIMITS = { desktop: { title: 60, desc: 155 }, mobile: { title: 50, desc: 120 } };
+    function truncateForSerp(str, max) {
+        if (!str || str === '—') return str;
+        str = String(str);
+        if (str.length <= max) return str;
+        return str.substring(0, max - 3).trim() + '...';
+    }
+    function updateSeoPreview() {
+        var titleEl = document.getElementById('meta_title');
+        var descEl = document.getElementById('meta_description');
+        var slugEl = document.getElementById('slug');
+        var title = (titleEl && titleEl.value) || (document.getElementById('name') && document.getElementById('name').value) || '—';
+        var desc = (descEl && descEl.value) || '—';
+        var slug = (slugEl && slugEl.value) || '';
+        var baseUrl = (storefrontUrlTemplate || '').replace('__PATH__', slug || 'category');
+        var urlDisplay = baseUrl || '—';
+        ['desktop', 'mobile'].forEach(function(device) {
+            var lim = SERP_LIMITS[device];
+            var titleOut = document.getElementById('seo-preview-title-' + device);
+            var descOut = document.getElementById('seo-preview-desc-' + device);
+            var urlOut = document.getElementById('seo-preview-url-' + device);
+            if (titleOut) titleOut.textContent = truncateForSerp(title, lim.title);
+            if (descOut) descOut.textContent = truncateForSerp(desc, lim.desc);
+            if (urlOut) urlOut.textContent = urlDisplay;
+        });
+    }
+    function initSeoPreviewDeviceToggle() {
+        document.querySelectorAll('input[name="seo-preview-device"]').forEach(function(radio) {
+            radio.addEventListener('change', function() {
+                var desktop = document.getElementById('seo-serp-desktop');
+                var mobile = document.getElementById('seo-serp-mobile');
+                if (this.value === 'desktop') {
+                    if (desktop) desktop.classList.remove('d-none');
+                    if (mobile) mobile.classList.add('d-none');
+                } else {
+                    if (desktop) desktop.classList.add('d-none');
+                    if (mobile) mobile.classList.remove('d-none');
+                }
+            });
+        });
+    }
+
+    function initSeoPreviewListeners() {
+        ['meta_title', 'meta_description', 'slug', 'name'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', updateSeoPreview);
+                el.addEventListener('change', updateSeoPreview);
+            }
+        });
+    }
+
     function renderProductsSkeleton() {
         var tbody = document.getElementById('products-tbody');
         var empty = document.getElementById('products-empty');
@@ -426,6 +509,18 @@
                 updateStoreScopeFields();
                 showForm(true);
                 initDescriptionEditors();
+                initSeoProgressBars();
+                initSeoPreviewListeners();
+                initSeoPreviewDeviceToggle();
+                var metaRobotsEl = document.getElementById('meta_robots');
+                if (metaRobotsEl) metaRobotsEl.value = data.meta_robots || '';
+                var ogImgEl = document.getElementById('og_image_override');
+                if (ogImgEl) ogImgEl.value = data.og_image_override || '';
+                var canonEl = document.getElementById('canonical_override');
+                if (canonEl) canonEl.value = data.canonical_override || '';
+                var sitemapEl = document.getElementById('include_in_sitemap');
+                if (sitemapEl) sitemapEl.checked = data.include_in_sitemap !== false;
+                updateSeoPreview();
                 if (getStoreIdForSlugCheck() && (data.slug || document.getElementById('slug').value)) {
                     debouncedSlugCheck();
                 }
@@ -460,7 +555,7 @@
         Object.keys(pivotOld).forEach(function(storeId) {
             var po = pivotOld[storeId] || {};
             var pn = pivotNew[storeId] || {};
-            ['is_active', 'include_in_menu', 'slug', 'description_above', 'description_below', 'meta_title', 'meta_description', 'display_mode', 'sort_by'].forEach(function(k) {
+            ['is_active', 'include_in_menu', 'slug', 'description_above', 'description_below', 'meta_title', 'meta_description', 'meta_robots', 'og_image_override', 'canonical_override', 'include_in_sitemap', 'display_mode', 'sort_by'].forEach(function(k) {
                 if (po[k] !== pn[k]) {
                     parts.push('<div class="small"><strong>Store ' + storeId + ' ' + k + ':</strong> <span class="text-danger">' + escapeHtml(formatDiffValue(po[k])) + '</span> → <span class="text-success">' + escapeHtml(formatDiffValue(pn[k])) + '</span></div>');
                 }

@@ -67,7 +67,8 @@ class Category extends Model implements HasMedia
         return $this->belongsToMany(\Modules\Store\App\Models\Store::class, 'category_store')
             ->using(CategoryStore::class)
             ->withPivot([
-                'is_active', 'include_in_menu', 'slug', 'meta_title', 'meta_description',
+                'is_active', 'include_in_menu', 'slug', 'meta_title', 'meta_description', 'meta_robots',
+                'og_image_override', 'canonical_override', 'seo_data', 'include_in_sitemap',
                 'description_above', 'description_below', 'position', 'display_mode', 'sort_by',
             ])
             ->withTimestamps();
@@ -194,6 +195,37 @@ class Category extends Model implements HasMedia
     {
         $pivot = $storeId ? $this->storePivot($storeId) : null;
         return $pivot ? ($pivot->meta_description ?? null) : null;
+    }
+
+    public function getMetaRobots(?int $storeId = null): ?string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? ($pivot->meta_robots ?? null) : null;
+    }
+
+    public function getOgImageOverride(?int $storeId = null): ?string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? ($pivot->og_image_override ?? null) : null;
+    }
+
+    public function getCanonicalOverride(?int $storeId = null): ?string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? ($pivot->canonical_override ?? null) : null;
+    }
+
+    public function getSeoData(?int $storeId = null): ?array
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $data = $pivot?->seo_data ?? null;
+        return is_array($data) ? $data : (is_string($data) ? json_decode($data, true) : null);
+    }
+
+    public function getIncludeInSitemap(?int $storeId = null): bool
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? (bool) ($pivot->include_in_sitemap ?? true) : true;
     }
 
     /**
