@@ -12,6 +12,7 @@ use Modules\Catalog\App\Models\Product;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\Supplier;
 use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\AttributeValue;
 use Modules\Catalog\App\Services\ProductService;
@@ -369,6 +370,7 @@ class ProductController extends Controller
         $stores = Store::where('is_active', true)->orderBy('name')->get();
         $countries = Country::active()->sorted()->get();
         $unitsOfMeasure = UnitOfMeasure::active()->weight()->sorted()->get();
+        $suppliers = Supplier::orderBy('name')->get();
 
         // Use unified form for most types; configurable has custom create view
         $view = ($type === Product::TYPE_CONFIGURABLE) ? 'catalog::products.create-configurable' : 'catalog::products.form';
@@ -382,6 +384,7 @@ class ProductController extends Controller
             'stores' => $stores,
             'countries' => $countries,
             'unitsOfMeasure' => $unitsOfMeasure,
+            'suppliers' => $suppliers,
             'availableTypes' => Product::getAvailableTypes(),
         ]);
     }
@@ -532,6 +535,7 @@ class ProductController extends Controller
         $stores = Store::where('is_active', true)->orderBy('name')->get();
         $countries = Country::active()->sorted()->get();
         $unitsOfMeasure = UnitOfMeasure::active()->weight()->sorted()->get();
+        $suppliers = Supplier::orderBy('name')->get();
 
         // Use unified form for most types; configurable has custom edit view (attributes/variants)
         $view = ($type === Product::TYPE_CONFIGURABLE) ? 'catalog::products.edit-configurable' : 'catalog::products.form';
@@ -545,6 +549,7 @@ class ProductController extends Controller
             'stores' => $stores,
             'countries' => $countries,
             'unitsOfMeasure' => $unitsOfMeasure,
+            'suppliers' => $suppliers,
             'availableTypes' => Product::getAvailableTypes(),
         ]);
     }
@@ -1274,7 +1279,22 @@ class ProductController extends Controller
                 $data[$key] = reset($data[$key]) ?: null;
             }
         }
-        
+
+        // Supplier / manufacturer: empty strings to null, format supplier_price
+        foreach (['supplier_id', 'supplier_sku', 'supplier_product_url', 'supplier_price', 'source', 'manufacturer_code', 'manufacturer_product_name'] as $key) {
+            if (isset($data[$key]) && $data[$key] === '') {
+                $data[$key] = null;
+            }
+        }
+        if (isset($data['supplier_price']) && $data['supplier_price'] !== null) {
+            $data['supplier_price'] = (float) str_replace(',', '.', (string) $data['supplier_price']);
+        }
+        foreach (['supplier_price_updated_at', 'supplier_last_scraped_at'] as $key) {
+            if (isset($data[$key]) && $data[$key] === '') {
+                $data[$key] = null;
+            }
+        }
+
         return $data;
     }
 }

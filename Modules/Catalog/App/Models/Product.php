@@ -27,6 +27,11 @@ class Product extends Model implements HasMedia
      */
     const TYPE_SIMPLE = 'simple';
     const TYPE_CONFIGURABLE = 'configurable';
+
+    const SOURCE_MANUAL = 'manual';
+    const SOURCE_SCRAPING = 'scraping';
+    const SOURCE_CSV = 'csv';
+    const SOURCE_API = 'api';
     const TYPE_GROUPED = 'grouped';
     const TYPE_VIRTUAL = 'virtual';
     const TYPE_BUNDLE = 'bundle';
@@ -59,6 +64,15 @@ class Product extends Model implements HasMedia
         'meta_keywords',
         'special_price',
         'unit_of_measure_id',
+        'supplier_id',
+        'supplier_sku',
+        'supplier_product_url',
+        'supplier_price',
+        'supplier_price_updated_at',
+        'supplier_last_scraped_at',
+        'source',
+        'manufacturer_code',
+        'manufacturer_product_name',
     ];
 
     /**
@@ -76,6 +90,10 @@ class Product extends Model implements HasMedia
         'weight' => 'decimal:2',
         'meta_keywords' => 'array',
         'special_price' => 'decimal:2',
+        'supplier_id' => 'integer',
+        'supplier_price' => 'decimal:2',
+        'supplier_price_updated_at' => 'datetime',
+        'supplier_last_scraped_at' => 'datetime',
     ];
 
     /**
@@ -111,6 +129,11 @@ class Product extends Model implements HasMedia
     public function brand()
     {
         return $this->belongsTo(Brand::class);
+    }
+
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
     }
 
     /**
