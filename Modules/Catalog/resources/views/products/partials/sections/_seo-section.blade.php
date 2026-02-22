@@ -28,13 +28,36 @@
                 <div class="form-group row">
                     <label for="meta_title" class="col-3">Meta Title</label>
                     <div class="col-9">
-                        <input type="text" class="form-control" id="meta_title" name="meta_title" value="{{ $metaTitleValue }}">
+                        <input type="text" class="form-control" id="meta_title" name="meta_title" value="{{ $metaTitleValue }}" maxlength="70">
+                        <div id="meta_title_seo_bar" class="seo-progress-wrap mt-1"><div class="seo-progress-bar"><div class="seo-progress-fill"></div></div><span class="seo-progress-label">0 / 70</span></div>
                     </div>
                 </div>
                 <div class="form-group row">
                     <label for="meta_description" class="col-3">Meta Description</label>
                     <div class="col-9">
-                        <textarea class="form-control" id="meta_description" name="meta_description" rows="3">{{ $metaDescriptionValue }}</textarea>
+                        <textarea class="form-control" id="meta_description" name="meta_description" rows="3" maxlength="320">{{ $metaDescriptionValue }}</textarea>
+                        <div id="meta_description_seo_bar" class="seo-progress-wrap mt-1"><div class="seo-progress-bar"><div class="seo-progress-fill"></div></div><span class="seo-progress-label">0 / 320</span></div>
+                    </div>
+                </div>
+                <div class="form-group row mt-4">
+                    <div class="col-12">
+                        <small class="text-muted d-block mb-2">{{ __('catalog::catalog.seo_preview_title') }}</small>
+                        <div class="btn-group btn-group-sm mb-2" role="group">
+                            <input type="radio" class="btn-check" name="seo-preview-device" id="seo-preview-desktop" value="desktop" checked>
+                            <label class="btn btn-outline-secondary" for="seo-preview-desktop">{{ __('catalog::catalog.seo_preview_desktop') }}</label>
+                            <input type="radio" class="btn-check" name="seo-preview-device" id="seo-preview-mobile" value="mobile">
+                            <label class="btn btn-outline-secondary" for="seo-preview-mobile">{{ __('catalog::catalog.seo_preview_mobile') }}</label>
+                        </div>
+                        <div id="seo-serp-desktop" class="seo-serp-preview seo-serp-desktop">
+                            <div class="seo-serp-url" id="seo-preview-url-desktop">—</div>
+                            <div class="seo-serp-title" id="seo-preview-title-desktop">—</div>
+                            <div class="seo-serp-desc" id="seo-preview-desc-desktop">—</div>
+                        </div>
+                        <div id="seo-serp-mobile" class="seo-serp-preview seo-serp-mobile d-none">
+                            <div class="seo-serp-url" id="seo-preview-url-mobile">—</div>
+                            <div class="seo-serp-title" id="seo-preview-title-mobile">—</div>
+                            <div class="seo-serp-desc" id="seo-preview-desc-mobile">—</div>
+                        </div>
                     </div>
                 </div>
             </div>

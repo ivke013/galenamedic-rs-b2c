@@ -329,16 +329,12 @@
                                     </select>
                                 </div>
                             </div>
-                        </div>
 
-                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
-                            {{-- Row 4: Category --}}
-                            
-                            {{-- Category --}}
+                            {{-- Category (Select2 searchable, same as Brand) --}}
                             <div class="admin__form-field" style="margin: 0;">
                                 <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">Category</label>
                                 <div class="admin__form-field-control">
-                                    <select class="admin__control-select" name="category_id" style="width: 100%;">
+                                    <select class="admin__control-select" name="category_id" id="filter-category-id" style="width: 100%;">
                                         <option value=""> </option>
                                         @foreach($categories as $category)
                                             <option value="{{ $category->id }}" {{ ($filters['category_id'] ?? '') == $category->id ? 'selected' : '' }}>{{ $category->name }}</option>

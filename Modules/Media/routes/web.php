@@ -25,4 +25,5 @@ Route::prefix('admin/media')->middleware(['web', 'auth'])->name('media.')->group
     Route::get('/picker', [MediaController::class, 'picker'])->name('picker');
     Route::get('/{id}', [MediaController::class, 'show'])->name('show');
     Route::post('/attach', [MediaController::class, 'attach'])->name('attach');
+    Route::post('/attach-bulk', [MediaController::class, 'attachBulk'])->name('attach-bulk');
 });

@@ -29,6 +29,7 @@ class StorefrontCategoryController extends Controller
 
         $category = Category::query()
             ->forStore($store->id)
+            ->with(['stores', 'parent'])
             ->findOrFail($categoryId);
 
         return $this->renderCategoryPage($request, $category);
@@ -47,6 +48,7 @@ class StorefrontCategoryController extends Controller
         $slug = $this->categoryService->normalizeSlug($slug);
         $category = Category::query()
             ->forStore($store->id)
+            ->with(['stores', 'parent'])
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id)->where('category_store.slug', $slug))
             ->firstOrFail();
 
@@ -64,6 +66,7 @@ class StorefrontCategoryController extends Controller
         // Load children with proper sorting by position
         $children = Category::where('parent_id', $category->id)
             ->forStore($store->id)
+            ->with('stores')
             ->get();
         
         // Sort by position from category_store pivot
@@ -78,6 +81,7 @@ class StorefrontCategoryController extends Controller
         foreach ($children as $child) {
             $grandchildren = Category::where('parent_id', $child->id)
                 ->forStore($store->id)
+                ->with('stores')
                 ->get();
             
             if ($grandchildren->isNotEmpty()) {
@@ -96,13 +100,19 @@ class StorefrontCategoryController extends Controller
         $pivot = $category->storePivot($store->id);
         $displayMode = $pivot->display_mode ?? Category::DISPLAY_PRODUCTS_AND_PAGE;
         
-        // Get sort from query parameter or use default
-        $sortBy = $request->query('sort', $pivot->sort_by ?? Category::SORT_POSITION);
+        // Get sort from query parameter or use default (newest first)
+        $sortBy = $request->query('sort', $pivot->sort_by ?? Category::SORT_NEWEST);
         $perPage = (int) $request->query('per_page', 12);
 
         $products = collect();
         if (in_array($displayMode, [Category::DISPLAY_PRODUCTS, Category::DISPLAY_PRODUCTS_AND_PAGE])) {
-            $q = $category->products()->where('products.enabled', true);
+            $isAnchor = $category->getIsAnchor($store->id);
+            $categoryIds = $isAnchor ? $category->getDescendantIds() : [$category->id];
+
+            $q = Product::query()
+                ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $categoryIds))
+                ->where('products.enabled', true)
+                ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id));
 
             // Apply attribute filters (query: filter_1=val1&filter_1=val2&filter_2=val3) - only when is_anchor
             $filterableIds = [];
@@ -130,15 +140,25 @@ class StorefrontCategoryController extends Controller
 
             // Apply sorting
             $sortDirection = $request->query('dir', 'asc');
-            match ($sortBy) {
-                Category::SORT_PRICE => $q->orderBy('products.price', $sortDirection === 'desc' ? 'desc' : 'asc'),
-                Category::SORT_NEWEST => $q->orderByDesc('products.created_at'),
-                Category::SORT_NAME => $q->orderBy('products.name', $sortDirection === 'desc' ? 'desc' : 'asc'),
-                default => $q->orderBy('product_category.position'),
-            };
+            if ($sortBy === Category::SORT_POSITION && count($categoryIds) > 1) {
+                $idsStr = implode(',', array_map('intval', $categoryIds));
+                $q->orderByRaw("(SELECT MIN(pc.position) FROM product_category pc WHERE pc.product_id = products.id AND pc.category_id IN ({$idsStr})) " . ($sortDirection === 'desc' ? 'DESC' : 'ASC'));
+            } elseif ($sortBy === Category::SORT_POSITION) {
+                $q->join('product_category', 'product_category.product_id', '=', 'products.id')
+                    ->where('product_category.category_id', $category->id)
+                    ->orderBy('product_category.position', $sortDirection === 'desc' ? 'desc' : 'asc')
+                    ->select('products.*');
+            } else {
+                match ($sortBy) {
+                    Category::SORT_PRICE => $q->orderBy('products.price', $sortDirection === 'desc' ? 'desc' : 'asc'),
+                    Category::SORT_NEWEST => $q->orderByDesc('products.created_at'),
+                    Category::SORT_NAME => $q->orderBy('products.name', $sortDirection === 'desc' ? 'desc' : 'asc'),
+                    default => $q->orderBy('products.id'),
+                };
+            }
 
-            // Paginate products
-            $products = $q->paginate($perPage > 0 ? $perPage : 12)->withQueryString();
+            // Paginate products (eager load media to avoid N+1 for product images)
+            $products = $q->with('media')->paginate($perPage > 0 ? $perPage : 12)->withQueryString();
         }
 
         // Load filterable attributes with distinct values for products in category (only when is_anchor)
@@ -146,7 +166,12 @@ class StorefrontCategoryController extends Controller
         $isAnchor = $category->getIsAnchor($store->id);
         $filterableIds = $isAnchor ? ($category->getFilterableAttributeIds($store->id) ?: Attribute::where('is_filterable', true)->pluck('id')->all()) : [];
         if (!empty($filterableIds)) {
-            $productIdsInCategory = $category->products()->pluck('products.id');
+            $anchorIds = $isAnchor ? $category->getDescendantIds() : [$category->id];
+            $productIdsInCategory = Product::query()
+                ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $anchorIds))
+                ->where('products.enabled', true)
+                ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
+                ->pluck('products.id');
             $filterableAttributes = Attribute::whereIn('id', $filterableIds)
                 ->orderBy('name')
                 ->get()
@@ -176,6 +201,7 @@ class StorefrontCategoryController extends Controller
             $featuredProducts = Product::query()
                 ->whereIn('id', $featuredProductIds)
                 ->where('enabled', true)
+                ->with('media')
                 ->get()
                 ->sortBy(fn ($p) => array_search($p->id, $featuredProductIds));
         }
@@ -223,6 +249,7 @@ class StorefrontCategoryController extends Controller
             'layout' => $category->getLayout($store->id),
             'subcategoryDisplay' => $category->getSubcategoryDisplay($store->id),
             'subcategoryColumns' => $category->getSubcategoryColumns($store->id),
+            'productColumns' => $category->getProductColumns($store->id),
             'heroImageUrl' => $heroImageUrl,
             'heroLinkUrl' => $category->getHeroLinkUrl($store->id),
             'galleryUrls' => $galleryUrls,

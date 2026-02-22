@@ -70,6 +70,7 @@ class CategoryShowResource extends JsonResource
             'layout' => $pivot?->layout ?? 'default',
             'subcategory_display' => $pivot?->subcategory_display ?? 'grid',
             'subcategory_columns' => (int) ($pivot?->subcategory_columns ?? 3),
+            'product_columns' => $pivot?->product_columns !== null ? (int) $pivot->product_columns : null,
             'filterable_attribute_ids' => $pivot?->filterable_attribute_ids ?? [],
             'is_anchor' => (bool) ($pivot?->is_anchor ?? true),
             'visible_from' => $pivot?->visible_from?->format('Y-m-d\TH:i'),

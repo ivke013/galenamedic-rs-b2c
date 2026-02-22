@@ -5,6 +5,10 @@
 <script type="application/json" id="product-form-config">
 {!! json_encode([
     'isEdit' => $isEdit,
+    'messages' => [
+        'specialPriceError' => __('catalog::catalog.special_price_must_be_less_or_equal'),
+        'weightRequiresUnit' => __('catalog::catalog.weight_requires_unit'),
+    ],
     'productId' => $isEdit && $product ? $product->id : null,
     'selectedProducts' => [
         'related' => $isEdit && $product ? $product->relatedProducts->map(fn($p) => ['id' => $p->id, 'name' => $p->getName(), 'sku' => $p->sku])->toArray() : [],
@@ -16,7 +20,9 @@
         'categoriesTree' => route('catalog.categories.tree'),
         'productsSearch' => route('catalog.products.search'),
         'productsDeleteImage' => $isEdit && $product ? route('catalog.products.delete-image', ['product' => $product->id, 'mediaId' => '__MEDIA_ID__']) : '',
+        'mediaAttachBulk' => route('media.attach-bulk'),
         'categoriesStore' => route('catalog.categories.store'),
+        'brandsStore' => route('catalog.brands.store'),
     ],
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}
 </script>

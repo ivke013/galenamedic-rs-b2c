@@ -392,6 +392,16 @@ class Product extends Model implements HasMedia
         ];
     }
 
+    /**
+     * Get primary or first product image URL (collection: images).
+     */
+    public function getImageUrl(?string $conversion = ''): ?string
+    {
+        $primary = $this->getMedia('images')->first(fn ($m) => $m->getCustomProperty('is_primary'));
+        $media = $primary ?? $this->getFirstMedia('images');
+        return $media ? $media->getUrl($conversion) : null;
+    }
+
     public function getName(): ?string
     {
         return $this->name;

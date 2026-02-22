@@ -47,13 +47,16 @@
         <div class="col-12">
             <div class="form-group row">
                 <label for="brand_id" class="col-3">Brand</label>
-                <div class="col-6">
-                    <select class="form-control" id="brand_id" name="brand_id">
-                        <option value="">Select Brand</option>
+                <div class="col-6 d-flex gap-2 align-items-center flex-wrap">
+                    <select class="form-control flex-grow-1" id="brand_id" name="brand_id" style="min-width: 200px;">
+                        <option value="">{{ __('catalog::catalog.select_brand', [], 'Select Brand') }}</option>
                         @foreach($brands ?? [] as $brand)
                             <option value="{{ $brand->id }}" {{ old('brand_id', $product?->brand_id) == $brand->id ? 'selected' : '' }}>{{ $brand->getName() }}</option>
                         @endforeach
                     </select>
+                    <button type="button" class="btn btn-light-primary btn-sm" id="btn-add-brand" title="{{ __('catalog::catalog.add_brand', [], 'Add Brand') }}">
+                        <i class="ki-duotone ki-plus fs-3"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -76,7 +79,11 @@
             <div class="form-group row">
                 <label for="special_price" class="col-3">Special Price</label>
                 <div class="col-2">
-                    <input type="number" class="form-control" id="special_price" name="special_price" step="0.01" value="{{ old('special_price', $product && $product->special_price ? $product->special_price / 100 : '') }}">
+                    <input type="number" class="form-control {{ $errors->has('special_price') ? 'is-invalid' : '' }}" id="special_price" name="special_price" step="0.01" value="{{ old('special_price', $product && $product->special_price ? $product->special_price / 100 : '') }}">
+                    <div id="special_price_error" class="invalid-feedback" style="display: none;">{{ __('catalog::catalog.special_price_must_be_less_or_equal') }}</div>
+                    @error('special_price')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
         </div>
@@ -109,12 +116,16 @@
                     <input type="number" class="form-control" id="weight" name="weight" step="0.01" value="{{ old('weight', $product?->weight ?? '') }}">
                 </div>
                 <div class="col-2">
-                    <select class="form-control" id="unit_of_measure_id" name="unit_of_measure_id">
-                        <option value="">Select Unit</option>
+                    <select class="form-control {{ $errors->has('unit_of_measure_id') ? 'is-invalid' : '' }}" id="unit_of_measure_id" name="unit_of_measure_id">
+                        <option value="">{{ __('catalog::catalog.select_unit', [], 'Select Unit') }}</option>
                         @foreach($unitsOfMeasure ?? [] as $unit)
                             <option value="{{ $unit->id }}" {{ old('unit_of_measure_id', $product?->unit_of_measure_id) == $unit->id ? 'selected' : '' }}>{{ $unit->symbol }} ({{ $unit->name }})</option>
                         @endforeach
                     </select>
+                    <div id="unit_of_measure_error" class="invalid-feedback" style="display: none;">{{ __('catalog::catalog.weight_requires_unit') }}</div>
+                    @error('unit_of_measure_id')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
         </div>

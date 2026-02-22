@@ -217,6 +217,15 @@ button.primary:hover { background-color: #d04a02 !important; border-color: #d04a
 .seo-progress-wrap.seo-warning .seo-progress-fill { background: #fd7e14; }
 .seo-progress-wrap.seo-over .seo-progress-fill { background: #dc3545; }
 
+/* SERP preview */
+.seo-serp-preview { padding: 1rem; border: 1px solid #e9ecef; border-radius: 8px; background: #f8f9fa; }
+.seo-serp-preview.seo-serp-desktop { max-width: 600px; }
+.seo-serp-preview.seo-serp-mobile { max-width: 384px; }
+.seo-serp-url { color: #202124; font-size: 0.875rem; margin-bottom: 0.25rem; }
+.seo-serp-title { color: #1a0dab; font-size: 1.25rem; cursor: pointer; margin-bottom: 0.25rem; }
+.seo-serp-title:hover { text-decoration: underline; }
+.seo-serp-desc { color: #4d5156; font-size: 0.875rem; line-height: 1.4; }
+
 /* Product Accordion */
 .product-accordion { width: 100%; background: #fff; }
 .product-accordion .accordion { border: none; }

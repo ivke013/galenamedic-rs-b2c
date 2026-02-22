@@ -287,6 +287,19 @@
                                             <option value="5">5</option>
                                             <option value="6">6</option>
                                         </select>
+                                        <div class="form-text">{{ __('catalog::catalog.subcategory_columns_hint', [], 'Podkategorije u bočnoj traci') }}</div>
+                                    </div>
+                                    <div class="col-md-6 mb-5">
+                                        <label class="form-label">{{ __('catalog::catalog.product_columns') }}</label>
+                                        <select class="form-select" name="product_columns" id="product_columns">
+                                            <option value="">{{ __('catalog::catalog.same_as_subcategory', [], 'Isto kao podkategorije') }}</option>
+                                            <option value="2">2</option>
+                                            <option value="3">3</option>
+                                            <option value="4">4</option>
+                                            <option value="5">5</option>
+                                            <option value="6">6</option>
+                                        </select>
+                                        <div class="form-text">{{ __('catalog::catalog.product_columns_hint', [], 'Broj kolona proizvoda u mreži') }}</div>
                                     </div>
                                     <div class="col-md-6 mb-5">
                                         <div class="form-check mt-5">

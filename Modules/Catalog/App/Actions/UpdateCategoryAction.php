@@ -63,6 +63,7 @@ class UpdateCategoryAction
                 'layout' => $request->input('layout') ?: 'default',
                 'subcategory_display' => $request->input('subcategory_display') ?: 'grid',
                 'subcategory_columns' => $this->clampInt($request->input('subcategory_columns'), 3, 2, 6),
+                'product_columns' => $request->filled('product_columns') ? $this->clampInt($request->input('product_columns'), 3, 2, 6) : null,
                 'filterable_attribute_ids' => $this->normalizeIntArray($request->input('filterable_attribute_ids')),
                 'is_anchor' => $request->boolean('is_anchor', true),
                 'visible_from' => $request->filled('visible_from') ? $request->input('visible_from') : null,
@@ -142,6 +143,9 @@ class UpdateCategoryAction
                 }
                 if ($request->has('subcategory_columns')) {
                     $updates['subcategory_columns'] = $this->clampInt($request->input('subcategory_columns'), 3, 2, 6);
+                }
+                if ($request->has('product_columns')) {
+                    $updates['product_columns'] = $request->filled('product_columns') ? $this->clampInt($request->input('product_columns'), 3, 2, 6) : null;
                 }
                 if ($request->has('filterable_attribute_ids')) {
                     $updates['filterable_attribute_ids'] = $this->normalizeIntArray($request->input('filterable_attribute_ids'));
@@ -255,6 +259,7 @@ class UpdateCategoryAction
                     'layout' => $pivot->layout ?? 'default',
                     'subcategory_display' => $pivot->subcategory_display ?? 'grid',
                     'subcategory_columns' => $pivot->subcategory_columns ?? 3,
+                    'product_columns' => $pivot->product_columns ?? null,
                     'filterable_attribute_ids' => $pivot->filterable_attribute_ids ?? [],
                     'is_anchor' => (bool) ($pivot->is_anchor ?? true),
                     'visible_from' => $pivot->visible_from ?? null,

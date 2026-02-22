@@ -70,7 +70,7 @@ class Category extends Model implements HasMedia
                 'is_active', 'include_in_menu', 'slug', 'meta_title', 'meta_description', 'meta_robots',
                 'og_image_override', 'og_image_media_id', 'canonical_override', 'seo_data', 'include_in_sitemap', 'faq_items',
                 'description_above', 'description_below', 'position', 'display_mode', 'sort_by',
-                'hero_media_id', 'hero_image_url', 'hero_link_url', 'layout', 'subcategory_display', 'subcategory_columns',
+                'hero_media_id', 'hero_image_url', 'hero_link_url', 'layout', 'subcategory_display', 'subcategory_columns', 'product_columns',
                 'filterable_attribute_ids', 'is_anchor', 'visible_from', 'visible_until',
                 'gallery_media_ids', 'featured_product_ids',
             ])
@@ -173,6 +173,20 @@ class Category extends Model implements HasMedia
         return $this->belongsToMany(Product::class, 'product_category')
             ->withPivot('position')
             ->orderBy('product_category.position');
+    }
+
+    /** Get this category ID and all descendant IDs (for anchor categories). */
+    public function getDescendantIds(): array
+    {
+        $ids = [$this->id];
+        $children = $this->children()->pluck('id');
+        foreach ($children as $childId) {
+            $child = static::find($childId);
+            if ($child) {
+                $ids = array_merge($ids, $child->getDescendantIds());
+            }
+        }
+        return array_unique($ids);
     }
 
     public function getDescriptionAbove(?int $storeId = null): ?string
@@ -300,6 +314,14 @@ class Category extends Model implements HasMedia
     {
         $pivot = $storeId ? $this->storePivot($storeId) : null;
         $v = $pivot?->subcategory_columns ?? 3;
+        return max(2, min(6, (int) $v));
+    }
+
+    /** Product grid columns (falls back to subcategory_columns when null). */
+    public function getProductColumns(?int $storeId = null): int
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $v = $pivot?->product_columns ?? $pivot?->subcategory_columns ?? 3;
         return max(2, min(6, (int) $v));
     }
 

@@ -20,7 +20,19 @@ return [
         'telescope*',
         'horizon*',
         '_boost/browser-logs',
-        'admin*',  // Disable debugbar on admin to prevent layout issues
+        'admin*',
+        // Storefront – disable for performance (no debugbar on customer-facing pages)
+        '',
+        'brendovi',
+        'catalog',
+        'catalog/*',
+        'product',
+        'product/*',
+        'cart',
+        'cart/*',
+        'checkout',
+        'checkout/*',
+        'search',
     ],
 
     /*

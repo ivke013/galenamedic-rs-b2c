@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Catalog\App\Models\Brand;
+use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Catalog\App\Services\BrandService;
 use Modules\Catalog\App\Services\UrlRewriteService;
@@ -45,6 +46,17 @@ class UrlRewriteDispatcherController extends Controller
 
         $rewrite = $this->urlRewriteService->findByPath($path, $store->id);
 
+        // Fallback: /product/{slug} or /product/{id} - resolve product and show
+        if (!$rewrite && str_starts_with($path, 'product/')) {
+            $slugOrId = substr($path, strlen('product/'));
+            $product = is_numeric($slugOrId)
+                ? Product::where('id', (int) $slugOrId)->where('enabled', true)->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))->first()
+                : Product::where('slug', $slugOrId)->where('enabled', true)->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))->first();
+            if ($product) {
+                return app(StorefrontProductController::class)->showById($request, $product->id);
+            }
+        }
+
         // Fallback: if no url_rewrite for brend/{slug}, resolve brand by slug and sync rewrite
         if (!$rewrite && str_starts_with($path, BrandService::BRAND_PATH_PREFIX)) {
             $slugPart = substr($path, strlen(BrandService::BRAND_PATH_PREFIX));
@@ -70,7 +82,7 @@ class UrlRewriteDispatcherController extends Controller
         return match ($rewrite->entity_type) {
             UrlRewrite::ENTITY_CATEGORY => $this->showCategory($request, (int) $rewrite->entity_id),
             UrlRewrite::ENTITY_BRAND => $this->showBrand($request, (int) $rewrite->entity_id),
-            UrlRewrite::ENTITY_PRODUCT => abort(404), // TODO: ProductController when implemented
+            UrlRewrite::ENTITY_PRODUCT => app(StorefrontProductController::class)->showById($request, (int) $rewrite->entity_id),
             UrlRewrite::ENTITY_CMS_PAGE => abort(404), // TODO: CmsPageController when implemented
             UrlRewrite::ENTITY_BLOG_POST => abort(404), // TODO: BlogController when implemented
             default => abort(404),

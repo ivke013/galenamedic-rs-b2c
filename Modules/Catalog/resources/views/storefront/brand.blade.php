@@ -76,8 +76,8 @@
                 @foreach($brand->products as $product)
                     <a href="{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}" class="group block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
                         <div class="relative overflow-hidden bg-gray-100">
-                            @if($product->getFirstMediaUrl('image'))
-                                <img src="{{ $product->getFirstMediaUrl('image') }}" alt="{{ $product->getName() }}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200">
+                            @if($product->getImageUrl())
+                                <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200">
                             @else
                                 <div class="w-full h-48 flex items-center justify-center text-gray-400">
                                     <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">

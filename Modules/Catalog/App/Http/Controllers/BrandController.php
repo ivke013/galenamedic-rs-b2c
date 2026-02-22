@@ -206,7 +206,11 @@ class BrandController extends Controller
         $this->handleBrandImage($request, $brand);
 
         if ($request->wantsJson()) {
-            return response()->json(['id' => $brand->id, 'redirect' => route('catalog.brands.edit', $brand)]);
+            return response()->json([
+                'id' => $brand->id,
+                'name' => $brand->getName(),
+                'redirect' => route('catalog.brands.edit', $brand),
+            ]);
         }
         return redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_created'));
     }

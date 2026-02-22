@@ -221,6 +221,39 @@ class MediaController extends Controller
     }
 
     /**
+     * Bulk attach media to product (for product images collection).
+     */
+    public function attachBulk(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'media_ids' => 'required|array',
+            'media_ids.*' => 'integer|exists:media,id',
+            'model_type' => 'required|string|in:product',
+            'model_id' => 'required|integer',
+            'collection' => 'nullable|string|max:50',
+        ]);
+
+        $model = \Modules\Catalog\App\Models\Product::find($validated['model_id']);
+        if (!$model || !($model instanceof \Spatie\MediaLibrary\HasMedia)) {
+            return response()->json(['success' => false, 'message' => __('media::media.invalid_model')], 422);
+        }
+
+        $collection = $validated['collection'] ?? 'images';
+        $attached = 0;
+        foreach ($validated['media_ids'] as $mediaId) {
+            if ($this->mediaService->attachMediaToModel($model, (int) $mediaId, $collection)) {
+                $attached++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'attached' => $attached,
+            'urls' => $model->getMedia($collection)->map(fn ($m) => $m->getUrl())->toArray(),
+        ]);
+    }
+
+    /**
      * Bulk delete media (AJAX).
      */
     public function bulkDestroy(Request $request): JsonResponse

@@ -77,18 +77,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="{{ $siteName }}">
 
-    <!-- DNS Prefetch & Preconnect -->
-    <link rel="dns-prefetch" href="https://fonts.bunny.net">
-    <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
-    
-    <!-- Fonts -->
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+    <!-- Fonts - local (no external requests) -->
+    <link rel="stylesheet" href="{{ asset('fonts/figtree/figtree.css') }}">
 
     <!-- Styles -->
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @php
         $themeBase = function_exists('themes_path') ? themes_path('storefront/storefront-clasic/assets') : base_path('themes/storefront/storefront-clasic/assets');
     @endphp
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if(file_exists($themeBase . '/css/app.css'))
     <style>{!! file_get_contents($themeBase . '/css/app.css') !!}</style>
     @else
@@ -177,7 +173,11 @@
         </footer>
     </div>
 
+    @if(file_exists($themeBase . '/js/functions.js'))
+    <script>{!! file_get_contents($themeBase . '/js/functions.js') !!}</script>
+    @else
     <script src="{{ theme_url('js/functions.js') }}"></script>
+    @endif
     @if(file_exists($themeBase . '/js/mega-menu.js'))
     <script>{!! file_get_contents($themeBase . '/js/mega-menu.js') !!}</script>
     @else

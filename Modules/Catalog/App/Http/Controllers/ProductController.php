@@ -15,10 +15,12 @@ use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\AttributeValue;
 use Modules\Catalog\App\Services\ProductService;
+use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
 use Modules\Core\App\Entities\Country;
 use Modules\Core\App\Entities\UnitOfMeasure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,14 +39,15 @@ class ProductController extends Controller
      */
     protected ProductService $productService;
 
+    protected MediaService $mediaService;
+
     /**
      * ProductController constructor
-     * 
-     * @param ProductService $productService
      */
-    public function __construct(ProductService $productService)
+    public function __construct(ProductService $productService, MediaService $mediaService)
     {
         $this->productService = $productService;
+        $this->mediaService = $mediaService;
     }
 
     /**
@@ -401,6 +404,9 @@ class ProductController extends Controller
             return redirect()->back()->with('error', __('catalog::catalog.invalid_product_type'));
         }
 
+        $this->validateSpecialPrice($request);
+        $this->validateWeightWithUnit($request);
+
         try {
             $data = $request->all();
             
@@ -419,6 +425,17 @@ class ProductController extends Controller
                 foreach ($request->file('images') as $index => $image) {
                     $product->addMediaFromRequest("images.{$index}")
                         ->toMediaCollection('images');
+                }
+            }
+
+            // Attach images from gallery picker (create mode)
+            $galleryIds = $request->input('gallery_media_ids');
+            if ($galleryIds) {
+                $ids = is_array($galleryIds)
+                    ? array_filter(array_map('intval', $galleryIds))
+                    : array_filter(array_map('intval', explode(',', (string) $galleryIds)));
+                foreach ($ids as $mediaId) {
+                    $this->mediaService->attachMediaToModel($product, $mediaId, 'images');
                 }
             }
             
@@ -474,6 +491,8 @@ class ProductController extends Controller
             
             return redirect()->route('catalog.products.index')
                 ->with('success', __('catalog::catalog.product_created'));
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
@@ -539,6 +558,9 @@ class ProductController extends Controller
      */
     public function update(Request $request, Product $product)
     {
+        $this->validateSpecialPrice($request);
+        $this->validateWeightWithUnit($request);
+
         try {
             $data = $request->all();
             
@@ -633,6 +655,8 @@ class ProductController extends Controller
             
             return redirect()->route('catalog.products.index')
                 ->with('success', __('catalog::catalog.product_updated'));
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
@@ -704,12 +728,12 @@ class ProductController extends Controller
         $ids = array_filter(array_map('intval', $ids));
 
         if (empty($ids)) {
-            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.no_products_selected'));
+            return $this->redirectToProductsIndex($request)->with('error', __('catalog::catalog.no_products_selected'));
         }
 
         Product::whereIn('id', $ids)->delete();
 
-        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.products_deleted', ['count' => count($ids)]));
+        return $this->redirectToProductsIndex($request)->with('success', __('catalog::catalog.products_deleted', ['count' => count($ids)]));
     }
 
     /**
@@ -722,12 +746,36 @@ class ProductController extends Controller
         $enabled = filter_var($request->input('enabled', true), FILTER_VALIDATE_BOOLEAN);
 
         if (empty($ids)) {
-            return redirect()->route('catalog.products.index')->with('error', __('catalog::catalog.no_products_selected'));
+            return $this->redirectToProductsIndex($request)->with('error', __('catalog::catalog.no_products_selected'));
         }
 
         Product::whereIn('id', $ids)->update(['enabled' => $enabled]);
 
-        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.products_updated', ['count' => count($ids)]));
+        return $this->redirectToProductsIndex($request)->with('success', __('catalog::catalog.products_updated', ['count' => count($ids)]));
+    }
+
+    /**
+     * Redirect to products index, preserving active filters from _redirect URL.
+     */
+    protected function redirectToProductsIndex(Request $request): RedirectResponse
+    {
+        $redirectUrl = $request->input('_redirect');
+        if (empty($redirectUrl) || !is_string($redirectUrl)) {
+            return redirect()->route('catalog.products.index');
+        }
+
+        $parsed = parse_url($redirectUrl);
+        $path = $parsed['path'] ?? '';
+        $indexPath = parse_url(route('catalog.products.index'), PHP_URL_PATH);
+        if ($path !== $indexPath) {
+            return redirect()->route('catalog.products.index');
+        }
+
+        parse_str($parsed['query'] ?? '', $params);
+        unset($params['page']);
+        $params = array_filter($params, fn ($v) => $v !== '' && $v !== null);
+
+        return redirect()->route('catalog.products.index', $params);
     }
 
     /**
@@ -1134,6 +1182,50 @@ class ProductController extends Controller
     }
 
     /**
+     * Validate that special_price is not greater than price
+     */
+    protected function validateSpecialPrice(Request $request): void
+    {
+        $request->validate([
+            'special_price' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                function ($attribute, $value, $fail) use ($request) {
+                    $price = $request->input('price');
+                    if ($value !== null && $value !== '' && $price !== null && $price !== '') {
+                        $priceNum = (float) $price;
+                        $specialNum = (float) $value;
+                        if ($specialNum > $priceNum) {
+                            $fail(__('catalog::catalog.special_price_must_be_less_or_equal'));
+                        }
+                    }
+                },
+            ],
+        ]);
+    }
+
+    /**
+     * Validate that unit is selected when weight is entered
+     */
+    protected function validateWeightWithUnit(Request $request): void
+    {
+        $request->validate([
+            'unit_of_measure_id' => [
+                'nullable',
+                function ($attribute, $value, $fail) use ($request) {
+                    $weight = $request->input('weight');
+                    $hasWeight = $weight !== null && $weight !== '';
+                    $hasUnit = $value !== null && $value !== '';
+                    if ($hasWeight && !$hasUnit) {
+                        $fail(__('catalog::catalog.weight_requires_unit'));
+                    }
+                },
+            ],
+        ]);
+    }
+
+    /**
      * Process form data before saving
      */
     protected function processFormData(array $data): array
@@ -1146,9 +1238,11 @@ class ProductController extends Controller
             $data['category_ids'] = json_decode($data['category_ids'], true) ?? [];
         }
         
-        // Handle store IDs
-        if (isset($data['store_ids']) && is_string($data['store_ids'])) {
-            $data['store_ids'] = json_decode($data['store_ids'], true) ?? [];
+        // Handle store IDs (hidden JSON or checkbox array store_ids[])
+        if (isset($data['store_ids'])) {
+            $data['store_ids'] = is_array($data['store_ids'])
+                ? array_values(array_map('intval', array_filter($data['store_ids'])))
+                : (json_decode((string) $data['store_ids'], true) ?? []);
         }
         
         // Handle related product IDs

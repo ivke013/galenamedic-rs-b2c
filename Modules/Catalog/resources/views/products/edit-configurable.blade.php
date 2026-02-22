@@ -54,12 +54,17 @@
                         
                         <div class="form-group">
                             <label for="brand_id">Brand</label>
-                            <select class="form-control" id="brand_id" name="brand_id">
-                                <option value="">Select Brand</option>
-                                @foreach($brands as $brand)
-                                    <option value="{{ $brand->id }}" {{ old('brand_id', $product->brand_id) == $brand->id ? 'selected' : '' }}>{{ $brand->getName() }}</option>
-                                @endforeach
-                            </select>
+                            <div class="d-flex gap-2 align-items-center flex-wrap">
+                                <select class="form-control flex-grow-1" id="brand_id" name="brand_id" style="min-width: 200px;">
+                                    <option value="">{{ __('catalog::catalog.select_brand', [], 'Select Brand') }}</option>
+                                    @foreach($brands as $brand)
+                                        <option value="{{ $brand->id }}" {{ old('brand_id', $product->brand_id) == $brand->id ? 'selected' : '' }}>{{ $brand->getName() }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="button" class="btn btn-light-primary btn-sm" id="btn-add-brand" title="{{ __('catalog::catalog.add_brand', [], 'Add Brand') }}">
+                                    <i class="ki-duotone ki-plus fs-3"></i>
+                                </button>
+                            </div>
                         </div>
                         
                         <div class="form-group">
@@ -236,12 +241,59 @@
     </div>
 </div>
 
+@include('catalog::products.partials.brand-create-modal')
+
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var brandEl = document.getElementById('brand_id');
     if (brandEl && typeof $ !== 'undefined' && $.fn && $.fn.select2) {
         $(brandEl).select2({ placeholder: 'Select Brand', allowClear: true, width: '100%' });
+    }
+    var brandsStoreUrl = "{{ route('catalog.brands.store') }}";
+    var addBrandBtn = document.getElementById('btn-add-brand');
+    var saveBrandBtn = document.getElementById('save-brand-btn');
+    var brandModal = document.getElementById('brandCreateModal');
+    var brandForm = document.getElementById('brand-create-form');
+    var brandErrorEl = document.getElementById('brand-create-error');
+    if (addBrandBtn && saveBrandBtn && brandModal && brandForm) {
+        addBrandBtn.addEventListener('click', function() {
+            brandForm.reset();
+            if (brandErrorEl) { brandErrorEl.classList.add('d-none'); brandErrorEl.textContent = ''; }
+            bootstrap.Modal.getOrCreateInstance(brandModal).show();
+        });
+        saveBrandBtn.addEventListener('click', function() {
+            var nameInp = document.getElementById('brand-create-name');
+            if (!nameInp || !nameInp.value.trim()) {
+                if (brandErrorEl) { brandErrorEl.textContent = 'Brand name is required.'; brandErrorEl.classList.remove('d-none'); }
+                return;
+            }
+            if (brandErrorEl) brandErrorEl.classList.add('d-none');
+            saveBrandBtn.disabled = true;
+            var fd = new FormData(brandForm);
+            fd.append('status', 'active');
+            fetch(brandsStoreUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.id) {
+                        var sel = document.getElementById('brand_id');
+                        if (sel) {
+                            var opt = document.createElement('option');
+                            opt.value = data.id;
+                            opt.textContent = data.name || nameInp.value.trim();
+                            sel.appendChild(opt);
+                            sel.value = data.id;
+                            if (typeof $ !== 'undefined' && $.fn && $.fn.select2) { try { $(sel).trigger('change'); } catch (e) {} }
+                        }
+                        bootstrap.Modal.getInstance(brandModal).hide();
+                        brandForm.reset();
+                    } else if (data.errors) {
+                        if (brandErrorEl) { brandErrorEl.textContent = Object.values(data.errors).flat().join(' '); brandErrorEl.classList.remove('d-none'); }
+                    }
+                })
+                .catch(function(e) { if (brandErrorEl) { brandErrorEl.textContent = 'Error creating brand.'; brandErrorEl.classList.remove('d-none'); } })
+                .finally(function() { saveBrandBtn.disabled = false; });
+        });
     }
     const productId = {{ $product->id }};
     let selectedAttributes = [];

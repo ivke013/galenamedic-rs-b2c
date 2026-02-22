@@ -108,6 +108,14 @@
         const idsInput = document.getElementById(formId.replace('-form', '-ids'));
         if (form && idsInput) {
             idsInput.value = ids.join(',');
+            let redirectInput = form.querySelector('input[name="_redirect"]');
+            if (!redirectInput) {
+                redirectInput = document.createElement('input');
+                redirectInput.type = 'hidden';
+                redirectInput.name = '_redirect';
+                form.appendChild(redirectInput);
+            }
+            redirectInput.value = window.location.href;
             document.querySelectorAll('.action-select-wrap').forEach(el => {
                 el.classList.remove('_active');
                 el.querySelectorAll('li._parent').forEach(li => li.classList.remove('_active'));

@@ -78,15 +78,16 @@ window.MediaPicker = (function() {
     function onInfoSave() {
         var id = document.getElementById('picker-info-id')?.value;
         if (!id) return;
+        var token = getCsrfToken();
         var fd = new FormData();
-        fd.append('_token', csrf);
+        fd.append('_token', token);
         fd.append('_method', 'PATCH');
         fd.append('name', document.getElementById('picker-info-name')?.value || '');
         fd.append('file_name', document.getElementById('picker-info-file-name')?.value || '');
         fd.append('alt', document.getElementById('picker-info-alt')?.value || '');
         fd.append('title', document.getElementById('picker-info-title')?.value || '');
         fd.append('description', document.getElementById('picker-info-description')?.value || '');
-        fetch(baseUrl + '/' + id, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+        fetch(baseUrl + '/' + id, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': token } })
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 if (!res.error) {
@@ -101,14 +102,23 @@ window.MediaPicker = (function() {
             .catch(function() {});
     }
 
+    function getCsrfToken() {
+        return document.querySelector('meta[name="csrf-token"]')?.content || document.querySelector('input[name="_token"]')?.value || csrf || '';
+    }
+
     function doUpload(file) {
+        var token = getCsrfToken();
+        if (!token) {
+            alert('{{ __("media::media.upload_error") }}');
+            return;
+        }
         var fd = new FormData();
         fd.append('file', file);
-        fd.append('_token', csrf);
+        fd.append('_token', token);
         fd.append('collection', 'gallery');
         var fid = options.folderId;
         if (fid !== undefined && fid !== null && fid !== 0) fd.append('folder_id', fid);
-        fetch(uploadUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+        fetch(uploadUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': token } })
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 if (res.success && res.media) {
@@ -181,13 +191,12 @@ window.MediaPicker = (function() {
                     grid.querySelectorAll('.picker-item').forEach(function(el) {
                         el.classList.toggle('selected', selectedIds.indexOf(parseInt(el.dataset.id)) >= 0);
                     });
-                    showUploadView();
                 } else {
                     selectedId = m.id;
                     grid.querySelectorAll('.picker-item').forEach(function(el) { el.classList.remove('selected'); });
                     div.classList.add('selected');
-                    loadMediaDetail(m.id);
                 }
+                loadMediaDetail(m.id);
             });
             grid.appendChild(div);
         });
@@ -261,8 +270,9 @@ window.MediaPicker = (function() {
             fd.append('model_type', options.modelType);
             fd.append('model_id', options.modelId);
             fd.append('collection', options.collection || 'image');
-            fd.append('_token', csrf);
-            fetch(attachUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+            var token = getCsrfToken();
+            fd.append('_token', token);
+            fetch(attachUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': token } })
                 .then(function(r) { return r.json(); })
                 .then(function(res) {
                     if (res.success && options.onAttach) options.onAttach(res);

@@ -64,6 +64,7 @@ class RevertCategoryAction
                         'layout' => $pivotData['layout'] ?? 'default',
                         'subcategory_display' => $pivotData['subcategory_display'] ?? 'grid',
                         'subcategory_columns' => (int) ($pivotData['subcategory_columns'] ?? 3),
+                        'product_columns' => isset($pivotData['product_columns']) ? ($pivotData['product_columns'] !== null ? (int) $pivotData['product_columns'] : null) : null,
                         'filterable_attribute_ids' => $pivotData['filterable_attribute_ids'] ?? [],
                         'is_anchor' => (bool) ($pivotData['is_anchor'] ?? true),
                         'visible_from' => $pivotData['visible_from'] ?? null,

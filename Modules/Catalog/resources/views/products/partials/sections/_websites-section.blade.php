@@ -1,15 +1,16 @@
 @php
     $product = $product ?? null;
     $isEdit = $isEdit ?? false;
+    $websitesExpanded = !$isEdit;
 @endphp
 <div class="accordion-item">
     <div class="accordion-header">
-        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#websitesSection" aria-expanded="false" aria-controls="websitesSection">
+        <button class="accordion-button {{ $websitesExpanded ? '' : 'collapsed' }}" type="button" data-bs-toggle="collapse" data-bs-target="#websitesSection" aria-expanded="{{ $websitesExpanded ? 'true' : 'false' }}" aria-controls="websitesSection">
             <span class="accordion-title">Product in Websites</span>
             <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
         </button>
     </div>
-    <div id="websitesSection" class="accordion-collapse collapse" data-bs-parent="#productAccordion">
+    <div id="websitesSection" class="accordion-collapse collapse {{ $websitesExpanded ? 'show' : '' }}" data-bs-parent="#productAccordion">
         <div class="accordion-body">
             <div class="container">
                 <div class="form-group row">

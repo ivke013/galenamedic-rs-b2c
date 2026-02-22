@@ -62,6 +62,9 @@ class ProductService
 
         // Extract relationship data
         $storeIds = $data['store_ids'] ?? [];
+        if (empty($storeIds)) {
+            $storeIds = Store::pluck('id')->all();
+        }
         $categoryIds = $data['category_ids'] ?? [];
         $relatedProductIds = $data['related_product_ids'] ?? [];
         $upsellProductIds = $data['upsell_product_ids'] ?? [];

@@ -96,8 +96,8 @@
                         @foreach($brand->products as $product)
                         <tr>
                             <td>
-                                @if($product->getFirstMediaUrl('image'))
-                                    <img src="{{ $product->getFirstMediaUrl('image') }}" alt="{{ $product->getName() }}" class="rounded" style="width: 40px; height: 40px; object-fit: contain; background: var(--bs-gray-100);">
+                                @if($product->getImageUrl())
+                                    <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="rounded" style="width: 40px; height: 40px; object-fit: contain; background: var(--bs-gray-100);">
                                 @else
                                     <div class="rounded d-flex align-items-center justify-content-center bg-light text-gray-500" style="width: 40px; height: 40px;">
                                         <i class="ki-duotone ki-picture fs-6"></i>

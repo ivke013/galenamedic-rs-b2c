@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\View;
 use Igaster\LaravelTheme\Facades\Theme as ThemeFacade;
 use Modules\Catalog\App\Models\Category;
@@ -33,7 +34,9 @@ class SetStorefrontTheme
 
         ThemeFacade::set($themeSlug);
 
-        $menuCategories = $store ? Category::getMenuTree($store->id) : collect();
+        $menuCategories = $store
+            ? Cache::remember('menu_tree_' . $store->id, 300, fn () => Category::getMenuTree($store->id))
+            : collect();
 
         View::share('menuCategories', $menuCategories);
 

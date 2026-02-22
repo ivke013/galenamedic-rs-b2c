@@ -1,8 +1,7 @@
 /**
  * Product Images Upload
  * ---------------------
- * Styles for product image upload zone (drag & drop, preview grid, primary badge).
- * Used by: product create/edit form, product-images-upload.blade.php partial.
+ * Upload cube + picker cube + images in a unified grid.
  */
 .product-images-upload {
     --upload-accent: #3699FF;
@@ -12,47 +11,100 @@
     --card-shadow: 0 2px 8px rgba(0,0,0,.08);
     --card-shadow-hover: 0 4px 16px rgba(0,0,0,.12);
 }
-.product-images-upload .upload-zone {
+
+/* Unified grid: upload cube, picker cube, image cards */
+.product-images-upload .product-images-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 1rem;
+}
+
+/* Upload cube – same size as image cards */
+.product-images-upload .upload-cube {
+    aspect-ratio: 1;
     border: 2px dashed var(--upload-border);
     border-radius: 12px;
     background: var(--upload-bg);
-    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
-    transition: all 0.2s ease;
+    padding: 0.75rem;
     cursor: pointer;
+    transition: all 0.2s ease;
+    min-height: 120px;
 }
-.product-images-upload .upload-zone:hover,
-.product-images-upload .upload-zone.dragover {
+.product-images-upload .upload-cube:hover,
+.product-images-upload .upload-cube.dragover {
     border-color: var(--upload-accent);
     background: var(--upload-hover);
 }
-.product-images-upload .upload-zone-icon {
-    width: 56px;
-    height: 56px;
-    margin: 0 auto 1rem;
+.product-images-upload .upload-cube-icon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0.5rem;
     background: linear-gradient(135deg, var(--upload-accent) 0%, #187de4 100%);
-    border-radius: 12px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #fff;
-    font-size: 1.75rem;
 }
-.product-images-upload .upload-zone-title {
-    font-size: 1.1rem;
+.product-images-upload .upload-cube-icon svg {
+    flex-shrink: 0;
+}
+.product-images-upload .upload-cube-label {
+    font-size: 0.9rem;
     font-weight: 600;
     color: #3f4254;
-    margin-bottom: 0.35rem;
+    display: block;
 }
-.product-images-upload .upload-zone-hint {
-    font-size: 0.9rem;
+.product-images-upload .upload-cube-hint {
+    font-size: 0.75rem;
     color: #7e8299;
+    margin-top: 0.15rem;
 }
-.product-images-upload .images-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 1rem;
-    margin-top: 1.25rem;
+
+/* Picker cube – same size, different style */
+.product-images-upload .picker-cube {
+    aspect-ratio: 1;
+    border: 2px solid var(--upload-border);
+    border-radius: 12px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    min-height: 120px;
+}
+.product-images-upload .picker-cube:hover {
+    border-color: var(--upload-accent);
+    background: var(--upload-hover);
+}
+.product-images-upload .picker-cube-icon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0.5rem;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--upload-accent);
+    background: rgba(54, 153, 255, 0.1);
+}
+.product-images-upload .picker-cube-icon svg {
+    flex-shrink: 0;
+}
+.product-images-upload .picker-cube-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #3f4254;
+    display: block;
 }
 .product-images-upload .image-card {
     position: relative;

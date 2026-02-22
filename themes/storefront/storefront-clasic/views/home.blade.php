@@ -26,8 +26,8 @@
                             </a>
                         </div>
                         <div class="relative">
-                            @if($product->getFirstMediaUrl('image'))
-                                <img src="{{ $product->getFirstMediaUrl('image') }}" alt="{{ $product->getName() }}" class="w-full h-96 object-contain rounded-lg">
+                            @if($product->getImageUrl())
+                                <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="w-full h-96 object-contain rounded-lg">
                             @else
                                 <div class="w-full h-96 bg-gray-700 flex items-center justify-center text-gray-400 rounded-lg">
                                     {{ __('catalog::catalog.no_image', [], 'No image') }}

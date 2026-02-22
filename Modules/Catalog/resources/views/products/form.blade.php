@@ -62,6 +62,8 @@
 
 @include('catalog::products.partials.product-selection-modal')
 @include('catalog::products.partials.category-create-modal')
+@include('catalog::products.partials.brand-create-modal')
+@include('media::partials.picker')
 
 @push('scripts')
 @include('catalog::products.partials.product-form-scripts', ['product' => $product, 'isEdit' => $isEdit])

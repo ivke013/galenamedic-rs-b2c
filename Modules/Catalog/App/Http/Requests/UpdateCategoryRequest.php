@@ -6,6 +6,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateCategoryRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('product_columns') && $this->input('product_columns') === '') {
+            $this->merge(['product_columns' => null]);
+        }
+    }
+
     public function authorize(): bool
     {
         $category = $this->route('category');
@@ -41,6 +48,7 @@ class UpdateCategoryRequest extends FormRequest
             'layout' => 'nullable|in:default,full_width,landing,minimal',
             'subcategory_display' => 'nullable|in:grid,dropdown,list,mega_menu',
             'subcategory_columns' => 'nullable|integer|min:2|max:6',
+            'product_columns' => 'nullable|integer|min:2|max:6',
             'filterable_attribute_ids' => 'nullable|array',
             'filterable_attribute_ids.*' => 'integer',
             'is_anchor' => 'boolean',

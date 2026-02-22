@@ -529,6 +529,8 @@
                 if (subcatDisplayEl) subcatDisplayEl.value = data.subcategory_display || 'grid';
                 var subcatColsEl = document.getElementById('subcategory_columns');
                 if (subcatColsEl) subcatColsEl.value = String(data.subcategory_columns || 3);
+                var productColsEl = document.getElementById('product_columns');
+                if (productColsEl) productColsEl.value = data.product_columns != null ? String(data.product_columns) : '';
                 var isAnchorEl = document.getElementById('is_anchor');
                 if (isAnchorEl) isAnchorEl.checked = data.is_anchor !== false;
                 var heroMediaEl = document.getElementById('hero-media-id');
