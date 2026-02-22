@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             \Modules\Core\Database\Seeders\CoreDatabaseSeeder::class,
             \Modules\Store\Database\Seeders\StoreDatabaseSeeder::class,
             \Modules\Media\Database\Seeders\MediaDatabaseSeeder::class,
+            \Modules\Catalog\Database\Seeders\BrandSeeder::class,
             \Modules\Catalog\Database\Seeders\CatalogDatabaseSeeder::class,
             \Modules\Catalog\Database\Seeders\ProductDemoSeeder::class,
             DefaultUsersSeeder::class,
