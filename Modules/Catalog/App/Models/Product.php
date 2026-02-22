@@ -68,14 +68,14 @@ class Product extends Model implements HasMedia
      */
     protected $casts = [
         'seo_data' => 'array',
-        'price' => 'integer',
+        'price' => 'decimal:2',
         'vat_rate' => 'integer',
         'brand_id' => 'integer',
         'parent_id' => 'integer',
         'enabled' => 'boolean',
         'weight' => 'decimal:2',
         'meta_keywords' => 'array',
-        'special_price' => 'integer',
+        'special_price' => 'decimal:2',
     ];
 
     /**

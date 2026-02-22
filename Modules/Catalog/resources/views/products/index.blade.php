@@ -624,7 +624,7 @@
                     </td>
                     <td data-column="sku">{{ $product->sku ?? '-' }}</td>
                     <td data-column="brand">{{ $product->brand?->getName() ?? '-' }}</td>
-                    <td data-column="price">{{ number_format($product->price / 100, 2) }} {{ function_exists('currentStore') && currentStore() ? currentStore()->currency : 'RSD' }}</td>
+                    <td data-column="price">{{ number_format((float) $product->price, 2) }} {{ function_exists('currentStore') && currentStore() ? currentStore()->currency : 'RSD' }}</td>
                     <td data-column="quantity">-</td>
                     <td data-column="salable_quantity">-</td>
                     <td data-column="visibility">Catalog, Search</td>

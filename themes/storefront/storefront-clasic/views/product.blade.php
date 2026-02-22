@@ -61,7 +61,7 @@
                     <div class="flex gap-2 overflow-x-auto pb-2">
                         @foreach($productImages as $media)
                             <button type="button" class="flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 border-transparent hover:border-teal-500 transition-colors product-thumb" data-src="{{ $media->getUrl() }}">
-                                <img src="{{ $media->getUrl('thumb') ?: $media->getUrl() }}" alt="" class="w-full h-full object-cover">
+                                <img src="{{ $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl() }}" alt="" class="w-full h-full object-cover">
                             </button>
                         @endforeach
                     </div>
@@ -75,9 +75,9 @@
                 @endif
 
                 <div class="flex items-baseline gap-3 mb-6">
-                    <span class="text-2xl font-bold text-teal-600">{{ number_format($displayPrice / 100, 2) }} {{ $currency }}</span>
+                    <span class="text-2xl font-bold text-teal-600">{{ number_format((float) $displayPrice, 2) }} {{ $currency }}</span>
                     @if($hasDiscount)
-                        <span class="text-lg text-gray-400 line-through">{{ number_format($product->price / 100, 2) }} {{ $currency }}</span>
+                        <span class="text-lg text-gray-400 line-through">{{ number_format((float) $product->price, 2) }} {{ $currency }}</span>
                         <span class="bg-red-100 text-red-700 text-xs font-semibold px-2 py-0.5 rounded">{{ __('catalog::catalog.sale', [], 'Sale') }}</span>
                     @endif
                 </div>
@@ -128,7 +128,7 @@
                             </div>
                             <div class="p-4">
                                 <h3 class="font-semibold text-gray-900 line-clamp-2 group-hover:text-teal-600">{{ $related->getName() }}</h3>
-                                <p class="text-teal-600 font-bold mt-1">{{ number_format(($related->special_price && $related->special_price < $related->price ? $related->special_price : $related->price) / 100, 2) }} {{ $currency }}</p>
+                                <p class="text-teal-600 font-bold mt-1">{{ number_format((float) ($related->special_price && $related->special_price < $related->price ? $related->special_price : $related->price), 2) }} {{ $currency }}</p>
                             </div>
                         </a>
                     @endforeach

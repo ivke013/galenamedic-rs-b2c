@@ -34,7 +34,7 @@ class CategoryProductResource extends JsonResource
             : null;
         $path = $path ?: ($product->slug ?: 'p/' . $product->id);
         $storefrontUrl = route('storefront.url', ['path' => $path]);
-        $priceFormatted = $product->price !== null ? number_format($product->price / 100, 2, ',', ' ') : '—';
+        $priceFormatted = $product->price !== null ? number_format((float) $product->price, 2, ',', ' ') : '—';
 
         return [
             'id' => $product->id,

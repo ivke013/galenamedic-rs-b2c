@@ -108,7 +108,7 @@
                                 <span class="text-gray-800 fw-semibold">{{ $product->getName() ?? '—' }}</span>
                             </td>
                             <td><code class="text-gray-600">{{ $product->sku ?? '—' }}</code></td>
-                            <td>{{ $product->price !== null ? number_format($product->price / 100, 2) : '—' }}</td>
+                            <td>{{ $product->price !== null ? number_format((float) $product->price, 2) : '—' }}</td>
                             <td>
                                 @if($product->enabled ?? true)
                                     <span class="badge badge-light-success">{{ __('catalog::catalog.enabled') }}</span>

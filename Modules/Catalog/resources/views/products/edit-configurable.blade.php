@@ -524,7 +524,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </td>
                 <td>${variant.sku || 'N/A'}</td>
                 <td>${attributesText}</td>
-                <td>${variant.price ? (variant.price / 100).toFixed(2) : '0.00'}</td>
+                <td>${variant.price != null ? parseFloat(variant.price).toFixed(2) : '0.00'}</td>
                 <td>0</td>
                 <td><span class="badge badge-${variant.status === 'active' ? 'success' : 'secondary'}">${variant.status || 'draft'}</span></td>
                 <td>
@@ -643,7 +643,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.getElementById('variant-id').value = variant.id;
         document.getElementById('variant-sku').value = variant.sku || '';
-        document.getElementById('variant-price').value = variant.price ? (variant.price / 100).toFixed(2) : '0.00';
+        document.getElementById('variant-price').value = variant.price != null ? parseFloat(variant.price).toFixed(2) : '0.00';
         document.getElementById('variant-status').value = variant.status || 'draft';
 
         // Populate attribute fields

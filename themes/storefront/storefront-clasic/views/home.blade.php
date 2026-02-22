@@ -20,7 +20,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
                         <div class="text-white">
                             <h2 class="text-4xl font-bold mb-4">{{ $product->getName() }}</h2>
-                            <p class="text-xl mb-6 text-gray-300">{{ number_format($product->price / 100, 2) }} {{ $store?->currency ?? 'RSD' }}</p>
+                            <p class="text-xl mb-6 text-gray-300">{{ number_format((float) $product->price, 2) }} {{ $store?->currency ?? 'RSD' }}</p>
                             <a href="{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}" class="inline-block bg-white text-gray-900 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
                                 {{ __('catalog::catalog.view_product', [], 'View Product') }}
                             </a>

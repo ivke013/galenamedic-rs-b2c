@@ -66,14 +66,16 @@ class CartController extends Controller
         $request->validate([
             'product_id' => 'required|integer',
             'quantity' => 'required|integer|min:1',
-            'price' => 'required|integer',
+            'price' => 'required|numeric|min:0',
             'vat_rate' => 'nullable|integer|min:0|max:100',
         ]);
+
+        $priceInSmallestUnit = $this->moneyService->toSmallestUnit((float) $request->price);
 
         $this->cartService->addItem(
             $request->product_id,
             $request->quantity,
-            $request->price,
+            $priceInSmallestUnit,
             $request->vat_rate ?? 0
         );
 

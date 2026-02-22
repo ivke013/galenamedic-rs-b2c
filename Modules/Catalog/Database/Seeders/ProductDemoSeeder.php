@@ -122,7 +122,7 @@ class ProductDemoSeeder extends Seeder
                 $product = Product::create([
                     'sku' => 'DEMO-' . str_pad($globalSku, 5, '0', STR_PAD_LEFT),
                     'type' => 'simple',
-                    'price' => rand(15000, 250000),
+                    'price' => round(rand(150, 2500) + (rand(0, 99) / 100), 2),
                     'vat_rate' => 20,
                     'enabled' => true,
                     'stock_status' => ['in_stock', 'in_stock', 'out_of_stock'][rand(0, 2)],

@@ -68,7 +68,7 @@
             <div class="form-group row">
                 <label for="price" class="col-3">Price <span class="required">*</span></label>
                 <div class="col-2">
-                    <input type="number" class="form-control" id="price" name="price" step="0.01" value="{{ old('price', $product ? $product->price / 100 : '') }}" {{ $showPrice ? 'required' : '' }}>
+                    <input type="number" class="form-control" id="price" name="price" step="0.01" value="{{ old('price', $product ? $product->price : '') }}" {{ $showPrice ? 'required' : '' }}>
                 </div>
             </div>
         </div>
@@ -79,7 +79,7 @@
             <div class="form-group row">
                 <label for="special_price" class="col-3">Special Price</label>
                 <div class="col-2">
-                    <input type="number" class="form-control {{ $errors->has('special_price') ? 'is-invalid' : '' }}" id="special_price" name="special_price" step="0.01" value="{{ old('special_price', $product && $product->special_price ? $product->special_price / 100 : '') }}">
+                    <input type="number" class="form-control {{ $errors->has('special_price') ? 'is-invalid' : '' }}" id="special_price" name="special_price" step="0.01" value="{{ old('special_price', $product && $product->special_price ? $product->special_price : '') }}">
                     <div id="special_price_error" class="invalid-feedback" style="display: none;">{{ __('catalog::catalog.special_price_must_be_less_or_equal') }}</div>
                     @error('special_price')
                         <div class="invalid-feedback d-block">{{ $message }}</div>

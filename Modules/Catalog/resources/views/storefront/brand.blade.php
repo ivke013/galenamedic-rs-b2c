@@ -88,7 +88,7 @@
                         </div>
                         <div class="p-4">
                             <h3 class="font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-gray-600 transition-colors">{{ $product->getName() }}</h3>
-                            <p class="text-lg font-bold text-gray-900">{{ number_format($product->price / 100, 2) }} {{ $store?->currency ?? 'RSD' }}</p>
+                            <p class="text-lg font-bold text-gray-900">{{ number_format((float) $product->price, 2) }} {{ $store?->currency ?? 'RSD' }}</p>
                         </div>
                     </a>
                 @endforeach

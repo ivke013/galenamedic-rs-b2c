@@ -48,16 +48,14 @@ class ProductService
      */
     public function create(array $data): Product
     {
-        // Convert price to smallest unit if provided as decimal
-        if (isset($data['price']) && !is_int($data['price'])) {
-            $data['price'] = $this->moneyService->toSmallestUnit($data['price']);
+        // Store price as decimal (10,2)
+        if (isset($data['price'])) {
+            $data['price'] = (float) str_replace(',', '.', (string) $data['price']);
         }
-        
-        // Convert special_price to smallest unit if provided as decimal
-        if (isset($data['special_price']) && $data['special_price'] !== '' && !is_int($data['special_price'])) {
-            $data['special_price'] = $this->moneyService->toSmallestUnit($data['special_price']);
-        } elseif (isset($data['special_price']) && $data['special_price'] === '') {
-            $data['special_price'] = null;
+        if (isset($data['special_price'])) {
+            $data['special_price'] = $data['special_price'] === '' || $data['special_price'] === null
+                ? null
+                : (float) str_replace(',', '.', (string) $data['special_price']);
         }
 
         // Extract relationship data
@@ -106,16 +104,14 @@ class ProductService
      */
     public function update(Product $product, array $data): Product
     {
-        // Convert price to smallest unit if provided as decimal
-        if (isset($data['price']) && !is_int($data['price'])) {
-            $data['price'] = $this->moneyService->toSmallestUnit($data['price']);
+        // Store price as decimal (10,2)
+        if (isset($data['price'])) {
+            $data['price'] = (float) str_replace(',', '.', (string) $data['price']);
         }
-        
-        // Convert special_price to smallest unit if provided as decimal
-        if (isset($data['special_price']) && $data['special_price'] !== '' && !is_int($data['special_price'])) {
-            $data['special_price'] = $this->moneyService->toSmallestUnit($data['special_price']);
-        } elseif (isset($data['special_price']) && $data['special_price'] === '') {
-            $data['special_price'] = null;
+        if (isset($data['special_price'])) {
+            $data['special_price'] = $data['special_price'] === '' || $data['special_price'] === null
+                ? null
+                : (float) str_replace(',', '.', (string) $data['special_price']);
         }
 
         // Extract relationship data
@@ -178,7 +174,7 @@ class ProductService
      */
     public function getFormattedPrice(Product $product): string
     {
-        return $this->moneyService->format($product->price);
+        return $this->moneyService->format($this->moneyService->toSmallestUnit((float) $product->price));
     }
 
     /**
@@ -190,7 +186,7 @@ class ProductService
     public function getPriceWithVat(Product $product): int
     {
         return $this->moneyService->calculateTotalWithVat(
-            $product->price,
+            $this->moneyService->toSmallestUnit((float) $product->price),
             $product->vat_rate ?? 0
         );
     }
@@ -231,12 +227,12 @@ class ProductService
             }
         }
 
-        // Filter by price range
+        // Filter by price range (decimal)
         if (isset($filters['price_min'])) {
-            $query->where('price', '>=', $this->moneyService->toSmallestUnit($filters['price_min']));
+            $query->where('price', '>=', (float) $filters['price_min']);
         }
         if (isset($filters['price_max'])) {
-            $query->where('price', '<=', $this->moneyService->toSmallestUnit($filters['price_max']));
+            $query->where('price', '<=', (float) $filters['price_max']);
         }
 
         // Filter by enabled
@@ -260,13 +256,13 @@ class ProductService
      */
     public function getVariantPrice(Product $product, $variant = null): int
     {
-        // If variant exists and has price, use variant price
-        if ($variant && $variant->price) {
-            return $variant->price;
+        $price = 0.0;
+        if ($variant && $variant->price !== null && $variant->price !== '') {
+            $price = (float) $variant->price;
+        } else {
+            $price = (float) ($product->price ?? 0);
         }
-
-        // Otherwise use product base price
-        return $product->price;
+        return $this->moneyService->toSmallestUnit($price);
     }
 
     /**

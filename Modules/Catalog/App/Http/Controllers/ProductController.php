@@ -107,11 +107,11 @@ class ProductController extends Controller
         // Price range filter
         $priceFrom = $request->input('price_from', '');
         if ($priceFrom !== '') {
-            $query->where('price', '>=', (int) ($priceFrom * 100));
+            $query->where('price', '>=', (float) str_replace(',', '.', $priceFrom));
         }
         $priceTo = $request->input('price_to', '');
         if ($priceTo !== '') {
-            $query->where('price', '<=', (int) ($priceTo * 100));
+            $query->where('price', '<=', (float) str_replace(',', '.', $priceTo));
         }
 
         // SKU filter
@@ -287,7 +287,7 @@ class ProductController extends Controller
                 'id' => $p->id,
                 'name' => $p->getName(),
                 'sku' => $p->sku,
-                'price' => $p->price / 100,
+                'price' => (float) $p->price,
                 'enabled' => $p->enabled,
                 'brand' => $p->brand?->getName(),
             ])->values();
@@ -310,7 +310,7 @@ class ProductController extends Controller
                         $product->id,
                         $product->getName(),
                         $product->sku,
-                        $product->price / 100,
+                        (float) $product->price,
                         $product->enabled ? 'Enabled' : 'Disabled',
                         $product->brand?->getName(),
                     ]);
@@ -335,7 +335,7 @@ class ProductController extends Controller
             $sheet->setCellValue('A' . $row, $product->id);
             $sheet->setCellValue('B' . $row, $product->getName());
             $sheet->setCellValue('C' . $row, $product->sku);
-            $sheet->setCellValue('D' . $row, $product->price / 100);
+            $sheet->setCellValue('D' . $row, (float) $product->price);
             $sheet->setCellValue('E' . $row, $product->enabled ? 'Yes' : 'No');
             $sheet->setCellValue('F' . $row, $product->brand?->getName());
             $row++;
@@ -1174,7 +1174,7 @@ class ProductController extends Controller
                 'id' => $product->id,
                 'name' => $product->getName(),
                 'sku' => $product->sku,
-                'price' => $product->price / 100,
+                'price' => (float) $product->price,
             ];
         });
         
