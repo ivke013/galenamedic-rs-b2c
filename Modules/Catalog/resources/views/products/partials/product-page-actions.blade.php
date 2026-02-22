@@ -22,17 +22,17 @@
                     </button>
                     <ul class="dropdown-menu" data-ui-id="save-button-dropdown-menu">
                         <li>
-                            <span id="save_and_new" title="Save & New" class="item" data-ui-id="save-button-item-0" onclick="saveAndNew()">
+                            <span id="save_and_new" title="Save & New" class="item" data-ui-id="save-button-item-0" onclick="ProductForm && ProductForm.saveAndNew()">
                                 Save & New
                             </span>
                         </li>
                         <li>
-                            <span id="save_and_duplicate" title="Save & Duplicate" class="item" data-ui-id="save-button-item-1" onclick="saveAndDuplicate()">
+                            <span id="save_and_duplicate" title="Save & Duplicate" class="item" data-ui-id="save-button-item-1" onclick="ProductForm && ProductForm.saveAndDuplicate()">
                                 Save & Duplicate
                             </span>
                         </li>
                         <li>
-                            <span id="save_and_close" title="Save & Close" class="item" data-ui-id="save-button-item-2" onclick="saveAndClose()">
+                            <span id="save_and_close" title="Save & Close" class="item" data-ui-id="save-button-item-2" onclick="ProductForm && ProductForm.saveAndClose()">
                                 Save & Close
                             </span>
                         </li>

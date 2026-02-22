@@ -3,8 +3,12 @@
  * ==================================
  * jsTree category hierarchy, CRUD, drag-drop, Summernote editors,
  * slug validation, image upload, products-in-category management.
+ *
  * Requires: jQuery, jstree, Sortable (draggable), Summernote, SweetAlert2 (Swal)
+ *
  * Config: #categories-index-config script (JSON) or data-config on #categories-resizable or window.__CATEGORIES_INDEX_CONFIG__
+ *
+ * @module categories-index
  */
 
 (function() {
