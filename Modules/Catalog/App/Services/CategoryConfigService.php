@@ -118,6 +118,10 @@ class CategoryConfigService
             'customFieldValue' => __('catalog::catalog.custom_field_value'),
             'seoPreviewDesktop' => __('catalog::catalog.seo_preview_desktop'),
             'seoPreviewMobile' => __('catalog::catalog.seo_preview_mobile'),
+            'faqQuestion' => __('catalog::catalog.faq_question'),
+            'faqAnswer' => __('catalog::catalog.faq_answer'),
+            'faqRemove' => __('catalog::catalog.faq_remove'),
+            'faqNew' => __('catalog::catalog.faq_new'),
         ];
     }
 }

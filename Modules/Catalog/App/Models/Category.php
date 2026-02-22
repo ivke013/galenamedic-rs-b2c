@@ -68,7 +68,7 @@ class Category extends Model implements HasMedia
             ->using(CategoryStore::class)
             ->withPivot([
                 'is_active', 'include_in_menu', 'slug', 'meta_title', 'meta_description', 'meta_robots',
-                'og_image_override', 'canonical_override', 'seo_data', 'include_in_sitemap',
+                'og_image_override', 'canonical_override', 'seo_data', 'include_in_sitemap', 'faq_items',
                 'description_above', 'description_below', 'position', 'display_mode', 'sort_by',
             ])
             ->withTimestamps();
@@ -226,6 +226,20 @@ class Category extends Model implements HasMedia
     {
         $pivot = $storeId ? $this->storePivot($storeId) : null;
         return $pivot ? (bool) ($pivot->include_in_sitemap ?? true) : true;
+    }
+
+    /**
+     * FAQ items for this category in the given store (from category_store pivot).
+     * Returns array of [question, answer] or empty array.
+     */
+    public function getFaqItems(?int $storeId = null): array
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        $items = $pivot?->faq_items ?? null;
+        if (!is_array($items)) {
+            return [];
+        }
+        return array_values(array_filter($items, fn ($i) => !empty($i['question'] ?? '') || !empty($i['answer'] ?? '')));
     }
 
     /**

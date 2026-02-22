@@ -15,6 +15,7 @@ class CategoryStore extends Pivot
         'include_in_sitemap' => 'boolean',
         'position' => 'integer',
         'seo_data' => 'array',
+        'faq_items' => 'array',
     ];
 
     public function category()

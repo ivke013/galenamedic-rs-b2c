@@ -332,6 +332,26 @@
                         </div>
                     </div>
 
+                    <div class="accordion-item store-scope-dependent" id="card-faq">
+                        <div class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryFaqSection" aria-expanded="false" aria-controls="categoryFaqSection">
+                                <span class="accordion-title">{{ __('catalog::catalog.faq') }}</span>
+                                <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
+                            </button>
+                        </div>
+                        <div id="categoryFaqSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
+                            <div class="accordion-body">
+                                <p class="text-muted small mb-3">{{ __('catalog::catalog.faq_seo_hint') }}</p>
+                                <div class="d-flex justify-content-end mb-3">
+                                    <button type="button" class="btn btn-sm btn-light-primary" id="btn-add-faq">
+                                        <i class="ki-duotone ki-plus fs-5"></i>{{ __('catalog::catalog.faq_add') }}
+                                    </button>
+                                </div>
+                                <div id="faq-items-list" class="mb-0"></div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="accordion-item store-scope-dependent" id="card-custom-fields">
                         <div class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryCustomFieldsSection" aria-expanded="false" aria-controls="categoryCustomFieldsSection">

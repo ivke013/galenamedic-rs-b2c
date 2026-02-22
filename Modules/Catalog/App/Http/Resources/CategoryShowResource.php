@@ -59,6 +59,7 @@ class CategoryShowResource extends JsonResource
             'og_image_override' => $pivot?->og_image_override ?? '',
             'canonical_override' => $pivot?->canonical_override ?? '',
             'seo_data' => $pivot?->seo_data ?? [],
+            'faq_items' => $pivot?->faq_items ?? [],
             'include_in_sitemap' => (bool) ($pivot?->include_in_sitemap ?? true),
             'custom_attributes' => $category->customAttributes->mapWithKeys(fn ($a) => [$a->attribute_code => $a->value])->all(),
             'products' => [],

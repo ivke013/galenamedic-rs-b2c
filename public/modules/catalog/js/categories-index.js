@@ -489,13 +489,13 @@
 
                 document.getElementById('enabled').checked = data.enabled;
                 document.getElementById('include_in_menu').checked = data.include_in_menu;
-                var descAbove = (data.description_above && data.description_above[locale]) || '';
-                var descBelow = (data.description_below && data.description_below[locale]) || '';
+                var descAbove = (typeof data.description_above === 'string' ? data.description_above : (data.description_above && data.description_above[locale])) || '';
+                var descBelow = (typeof data.description_below === 'string' ? data.description_below : (data.description_below && data.description_below[locale])) || '';
                 setDescriptionEditorsData(descAbove, descBelow);
                 document.getElementById('display_mode').value = data.display_mode || 'products_and_page';
                 document.getElementById('sort_by').value = data.sort_by || 'position';
-                document.getElementById('meta_title').value = (data.meta_title && data.meta_title[locale]) || '';
-                document.getElementById('meta_description').value = (data.meta_description && data.meta_description[locale]) || '';
+                document.getElementById('meta_title').value = (typeof data.meta_title === 'string' ? data.meta_title : (data.meta_title && data.meta_title[locale])) || '';
+                document.getElementById('meta_description').value = (typeof data.meta_description === 'string' ? data.meta_description : (data.meta_description && data.meta_description[locale])) || '';
 
                 updateCategoryImageUI(data.image_url || null);
                 document.getElementById('image-media-id').value = '';
@@ -506,6 +506,7 @@
                 loadRevisions(data.id);
                 loadRedirects(data.id);
                 renderCustomFields(data.custom_attributes || {});
+                renderFaqItems(data.faq_items || []);
                 updateStoreScopeFields();
                 showForm(true);
                 initDescriptionEditors();
@@ -555,7 +556,7 @@
         Object.keys(pivotOld).forEach(function(storeId) {
             var po = pivotOld[storeId] || {};
             var pn = pivotNew[storeId] || {};
-            ['is_active', 'include_in_menu', 'slug', 'description_above', 'description_below', 'meta_title', 'meta_description', 'meta_robots', 'og_image_override', 'canonical_override', 'include_in_sitemap', 'display_mode', 'sort_by'].forEach(function(k) {
+            ['is_active', 'include_in_menu', 'slug', 'description_above', 'description_below', 'meta_title', 'meta_description', 'meta_robots', 'og_image_override', 'canonical_override', 'include_in_sitemap', 'faq_items', 'display_mode', 'sort_by'].forEach(function(k) {
                 if (po[k] !== pn[k]) {
                     parts.push('<div class="small"><strong>Store ' + storeId + ' ' + k + ':</strong> <span class="text-danger">' + escapeHtml(formatDiffValue(po[k])) + '</span> → <span class="text-success">' + escapeHtml(formatDiffValue(pn[k])) + '</span></div>');
                 }
@@ -757,6 +758,60 @@
 
     document.getElementById('btn-add-custom-field')?.addEventListener('click', function() {
         addCustomFieldRow('', '');
+    });
+
+    var faqRowCounter = 0;
+    function addFaqRow(question, answer) {
+        var listEl = document.getElementById('faq-items-list');
+        if (!listEl) return null;
+        faqRowCounter += 1;
+        var collapseId = 'faq-collapse-' + faqRowCounter;
+        var qLabel = (t.faqQuestion || 'Question').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        var aLabel = (t.faqAnswer || 'Answer').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        var removeLabel = (t.faqRemove || 'Remove').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        var qVal = (question || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        var aVal = (answer || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        var headerText = (question || '').trim();
+        if (!headerText) headerText = t.faqNew || 'New FAQ';
+        else if (headerText.length > 60) headerText = headerText.substring(0, 57) + '...';
+        var row = document.createElement('div');
+        row.className = 'card card-bordered mb-2 faq-item-row';
+        row.innerHTML = '<div class="card-header py-2 px-3 d-flex align-items-center justify-content-between cursor-pointer collapsed" data-bs-toggle="collapse" data-bs-target="#' + collapseId + '" aria-expanded="false" aria-controls="' + collapseId + '">' +
+            '<span class="faq-header-text text-gray-700 small">' + headerText.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '</span>' +
+            '<i class="ki-duotone ki-down fs-6 faq-chevron"><span class="path1"></span><span class="path2"></span></i>' +
+            '</div>' +
+            '<div id="' + collapseId + '" class="collapse" data-bs-parent="#faq-items-list">' +
+            '<div class="card-body p-3 pt-2">' +
+            '<div class="row g-2">' +
+            '<div class="col-12"><label class="form-label small">' + qLabel + '</label><input type="text" class="form-control form-control-sm faq-question" placeholder="' + qLabel + '" value="' + qVal + '" maxlength="500"></div>' +
+            '<div class="col-12"><label class="form-label small">' + aLabel + '</label><textarea class="form-control form-control-sm faq-answer" rows="2" placeholder="' + aLabel + '" maxlength="2000">' + aVal + '</textarea></div>' +
+            '<div class="col-12"><button type="button" class="btn btn-sm btn-light-danger btn-remove-faq"><i class="ki-duotone ki-trash fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i> ' + removeLabel + '</button></div>' +
+            '</div></div></div></div>';
+        listEl.appendChild(row);
+        row.querySelector('.btn-remove-faq').addEventListener('click', function(e) { e.stopPropagation(); row.remove(); });
+        row.querySelector('.faq-question').addEventListener('input', function() {
+            var txt = this.value.trim();
+            var header = row.querySelector('.faq-header-text');
+            if (header) header.textContent = txt || (t.faqNew || 'New FAQ');
+        });
+        return row;
+    }
+
+    function renderFaqItems(items) {
+        var listEl = document.getElementById('faq-items-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        if (Array.isArray(items) && items.length > 0) {
+            items.forEach(function(item) {
+                var q = (item && item.question) || '';
+                var a = (item && item.answer) || '';
+                addFaqRow(q, a);
+            });
+        }
+    }
+
+    document.getElementById('btn-add-faq')?.addEventListener('click', function() {
+        addFaqRow('', '');
     });
 
     /* --- Products in category: Lazy load, Sortable, search --- */
@@ -1837,6 +1892,18 @@
                 });
                 Object.keys(customAttrs).forEach(function(code) {
                     formData.set('custom_attributes[' + code + ']', customAttrs[code]);
+                });
+                var faqItems = [];
+                document.querySelectorAll('.faq-item-row').forEach(function(row) {
+                    var qInp = row.querySelector('.faq-question');
+                    var aInp = row.querySelector('.faq-answer');
+                    var q = qInp ? qInp.value.trim() : '';
+                    var a = aInp ? aInp.value.trim() : '';
+                    if (q || a) faqItems.push({ question: q, answer: a });
+                });
+                faqItems.forEach(function(item, i) {
+                    formData.set('faq_items[' + i + '][question]', item.question);
+                    formData.set('faq_items[' + i + '][answer]', item.answer);
                 });
                 fetch(url, {
                     method: 'POST',

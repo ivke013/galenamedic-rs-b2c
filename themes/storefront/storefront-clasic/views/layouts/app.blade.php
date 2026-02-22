@@ -48,6 +48,10 @@
     <meta property="og:description" content="{{ $pageDescription }}">
     @endif
     <meta property="og:image" content="{{ $pageImage }}">
+    @if(View::hasSection('og_image_alt'))
+    <meta property="og:image:alt" content="{{ View::yieldContent('og_image_alt') }}">
+    <meta name="twitter:image:alt" content="{{ View::yieldContent('og_image_alt') }}">
+    @endif
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:site_name" content="{{ $siteName }}">

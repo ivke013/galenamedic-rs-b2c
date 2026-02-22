@@ -20,6 +20,7 @@
 @section('og_type', 'website')
 @if($ogImage)
 @section('og_image', str_starts_with($ogImage, 'http') ? $ogImage : url($ogImage))
+@section('og_image_alt', $category->name)
 @endif
 
 @push('head')
@@ -42,6 +43,8 @@
     "name": "{{ $category->name }}",
     "description": "{{ $metaDescription ?? $category->name }}",
     "url": "{{ $canonicalUrl }}",
+    "datePublished": "{{ $category->created_at?->format(\DateTimeInterface::ATOM) ?? now()->format(\DateTimeInterface::ATOM) }}",
+    "dateModified": "{{ $category->updated_at?->format(\DateTimeInterface::ATOM) ?? now()->format(\DateTimeInterface::ATOM) }}",
     "numberOfItems": {{ method_exists($products, 'total') ? $products->total() : $products->count() }},
     @if($ogImage)
     "image": {
@@ -77,6 +80,40 @@
         ]
     }
     @endif
+}
+</script>
+@php
+    $faqItems = $category->getFaqItems($store?->id);
+    $faqForSchema = [];
+    foreach ($faqItems as $item) {
+        $q = trim($item['question'] ?? '');
+        $a = trim($item['answer'] ?? '');
+        if ($q !== '' && $a !== '') {
+            $faqForSchema[] = ['question' => $q, 'answer' => $a];
+        }
+    }
+    if (empty($faqForSchema)) {
+        $defaultQ = __('catalog::catalog.faq_default_question', ['name' => $category->name], 'What do we offer in :name?');
+        $defaultA = __('catalog::catalog.faq_default_answer', ['name' => $category->name], 'Browse our selection of products in the :name category.');
+        $faqForSchema = [['question' => $defaultQ, 'answer' => $defaultA]];
+    }
+@endphp
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+        @foreach($faqForSchema as $index => $faq)
+        {
+            "@type": "Question",
+            "name": {!! json_encode($faq['question']) !!},
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": {!! json_encode($faq['answer']) !!}
+            }
+        }@if(!$loop->last),@endif
+        @endforeach
+    ]
 }
 </script>
 @endpush

@@ -54,6 +54,7 @@ class UpdateCategoryAction
                 'og_image_override' => $request->filled('og_image_override') ? $request->input('og_image_override') : null,
                 'canonical_override' => $request->filled('canonical_override') ? $request->input('canonical_override') : null,
                 'seo_data' => $request->has('seo_data') && is_array($request->seo_data) ? $request->seo_data : null,
+                'faq_items' => $this->normalizeFaqItems($request->input('faq_items')),
                 'include_in_sitemap' => $request->boolean('include_in_sitemap', true),
                 'display_mode' => $validated['display_mode'] ?? 'products_and_page',
                 'sort_by' => $validated['sort_by'] ?? 'position',
@@ -101,6 +102,9 @@ class UpdateCategoryAction
                 }
                 if ($request->has('seo_data')) {
                     $updates['seo_data'] = is_array($request->seo_data) ? $request->seo_data : null;
+                }
+                if ($request->has('faq_items')) {
+                    $updates['faq_items'] = $this->normalizeFaqItems($request->input('faq_items'));
                 }
                 if ($request->has('include_in_sitemap')) {
                     $updates['include_in_sitemap'] = $request->boolean('include_in_sitemap', true);
@@ -189,6 +193,7 @@ class UpdateCategoryAction
                     'canonical_override' => $pivot->canonical_override ?? '',
                     'seo_data' => $pivot->seo_data ?? [],
                     'include_in_sitemap' => (bool) ($pivot->include_in_sitemap ?? true),
+                    'faq_items' => $pivot->faq_items ?? [],
                     'display_mode' => $pivot->display_mode ?? 'products_and_page',
                     'sort_by' => $pivot->sort_by ?? 'position',
                 ];
@@ -202,6 +207,25 @@ class UpdateCategoryAction
             $snapshot['custom_attributes'] = $customAttrs;
         }
         return $snapshot;
+    }
+
+    protected function normalizeFaqItems(mixed $input): ?array
+    {
+        if (!is_array($input)) {
+            return null;
+        }
+        $items = [];
+        foreach ($input as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $q = trim((string) ($item['question'] ?? ''));
+            $a = trim((string) ($item['answer'] ?? ''));
+            if ($q !== '' || $a !== '') {
+                $items[] = ['question' => $q, 'answer' => $a];
+            }
+        }
+        return empty($items) ? null : $items;
     }
 
 }
