@@ -70,7 +70,7 @@ class Category extends Model implements HasMedia
                 'is_active', 'include_in_menu', 'slug', 'meta_title', 'meta_description', 'meta_robots',
                 'og_image_override', 'canonical_override', 'seo_data', 'include_in_sitemap', 'faq_items',
                 'description_above', 'description_below', 'position', 'display_mode', 'sort_by',
-                'hero_media_id', 'hero_link_url', 'layout', 'subcategory_display', 'subcategory_columns',
+                'hero_media_id', 'hero_image_url', 'hero_link_url', 'layout', 'subcategory_display', 'subcategory_columns',
                 'filterable_attribute_ids', 'is_anchor', 'visible_from', 'visible_until',
                 'gallery_media_ids', 'featured_product_ids',
             ])
@@ -250,6 +250,12 @@ class Category extends Model implements HasMedia
         $pivot = $storeId ? $this->storePivot($storeId) : null;
         $v = $pivot?->hero_media_id ?? null;
         return $v ? (int) $v : null;
+    }
+
+    public function getHeroImageUrl(?int $storeId = null): ?string
+    {
+        $pivot = $storeId ? $this->storePivot($storeId) : null;
+        return $pivot ? ($pivot->hero_image_url ?? null) : null;
     }
 
     public function getHeroLinkUrl(?int $storeId = null): ?string

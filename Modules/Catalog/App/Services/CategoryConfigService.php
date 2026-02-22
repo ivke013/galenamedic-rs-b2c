@@ -3,16 +3,41 @@
 namespace Modules\Catalog\App\Services;
 
 use Illuminate\Support\Facades\Route;
+use Modules\Media\App\Services\MediaService;
 
 class CategoryConfigService
 {
+    public function __construct(
+        protected MediaService $mediaService
+    ) {}
+
     public function getCategoriesIndexConfig(?int $defaultCategoryId = null): array
     {
         return [
             'urls' => $this->getUrls(),
+            'mediaFolders' => $this->getMediaFolderIds(),
             'defaultCategoryId' => $defaultCategoryId,
             'locale' => app()->getLocale(),
             't' => $this->getTranslations(),
+        ];
+    }
+
+    /**
+     * Folder IDs for category images (hero, gallery). Used when uploading from category form.
+     */
+    protected function getMediaFolderIds(): array
+    {
+        if (!class_exists(MediaService::class)) {
+            return [];
+        }
+        $parent = $this->mediaService->getOrCreateFolderByName('Kategorije');
+        $heroFolder = $this->mediaService->getOrCreateFolderByName('Hero', $parent->id);
+        $galleryFolder = $this->mediaService->getOrCreateFolderByName('Galerija', $parent->id);
+        $imageFolder = $this->mediaService->getOrCreateFolderByName('Slika', $parent->id);
+        return [
+            'hero' => $heroFolder->id,
+            'gallery' => $galleryFolder->id,
+            'image' => $imageFolder->id,
         ];
     }
 

@@ -35,6 +35,7 @@ class UpdateCategoryRequest extends FormRequest
             'faq_items.*.answer' => 'nullable|string|max:2000',
             'include_in_sitemap' => 'boolean',
             'hero_media_id' => 'nullable|integer|exists:media,id',
+            'hero_image_url' => 'nullable|string|max:1000',
             'hero_link_url' => 'nullable|string|max:500',
             'layout' => 'nullable|in:default,full_width,landing,minimal',
             'subcategory_display' => 'nullable|in:grid,dropdown,list,mega_menu',

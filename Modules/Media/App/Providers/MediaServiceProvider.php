@@ -42,7 +42,9 @@ class MediaServiceProvider extends ServiceProvider
      */
     protected function registerCommands(): void
     {
-        // $this->commands([]);
+        $this->commands([
+            \Modules\Media\App\Console\SeedMediaFoldersCommand::class,
+        ]);
     }
 
     /**

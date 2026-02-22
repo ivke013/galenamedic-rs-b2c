@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
+use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Services\CategoryService;
@@ -102,7 +103,31 @@ class StorefrontCategoryController extends Controller
         $products = collect();
         if (in_array($displayMode, [Category::DISPLAY_PRODUCTS, Category::DISPLAY_PRODUCTS_AND_PAGE])) {
             $q = $category->products()->where('products.enabled', true);
-            
+
+            // Apply attribute filters (query: filter_1=val1&filter_1=val2&filter_2=val3) - only when is_anchor
+            $filterableIds = [];
+            if ($category->getIsAnchor($store->id)) {
+                $filterableIds = $category->getFilterableAttributeIds($store->id) ?: Attribute::where('is_filterable', true)->pluck('id')->all();
+            }
+            if (!empty($filterableIds)) {
+                foreach ($filterableIds as $attrId) {
+                    $vals = $request->query('filter_' . $attrId, []);
+                    if (!is_array($vals)) {
+                        $vals = $vals ? [$vals] : [];
+                    }
+                    $vals = array_filter(array_map('trim', $vals));
+                    if (!empty($vals)) {
+                        $q->whereExists(function ($sub) use ($attrId, $vals) {
+                            $sub->select(DB::raw(1))
+                                ->from('product_attribute')
+                                ->whereColumn('product_attribute.product_id', 'products.id')
+                                ->where('product_attribute.attribute_id', $attrId)
+                                ->whereIn('product_attribute.value', $vals);
+                        });
+                    }
+                }
+            }
+
             // Apply sorting
             $sortDirection = $request->query('dir', 'asc');
             match ($sortBy) {
@@ -111,9 +136,38 @@ class StorefrontCategoryController extends Controller
                 Category::SORT_NAME => $q->orderBy('products.name', $sortDirection === 'desc' ? 'desc' : 'asc'),
                 default => $q->orderBy('product_category.position'),
             };
-            
+
             // Paginate products
             $products = $q->paginate($perPage > 0 ? $perPage : 12)->withQueryString();
+        }
+
+        // Load filterable attributes with distinct values for products in category (only when is_anchor)
+        $filterableAttributes = collect();
+        $isAnchor = $category->getIsAnchor($store->id);
+        $filterableIds = $isAnchor ? ($category->getFilterableAttributeIds($store->id) ?: Attribute::where('is_filterable', true)->pluck('id')->all()) : [];
+        if (!empty($filterableIds)) {
+            $productIdsInCategory = $category->products()->pluck('products.id');
+            $filterableAttributes = Attribute::whereIn('id', $filterableIds)
+                ->orderBy('name')
+                ->get()
+                ->map(function ($attr) use ($productIdsInCategory) {
+                    $values = DB::table('product_attribute')
+                        ->where('attribute_id', $attr->id)
+                        ->whereIn('product_id', $productIdsInCategory)
+                        ->distinct()
+                        ->pluck('value')
+                        ->filter()
+                        ->sort()
+                        ->values()
+                        ->all();
+                    return [
+                        'id' => $attr->id,
+                        'name' => $attr->getName(),
+                        'code' => $attr->code ?? null,
+                        'values' => $values,
+                    ];
+                })
+                ->filter(fn ($a) => !empty($a['values']));
         }
 
         $featuredProductIds = $category->getFeaturedProductIds($store->id);
@@ -126,18 +180,38 @@ class StorefrontCategoryController extends Controller
                 ->sortBy(fn ($p) => array_search($p->id, $featuredProductIds));
         }
 
-        $heroMediaId = $category->getHeroMediaId($store->id);
         $heroImageUrl = null;
+        $heroMediaId = $category->getHeroMediaId($store->id);
+        $heroImageUrlOverride = $category->getHeroImageUrl($store->id);
+        $heroLinkUrlRaw = $category->getHeroLinkUrl($store->id);
         if ($heroMediaId) {
             $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::find($heroMediaId);
-            $heroImageUrl = $media?->getUrl();
+            $url = $media?->getUrl();
+            $heroImageUrl = $url ? (str_starts_with($url, 'http') ? $url : url($url)) : null;
+        }
+        if (!$heroImageUrl && !empty($heroImageUrlOverride)) {
+            $heroImageUrl = str_starts_with($heroImageUrlOverride, 'http') ? $heroImageUrlOverride : url($heroImageUrlOverride);
+        }
+        // Fallback: if user pasted image URL in Hero link URL by mistake, use it as image source
+        $imageExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
+        if (!$heroImageUrl && !empty($heroLinkUrlRaw)) {
+            $path = parse_url($heroLinkUrlRaw, PHP_URL_PATH);
+            foreach ($imageExtensions as $ext) {
+                if ($path && str_ends_with(strtolower($path), $ext)) {
+                    $heroImageUrl = str_starts_with($heroLinkUrlRaw, 'http') ? $heroLinkUrlRaw : url($heroLinkUrlRaw);
+                    break;
+                }
+            }
         }
 
         $galleryMediaIds = $category->getGalleryMediaIds($store->id);
         $galleryUrls = collect();
         if (!empty($galleryMediaIds)) {
             $galleryMedia = \Spatie\MediaLibrary\MediaCollections\Models\Media::whereIn('id', $galleryMediaIds)->get()->keyBy('id');
-            $galleryUrls = collect($galleryMediaIds)->map(fn ($id) => $galleryMedia->get($id)?->getUrl())->filter();
+            $galleryUrls = collect($galleryMediaIds)->map(function ($id) use ($galleryMedia) {
+                $url = $galleryMedia->get($id)?->getUrl();
+                return $url ? (str_starts_with($url, 'http') ? $url : url($url)) : null;
+            })->filter();
         }
 
         return view('category', [
@@ -152,6 +226,7 @@ class StorefrontCategoryController extends Controller
             'heroImageUrl' => $heroImageUrl,
             'heroLinkUrl' => $category->getHeroLinkUrl($store->id),
             'galleryUrls' => $galleryUrls,
+            'filterableAttributes' => $filterableAttributes,
         ]);
     }
 }

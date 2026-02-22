@@ -186,5 +186,6 @@
     @if(!empty($storefrontCustomJs ?? ''))
     <script>{!! $storefrontCustomJs !!}</script>
     @endif
+    @stack('scripts')
 </body>
 </html>

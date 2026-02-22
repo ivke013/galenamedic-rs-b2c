@@ -109,8 +109,12 @@ class MediaController extends Controller
         $type = $request->input('type', 'image');
         $search = $request->input('search');
         $page = (int) $request->input('page', 1);
+        $folderId = $request->has('folder_id') ? (int) $request->input('folder_id') : null;
+        if ($folderId === 0) {
+            $folderId = 0;
+        }
 
-        $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search);
+        $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId);
         $paginator->setCurrentPage($page);
 
         $items = $paginator->getCollection()->map(function ($media) {

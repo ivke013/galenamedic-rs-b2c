@@ -27,6 +27,7 @@ window.MediaPicker = (function() {
         var search = document.getElementById('picker-search')?.value || '';
         var params = new URLSearchParams({ page: page, per_page: 24, type: 'image' });
         if (search) params.set('search', search);
+        if (options.folderId) params.set('folder_id', options.folderId);
         fetch(pickerUrl + '?' + params, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function(r) { return r.json(); })
             .then(function(res) {

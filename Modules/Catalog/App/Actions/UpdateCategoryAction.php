@@ -57,6 +57,7 @@ class UpdateCategoryAction
                 'faq_items' => $this->normalizeFaqItems($request->input('faq_items')),
                 'include_in_sitemap' => $request->boolean('include_in_sitemap', true),
                 'hero_media_id' => $request->filled('hero_media_id') ? (int) $request->input('hero_media_id') : null,
+                'hero_image_url' => $request->filled('hero_image_url') ? $request->input('hero_image_url') : null,
                 'hero_link_url' => $request->filled('hero_link_url') ? $request->input('hero_link_url') : null,
                 'layout' => $request->input('layout') ?: 'default',
                 'subcategory_display' => $request->input('subcategory_display') ?: 'grid',
@@ -122,6 +123,9 @@ class UpdateCategoryAction
                 }
                 if ($request->has('hero_media_id')) {
                     $updates['hero_media_id'] = $request->filled('hero_media_id') ? (int) $request->input('hero_media_id') : null;
+                }
+                if ($request->has('hero_image_url')) {
+                    $updates['hero_image_url'] = $request->filled('hero_image_url') ? $request->input('hero_image_url') : null;
                 }
                 if ($request->has('hero_link_url')) {
                     $updates['hero_link_url'] = $request->filled('hero_link_url') ? $request->input('hero_link_url') : null;
@@ -239,6 +243,7 @@ class UpdateCategoryAction
                     'include_in_sitemap' => (bool) ($pivot->include_in_sitemap ?? true),
                     'faq_items' => $pivot->faq_items ?? [],
                     'hero_media_id' => $pivot->hero_media_id ?? null,
+                    'hero_image_url' => $pivot->hero_image_url ?? null,
                     'hero_link_url' => $pivot->hero_link_url ?? null,
                     'layout' => $pivot->layout ?? 'default',
                     'subcategory_display' => $pivot->subcategory_display ?? 'grid',

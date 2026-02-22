@@ -61,7 +61,8 @@ class CategoryShowResource extends JsonResource
             'seo_data' => $pivot?->seo_data ?? [],
             'faq_items' => $pivot?->faq_items ?? [],
             'hero_media_id' => $pivot?->hero_media_id,
-            'hero_image_url' => $this->getHeroImageUrl($pivot?->hero_media_id),
+            'hero_image_url' => $this->getResolvedHeroImageUrl($pivot),
+            'hero_image_url_external' => $pivot?->hero_image_url ?? '',
             'hero_link_url' => $pivot?->hero_link_url ?? '',
             'layout' => $pivot?->layout ?? 'default',
             'subcategory_display' => $pivot?->subcategory_display ?? 'grid',
@@ -112,13 +113,21 @@ class CategoryShowResource extends JsonResource
         return new self($category, $storeId, $breadcrumb, $rootCategory, $storesInTree, $previewUrl);
     }
 
-    protected function getHeroImageUrl(?int $mediaId): ?string
+    protected function getResolvedHeroImageUrl($pivot): ?string
     {
-        if (!$mediaId) {
-            return null;
+        $mediaId = $pivot?->hero_media_id ?? null;
+        if ($mediaId) {
+            $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::find($mediaId);
+            $url = $media?->getUrl();
+            if ($url) {
+                return str_starts_with($url, 'http') ? $url : url($url);
+            }
         }
-        $media = \Spatie\MediaLibrary\MediaCollections\Models\Media::find($mediaId);
-        return $media?->getUrl();
+        $external = $pivot?->hero_image_url ?? null;
+        if (!empty($external)) {
+            return str_starts_with($external, 'http') ? $external : url($external);
+        }
+        return null;
     }
 
     protected function getFeaturedProductsDetail($category, $pivot): array

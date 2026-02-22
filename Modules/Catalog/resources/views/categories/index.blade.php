@@ -13,6 +13,7 @@
 <link href="{{ asset('admin-default/assets/plugins/custom/jstree/jstree.bundle.css') }}" rel="stylesheet" type="text/css" />
 <link href="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.css') }}" rel="stylesheet" type="text/css" />
 <link href="{{ asset('modules/catalog/css/categories-index.css') }}" rel="stylesheet" type="text/css" />
+<style>#media-picker-modal .modal-body{max-height:70vh;overflow-y:auto}#media-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:.5rem}#media-picker-grid .picker-item{cursor:pointer;border:2px solid transparent;border-radius:6px;overflow:hidden;aspect-ratio:1}#media-picker-grid .picker-item:hover,#media-picker-grid .picker-item.selected{border-color:var(--bs-primary)}#media-picker-grid .picker-item img{width:100%;height:100%;object-fit:cover}</style>
 @endpush
 
 @section('toolbar')
@@ -62,6 +63,7 @@
 </div>
 
 @include('catalog::categories.partials._product-picker-modal')
+@include('media::partials.picker-modal')
 @include('catalog::categories.partials._import-tree-modal')
 @include('catalog::categories.partials._import-csv-modal')
 @include('catalog::categories.partials._new-category-modal')
@@ -202,7 +204,7 @@
                     <div class="accordion-item store-scope-dependent" id="card-descriptions">
                         <div class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#categoryDescriptionsSection" aria-expanded="false" aria-controls="categoryDescriptionsSection">
-                                <span class="accordion-title">{{ __('catalog::catalog.description') }}</span>
+                                <span class="accordion-title">{{ __('catalog::catalog.content') }}</span>
                                 <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
                             </button>
                         </div>
@@ -307,7 +309,7 @@
                             <div class="accordion-body">
                                 <div class="mb-4">
                                     <label class="form-label">{{ __('catalog::catalog.hero_image') }}</label>
-                                    <div class="d-flex gap-3 align-items-start">
+                                    <div class="d-flex gap-3 align-items-start flex-wrap">
                                         <div id="hero-image-zone" class="position-relative" style="width: 160px; height: 90px; border: 2px dashed var(--bs-gray-400); border-radius: 8px; overflow: hidden; cursor: pointer;">
                                             <div id="hero-image-preview" class="w-100 h-100 bg-light d-flex align-items-center justify-content-center" style="background-size: cover; background-position: center;"></div>
                                             <div id="hero-image-placeholder" class="position-absolute inset-0 d-flex align-items-center justify-content-center text-gray-500 small text-center p-1">
@@ -315,10 +317,15 @@
                                             </div>
                                             <input type="file" id="hero-image-input" accept=".png,.jpg,.jpeg,.webp" class="d-none">
                                         </div>
-                                        <div>
+                                        <div class="d-flex flex-column gap-1">
                                             <input type="hidden" name="hero_media_id" id="hero-media-id" value="">
+                                            <button type="button" class="btn btn-sm btn-light-primary" id="btn-hero-select-gallery">{{ __('catalog::catalog.select_from_gallery') }}</button>
                                             <button type="button" class="btn btn-sm btn-light-danger d-none" id="btn-remove-hero">{{ __('media::media.delete') }}</button>
                                         </div>
+                                    </div>
+                                    <div class="mt-2">
+                                        <label class="form-label small text-muted">{{ __('catalog::catalog.hero_image_url', [], 'Or image URL') }}</label>
+                                        <input type="text" class="form-control form-control-sm" name="hero_image_url" id="hero-image-url" placeholder="https://...">
                                     </div>
                                 </div>
                                 <div class="mb-4">
@@ -328,7 +335,13 @@
                                 </div>
                                 <div class="mb-4">
                                     <label class="form-label">{{ __('catalog::catalog.gallery_images') }}</label>
-                                    <input type="text" class="form-control" name="gallery_media_ids" id="gallery_media_ids" placeholder="1,2,3">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" name="gallery_media_ids" id="gallery_media_ids" placeholder="1,2,3">
+                                        <button type="button" class="btn btn-light-primary" id="btn-gallery-select" title="{{ __('catalog::catalog.select_from_gallery') }}">
+                                            <i class="ki-duotone ki-picture fs-5"><span class="path1"></span><span class="path2"></span></i>
+                                        </button>
+                                    </div>
+                                    <div id="gallery-media-preview" class="d-flex flex-wrap gap-2 mt-2"></div>
                                     <div class="form-text">{{ __('catalog::catalog.gallery_images_hint') }}</div>
                                 </div>
                             </div>
@@ -623,6 +636,7 @@
 @endpush
 
 @push('scripts')
+@include('media::partials.picker-script')
 <script src="{{ asset('modules/catalog/js/category-utils.js') }}"></script>
 <script src="{{ asset('modules/catalog/js/categories-index.js') }}"></script>
 @endpush

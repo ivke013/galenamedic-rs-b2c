@@ -164,11 +164,48 @@
         </nav>
 
         <div class="flex flex-col lg:flex-row gap-8">
-            {{-- Left Sidebar - Subcategories --}}
-            @if($category->children->isNotEmpty())
-            <aside class="lg:w-64 flex-shrink-0">
+            {{-- Left Sidebar - Subcategories & Filters --}}
+            @if($category->children->isNotEmpty() || (isset($filterableAttributes) && $filterableAttributes->isNotEmpty()))
+            <aside class="lg:w-64 flex-shrink-0 space-y-6">
+                {{-- Subcategories --}}
+                @if($category->children->isNotEmpty())
                 <div class="bg-white border border-gray-200 rounded-lg p-6 sticky top-4">
                     <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ __('catalog::catalog.subcategories') }}</h3>
+                    @php $subDisp = $subcategoryDisplay ?? 'grid'; @endphp
+                    @if($subDisp === 'dropdown')
+                    <select onchange="if(this.value) window.location.href=this.value" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-500">
+                        <option value="">{{ __('catalog::catalog.select_subcategory', [], 'Select subcategory...') }}</option>
+                        @foreach($category->children as $subcategory)
+                            @php $subSlug = $subcategory->getSlugForStore($store?->id); @endphp
+                            @if($subSlug)
+                            <option value="{{ route('storefront.url', ['path' => $subSlug]) }}" {{ request()->route('path') === $subSlug ? 'selected' : '' }}>{{ $subcategory->name }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                    @elseif($subDisp === 'grid' || $subDisp === 'list')
+                    @php
+                        $subCols = $subDisp === 'grid' ? match((int)($subcategoryColumns ?? 3)) {
+                            2 => 'grid-cols-1 sm:grid-cols-2',
+                            4 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+                            5 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5',
+                            6 => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
+                            default => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+                        } : 'grid-cols-1';
+                    @endphp
+                    <div class="grid {{ $subCols }} gap-2">
+                        @foreach($category->children as $subcategory)
+                            @php
+                                $subSlug = $subcategory->getSlugForStore($store?->id);
+                                $isActive = request()->route('path') === $subSlug;
+                            @endphp
+                            @if($subSlug)
+                            <a href="{{ route('storefront.url', ['path' => $subSlug]) }}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md transition-colors {{ $isActive ? 'bg-gray-100 font-medium text-gray-900' : '' }}">
+                                <span>{{ $subcategory->name }}</span>
+                            </a>
+                            @endif
+                        @endforeach
+                    </div>
+                    @else
                     <nav class="space-y-1">
                         @foreach($category->children as $subcategory)
                             @php
@@ -205,7 +242,49 @@
                             @endif
                         @endforeach
                     </nav>
+                    @endif
                 </div>
+                @endif
+
+                {{-- Filters --}}
+                @if(isset($filterableAttributes) && $filterableAttributes->isNotEmpty())
+                <div class="bg-white border border-gray-200 rounded-lg p-6 sticky top-4">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">{{ __('catalog::catalog.filters', [], 'Filters') }}</h3>
+                    <form method="get" action="{{ url()->current() }}" id="filter-form" class="space-y-4">
+                        @foreach(request()->query() as $k => $v)
+                            @if(!str_starts_with($k, 'filter_'))
+                            @foreach((array)$v as $vv)
+                            <input type="hidden" name="{{ $k }}" value="{{ $vv }}">
+                            @endforeach
+                            @endif
+                        @endforeach
+                        @foreach($filterableAttributes as $attr)
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">{{ $attr['name'] }}</label>
+                            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                                @foreach($attr['values'] as $val)
+                                @php
+                                    $param = 'filter_' . $attr['id'];
+                                    $current = request()->query($param, []);
+                                    $current = is_array($current) ? $current : [$current];
+                                    $checked = in_array($val, $current);
+                                @endphp
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" name="{{ $param }}[]" value="{{ $val }}" {{ $checked ? 'checked' : '' }} class="rounded border-gray-300 text-gray-600 focus:ring-gray-500 filter-checkbox">
+                                    <span class="text-sm text-gray-600">{{ $val }}</span>
+                                </label>
+                                @endforeach
+                            </div>
+                        </div>
+                        @endforeach
+                        <button type="submit" class="w-full bg-gray-900 text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-gray-800 transition-colors">{{ __('catalog::catalog.apply_filters', [], 'Apply') }}</button>
+                        @php $hasFilters = collect(request()->query())->keys()->filter(fn($k) => str_starts_with($k, 'filter_'))->isNotEmpty(); @endphp
+                        @if($hasFilters)
+                        <a href="{{ url()->current() }}" class="block text-center text-sm text-gray-500 hover:text-gray-700">{{ __('catalog::catalog.clear_filters', [], 'Clear filters') }}</a>
+                        @endif
+                    </form>
+                </div>
+                @endif
             </aside>
             @endif
 
@@ -361,7 +440,7 @@
 function updateQueryParam(key, value) {
     const url = new URL(window.location.href);
     url.searchParams.set(key, value);
-    url.searchParams.delete('page'); // Reset to first page when sorting changes
+    url.searchParams.delete('page');
     return url.toString();
 }
 
