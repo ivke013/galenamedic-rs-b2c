@@ -51,7 +51,7 @@
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="tree-export-dropdown">
                 <li><a class="dropdown-item" href="#" id="btn-export-tree"><i class="ki-duotone ki-file-down fs-5 me-2"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.export_tree') }}</a></li>
                 <li><a class="dropdown-item" href="#" id="btn-import-tree"><i class="ki-duotone ki-file-up fs-5 me-2"><span class="path1"></span><span class="path2"></span></i>{{ __('catalog::catalog.import_tree') }}</a></li>
-                <li><a class="dropdown-item" href="#" id="btn-import-csv"><i class="ki-duotone ki-document fs-5 me-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>{{ __('catalog::catalog.import_csv') }}</a></li>
+                <li><span class="dropdown-item text-muted disabled d-block" style="cursor: not-allowed;" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.currently_disabled_option') }}"><i class="ki-duotone ki-document fs-5 me-2"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>{{ __('catalog::catalog.import_csv') }}</span></li>
             </ul>
         </div>
         <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-preview-category" disabled data-bs-toggle="tooltip" title="{{ __('catalog::catalog.preview_category') }}">

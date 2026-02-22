@@ -158,6 +158,7 @@ return [
     'parent_path' => 'Parent Path',
     'custom_field' => 'Custom field',
     'import_csv_success' => 'Import completed. Created :count categories.',
+    'currently_disabled_option' => 'Currently disabled option',
     'duplicate_with_children' => 'Duplicate with subcategories',
     'duplicate_parent_only' => 'Duplicate parent only',
     'bulk_enable' => 'Enable',

@@ -158,6 +158,7 @@ return [
     'parent_path' => 'Putanja roditelja',
     'custom_field' => 'Prilagođeno polje',
     'import_csv_success' => 'Uvoz završen. Kreirano :count kategorija.',
+    'currently_disabled_option' => 'Trenutno isključena opcija',
     'duplicate_with_children' => 'Dupliciraj sa podkategorijama',
     'duplicate_parent_only' => 'Samo roditelj',
     'bulk_enable' => 'Omogući',

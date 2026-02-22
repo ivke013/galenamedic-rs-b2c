@@ -304,3 +304,10 @@
     padding: 1.5rem;
     background: #fff;
 }
+
+.revision-diff {
+    font-size: 0.85em;
+    line-height: 1.4;
+}
+.revision-diff .text-danger { text-decoration: line-through; }
+.revision-diff .text-success { font-weight: 500; }

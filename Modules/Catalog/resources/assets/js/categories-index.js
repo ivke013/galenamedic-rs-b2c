@@ -480,17 +480,17 @@
     function appendRevisionsItems(listEl, revisions, categoryId) {
         revisions.forEach(function(r) {
             var item = document.createElement('div');
-            item.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-start py-2 px-3';
+            item.className = 'list-group-item d-flex justify-content-between align-items-start py-2 px-3 gap-2';
             var desc = (r.description || '').replace(/\bupdated\b/gi, 'Updated').replace(/\bcreated\b/gi, 'Created').replace(/\bdeleted\b/gi, 'Deleted');
             var date = r.created_at ? new Date(r.created_at).toLocaleString(locale) : '';
             var diffHtml = buildDiffHtml(r.properties || {});
             var canRevert = r.properties && r.properties.old;
-            var revertBtn = '';
+            var actionHtml = '';
             if (canRevert && revertUrl && categoryId) {
                 var rUrl = revertUrl.replace('__ID__', String(categoryId)).replace('__ACTIVITY_ID__', String(r.id));
-                revertBtn = ' <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1 ms-1 revision-revert-btn" data-revert-url="' + escapeHtml(rUrl) + '" title="' + (t.revertToRevision || 'Revert to this version') + '">' + (t.revertToRevision || 'Revert') + '</button>';
+                actionHtml = '<div class="flex-shrink-0"><button type="button" class="btn btn-sm btn-light-primary revision-revert-btn" data-revert-url="' + escapeHtml(rUrl) + '" title="' + (t.revertToRevision || 'Revert to this version') + '">' + (t.revertToRevision || 'Revert') + '</button></div>';
             }
-            item.innerHTML = '<div class="ms-2 me-auto flex-grow-1"><small class="fw-semibold">' + (desc || '—') + revertBtn + '</small><br><span class="text-muted small">' + (r.causer_name || '') + ' · ' + date + '</span>' + diffHtml + '</div>';
+            item.innerHTML = '<div class="me-auto flex-grow-1 min-w-0"><small class="fw-semibold">' + (desc || '—') + '</small><br><span class="text-muted small">' + (r.causer_name || '') + ' · ' + date + '</span>' + diffHtml + '</div>' + actionHtml;
             listEl.appendChild(item);
         });
         listEl.querySelectorAll('.revision-revert-btn').forEach(function(btn) {
