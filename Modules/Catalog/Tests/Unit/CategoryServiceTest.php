@@ -258,4 +258,194 @@ class CategoryServiceTest extends TestCase
         $this->assertNotNull($redirectNew);
         $this->assertSame('aparati', $redirectNew->target_path);
     }
+
+    public function test_is_descendant_of_returns_true_when_descendant_in_subtree(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => $root->id]);
+        $child = Category::create(['name' => 'Child', 'parent_id' => $parent->id]);
+        $subChild = Category::create(['name' => 'SubChild', 'parent_id' => $child->id]);
+
+        $this->assertTrue($this->service->isDescendantOf($subChild, $parent));
+        $this->assertTrue($this->service->isDescendantOf($child, $parent));
+        $this->assertTrue($this->service->isDescendantOf($subChild, $root));
+    }
+
+    public function test_is_descendant_of_returns_false_when_not_in_subtree(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => $root->id]);
+        $child = Category::create(['name' => 'Child', 'parent_id' => $parent->id]);
+        $sibling = Category::create(['name' => 'Sibling', 'parent_id' => $root->id]);
+
+        $this->assertFalse($this->service->isDescendantOf($child, $sibling));
+        $this->assertFalse($this->service->isDescendantOf($parent, $child));
+    }
+
+    public function test_get_tree_root_for_category_returns_root(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => $root->id]);
+        $child = Category::create(['name' => 'Child', 'parent_id' => $parent->id]);
+
+        $result = $this->service->getTreeRootForCategory($child);
+        $this->assertNotNull($result);
+        $this->assertSame($root->id, $result->id);
+    }
+
+    public function test_get_tree_root_for_root_category_returns_self(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $result = $this->service->getTreeRootForCategory($root);
+        $this->assertNotNull($result);
+        $this->assertSame($root->id, $result->id);
+    }
+
+    public function test_get_breadcrumb_returns_ordered_chain(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => $root->id]);
+        $child = Category::create(['name' => 'Child', 'parent_id' => $parent->id]);
+
+        $breadcrumb = $this->service->getBreadcrumb($child);
+        $this->assertCount(3, $breadcrumb);
+        $this->assertSame($root->id, $breadcrumb[0]['id']);
+        $this->assertSame($root->name, $breadcrumb[0]['name']);
+        $this->assertSame($parent->id, $breadcrumb[1]['id']);
+        $this->assertSame($child->id, $breadcrumb[2]['id']);
+    }
+
+    public function test_get_store_ids_for_new_category_with_parent(): void
+    {
+        $store = Store::first();
+        $store->update(['root_category_id' => Category::where('is_default', true)->first()->id]);
+        $root = Category::where('is_default', true)->first();
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => $root->id]);
+
+        $storeIds = $this->service->getStoreIdsForNewCategory($parent->id);
+        $this->assertContains($store->id, $storeIds);
+    }
+
+    public function test_get_store_ids_for_new_category_without_parent_returns_stores_with_root(): void
+    {
+        $storeIds = $this->service->getStoreIdsForNewCategory(null);
+        $this->assertIsArray($storeIds);
+    }
+
+    public function test_duplicate_creates_copy_with_same_stores(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $source = Category::create(['name' => 'Source', 'parent_id' => $root->id]);
+        $source->stores()->attach($store->id, [
+            'slug' => 'source',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $copy = $this->service->duplicate($source, false);
+
+        $this->assertNotSame($source->id, $copy->id);
+        $this->assertSame('Source (copy)', $copy->name);
+        $this->assertSame($source->parent_id, $copy->parent_id);
+        $this->assertTrue($copy->stores()->where('stores.id', $store->id)->exists());
+    }
+
+    public function test_duplicate_with_children_recursively_creates_children(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $parent = Category::create(['name' => 'Parent', 'parent_id' => $root->id]);
+        $parent->stores()->attach($store->id, [
+            'slug' => 'parent',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+        $child = Category::create(['name' => 'Child', 'parent_id' => $parent->id]);
+        $child->stores()->attach($store->id, [
+            'slug' => 'parent/child',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $copy = $this->service->duplicate($parent, true);
+
+        $this->assertSame('Parent (copy)', $copy->name);
+        $copiedChild = Category::where('parent_id', $copy->id)->first();
+        $this->assertNotNull($copiedChild);
+        $this->assertSame('Child (copy)', $copiedChild->name);
+    }
+
+    public function test_move_updates_parent_and_regenerates_slug(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $oldParent = Category::create(['name' => 'Old Parent', 'parent_id' => $root->id]);
+        $oldParent->stores()->attach($store->id, [
+            'slug' => 'old-parent',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+        $newParent = Category::create(['name' => 'New Parent', 'parent_id' => $root->id]);
+        $newParent->stores()->attach($store->id, [
+            'slug' => 'new-parent',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 2,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+        $category = Category::create(['name' => 'Child', 'parent_id' => $oldParent->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'old-parent/child',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $this->service->move($category, ['parent_id' => $newParent->id]);
+
+        $category->refresh();
+        $this->assertSame($newParent->id, $category->parent_id);
+        $pivot = DB::table('category_store')
+            ->where('category_id', $category->id)
+            ->where('store_id', $store->id)
+            ->first();
+        $this->assertSame('new-parent/child', $pivot->slug);
+    }
+
+    public function test_attach_to_store_skips_if_already_attached(): void
+    {
+        $store = Store::first();
+        $root = Category::where('is_default', true)->first();
+        $category = Category::create(['name' => 'Already Attached', 'parent_id' => $root->id]);
+        $this->service->attachToStore($category, $store->id);
+
+        $countBefore = DB::table('category_store')
+            ->where('category_id', $category->id)
+            ->where('store_id', $store->id)
+            ->count();
+        $this->service->attachToStore($category, $store->id);
+        $countAfter = DB::table('category_store')
+            ->where('category_id', $category->id)
+            ->where('store_id', $store->id)
+            ->count();
+
+        $this->assertSame(1, $countBefore);
+        $this->assertSame(1, $countAfter);
+    }
 }
