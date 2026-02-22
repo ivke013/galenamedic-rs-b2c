@@ -47,4 +47,40 @@ class CategoryProductResourceTest extends TestCase
         $this->assertArrayHasKey('edit_url', $array);
         $this->assertArrayHasKey('storefront_url', $array);
     }
+
+    public function test_to_array_includes_pivot_position_when_in_category(): void
+    {
+        $category = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $product = Product::create([
+            'name' => 'Pivot Product',
+            'sku' => 'PIVOT',
+            'type' => 'simple',
+            'price' => 500,
+            'enabled' => true,
+        ]);
+        $category->products()->attach($product->id, ['position' => 5]);
+
+        $productWithPivot = $category->products()->where('products.id', $product->id)->first();
+        $resource = new CategoryProductResource($productWithPivot, $store->id);
+        $array = $resource->toArray(Request::create('/test'));
+
+        $this->assertSame(5, $array['position']);
+    }
+
+    public function test_to_array_formats_null_price_as_dash(): void
+    {
+        $product = Product::create([
+            'name' => 'No Price',
+            'sku' => 'NOPRICE',
+            'type' => 'simple',
+            'price' => null,
+            'enabled' => true,
+        ]);
+
+        $resource = new CategoryProductResource($product, null);
+        $array = $resource->toArray(Request::create('/test'));
+
+        $this->assertSame('—', $array['price']);
+    }
 }

@@ -14,6 +14,13 @@ class CatalogDatabaseSeeder extends Seeder
             return;
         }
 
+        $categorySeeder = new CategorySeeder(app(\Modules\Catalog\App\Services\CategoryService::class));
+        $categorySeeder->run();
+
+        if (Category::where('is_default', true)->exists()) {
+            return;
+        }
+
         $category = Category::create([
             'name' => 'Default Category',
             'is_default' => true,

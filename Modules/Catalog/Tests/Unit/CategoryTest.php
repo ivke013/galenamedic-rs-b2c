@@ -299,4 +299,122 @@ class CategoryTest extends TestCase
 
         $this->assertSame('full_width', $category->getLayout($store->id));
     }
+
+    public function test_get_meta_description_returns_pivot_value(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'meta_description' => 'Custom meta desc',
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $this->assertSame('Custom meta desc', $category->getMetaDescription($store->id));
+    }
+
+    public function test_get_meta_robots_returns_pivot_value(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'meta_robots' => 'noindex, follow',
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $this->assertSame('noindex, follow', $category->getMetaRobots($store->id));
+    }
+
+    public function test_get_faq_items_returns_pivot_array(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'faq_items' => [['question' => 'Q1', 'answer' => 'A1']],
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $items = $category->getFaqItems($store->id);
+        $this->assertCount(1, $items);
+        $this->assertSame('Q1', $items[0]['question']);
+    }
+
+    public function test_get_filterable_attribute_ids_returns_pivot_array(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'filterable_attribute_ids' => [1, 2],
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $ids = $category->getFilterableAttributeIds($store->id);
+        $this->assertSame([1, 2], $ids);
+    }
+
+    public function test_get_is_anchor_returns_pivot_value(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'is_anchor' => false,
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $this->assertFalse($category->getIsAnchor($store->id));
+    }
+
+    public function test_get_subcategory_display_returns_pivot_value(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $store = Store::first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $category->stores()->attach($store->id, [
+            'slug' => 'test',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'subcategory_display' => 'dropdown',
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'position',
+        ]);
+
+        $this->assertSame('dropdown', $category->getSubcategoryDisplay($store->id));
+    }
+
+    public function test_get_menu_tree_returns_collection(): void
+    {
+        $store = Store::first();
+        $tree = Category::getMenuTree($store->id);
+        $this->assertInstanceOf(\Illuminate\Support\Collection::class, $tree);
+    }
 }

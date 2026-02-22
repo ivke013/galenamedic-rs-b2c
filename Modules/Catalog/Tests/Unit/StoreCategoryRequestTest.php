@@ -39,6 +39,17 @@ class StoreCategoryRequestTest extends TestCase
         return $request;
     }
 
+    public function test_authorize_denies_for_guest(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $request = StoreCategoryRequest::create(route('catalog.categories.store'), 'POST', ['name' => 'Test', 'parent_id' => $root?->id]);
+        $request->setContainer($this->app);
+        $request->setRedirector($this->app['redirect']);
+        $request->setUserResolver(fn () => null);
+
+        $this->assertFalse($request->authorize());
+    }
+
     public function test_authorize_denies_without_permission(): void
     {
         $root = Category::where('is_default', true)->first();

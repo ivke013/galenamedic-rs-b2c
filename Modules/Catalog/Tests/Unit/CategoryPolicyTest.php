@@ -144,4 +144,11 @@ class CategoryPolicyTest extends TestCase
         $user = $this->createUserWithPermission('catalog.categories.restore');
         $this->assertTrue($policy->restore($user, $category));
     }
+
+    public function test_index_forbidden_for_guest(): void
+    {
+        $response = $this->get(route('catalog.categories.index'));
+
+        $response->assertRedirect();
+    }
 }

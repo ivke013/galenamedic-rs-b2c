@@ -45,6 +45,24 @@ class UpdateCategoryRequestTest extends TestCase
         return $request;
     }
 
+    public function test_authorize_denies_for_guest(): void
+    {
+        $root = Category::where('is_default', true)->first();
+        $category = Category::create(['name' => 'Test', 'parent_id' => $root->id]);
+        $request = UpdateCategoryRequest::create(route('catalog.categories.update', $category), 'PUT', ['name' => 'Updated']);
+        $request->setContainer($this->app);
+        $request->setRedirector($this->app['redirect']);
+        $request->setUserResolver(fn () => null);
+        $request->setRouteResolver(function () use ($category, $request) {
+            $route = new \Illuminate\Routing\Route(['PUT'], 'admin/catalog/categories/{category}', []);
+            $route->bind($request);
+            $route->setParameter('category', $category);
+            return $route;
+        });
+
+        $this->assertFalse($request->authorize());
+    }
+
     public function test_authorize_denies_without_permission(): void
     {
         $root = Category::where('is_default', true)->first();

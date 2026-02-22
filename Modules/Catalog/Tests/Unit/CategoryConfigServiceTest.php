@@ -42,4 +42,17 @@ class CategoryConfigServiceTest extends TestCase
         $this->assertArrayHasKey('saved', $translations);
         $this->assertArrayHasKey('slugAvailable', $translations);
     }
+
+    public function test_get_categories_index_config_includes_media_folders_when_media_available(): void
+    {
+        $service = $this->app->make(CategoryConfigService::class);
+        $config = $service->getCategoriesIndexConfig(null);
+
+        $this->assertArrayHasKey('mediaFolders', $config);
+        $folders = $config['mediaFolders'];
+        if (!empty($folders)) {
+            $this->assertArrayHasKey('hero', $folders);
+            $this->assertArrayHasKey('gallery', $folders);
+        }
+    }
 }
