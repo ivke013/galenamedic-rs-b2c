@@ -49,7 +49,7 @@
             <div class="space-y-4">
                 <div class="aspect-square bg-gray-100 rounded-xl overflow-hidden">
                     @if($product->getImageUrl())
-                        <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="w-full h-full object-contain" id="product-main-image">
+                        <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="w-full h-full object-contain" id="product-main-image" data-parent-src="{{ $product->getImageUrl() }}">
                     @else
                         <div class="w-full h-full flex items-center justify-center text-gray-400">
                             <svg class="w-24 h-24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -178,6 +178,7 @@
                                 @php
                                     $attrsMap = $variant->attributes->keyBy('id');
                                     $vPrice = $variant->special_price && $variant->special_price < $variant->price ? $variant->special_price : $variant->price;
+                                    $vImage = method_exists($variant, 'getImageUrl') ? $variant->getImageUrl() : null;
                                     $attrValues = [];
                                     foreach ($variantAttrs as $attr) {
                                         $attrName = $attr->getName() ?? 'attr_' . $attr->id;
@@ -185,7 +186,7 @@
                                         $attrValues[$attrName] = $av ? trim($av->pivot->value ?? '') : '-';
                                     }
                                 @endphp
-                                <tr class="variant-row hover:bg-gray-50" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}" data-variant-sku="{{ $variant->sku }}" data-variant-attrs="{{ json_encode($attrValues) }}">
+                                <tr class="variant-row hover:bg-gray-50" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}" data-variant-sku="{{ $variant->sku }}" data-variant-image="{{ $vImage ?? '' }}" data-variant-attrs="{{ json_encode($attrValues) }}">
                                     @foreach($variantAttrs as $attr)
                                         @php $attrName = $attr->getName() ?? 'attr_' . $attr->id; @endphp
                                         <td class="px-4 py-3 text-sm text-gray-900">{{ $attrValues[$attrName] ?? '-' }}</td>
@@ -270,9 +271,13 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
     }
 
     const formProductVariantId = document.getElementById('form-product-variant-id');
-    function selectVariant(variantId, price, sku) {
+    function selectVariant(variantId, price, sku, variantImage) {
         if (formProductVariantId) formProductVariantId.value = variantId;
         if (formPrice) formPrice.value = price;
+        const mainImg = document.getElementById('product-main-image');
+        if (mainImg) {
+            mainImg.src = variantImage || mainImg.dataset.parentSrc || mainImg.src;
+        }
         if (priceSpan) priceSpan.textContent = parseFloat(price).toFixed(2) + ' ' + (priceSpan.textContent.split(' ').pop() || '');
         if (addBtn) {
             addBtn.disabled = false;
@@ -290,6 +295,8 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
 
     function clearVariant() {
         if (formProductVariantId) formProductVariantId.value = '';
+        const mainImg = document.getElementById('product-main-image');
+        if (mainImg && mainImg.dataset.parentSrc) mainImg.src = mainImg.dataset.parentSrc;
         if (formPrice) formPrice.value = formPrice.dataset.originalPrice || '';
         if (priceSpan && formPrice.dataset.originalPrice) {
             priceSpan.textContent = parseFloat(formPrice.dataset.originalPrice).toFixed(2) + ' ' + (priceSpan.textContent.split(' ').pop() || '');
@@ -315,7 +322,7 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         s.addEventListener('change', function() {
             const row = findMatchingVariant();
             if (row) {
-                selectVariant(row.dataset.variantId, row.dataset.variantPrice, row.dataset.variantSku);
+                selectVariant(row.dataset.variantId, row.dataset.variantPrice, row.dataset.variantSku, row.dataset.variantImage || '');
                 selects.forEach(sel => { sel.value = JSON.parse(row.dataset.variantAttrs || '{}')[sel.dataset.attrName] || ''; });
             } else {
                 const anyEmpty = Array.from(selects).some(sel => !sel.value.trim());
@@ -326,11 +333,12 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
 
     variantSelectBtns.forEach(btn => {
         btn.addEventListener('click', function() {
-            const variantId = this.dataset.variantId;
-            const price = this.dataset.variantPrice;
             const row = this.closest('.variant-row');
+            const variantId = row ? row.dataset.variantId : this.dataset.variantId;
+            const price = row ? row.dataset.variantPrice : this.dataset.variantPrice;
             const sku = row ? row.dataset.variantSku : '';
-            selectVariant(variantId, price, sku);
+            const variantImage = row ? (row.dataset.variantImage || '') : '';
+            selectVariant(variantId, price, sku, variantImage);
             const attrs = row ? JSON.parse(row.dataset.variantAttrs || '{}') : {};
             selects.forEach(sel => { sel.value = attrs[sel.dataset.attrName] || ''; });
         });

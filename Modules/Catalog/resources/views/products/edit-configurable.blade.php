@@ -128,6 +128,7 @@
                                                 <th width="50">
                                                     <input type="checkbox" id="select-all-variants">
                                                 </th>
+                                                <th width="60">Image</th>
                                                 <th>SKU</th>
                                                 <th id="variant-attributes-header">Attributes</th>
                                                 <th>Price</th>
@@ -138,7 +139,7 @@
                                         </thead>
                                         <tbody id="variants-tbody">
                                             <tr>
-                                                <td colspan="7" class="text-center text-muted py-4">
+                                                <td colspan="8" class="text-center text-muted py-4">
                                                     No variants found. Select attributes and click "Generate Variants" to create variants.
                                                 </td>
                                             </tr>
@@ -204,13 +205,26 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Edit Variant</h5>
-                <button type="button" class="close" data-dismiss="modal">
-                    <span>&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form id="variant-edit-form">
                     <input type="hidden" id="variant-id" name="variant_id">
+                    <input type="hidden" id="variant-media-id" name="media_id" value="">
+                    <div class="form-group mb-3">
+                        <label>Variant Image</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <div id="variant-image-preview" class="border rounded p-1" style="width:60px;height:60px;background:#f8f9fa;display:flex;align-items:center;justify-content:center;">
+                                <span class="text-muted small">No image</span>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="variant-select-image-btn">
+                                    <i class="fa fa-image"></i> Select Image
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="variant-remove-image-btn">Remove</button>
+                            </div>
+                        </div>
+                    </div>
                     <div class="form-group">
                         <label for="variant-sku">SKU *</label>
                         <input type="text" class="form-control" id="variant-sku" name="sku" required>
@@ -234,7 +248,7 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary" id="save-variant-btn">Save Variant</button>
             </div>
         </div>
@@ -242,6 +256,7 @@
 </div>
 
 @include('catalog::products.partials.brand-create-modal')
+@include('media::partials.picker')
 
 @push('scripts')
 <script>
@@ -498,7 +513,7 @@ document.addEventListener('DOMContentLoaded', function() {
         tbody.innerHTML = '';
 
         if (variants.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No variants found. Select attributes and click "Generate Variants" to create variants.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No variants found. Select attributes and click "Generate Variants" to create variants.</td></tr>';
             document.getElementById('variants-table-container').style.display = 'block';
             return;
         }
@@ -518,10 +533,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 .map(([attrName, value]) => `${attrName}: ${value}`)
                 .join(', ') : 'N/A';
             
+            const imgUrl = variant.image_thumb_url || variant.image_url || '';
+            const imgHtml = imgUrl
+                ? '<img src="' + imgUrl + '" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:4px;">'
+                : '<span class="text-muted small">—</span>';
             tr.innerHTML = `
                 <td>
                     <input type="checkbox" class="variant-checkbox" value="${variant.id}">
                 </td>
+                <td>${imgHtml}</td>
                 <td>${variant.sku || 'N/A'}</td>
                 <td>${attributesText}</td>
                 <td>${variant.price != null ? parseFloat(variant.price).toFixed(2) : '0.00'}</td>
@@ -645,6 +665,15 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('variant-sku').value = variant.sku || '';
         document.getElementById('variant-price').value = variant.price != null ? parseFloat(variant.price).toFixed(2) : '0.00';
         document.getElementById('variant-status').value = variant.status || 'draft';
+        document.getElementById('variant-media-id').value = '';
+
+        const prevEl = document.getElementById('variant-image-preview');
+        if (variant.image_url || variant.image_thumb_url) {
+            prevEl.innerHTML = '<img src="' + (variant.image_thumb_url || variant.image_url) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">';
+        } else {
+            prevEl.innerHTML = '<span class="text-muted small">No image</span>';
+        }
+        document.getElementById('variant-remove-image-btn').classList.toggle('d-none', !variant.image_url);
 
         // Populate attribute fields
         const attributesFields = document.getElementById('variant-attributes-fields');
@@ -684,15 +713,38 @@ document.addEventListener('DOMContentLoaded', function() {
         modal.show();
     }
 
+    // Variant image picker
+    document.getElementById('variant-select-image-btn').addEventListener('click', function() {
+        if (typeof MediaPicker === 'undefined') return;
+        MediaPicker.open({
+            multiple: false,
+            onSelect: function(selected) {
+                if (selected && selected.id) {
+                    document.getElementById('variant-media-id').value = selected.id;
+                    const prev = document.getElementById('variant-image-preview');
+                    prev.innerHTML = '<img src="' + (selected.url || '') + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">';
+                    document.getElementById('variant-remove-image-btn').classList.remove('d-none');
+                }
+            }
+        });
+    });
+    document.getElementById('variant-remove-image-btn').addEventListener('click', function() {
+        document.getElementById('variant-media-id').value = '';
+        document.getElementById('variant-image-preview').innerHTML = '<span class="text-muted small">No image</span>';
+        this.classList.add('d-none');
+    });
+
     // Save variant
     document.getElementById('save-variant-btn').addEventListener('click', function() {
         const form = document.getElementById('variant-edit-form');
         const formData = new FormData(form);
+        const mediaId = formData.get('media_id');
         const data = {
             variant_id: formData.get('variant_id'),
             sku: formData.get('sku'),
             price: Math.round(parseFloat(formData.get('price')) * 100),
             status: formData.get('status'),
+            media_id: mediaId || null,
             attributes: {}
         };
 

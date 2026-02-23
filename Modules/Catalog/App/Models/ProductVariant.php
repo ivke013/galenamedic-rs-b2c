@@ -3,16 +3,20 @@
 namespace Modules\Catalog\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * ProductVariant - Varijanta configurable proizvoda
  *
  * Drži SKU, cijenu, zalihu po varijanti. Atribute u product_variant_attribute.
+ * Podržava sliku preko Spatie Media Library (kolekcija 'images').
  *
  * @package Modules\Catalog\App\Models
  */
-class ProductVariant extends Model
+class ProductVariant extends Model implements HasMedia
 {
+    use InteractsWithMedia;
     protected $table = 'product_variants';
 
     protected $fillable = [
@@ -38,6 +42,23 @@ class ProductVariant extends Model
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('images')->singleFile();
+    }
+
+    public function getImageUrl(?string $conversion = ''): ?string
+    {
+        $media = $this->getFirstMedia('images');
+        if (!$media) {
+            return null;
+        }
+
+        return $conversion && $media->hasGeneratedConversion($conversion)
+            ? $media->getUrl($conversion)
+            : $media->getUrl();
     }
 
     public function attributes()

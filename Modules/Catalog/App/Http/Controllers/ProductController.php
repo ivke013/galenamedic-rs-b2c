@@ -906,6 +906,8 @@ class ProductController extends Controller
                     'quantity' => 0,
                     'status' => $variant->enabled ? 'active' : 'draft',
                     'attributes' => $attributes,
+                    'image_url' => $variant->getImageUrl(),
+                    'image_thumb_url' => $variant->getImageUrl('thumb'),
                 ];
             });
 
@@ -1030,7 +1032,9 @@ class ProductController extends Controller
         $price = $request->input('price');
         $status = $request->input('status', 'draft');
         $attributes = $request->input('attributes', []);
-        // TODO: Handle quantity when inventory system is implemented
+        $mediaId = $request->input('media_id') ? (int) $request->input('media_id') : null;
+
+        $priceDecimal = is_numeric($price) ? round((float) $price / 100, 2) : 0;
 
         DB::beginTransaction();
         try {
@@ -1043,7 +1047,7 @@ class ProductController extends Controller
 
                 $variant->update([
                     'sku' => $sku,
-                    'price' => $price,
+                    'price' => $priceDecimal,
                     'enabled' => $status === 'active',
                 ]);
 
@@ -1054,11 +1058,14 @@ class ProductController extends Controller
                         $variant->attributes()->attach($attr->id, ['value' => $attrValue]);
                     }
                 }
+                if ($mediaId) {
+                    app(MediaService::class)->attachMediaToModel($variant, $mediaId, 'images');
+                }
             } else {
                 $variant = ProductVariant::create([
                     'product_id' => $product->id,
                     'sku' => $sku,
-                    'price' => $price,
+                    'price' => $priceDecimal,
                     'vat_rate' => $product->vat_rate ?? 20,
                     'enabled' => $status === 'active',
                 ]);
@@ -1068,6 +1075,9 @@ class ProductController extends Controller
                     if ($attr) {
                         $variant->attributes()->attach($attr->id, ['value' => $attrValue]);
                     }
+                }
+                if ($mediaId) {
+                    app(MediaService::class)->attachMediaToModel($variant, $mediaId, 'images');
                 }
             }
 
