@@ -23,6 +23,7 @@ use Modules\Store\App\Models\Store;
 use Modules\Core\App\Entities\Country;
 use Modules\Core\App\Entities\UnitOfMeasure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -1421,9 +1422,8 @@ class ProductController extends Controller
         }
 
         try {
-            $client = new \GuzzleHttp\Client(['timeout' => 10]);
-            $response = $client->get($oembedUrl);
-            $oembedData = json_decode((string) $response->getBody(), true);
+            $response = Http::timeout(10)->get($oembedUrl);
+            $oembedData = $response->json();
             if (!$oembedData) {
                 return response()->json(['success' => false, 'message' => 'Invalid oEmbed response'], 400);
             }
