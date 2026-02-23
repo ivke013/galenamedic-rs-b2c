@@ -36,6 +36,7 @@ class BrandService
             'meta_description' => is_array($data['meta_description'] ?? null) ? reset($data['meta_description']) : ($data['meta_description'] ?? null),
             'status' => $data['status'] ?? 'active',
             'website_url' => $data['website_url'] ?? null,
+            'supplier_id' => $data['supplier_id'] ?? null,
         ]);
 
         $this->syncBrandToUrlRewrite($brand);
@@ -55,7 +56,7 @@ class BrandService
             $slug = $slug ? Str::slug($slug) : $oldSlug;
             $updates['slug'] = $slug ? $this->ensureUniqueSlug($slug, $brand->id) : null;
         }
-        foreach (['description', 'logo', 'meta_title', 'meta_description', 'status', 'website_url'] as $key) {
+        foreach (['description', 'logo', 'meta_title', 'meta_description', 'status', 'website_url', 'supplier_id'] as $key) {
             if (array_key_exists($key, $data)) {
                 $val = $data[$key];
                 $updates[$key] = is_array($val) ? reset($val) : $val;

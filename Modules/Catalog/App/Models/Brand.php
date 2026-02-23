@@ -28,7 +28,7 @@ class Brand extends Model implements HasMedia
      * @var array<int, string>
      */
     protected $fillable = [
-        'name', 'slug', 'description', 'logo', 'meta_title', 'meta_description', 'seo_data', 'status', 'website_url',
+        'name', 'slug', 'description', 'logo', 'meta_title', 'meta_description', 'seo_data', 'status', 'website_url', 'supplier_id',
     ];
 
     protected $casts = [
@@ -62,6 +62,11 @@ class Brand extends Model implements HasMedia
     public function products()
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
     }
 
     public function getName(): ?string
