@@ -1,0 +1,18 @@
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":null,"sourceProductImages":false,"page":1},"timestamp":1771806697000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":0,"count":0,"folderId":null},"timestamp":1771806697000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":null,"sourceProductImages":true,"page":1},"timestamp":1771806699000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":0,"count":0,"folderId":null},"timestamp":1771806699000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":null,"sourceProductImages":false,"page":1},"timestamp":1771806845000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":19,"count":19,"folderId":null},"timestamp":1771806845000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":6,"sourceProductImages":false,"page":1},"timestamp":1771806849000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":0,"count":0,"folderId":6},"timestamp":1771806849000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":null,"sourceProductImages":true,"page":1},"timestamp":1771806851000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":19,"count":19,"folderId":null},"timestamp":1771806851000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":2,"sourceProductImages":false,"page":1},"timestamp":1771806853000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":0,"count":0,"folderId":2},"timestamp":1771806853000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":null,"sourceProductImages":false,"page":1},"timestamp":1771806855000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":19,"count":19,"folderId":null},"timestamp":1771806855000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":6,"sourceProductImages":false,"page":1},"timestamp":1771806857000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":0,"count":0,"folderId":6},"timestamp":1771806857000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:before","message":"Picker request params","data":{"folderId":null,"sourceProductImages":true,"page":1},"timestamp":1771806865000,"hypothesisId":"h2"}
+{"sessionId":"eacf6f","location":"MediaController::pickerResponse:after","message":"Paginator result","data":{"total":19,"count":19,"folderId":null},"timestamp":1771806865000,"hypothesisId":"h2"}

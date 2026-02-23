@@ -1,0 +1,7 @@
+{"location":"categories-index.js:select_node","message":"select_node","data":{"id":"1","type":"root","parent":"#"},"timestamp":1771634311925,"hypothesisId":"A"}
+{"location":"categories-index.js:loadCategory:entry","message":"loadCategory called","data":{"id":"1","idType":"string"},"timestamp":1771634311925,"hypothesisId":"A,B"}
+{"location":"categories-index.js:loadCategory:success","message":"loadCategory success","data":{"id":1},"timestamp":1771634312675,"hypothesisId":"C"}
+{"location":"categories-index.js:select_node","message":"select_node","data":{"id":"3","type":"folder","parent":"1"},"timestamp":1771634315959,"hypothesisId":"A"}
+{"location":"categories-index.js:loadCategory:entry","message":"loadCategory called","data":{"id":"3","idType":"string"},"timestamp":1771634315960,"hypothesisId":"A,B"}
+{"location":"categories-index.js:loadCategory:success","message":"loadCategory success","data":{"id":3},"timestamp":1771634316658,"hypothesisId":"C"}
+{"location":"categories-index.js:loadCategory:fail","message":"loadCategory fail","data":{"err":"TypeError: Sortable is not a constructor"},"timestamp":1771634316666,"hypothesisId":"D"}
