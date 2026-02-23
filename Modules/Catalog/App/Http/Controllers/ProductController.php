@@ -734,6 +734,117 @@ class ProductController extends Controller
     }
 
     /**
+     * Quick update product (for storefront inline admin edit).
+     *
+     * @param Request $request
+     * @param Product $product
+     * @return JsonResponse
+     */
+    public function quickUpdate(Request $request, Product $product): JsonResponse
+    {
+        $input = $request->all();
+        if (array_key_exists('brand_id', $input) && ((string) $input['brand_id'] === '' || $input['brand_id'] === '0')) {
+            $input['brand_id'] = null;
+        }
+        $request->merge($input);
+
+        $validated = $request->validate([
+            'name' => 'nullable|string|max:500',
+            'slug' => 'nullable|string|max:500',
+            'brand_id' => 'nullable|integer|exists:brands,id',
+            'stock_status' => 'nullable|string|in:in_stock,out_of_stock,backorder',
+            'country_of_manufacture' => 'nullable|string|max:10',
+            'category_ids' => 'nullable|array',
+            'category_ids.*' => 'integer|exists:categories,id',
+            'related_product_ids' => 'nullable|array',
+            'related_product_ids.*' => 'integer|exists:products,id',
+            'price' => 'nullable|numeric|min:0',
+            'special_price' => 'nullable|numeric|min:0',
+            'description' => 'nullable|string',
+            'short_description' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:500',
+            'primary_image_id' => 'nullable|integer|exists:media,id',
+        ]);
+
+        $data = array_filter($validated, fn ($v, $k) => $v !== null || $k === 'brand_id', ARRAY_FILTER_USE_BOTH);
+
+        if (array_key_exists('brand_id', $validated)) {
+            $data['brand_id'] = $validated['brand_id'] ? (int) $validated['brand_id'] : null;
+        }
+
+        if (array_key_exists('country_of_manufacture', $validated)) {
+            $data['country_of_manufacture'] = ($validated['country_of_manufacture'] ?? '') ?: null;
+        }
+        if (array_key_exists('category_ids', $validated)) {
+            $data['category_ids'] = array_map('intval', $validated['category_ids'] ?? []);
+        }
+        if (array_key_exists('related_product_ids', $validated)) {
+            $ids = array_map('intval', $validated['related_product_ids'] ?? []);
+            $data['related_product_ids'] = array_values(array_filter($ids, fn ($id) => $id !== $product->id));
+        }
+
+        if (isset($data['primary_image_id'])) {
+            $mediaId = (int) $data['primary_image_id'];
+            unset($data['primary_image_id']);
+            $media = $product->getMedia('images')->firstWhere('id', $mediaId);
+            if ($media) {
+                foreach ($product->getMedia('images') as $img) {
+                    $img->setCustomProperty('is_primary', $img->id === $mediaId);
+                    $img->save();
+                }
+            }
+        }
+
+        if (!empty($data)) {
+            $this->productService->update($product, $data);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('catalog::catalog.product_updated'),
+        ]);
+    }
+
+    /**
+     * Set product primary image from gallery (attach + set primary).
+     *
+     * @param Request $request
+     * @param Product $product
+     * @return JsonResponse
+     */
+    public function setPrimaryImage(Request $request, Product $product): JsonResponse
+    {
+        $validated = $request->validate([
+            'media_id' => 'required|integer|exists:media,id',
+        ]);
+
+        $sourceMedia = Media::find($validated['media_id']);
+        if (!$sourceMedia) {
+            return response()->json(['success' => false, 'message' => 'Media not found'], 404);
+        }
+
+        $path = $sourceMedia->getPath();
+        $url = $sourceMedia->getUrl();
+        if ($path && file_exists($path) && is_readable($path)) {
+            $newMedia = $product->addMedia($path)->preservingOriginal()->toMediaCollection('images');
+        } else {
+            $newMedia = $product->addMediaFromUrl($url)->toMediaCollection('images');
+        }
+
+        foreach ($product->getMedia('images') as $img) {
+            $img->setCustomProperty('is_primary', $img->id === $newMedia->id);
+            $img->save();
+        }
+
+        return response()->json([
+            'success' => true,
+            'url' => $newMedia->getUrl(),
+            'thumb_url' => $newMedia->hasGeneratedConversion('thumb') ? $newMedia->getUrl('thumb') : $newMedia->getUrl(),
+        ]);
+    }
+
+    /**
      * Remove the specified product
      * 
      * @param Product $product

@@ -2,6 +2,7 @@
 
 @php
     $store = function_exists('currentStore') ? currentStore() : null;
+    $canEdit = $canEdit ?? false;
     $productUrl = route('storefront.url', ['path' => 'product/' . ($product->getSlug() ?: $product->id)]);
     $displayPrice = $product->special_price && $product->special_price < $product->price ? $product->special_price : $product->price;
     $hasDiscount = $product->special_price && $product->special_price < $product->price;
@@ -22,6 +23,15 @@
     $hasDescription = $product->getDescription() || $product->getShortDescription();
 @endphp
 
+@if($canEdit)
+@push('head')
+<link href="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.css') }}" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+<script src="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.js') }}"></script>
+@endpush
+@endif
 @section('title', $product->getMetaTitle() . ' - ' . ($store?->name ?? config('app.name')))
 @section('meta_description', $product->getMetaDescription())
 @section('og_type', 'product')
@@ -236,12 +246,75 @@
     border-radius: 0.5rem;
     margin: 0.5em 0;
 }
+
+/* Admin inline edit – modern overlay style */
+.sf-edit-wrap { position: relative; }
+.sf-edit-wrap .sf-edit-trigger {
+    opacity: 0;
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
+    padding: 0.5rem 0.75rem;
+    background: rgba(20, 184, 166, 0.95);
+    color: white;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.sf-edit-wrap:hover .sf-edit-trigger { opacity: 1; }
+.sf-edit-wrap .sf-edit-trigger:hover { transform: translateY(-1px); background: rgb(13, 148, 136); }
+.sf-edit-wrap .sf-edit-trigger svg { width: 14px; height: 14px; flex-shrink: 0; }
+.sf-edit-wrap.editing { outline: 2px solid rgb(20, 184, 166); outline-offset: 2px; border-radius: 0.5rem; }
+.sf-edit-field { min-height: 1.5em; }
+.sf-saving { opacity: 0.6; pointer-events: none; }
+.sf-toast {
+    position: fixed !important;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 99999 !important;
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.75rem;
+    font-weight: 500;
+    box-shadow: 0 10px 40px -10px rgba(0,0,0,0.25);
+    animation: sf-toast-in 0.3s ease;
+    display: flex !important;
+    align-items: center;
+    min-width: 200px;
+}
+.sf-toast.success { background: rgb(20, 184, 166); color: white; }
+.sf-toast.error { background: rgb(239, 68, 68); color: white; }
+@keyframes sf-toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Summernote in product inline edit – scoped styling */
+.sf-html-editor-wrap .note-editor { border-radius: 0.5rem; }
+.sf-html-editor-wrap .note-toolbar { background: #f8fafc; border-color: #e5e7eb; }
+.sf-html-editor-wrap .note-editing-area { min-height: 120px; }
+
+/* Drawer accordions */
+.sf-accordion:not(.open) .sf-accordion-panel { display: none; }
+.sf-accordion.open .sf-accordion-chevron { transform: rotate(180deg); }
+
+/* Select2 in drawer */
+#sf-admin-drawer .select2-container { width: 100% !important; }
+#sf-admin-drawer .select2-dropdown { z-index: 9999; }
+
+/* Accordions with dropdowns - allow dropdown to show (no overflow clip) */
+#sf-admin-drawer .sf-accordion-dropdown { overflow: visible; }
+#sf-admin-drawer .sf-accordion-dropdown .sf-accordion-panel { overflow: visible; }
+.sf-drawer-tab[data-active="true"] { color: rgb(20, 184, 166); border-bottom-color: rgb(20, 184, 166); }
 </style>
-<div class="product-page bg-gray-50/50 min-h-screen">
+<div class="product-page bg-gray-50/50 min-h-screen" id="product-page" data-product-id="{{ $product->id }}" data-quick-update-url="{{ route('catalog.products.quick-update', $product) }}" data-set-primary-url="{{ route('catalog.products.set-primary-image', $product) }}" data-currency="{{ $currency }}">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10">
 
-        {{-- Breadcrumb --}}
-        <nav class="mb-6" aria-label="Breadcrumb">
+        {{-- Breadcrumb + Admin modal trigger --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <nav class="flex-1 min-w-0" aria-label="Breadcrumb">
             <ol class="flex items-center flex-wrap gap-2 text-sm">
                 @foreach($breadcrumb as $index => $item)
                     @if($item['url'])
@@ -255,6 +328,13 @@
                 @endforeach
             </ol>
         </nav>
+        @if($canEdit)
+        <button type="button" id="sf-admin-drawer-btn" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium bg-teal-500 text-white hover:bg-teal-600 transition-colors shrink-0" aria-label="{{ __('catalog::catalog.edit_in_admin', [], 'Edit in Admin') }}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Admin
+        </button>
+        @endif
+        </div>
 
         {{-- Main product block --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 mb-12">
@@ -332,7 +412,7 @@
                     <input type="hidden" name="selected_variant_id" id="selected-variant-id" value="">
                 @endif
 
-                <div class="flex items-baseline gap-3 mb-4" id="price-block">
+                <div class="flex items-baseline gap-3 mb-4" id="price-block" data-display-price="{{ $displayPrice }}" data-price="{{ $product->price }}" data-special-price="{{ $product->special_price ?? '' }}">
                     <span class="text-3xl font-bold text-teal-600">{{ number_format((float) $displayPrice, 2) }} {{ $currency }}</span>
                     @if($hasDiscount)
                         <span class="text-lg text-gray-400 line-through">{{ number_format((float) $product->price, 2) }} {{ $currency }}</span>
@@ -575,6 +655,655 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         selects.forEach(sel => { sel.value = attrs[sel.dataset.attrName] || ''; });
     }));
 })();
+@if($canEdit)
+(function() {
+    const page = document.getElementById('product-page');
+    if (!page) return;
+    const productId = page.dataset.productId;
+    const quickUpdateUrl = page.dataset.quickUpdateUrl;
+    const setPrimaryUrl = page.dataset.setPrimaryUrl;
+    const currency = page.dataset.currency || 'RSD';
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    var fieldLabels = {
+        name: {!! json_encode(__('catalog::catalog.field_name', [], 'Name')) !!},
+        price: {!! json_encode(__('catalog::catalog.price', [], 'Price')) !!},
+        image: {!! json_encode(__('catalog::catalog.image', [], 'Image')) !!},
+        short_description: {!! json_encode(__('catalog::catalog.short_description', [], 'Short description')) !!},
+        description: {!! json_encode(__('catalog::catalog.description', [], 'Description')) !!},
+        meta_title: {!! json_encode(__('catalog::catalog.meta_title', [], 'Meta title')) !!},
+        meta_description: {!! json_encode(__('catalog::catalog.meta_description', [], 'Meta description')) !!}
+    };
+    var editDescs = {
+        name: {!! json_encode(__('catalog::catalog.edit_name_desc', [], 'Product name shown on the page')) !!},
+        price: {!! json_encode(__('catalog::catalog.edit_price_desc', [], 'Regular price and optional special price')) !!},
+        image: {!! json_encode(__('catalog::catalog.edit_image_desc', [], 'Main product image')) !!},
+        short_description: {!! json_encode(__('catalog::catalog.edit_short_desc_desc', [], 'Brief summary below the price')) !!},
+        description: {!! json_encode(__('catalog::catalog.edit_desc_desc', [], 'Full product description with HTML')) !!},
+        meta_title: {!! json_encode(__('catalog::catalog.edit_meta_title_desc', [], 'SEO title for search engines')) !!},
+        meta_description: {!! json_encode(__('catalog::catalog.edit_meta_desc_desc', [], 'SEO description for search engines')) !!}
+    };
+    var confirmMsg = {!! json_encode(__('catalog::catalog.confirm_edit', [], 'Do you want to edit this field?')) !!};
+
+    function toast(msg, isError) {
+        var existing = document.getElementById('sf-toast-root');
+        if (!existing) {
+            existing = document.createElement('div');
+            existing.id = 'sf-toast-root';
+            existing.style.cssText = 'position:fixed;bottom:1.5rem;right:1.5rem;z-index:99999;pointer-events:none;';
+            document.body.appendChild(existing);
+        }
+        existing.innerHTML = '';
+        var el = document.createElement('div');
+        el.className = 'sf-toast ' + (isError ? 'error' : 'success');
+        el.textContent = msg;
+        existing.appendChild(el);
+        setTimeout(function() { if (el.parentNode) el.remove(); }, 3500);
+    }
+
+    function confirmEdit(field) {
+        var label = fieldLabels[field] || field;
+        var desc = editDescs[field] || '';
+        var msg = confirmMsg + '\n\n' + label;
+        if (desc) msg += '\n\n' + desc;
+        return confirm(msg);
+    }
+
+    function quickUpdate(data) {
+        return fetch(quickUpdateUrl, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify(data)
+        }).then(r => r.json()).then(res => {
+            if (!res.success) throw new Error(res.message || 'Error');
+            return res;
+        }).catch(err => { throw err; });
+    }
+
+    function setPrimaryImage(mediaId) {
+        return fetch(setPrimaryUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ media_id: mediaId })
+        }).then(r => r.json()).then(res => {
+            if (!res.success) throw new Error(res.message || 'Error');
+            return res;
+        }).catch(err => { throw err; });
+    }
+
+    function openDrawer() {
+        var overlay = document.getElementById('sf-admin-drawer-overlay');
+        overlay.classList.remove('invisible', 'pointer-events-none', 'opacity-0');
+        overlay.classList.add('opacity-100');
+        overlay.dataset.open = 'true';
+        document.getElementById('sf-admin-drawer').classList.remove('translate-x-full');
+        document.body.style.overflow = 'hidden';
+        showTab('general');
+    }
+    function closeDrawer() {
+        var overlay = document.getElementById('sf-admin-drawer-overlay');
+        overlay.classList.add('invisible', 'pointer-events-none');
+        overlay.classList.remove('opacity-100');
+        overlay.classList.add('opacity-0');
+        overlay.dataset.open = 'false';
+        document.getElementById('sf-admin-drawer').classList.add('translate-x-full');
+        document.body.style.overflow = '';
+    }
+    function updateSeoCounts() {
+        var title = (document.getElementById('sf-drawer-meta-title')?.value || '').length;
+        var desc = (document.getElementById('sf-drawer-meta-description')?.value || '').length;
+        var titleEl = document.getElementById('sf-meta-title-count');
+        var descEl = document.getElementById('sf-meta-desc-count');
+        if (titleEl) {
+            titleEl.textContent = title + ' / 60';
+            titleEl.className = 'text-xs font-mono tabular-nums ' + (title <= 60 ? 'text-green-600' : title <= 70 ? 'text-amber-600' : 'text-red-600');
+        }
+        if (descEl) {
+            descEl.textContent = desc + ' / 160';
+            descEl.className = 'text-xs font-mono tabular-nums ' + (desc <= 160 ? 'text-green-600' : desc <= 320 ? 'text-amber-600' : 'text-red-600');
+        }
+    }
+    var drawerRoutes = {!! json_encode($drawerRoutes ?? []) !!};
+    var sfSelectedRelated = {!! json_encode($product->relatedProducts->map(fn($p) => ['id' => $p->id, 'name' => $p->getName(), 'sku' => $p->sku])->toArray()) !!};
+
+    function showTab(tabId) {
+        document.querySelectorAll('.sf-drawer-tab').forEach(function(t) { t.dataset.active = t.dataset.tab === tabId ? 'true' : 'false'; });
+        document.querySelectorAll('.sf-tab-pane').forEach(function(p) { p.classList.toggle('hidden', p.id !== 'sf-tab-' + tabId); });
+        if (tabId === 'seo') updateSeoCounts();
+        if (tabId === 'content' && !window.sfDrawerContentInited) {
+            window.sfDrawerContentInited = true;
+            initDrawerEditors();
+        }
+        if (tabId === 'general') {
+            if (!window.sfDrawerBrandSelect2Inited) {
+                window.sfDrawerBrandSelect2Inited = true;
+                var brandEl = document.getElementById('sf-drawer-brand');
+                if (brandEl && typeof $ !== 'undefined' && $.fn.select2) {
+                    $(brandEl).select2({
+                        placeholder: {!! json_encode(__('catalog::catalog.select_brand', [], 'Select Brand')) !!},
+                        allowClear: true,
+                        width: '100%',
+                        dropdownParent: $('#sf-admin-drawer')
+                    });
+                }
+            }
+            if (!window.sfDrawerGeneralInited && drawerRoutes && Object.keys(drawerRoutes).length) {
+                window.sfDrawerGeneralInited = true;
+                initDrawerCategories();
+                initDrawerCountry();
+                initDrawerRelated();
+            }
+        }
+    }
+    function uploadImgToEditor(targetId) {
+        return function(files) {
+            var fd = new FormData();
+            fd.append('file', files[0]);
+            fd.append('_token', token);
+            fd.append('collection', 'gallery');
+            fetch('{{ route("media.upload") }}', { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, credentials: 'same-origin' })
+                .then(function(r){ return r.json(); })
+                .then(function(res){
+                    if (res.success && res.media && res.media.url) $(targetId).summernote('insertImage', res.media.url);
+                });
+        };
+    }
+    function initDrawerEditors() {
+        if (typeof $ !== 'undefined' && $.fn.summernote) {
+            var shortEl = document.querySelector('.flex-col .prose-product.prose-sm');
+            var descEl = document.querySelector('.product-detail-tabs .prose-product');
+            var shortHtml = shortEl ? shortEl.innerHTML : '';
+            var descHtml = descEl ? descEl.innerHTML : '';
+            if (!$('#sf-drawer-short-desc').data('summernote')) {
+                $('#sf-drawer-short-desc').summernote({ height: 120, toolbar: [['style',['style']],['font',['bold','italic','underline','clear']],['para',['ul','ol','paragraph']],['table',['table']],['insert',['link','picture']],['view',['codeview']]], callbacks: { onImageUpload: uploadImgToEditor('#sf-drawer-short-desc') } });
+                $('#sf-drawer-short-desc').summernote('code', shortHtml.replace(/<em[^>]*>.*?<\/em>/gi,''));
+            }
+            if (!$('#sf-drawer-desc').data('summernote')) {
+                $('#sf-drawer-desc').summernote({ height: 180, toolbar: [['style',['style']],['font',['bold','italic','underline','clear']],['para',['ul','ol','paragraph']],['table',['table']],['insert',['link','picture']],['view',['codeview']]], callbacks: { onImageUpload: uploadImgToEditor('#sf-drawer-desc') } });
+                $('#sf-drawer-desc').summernote('code', descHtml);
+            }
+        }
+    }
+    var sfCategoryTreeData = [];
+    var sfSelectedCategoryIds = JSON.parse(document.getElementById('sf-drawer-category-ids')?.value || '[]');
+    function initDrawerCategories() {
+        var treeUrl = drawerRoutes.categoriesTree;
+        var input = document.getElementById('sf-drawer-category-input');
+        var dropdown = document.getElementById('sf-drawer-category-dropdown');
+        var treeEl = document.getElementById('sf-drawer-category-tree');
+        var searchEl = document.getElementById('sf-drawer-category-search');
+        var doneBtn = document.getElementById('sf-drawer-category-done');
+        var hidden = document.getElementById('sf-drawer-category-ids');
+        if (!treeUrl || !treeEl) return;
+        function renderCatTree(cats, level, cont) {
+            level = level || 0; cont = cont || treeEl;
+            if (level === 0) cont.innerHTML = '';
+            (cats || []).forEach(function(c) {
+                var hasCh = c.children && c.children.length;
+                var checked = sfSelectedCategoryIds.indexOf(parseInt(c.id, 10)) >= 0;
+                var row = document.createElement('div');
+                row.className = 'flex items-center py-1 cursor-pointer hover:bg-gray-50 rounded px-1';
+                row.style.paddingLeft = (level * 16) + 'px';
+                row.dataset.catId = c.id;
+                row.dataset.catName = c.text || '';
+                row.innerHTML = '<input type="checkbox" class="mr-2 rounded sf-cat-cb" value="' + c.id + '" ' + (checked ? 'checked' : '') + '><span class="text-sm">' + (c.text || '').replace(/</g, '&lt;') + '</span>';
+                cont.appendChild(row);
+                row.querySelector('.sf-cat-cb').addEventListener('change', function() {
+                    var id = parseInt(this.value, 10);
+                    if (this.checked) { if (sfSelectedCategoryIds.indexOf(id) < 0) sfSelectedCategoryIds.push(id); }
+                    else { sfSelectedCategoryIds = sfSelectedCategoryIds.filter(function(x) { return x !== id; }); }
+                    if (hidden) hidden.value = JSON.stringify(sfSelectedCategoryIds);
+                    if (input) input.value = sfSelectedCategoryIds.length ? getCatNames().join(', ') : '';
+                });
+                row.addEventListener('click', function(e) { if (e.target.type !== 'checkbox') row.querySelector('.sf-cat-cb').click(); });
+                if (hasCh) {
+                    var sub = document.createElement('div');
+                    sub.className = 'sf-cat-children';
+                    sub.dataset.parentId = c.id;
+                    cont.appendChild(sub);
+                    renderCatTree(c.children, level + 1, sub);
+                }
+            });
+        }
+        function getCatNames() {
+            var names = [];
+            function walk(cats) { (cats || []).forEach(function(c) { if (sfSelectedCategoryIds.indexOf(parseInt(c.id, 10)) >= 0) names.push(c.text); if (c.children) walk(c.children); }); }
+            walk(sfCategoryTreeData);
+            return names;
+        }
+        fetch(treeUrl).then(function(r) { return r.json(); }).then(function(data) {
+            sfCategoryTreeData = data;
+            renderCatTree(data);
+            if (input) input.value = sfSelectedCategoryIds.length ? getCatNames().join(', ') : '';
+        }).catch(function() { treeEl.innerHTML = '<p class="text-sm text-gray-500">Load failed</p>'; });
+        input?.addEventListener('click', function() {
+            dropdown?.classList.toggle('hidden');
+            if (!dropdown?.classList.contains('hidden')) {
+                var rect = input.getBoundingClientRect();
+                if (dropdown) {
+                    dropdown.style.top = (rect.bottom + 4) + 'px';
+                    dropdown.style.left = rect.left + 'px';
+                    dropdown.style.width = Math.max(rect.width, 200) + 'px';
+                }
+                if (searchEl) searchEl.focus();
+            }
+        });
+        searchEl?.addEventListener('input', function() {
+            var q = (this.value || '').toLowerCase();
+            document.querySelectorAll('#sf-drawer-category-tree [data-cat-id]').forEach(function(el) {
+                var match = (el.dataset.catName || '').toLowerCase().indexOf(q) >= 0;
+                el.style.display = match ? 'flex' : 'none';
+            });
+        });
+        doneBtn?.addEventListener('click', function() { dropdown?.classList.add('hidden'); });
+        document.addEventListener('click', function(e) {
+            if (dropdown && !dropdown.classList.contains('hidden') && !input?.contains(e.target) && !dropdown.contains(e.target))
+                dropdown.classList.add('hidden');
+        });
+    }
+    function initDrawerCountry() {
+        var input = document.getElementById('sf-drawer-country-input');
+        var dropdown = document.getElementById('sf-drawer-country-dropdown');
+        var searchEl = document.getElementById('sf-drawer-country-search');
+        var doneBtn = document.getElementById('sf-drawer-country-done');
+        var items = document.querySelectorAll('.sf-country-item');
+        input?.addEventListener('click', function() {
+            dropdown?.classList.toggle('hidden');
+            if (!dropdown?.classList.contains('hidden')) {
+                var rect = input.getBoundingClientRect();
+                if (dropdown) {
+                    dropdown.style.top = (rect.bottom + 4) + 'px';
+                    dropdown.style.left = rect.left + 'px';
+                    dropdown.style.width = Math.max(rect.width, 200) + 'px';
+                }
+                if (searchEl) searchEl.focus();
+            }
+        });
+        items.forEach(function(el) {
+            el.addEventListener('click', function() {
+                var code = el.dataset.code || '';
+                document.getElementById('sf-drawer-country').value = code;
+                input.value = code ? el.textContent.trim() : '';
+                items.forEach(function(i) { i.classList.remove('bg-teal-50', 'text-teal-700'); });
+                el.classList.add('bg-teal-50', 'text-teal-700');
+                dropdown?.classList.add('hidden');
+            });
+        });
+        searchEl?.addEventListener('input', function() {
+            var q = (this.value || '').toLowerCase();
+            items.forEach(function(el) {
+                var name = (el.textContent || '').toLowerCase();
+                el.style.display = !q || name.indexOf(q) >= 0 ? 'block' : 'none';
+            });
+        });
+        doneBtn?.addEventListener('click', function() { dropdown?.classList.add('hidden'); });
+        document.addEventListener('click', function(e) {
+            if (dropdown && !dropdown.classList.contains('hidden') && !input?.contains(e.target) && !dropdown.contains(e.target))
+                dropdown.classList.add('hidden');
+        });
+    }
+    function initDrawerRelated() {
+        var listEl = document.getElementById('sf-drawer-related-list');
+        var hiddenEl = document.getElementById('sf-drawer-related-ids');
+        var addBtn = document.getElementById('sf-drawer-add-related');
+        var modal = document.getElementById('sf-product-search-modal');
+        var searchInput = document.getElementById('sf-product-search-input');
+        var resultsEl = document.getElementById('sf-product-search-results');
+        var closeBtns = document.querySelectorAll('.sf-product-search-close');
+        function renderRelatedList() {
+            if (!listEl) return;
+            listEl.innerHTML = sfSelectedRelated.map(function(p) {
+                return '<div class="flex justify-between items-center py-2 px-3 bg-gray-50 rounded-lg"><span class="text-sm truncate">' + (p.name || '').replace(/</g, '&lt;') + ' (' + (p.sku || '') + ')</span><button type="button" class="sf-remove-related text-red-600 hover:text-red-700 text-sm" data-id="' + p.id + '">×</button></div>';
+            }).join('');
+            listEl.querySelectorAll('.sf-remove-related').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    sfSelectedRelated = sfSelectedRelated.filter(function(x) { return x.id != btn.dataset.id; });
+                    renderRelatedList();
+                    if (hiddenEl) hiddenEl.value = JSON.stringify(sfSelectedRelated.map(function(x) { return x.id; }));
+                });
+            });
+            if (hiddenEl) hiddenEl.value = JSON.stringify(sfSelectedRelated.map(function(x) { return x.id; }));
+        }
+        renderRelatedList();
+        addBtn?.addEventListener('click', function() {
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            searchInput.value = '';
+            searchInput.focus();
+            fetch(drawerRoutes.productsSearch + '?exclude_id=' + productId).then(function(r) { return r.json(); }).then(function(products) {
+                resultsEl.innerHTML = (products || []).map(function(p) {
+                    if (sfSelectedRelated.some(function(x) { return x.id == p.id; })) return '';
+                    return '<div class="sf-product-result flex justify-between items-center py-2 px-3 rounded hover:bg-gray-50 cursor-pointer" data-id="' + p.id + '" data-name="' + (p.name || '').replace(/"/g, '&quot;') + '" data-sku="' + (p.sku || '').replace(/"/g, '&quot;') + '"><span class="text-sm">' + (p.name || '').replace(/</g, '&lt;') + ' (' + (p.sku || '') + ')</span><span class="text-xs text-teal-600">+</span></div>';
+                }).filter(Boolean).join('');
+                resultsEl.querySelectorAll('.sf-product-result').forEach(function(el) {
+                    el.addEventListener('click', function() {
+                        sfSelectedRelated.push({ id: parseInt(el.dataset.id, 10), name: el.dataset.name || '', sku: el.dataset.sku || '' });
+                        renderRelatedList();
+                        el.remove();
+                    });
+                });
+            }).catch(function() { resultsEl.innerHTML = '<p class="text-sm text-gray-500">Load failed</p>'; });
+        });
+        function doSearch() {
+            var q = searchInput?.value || '';
+            if (!drawerRoutes.productsSearch) return;
+            fetch(drawerRoutes.productsSearch + '?search=' + encodeURIComponent(q) + '&exclude_id=' + productId).then(function(r) { return r.json(); }).then(function(products) {
+                resultsEl.innerHTML = (products || []).map(function(p) {
+                    if (sfSelectedRelated.some(function(x) { return x.id == p.id; })) return '';
+                    return '<div class="sf-product-result flex justify-between items-center py-2 px-3 rounded hover:bg-gray-50 cursor-pointer" data-id="' + p.id + '" data-name="' + (p.name || '').replace(/"/g, '&quot;') + '" data-sku="' + (p.sku || '').replace(/"/g, '&quot;') + '"><span class="text-sm">' + (p.name || '').replace(/</g, '&lt;') + ' (' + (p.sku || '') + ')</span><span class="text-xs text-teal-600">+</span></div>';
+                }).filter(Boolean).join('');
+                resultsEl.querySelectorAll('.sf-product-result').forEach(function(el) {
+                    el.addEventListener('click', function() {
+                        sfSelectedRelated.push({ id: parseInt(el.dataset.id, 10), name: el.dataset.name || '', sku: el.dataset.sku || '' });
+                        renderRelatedList();
+                        el.remove();
+                    });
+                });
+            });
+        }
+        searchInput?.addEventListener('input', function() { doSearch(); });
+        searchInput?.addEventListener('keyup', function(e) { if (e.key === 'Enter') doSearch(); });
+        closeBtns.forEach(function(btn) { btn.addEventListener('click', function() { modal?.classList.add('hidden'); modal?.classList.remove('flex'); }); });
+        modal?.addEventListener('click', function(e) { if (e.target === modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); } });
+    }
+    document.getElementById('sf-admin-drawer-btn')?.addEventListener('click', openDrawer);
+    document.getElementById('sf-drawer-close')?.addEventListener('click', closeDrawer);
+    document.getElementById('sf-drawer-meta-title')?.addEventListener('input', updateSeoCounts);
+    document.getElementById('sf-drawer-meta-description')?.addEventListener('input', updateSeoCounts);
+    document.querySelectorAll('.sf-drawer-tab').forEach(function(t) {
+        t.addEventListener('click', function() { showTab(this.dataset.tab); });
+    });
+    document.querySelectorAll('.sf-accordion').forEach(function(acc) {
+        var btn = acc.querySelector('.sf-accordion-btn');
+        var panel = acc.querySelector('.sf-accordion-panel');
+        if (btn && panel) {
+            btn.addEventListener('click', function() { acc.classList.toggle('open'); });
+        }
+    });
+    document.getElementById('sf-drawer-save-general')?.addEventListener('click', function() {
+        var btn = this;
+        btn.disabled = true;
+        var payload = { name: document.getElementById('sf-drawer-name').value, slug: document.getElementById('sf-drawer-slug').value, brand_id: document.getElementById('sf-drawer-brand')?.value || null, price: parseFloat(document.getElementById('sf-drawer-price').value)||0, special_price: document.getElementById('sf-drawer-special-price').value||null, stock_status: document.getElementById('sf-drawer-stock-status')?.value || 'in_stock' };
+        var catEl = document.getElementById('sf-drawer-category-ids');
+        if (catEl) payload.category_ids = JSON.parse(catEl.value || '[]');
+        var countryEl = document.getElementById('sf-drawer-country');
+        if (countryEl) payload.country_of_manufacture = countryEl.value || null;
+        var relEl = document.getElementById('sf-drawer-related-ids');
+        if (relEl) payload.related_product_ids = JSON.parse(relEl.value || '[]');
+        quickUpdate(payload).then(function() { toast('Saved'); location.reload(); }).catch(function() { toast('Error saving', true); }).finally(function() { btn.disabled = false; });
+    });
+    document.getElementById('sf-drawer-save-content')?.addEventListener('click', function() {
+        var btn = this;
+        btn.disabled = true;
+        var short = ($('#sf-drawer-short-desc').data('summernote') ? $('#sf-drawer-short-desc').summernote('code') : '') || '';
+        var desc = ($('#sf-drawer-desc').data('summernote') ? $('#sf-drawer-desc').summernote('code') : '') || '';
+        quickUpdate({ short_description: short, description: desc }).then(function() { toast('Saved'); location.reload(); }).catch(function() { toast('Error saving', true); }).finally(function() { btn.disabled = false; });
+    });
+    document.getElementById('sf-drawer-save-seo')?.addEventListener('click', function() {
+        var btn = this;
+        btn.disabled = true;
+        quickUpdate({ meta_title: document.getElementById('sf-drawer-meta-title').value, meta_description: document.getElementById('sf-drawer-meta-description').value }).then(function() { toast('SEO saved'); }).catch(function() { toast('Error saving', true); }).finally(function() { btn.disabled = false; });
+    });
+    document.getElementById('sf-drawer-change-image')?.addEventListener('click', function() {
+        window.sfOpenMediaPicker && window.sfOpenMediaPicker();
+    });
+
+    window.sfOpenMediaPicker = function() {
+        const modal = document.getElementById('sf-media-picker-modal');
+        const grid = document.getElementById('sf-media-picker-grid');
+        if (!modal || !grid) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        grid.innerHTML = '<div class="col-span-full text-center py-8 text-gray-500">Loading...</div>';
+        fetch('{{ route("media.picker") }}?page=1&per_page=24&type=image', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(r => r.json())
+            .then(res => {
+                grid.innerHTML = '';
+                (res.data || []).forEach(m => {
+                    const div = document.createElement('button');
+                    div.type = 'button';
+                    div.className = 'block w-full aspect-square rounded-xl overflow-hidden border-2 border-transparent hover:border-teal-500 transition-colors';
+                    div.innerHTML = '<img src="' + (m.thumb_url || m.url) + '" alt="" class="w-full h-full object-cover">';
+                    div.addEventListener('click', function() {
+                        setPrimaryImage(m.id).then(() => {
+                            modal.classList.add('hidden');
+                            modal.classList.remove('flex');
+                            location.reload();
+                        }).catch(() => toast('Error', true));
+                    });
+                    grid.appendChild(div);
+                });
+                if (!(res.data || []).length) grid.innerHTML = '<div class="col-span-full text-center py-8 text-gray-500">No images</div>';
+            })
+            .catch(() => { grid.innerHTML = '<div class="col-span-full text-center py-8 text-red-500">Load failed</div>'; });
+    };
+})();
+@endif
 </script>
 @endpush
+
+@if($canEdit)
+{{-- Admin drawer (right slide-in) --}}
+<div id="sf-admin-drawer-overlay" class="fixed inset-0 z-[9996] bg-black/30 opacity-0 invisible pointer-events-none cursor-pointer transition-opacity duration-300" aria-hidden="true" data-open="false"></div>
+<div id="sf-admin-drawer" class="fixed top-0 right-0 h-full w-full max-w-[50vw] min-w-[420px] bg-white shadow-2xl z-[9997] transform translate-x-full transition-transform duration-300 flex flex-col" aria-hidden="true">
+    <div class="flex-shrink-0 px-4 py-3 border-b border-gray-100 flex justify-between items-center">
+        <h3 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.edit_in_admin', [], 'Edit in Admin') }}</h3>
+        <button type="button" id="sf-drawer-close" class="p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100" aria-label="Close">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+    <a href="{{ route('catalog.products.edit', $product) }}" target="_blank" class="flex-shrink-0 flex items-center gap-2 mx-4 mt-3 px-4 py-2.5 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 font-medium text-sm transition-colors">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        {{ __('catalog::catalog.edit_in_admin', [], 'Edit in Admin') }}
+    </a>
+    <div class="flex-shrink-0 border-b border-gray-100">
+        <div class="flex" role="tablist">
+            <button type="button" class="sf-drawer-tab flex-1 py-3 text-sm font-medium text-gray-500 hover:text-teal-600 border-b-2 border-transparent data-[active]:text-teal-600 data-[active]:border-teal-500" data-tab="general">General</button>
+            <button type="button" class="sf-drawer-tab flex-1 py-3 text-sm font-medium text-gray-500 hover:text-teal-600 border-b-2 border-transparent data-[active]:text-teal-600 data-[active]:border-teal-500" data-tab="content">Content</button>
+            <button type="button" class="sf-drawer-tab flex-1 py-3 text-sm font-medium text-gray-500 hover:text-teal-600 border-b-2 border-transparent data-[active]:text-teal-600 data-[active]:border-teal-500" data-tab="seo">SEO</button>
+        </div>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4">
+        {{-- General --}}
+        <div id="sf-tab-general" class="sf-tab-pane hidden space-y-4">
+            <div class="sf-accordion open border border-gray-200 rounded-xl overflow-hidden">
+                <button type="button" class="sf-accordion-btn w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                    {{ __('catalog::catalog.field_name', [], 'Name') }} & {{ __('catalog::catalog.slug') }}
+                    <svg class="w-4 h-4 transition-transform sf-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="sf-accordion-panel border-t border-gray-200 p-4 space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">{{ __('catalog::catalog.field_name', [], 'Name') }}</label>
+                        <input type="text" id="sf-drawer-name" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" value="{{ e($product->getName()) }}">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">{{ __('catalog::catalog.brand', [], 'Brand') }}</label>
+                        <select id="sf-drawer-brand" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                            <option value="">{{ __('catalog::catalog.select_brand', [], 'Select Brand') }}</option>
+                            @foreach($brands ?? [] as $b)
+                            <option value="{{ $b->id }}" {{ ($product->brand_id ?? 0) == $b->id ? 'selected' : '' }}>{{ e($b->getName()) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">{{ __('catalog::catalog.slug') }}</label>
+                        <input type="text" id="sf-drawer-slug" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono" value="{{ e($product->getSlug()) }}" placeholder="url-slug">
+                    </div>
+                </div>
+            </div>
+            <div class="sf-accordion border border-gray-200 rounded-xl overflow-hidden">
+                <button type="button" class="sf-accordion-btn w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                    {{ __('catalog::catalog.price') }}
+                    <svg class="w-4 h-4 transition-transform sf-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="sf-accordion-panel border-t border-gray-200 p-4 space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">{{ __('catalog::catalog.price') }}</label>
+                        <input type="number" id="sf-drawer-price" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" step="0.01" value="{{ $product->price }}">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">{{ __('catalog::catalog.special_price', [], 'Special price') }}</label>
+                        <input type="number" id="sf-drawer-special-price" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" step="0.01" value="{{ $product->special_price ?? '' }}" placeholder="">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">{{ __('catalog::catalog.stock_status', [], 'Stock status') }}</label>
+                        <select id="sf-drawer-stock-status" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                            <option value="in_stock" {{ ($product->stock_status ?? 'in_stock') === 'in_stock' ? 'selected' : '' }}>{{ __('catalog::catalog.stock_in_stock', [], 'In Stock') }}</option>
+                            <option value="out_of_stock" {{ ($product->stock_status ?? '') === 'out_of_stock' ? 'selected' : '' }}>{{ __('catalog::catalog.stock_out_of_stock', [], 'Out of Stock') }}</option>
+                            <option value="backorder" {{ ($product->stock_status ?? '') === 'backorder' ? 'selected' : '' }}>{{ __('catalog::catalog.stock_backorder', [], 'Backorder') }}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="sf-accordion border border-gray-200 rounded-xl overflow-hidden">
+                <button type="button" class="sf-accordion-btn w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                    {{ __('catalog::catalog.image', [], 'Images') }}
+                    <svg class="w-4 h-4 transition-transform sf-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="sf-accordion-panel border-t border-gray-200 p-4 space-y-3">
+                    @php $productImages = $product->getMedia('images'); @endphp
+                    @if($productImages->isNotEmpty())
+                    <div class="grid grid-cols-4 gap-2">
+                        @foreach($productImages as $m)
+                        <div class="aspect-square rounded-lg overflow-hidden bg-gray-100">
+                            <img src="{{ $m->hasGeneratedConversion('thumb') ? $m->getUrl('thumb') : $m->getUrl() }}" alt="" class="w-full h-full object-cover">
+                        </div>
+                        @endforeach
+                    </div>
+                    @endif
+                    <button type="button" id="sf-drawer-change-image" class="w-full px-4 py-2 border border-teal-500 text-teal-600 rounded-lg text-sm font-medium hover:bg-teal-50">
+                        {{ __('catalog::catalog.change_image', [], 'Change image') }}
+                    </button>
+                </div>
+            </div>
+            @if(!empty($drawerRoutes ?? []))
+            <div class="sf-accordion sf-accordion-dropdown border border-gray-200 rounded-xl overflow-hidden">
+                <button type="button" class="sf-accordion-btn w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                    {{ __('catalog::catalog.categories') }}
+                    <svg class="w-4 h-4 transition-transform sf-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="sf-accordion-panel border-t border-gray-200 p-4 space-y-3">
+                    <div class="relative">
+                        <input type="text" id="sf-drawer-category-input" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm cursor-pointer" placeholder="{{ __('catalog::catalog.search_categories', [], 'Search...') }}" readonly>
+                        <input type="hidden" id="sf-drawer-category-ids" value="{{ json_encode($product->categories->pluck('id')->toArray()) }}">
+                        <div id="sf-drawer-category-dropdown" class="hidden fixed bg-white border border-gray-200 rounded-xl shadow-lg z-[9999] max-h-60 overflow-hidden flex flex-col min-w-[200px]">
+                            <div class="p-2 border-b border-gray-100">
+                                <input type="text" id="sf-drawer-category-search" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm" placeholder="{{ __('catalog::catalog.search_categories', [], 'Search categories...') }}">
+                            </div>
+                            <div id="sf-drawer-category-tree" class="overflow-y-auto p-2 flex-1 max-h-40"></div>
+                            <div class="p-2 border-t border-gray-100"><button type="button" id="sf-drawer-category-done" class="w-full py-1.5 text-sm font-medium text-teal-600 rounded-lg hover:bg-teal-50">{{ __('catalog::catalog.save', [], 'Done') }}</button></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sf-accordion sf-accordion-dropdown border border-gray-200 rounded-xl overflow-hidden">
+                <button type="button" class="sf-accordion-btn w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                    {{ __('catalog::catalog.country_of_manufacture') }}
+                    <svg class="w-4 h-4 transition-transform sf-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="sf-accordion-panel border-t border-gray-200 p-4 space-y-3">
+                    @php $selCountry = $product->country_of_manufacture ?? ''; $selCountryName = ($countries ?? collect())->firstWhere('code', $selCountry)?->name ?? ''; @endphp
+                    <div class="relative">
+                        <input type="text" id="sf-drawer-country-input" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm cursor-pointer" value="{{ e($selCountryName) }}" placeholder="{{ __('catalog::catalog.select_brand', [], 'Select...') }}" readonly>
+                        <input type="hidden" id="sf-drawer-country" value="{{ e($selCountry) }}">
+                        <div id="sf-drawer-country-dropdown" class="hidden fixed bg-white border border-gray-200 rounded-xl shadow-lg z-[9999] max-h-48 overflow-hidden flex flex-col min-w-[200px]">
+                            <div class="p-2 border-b border-gray-100"><input type="text" id="sf-drawer-country-search" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm" placeholder="{{ __('catalog::catalog.search_categories', [], 'Search...') }}"></div>
+                            <div id="sf-drawer-country-list" class="overflow-y-auto p-2 flex-1 max-h-32">
+                                <div class="sf-country-item py-1.5 px-2 rounded cursor-pointer hover:bg-gray-100 {{ $selCountry === '' ? 'bg-teal-50 text-teal-700' : '' }}" data-code="">{{ __('catalog::catalog.select_brand', [], 'None') }}</div>
+                                @foreach($countries ?? [] as $c)
+                                <div class="sf-country-item py-1.5 px-2 rounded cursor-pointer hover:bg-gray-100 {{ $selCountry === $c->code ? 'bg-teal-50 text-teal-700' : '' }}" data-code="{{ e($c->code) }}">{{ e($c->name) }}</div>
+                                @endforeach
+                            </div>
+                            <div class="p-2 border-t border-gray-100"><button type="button" id="sf-drawer-country-done" class="w-full py-1.5 text-sm font-medium text-teal-600 rounded-lg hover:bg-teal-50">{{ __('catalog::catalog.save', [], 'Done') }}</button></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sf-accordion border border-gray-200 rounded-xl overflow-hidden">
+                <button type="button" class="sf-accordion-btn w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                    {{ __('catalog::catalog.related_products') }}
+                    <svg class="w-4 h-4 transition-transform sf-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="sf-accordion-panel border-t border-gray-200 p-4 space-y-3">
+                    <button type="button" id="sf-drawer-add-related" class="w-full px-4 py-2 border border-teal-500 text-teal-600 rounded-lg text-sm font-medium hover:bg-teal-50">
+                        {{ __('catalog::catalog.add_related_products') }}
+                    </button>
+                    <div id="sf-drawer-related-list" class="space-y-2"></div>
+                    <input type="hidden" id="sf-drawer-related-ids" value="{{ json_encode($product->relatedProducts->pluck('id')->toArray()) }}">
+                </div>
+            </div>
+            @endif
+            <button type="button" id="sf-drawer-save-general" class="w-full px-4 py-2.5 bg-teal-500 text-white rounded-xl font-medium text-sm hover:bg-teal-600">{{ __('catalog::catalog.save', [], 'Save') }}</button>
+        </div>
+        {{-- Content --}}
+        <div id="sf-tab-content" class="sf-tab-pane hidden space-y-4">
+            <div class="sf-accordion open border border-gray-200 rounded-xl overflow-hidden">
+                <button type="button" class="sf-accordion-btn w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                    {{ __('catalog::catalog.short_description') }}
+                    <svg class="w-4 h-4 transition-transform sf-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="sf-accordion-panel border-t border-gray-200 p-4">
+                    <div id="sf-drawer-short-desc" class="min-h-[120px] border border-gray-200 rounded-lg"></div>
+                </div>
+            </div>
+            <div class="sf-accordion border border-gray-200 rounded-xl overflow-hidden">
+                <button type="button" class="sf-accordion-btn w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 bg-gray-50 hover:bg-gray-100 flex justify-between items-center">
+                    {{ __('catalog::catalog.description') }}
+                    <svg class="w-4 h-4 transition-transform sf-accordion-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div class="sf-accordion-panel border-t border-gray-200 p-4">
+                    <div id="sf-drawer-desc" class="min-h-[180px] border border-gray-200 rounded-lg"></div>
+                </div>
+            </div>
+            <button type="button" id="sf-drawer-save-content" class="w-full px-4 py-2.5 bg-teal-500 text-white rounded-xl font-medium text-sm hover:bg-teal-600">{{ __('catalog::catalog.save', [], 'Save') }}</button>
+        </div>
+        {{-- SEO --}}
+        <div id="sf-tab-seo" class="sf-tab-pane hidden space-y-4">
+            <div class="space-y-3">
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-medium text-gray-500">{{ __('catalog::catalog.meta_title') }}</label>
+                        <span id="sf-meta-title-count" class="text-xs font-mono tabular-nums text-gray-500">0 / 60</span>
+                    </div>
+                    <input type="text" id="sf-drawer-meta-title" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" value="{{ e($product->getMetaTitle()) }}" maxlength="255">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-medium text-gray-500">{{ __('catalog::catalog.meta_description') }}</label>
+                        <span id="sf-meta-desc-count" class="text-xs font-mono tabular-nums text-gray-500">0 / 160</span>
+                    </div>
+                    <textarea id="sf-drawer-meta-description" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" rows="3" maxlength="500">{{ e($product->getMetaDescription()) }}</textarea>
+                </div>
+            </div>
+            <button type="button" id="sf-drawer-save-seo" class="w-full px-4 py-2.5 bg-teal-500 text-white rounded-xl font-medium text-sm hover:bg-teal-600">{{ __('catalog::catalog.save', [], 'Save') }} SEO</button>
+        </div>
+    </div>
+</div>
+<div id="sf-product-search-modal" class="fixed inset-0 z-[9998] hidden flex items-center justify-center bg-black/60 p-4" aria-hidden="true" role="dialog">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[80vh] overflow-hidden flex flex-col">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.add_related_products') }}</h3>
+            <button type="button" class="sf-product-search-close p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+        </div>
+        <div class="p-4 border-b border-gray-100">
+            <input type="text" id="sf-product-search-input" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="{{ __('catalog::catalog.search_products_placeholder', [], 'Search by name or SKU...') }}">
+        </div>
+        <div id="sf-product-search-results" class="p-4 overflow-y-auto flex-1 space-y-2"></div>
+    </div>
+</div>
+<div id="sf-media-picker-modal" class="fixed inset-0 z-[9998] hidden flex items-center justify-center bg-black/60 p-4" aria-hidden="true" role="dialog">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-gray-900">{{ __('media::media.select_from_gallery') }}</h3>
+            <button type="button" class="p-2 text-gray-500 hover:text-gray-700 rounded-lg hover:bg-gray-100" onclick="document.getElementById('sf-media-picker-modal').classList.add('hidden'); document.getElementById('sf-media-picker-modal').classList.remove('flex');" aria-label="Close">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="p-4 overflow-y-auto flex-1">
+            <div id="sf-media-picker-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-3"></div>
+        </div>
+    </div>
+</div>
+@endif
 @endsection

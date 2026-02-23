@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\Brand;
+use Modules\Core\App\Entities\Country;
 
 class StorefrontProductController extends Controller
 {
@@ -53,9 +55,21 @@ class StorefrontProductController extends Controller
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
             ->get();
 
+        $canEdit = auth()->check();
+        $brands = $canEdit ? Brand::where('status', 'active')->orderBy('name')->get() : collect();
+        $countries = $canEdit && class_exists(Country::class) ? Country::active()->sorted()->get() : collect();
+        $drawerRoutes = $canEdit ? [
+            'categoriesTree' => route('catalog.categories.tree'),
+            'productsSearch' => route('catalog.products.search'),
+        ] : [];
+
         return view('product', [
             'product' => $product,
             'relatedProducts' => $relatedProducts,
+            'canEdit' => $canEdit,
+            'brands' => $brands,
+            'countries' => $countries,
+            'drawerRoutes' => $drawerRoutes,
         ]);
     }
 }
