@@ -9,6 +9,7 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductVariant;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Category;
@@ -57,6 +58,9 @@ class ProductController extends Controller
     protected function buildProductsQuery(Request $request)
     {
         $query = Product::query()->with(['brand', 'categories', 'stores', 'supplier']);
+
+        // Magento-style: show only parent products (hide variant children)
+        $query->whereNull('parent_id');
 
         // ID range filter
         $idFrom = $request->input('id_from', '');
@@ -191,9 +195,9 @@ class ProductController extends Controller
             ['key' => 'type', 'label' => 'Type', 'visible' => true],
             ['key' => 'sku', 'label' => 'SKU', 'visible' => true],
             ['key' => 'brand', 'label' => 'Brand', 'visible' => true],
+            ['key' => 'categories', 'label' => 'Categories', 'visible' => true],
             ['key' => 'price', 'label' => 'Price', 'visible' => true],
             ['key' => 'quantity', 'label' => 'Quantity', 'visible' => true],
-            ['key' => 'salable_quantity', 'label' => 'Salable Quantity', 'visible' => true],
             ['key' => 'visibility', 'label' => 'Visibility', 'visible' => true],
             ['key' => 'status', 'label' => 'Enabled', 'visible' => true],
             ['key' => 'source', 'label' => 'Source', 'visible' => true],
@@ -892,7 +896,7 @@ class ProductController extends Controller
     }
 
     /**
-     * Get variants (child products) for a configurable product
+     * Get variants for a configurable product (from product_variants table)
      */
     public function getVariants(Product $product): JsonResponse
     {
@@ -900,11 +904,8 @@ class ProductController extends Controller
             return response()->json(['error' => 'Product is not configurable'], 400);
         }
 
-        $variants = $product->children()
-            ->with(['attributes' => function ($query) use ($product) {
-                $configurableAttrIds = $product->configurableAttributes()->pluck('attributes.id')->toArray();
-                $query->whereIn('attributes.id', $configurableAttrIds);
-            }])
+        $variants = $product->productVariants()
+            ->with('attributes')
             ->get()
             ->map(function ($variant) {
                 $attributes = [];
@@ -919,9 +920,11 @@ class ProductController extends Controller
                     'id' => $variant->id,
                     'sku' => $variant->sku,
                     'price' => $variant->price,
-                    'quantity' => 0, // TODO: Add quantity column to products table or use inventory table
-                    'status' => $variant->status,
+                    'quantity' => 0,
+                    'status' => $variant->enabled ? 'active' : 'draft',
                     'attributes' => $attributes,
+                    'image_url' => $variant->getImageUrl(),
+                    'image_thumb_url' => $variant->getImageUrl('thumb'),
                 ];
             });
 
@@ -960,54 +963,40 @@ class ProductController extends Controller
         try {
             $count = 0;
             foreach ($combinations as $combination) {
-                // Check if variant already exists
-                $existing = $product->children()
-                    ->whereHas('attributes', function ($q) use ($combination) {
-                        foreach ($combination as $attrId => $valueId) {
-                            $q->where('attributes.id', $attrId)
-                              ->where('product_attribute.value', $valueId);
-                        }
-                    })
-                    ->first();
-
-                if ($existing) {
-                    continue; // Skip if variant already exists
-                }
-
-                $variant = Product::create(array_merge(
-                    $product->only(['name','description','short_description','meta_title','meta_description']),
-                    [
-                        'type' => Product::TYPE_SIMPLE,
-                        'parent_id' => $product->id,
-                        'sku' => $product->sku . '-' . uniqid(),
-                        'price' => $product->price,
-                        'enabled' => false,
-                        'brand_id' => $product->brand_id,
-                    ]
-                ));
-                $slug = ($product->getSlug() ?: 'product') . '-' . $variant->id;
-                $variant->update(['slug' => $slug]);
-
-                // Attach attribute values
+                $valueStrings = [];
                 foreach ($combination as $attrId => $valueId) {
                     $attr = $attributes->find($attrId);
                     if ($attr) {
                         $attrValue = $attr->values->find($valueId);
                         if ($attrValue) {
-                            $variant->attributes()->attach($attrId, [
-                                'value' => $attrValue->value,
-                            ]);
+                            $valueStrings[$attrId] = $attrValue->value;
                         }
                     }
                 }
 
-                // Link to configurable product
-                DB::table('product_configurable_links')->insert([
-                    'parent_id' => $product->id,
-                    'child_id' => $variant->id,
-                    'created_at' => now(),
-                    'updated_at' => now(),
+                $q = $product->productVariants();
+                foreach ($valueStrings as $attrId => $val) {
+                    $q->whereHas('attributes', fn ($aq) => $aq
+                        ->where('attributes.id', $attrId)
+                        ->where('product_variant_attribute.value', $val));
+                }
+                $existing = $q->first();
+
+                if ($existing) {
+                    continue;
+                }
+
+                $variant = ProductVariant::create([
+                    'product_id' => $product->id,
+                    'sku' => $product->sku . '-' . uniqid(),
+                    'price' => $product->price,
+                    'vat_rate' => $product->vat_rate ?? 20,
+                    'enabled' => false,
                 ]);
+
+                foreach ($valueStrings as $attrId => $val) {
+                    $variant->attributes()->attach($attrId, ['value' => $val]);
+                }
 
                 $count++;
             }
@@ -1060,72 +1049,53 @@ class ProductController extends Controller
         $price = $request->input('price');
         $status = $request->input('status', 'draft');
         $attributes = $request->input('attributes', []);
-        // TODO: Handle quantity when inventory system is implemented
+        $mediaId = $request->input('media_id') ? (int) $request->input('media_id') : null;
+
+        $priceDecimal = is_numeric($price) ? round((float) $price / 100, 2) : 0;
 
         DB::beginTransaction();
         try {
+            $configurableAttrs = $product->configurableAttributes()->get();
+
             if ($variantId) {
-                // Update existing variant
-                $variant = Product::where('id', $variantId)
-                    ->where('parent_id', $product->id)
+                $variant = ProductVariant::where('id', $variantId)
+                    ->where('product_id', $product->id)
                     ->firstOrFail();
 
                 $variant->update([
                     'sku' => $sku,
-                    'price' => $price,
+                    'price' => $priceDecimal,
                     'enabled' => $status === 'active',
                 ]);
 
-                // Update attributes
                 $variant->attributes()->detach();
-                $configurableAttrs = $product->configurableAttributes()->get();
                 foreach ($attributes as $attrName => $attrValue) {
-                    $attr = $configurableAttrs->first(function ($a) use ($attrName) {
-                        return $a->getName() === $attrName;
-                    });
-
+                    $attr = $configurableAttrs->first(fn ($a) => $a->getName() === $attrName);
                     if ($attr) {
                         $variant->attributes()->attach($attr->id, ['value' => $attrValue]);
                     }
+                }
+                if ($mediaId) {
+                    app(MediaService::class)->attachMediaToModel($variant, $mediaId, 'images');
                 }
             } else {
-                $slugBase = $product->slug;
-                if (!is_array($slugBase)) $slugBase = $product->getSlug() ?: 'product';
-                $variant = Product::create(array_merge(
-                    $product->only(['name','description','short_description','meta_title','meta_description']),
-                    [
-                        'type' => Product::TYPE_SIMPLE,
-                        'parent_id' => $product->id,
-                        'sku' => $sku,
-                        'price' => $price,
-                        'enabled' => $status === 'active',
-                        'brand_id' => $product->brand_id,
-                    ]
-                ));
-                foreach ($slugBase as $loc => $v) {
-                    $slugBase[$loc] = ($v ?: 'product') . '-' . $variant->id;
-                }
-                $variant->update(['slug' => $slugBase]);
+                $variant = ProductVariant::create([
+                    'product_id' => $product->id,
+                    'sku' => $sku,
+                    'price' => $priceDecimal,
+                    'vat_rate' => $product->vat_rate ?? 20,
+                    'enabled' => $status === 'active',
+                ]);
 
-                // Attach attributes
-                $configurableAttrs = $product->configurableAttributes()->get();
                 foreach ($attributes as $attrName => $attrValue) {
-                    $attr = $configurableAttrs->first(function ($a) use ($attrName) {
-                        return $a->getName() === $attrName;
-                    });
-
+                    $attr = $configurableAttrs->first(fn ($a) => $a->getName() === $attrName);
                     if ($attr) {
                         $variant->attributes()->attach($attr->id, ['value' => $attrValue]);
                     }
                 }
-
-                // Link to configurable product
-                DB::table('product_configurable_links')->insert([
-                    'parent_id' => $product->id,
-                    'child_id' => $variant->id,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                if ($mediaId) {
+                    app(MediaService::class)->attachMediaToModel($variant, $mediaId, 'images');
+                }
             }
 
             DB::commit();
@@ -1145,18 +1115,10 @@ class ProductController extends Controller
             return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
         }
 
-        $variant = Product::where('id', $variantId)
-            ->where('parent_id', $product->id)
-            ->firstOrFail();
-
-        // Delete configurable link
-        DB::table('product_configurable_links')
-            ->where('parent_id', $product->id)
-            ->where('child_id', $variantId)
+        ProductVariant::where('id', $variantId)
+            ->where('product_id', $product->id)
+            ->firstOrFail()
             ->delete();
-
-        // Delete variant
-        $variant->delete();
 
         return response()->json(['success' => true]);
     }

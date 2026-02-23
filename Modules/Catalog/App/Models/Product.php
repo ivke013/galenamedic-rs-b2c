@@ -9,13 +9,16 @@ use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 /**
  * Product Model
- * 
+ *
  * ARHITEKTONSKI PRINCIPI:
  * - Translatable content (JSON strukture po jeziku)
  * - MediaLibrary ready (spatie/laravel-medialibrary)
  * - ActivityLog ready (spatie/laravel-activitylog)
  * - Integracija sa MoneyService za cene
- * 
+ *
+ * Opis: description i short_description u bazi su MEDIUMTEXT i prihvataju HTML.
+ * Na storefrontu prikazuj sa {!! $product->getDescription() !!} da se HTML renderuje.
+ *
  * @package Modules\Catalog\App\Models
  */
 class Product extends Model implements HasMedia
@@ -191,12 +194,23 @@ class Product extends Model implements HasMedia
 
     /**
      * Get child products relationship (for configurable/grouped/bundle)
-     * 
+     * Legacy: variants stored as product rows.
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function children()
     {
         return $this->hasMany(Product::class, 'parent_id');
+    }
+
+    /**
+     * Get product variants (from product_variants table)
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function productVariants()
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('position');
     }
 
     /**
@@ -435,14 +449,37 @@ class Product extends Model implements HasMedia
         return $this->slug;
     }
 
+    /**
+     * Ispravi UTF-8 mojibake (tekst upisan kao Latin-1/Windows-1250 pa sačuvan kao UTF-8).
+     * Zamjenjuje samo poznate mojibake uzorke da ne pokvari ispravan tekst.
+     */
+    protected static function fixUtf8Mojibake(?string $str): ?string
+    {
+        if ($str === null || $str === '') {
+            return $str;
+        }
+        if (!mb_check_encoding($str, 'UTF-8')) {
+            return $str;
+        }
+        $map = [
+            'Å¾' => 'ž', 'Å¡' => 'š',
+            'Ä‡' => 'ć', 'Ä†' => 'Ć', 'Ä' => 'č', 'Ä' => 'Č',
+            'Ã' => 'đ', 'Ã' => 'Đ',
+        ];
+        foreach ($map as $bad => $good) {
+            $str = str_replace($bad, $good, $str);
+        }
+        return $str;
+    }
+
     public function getDescription(): ?string
     {
-        return $this->description;
+        return static::fixUtf8Mojibake($this->description);
     }
 
     public function getShortDescription(): ?string
     {
-        return $this->short_description;
+        return static::fixUtf8Mojibake($this->short_description);
     }
 
     public function getMetaTitle(): ?string
@@ -452,7 +489,8 @@ class Product extends Model implements HasMedia
 
     public function getMetaDescription(): ?string
     {
-        return $this->meta_description ?: $this->description;
+        $desc = $this->meta_description ?: $this->description;
+        return static::fixUtf8Mojibake($desc);
     }
 
     public function getSeoData(): array

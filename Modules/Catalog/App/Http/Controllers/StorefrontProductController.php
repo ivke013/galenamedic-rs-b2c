@@ -20,11 +20,33 @@ class StorefrontProductController extends Controller
         }
 
         $product = Product::query()
-            ->with('brand')
+            ->with(['brand', 'configurableAttributes.values', 'parent', 'media'])
             ->where('id', $productId)
             ->where('enabled', true)
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
             ->firstOrFail();
+
+        // If this is a variant (child) of a configurable product, show the parent page
+        if ($product->parent_id && $product->parent && $product->parent->type === Product::TYPE_CONFIGURABLE) {
+            $parent = $product->parent;
+            if ($parent->enabled && $parent->stores()->where('stores.id', $store->id)->exists()) {
+                $product = Product::query()
+                    ->with(['brand', 'configurableAttributes.values', 'parent', 'media'])
+                    ->where('id', $parent->id)
+                    ->where('enabled', true)
+                    ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
+                    ->firstOrFail();
+            }
+        }
+
+        if ($product->isConfigurable()) {
+            $variants = $product->productVariants()
+                ->where('enabled', true)
+                ->with(['attributes', 'media'])
+                ->orderBy('position')
+                ->get();
+            $product->setRelation('configurableChildren', $variants);
+        }
 
         $relatedProducts = $product->relatedProducts()
             ->where('products.enabled', true)

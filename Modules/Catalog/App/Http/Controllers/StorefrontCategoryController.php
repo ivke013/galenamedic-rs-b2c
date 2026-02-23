@@ -101,7 +101,7 @@ class StorefrontCategoryController extends Controller
         $displayMode = $pivot->display_mode ?? Category::DISPLAY_PRODUCTS_AND_PAGE;
         
         // Get sort from query parameter or use default (newest first)
-        $sortBy = $request->query('sort', $pivot->sort_by ?? Category::SORT_NEWEST);
+        $sortBy = $request->query('sort', Category::SORT_NEWEST);
         $perPage = (int) $request->query('per_page', 12);
 
         $products = collect();
@@ -151,7 +151,7 @@ class StorefrontCategoryController extends Controller
             } else {
                 match ($sortBy) {
                     Category::SORT_PRICE => $q->orderBy('products.price', $sortDirection === 'desc' ? 'desc' : 'asc'),
-                    Category::SORT_NEWEST => $q->orderByDesc('products.created_at'),
+                    Category::SORT_NEWEST => $q->orderByRaw('(products.created_at IS NULL) DESC')->orderByDesc('products.created_at')->orderByDesc('products.id'),
                     Category::SORT_NAME => $q->orderBy('products.name', $sortDirection === 'desc' ? 'desc' : 'asc'),
                     default => $q->orderBy('products.id'),
                 };

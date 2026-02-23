@@ -190,19 +190,20 @@ class MediaController extends Controller
     {
         $validated = $request->validate([
             'media_id' => 'required|integer|exists:media,id',
-            'model_type' => 'required|string|in:category,brand,product',
+            'model_type' => 'required|string|in:category,brand,product,product_variant',
             'model_id' => 'required|integer',
             'collection' => 'nullable|string|max:50',
         ]);
 
         $modelType = $validated['model_type'];
         $modelId = (int) $validated['model_id'];
-        $collection = $validated['collection'] ?? 'image';
+        $collection = $validated['collection'] ?? ($modelType === 'product_variant' ? 'images' : 'image');
 
         $model = match ($modelType) {
             'category' => \Modules\Catalog\App\Models\Category::find($modelId),
             'brand' => \Modules\Catalog\App\Models\Brand::find($modelId),
             'product' => \Modules\Catalog\App\Models\Product::find($modelId),
+            'product_variant' => \Modules\Catalog\App\Models\ProductVariant::find($modelId),
             default => null,
         };
 
@@ -211,7 +212,9 @@ class MediaController extends Controller
         }
 
         if ($model->getMedia($collection)->isNotEmpty()) {
-            if ($model instanceof \Modules\Catalog\App\Models\Category || $model instanceof \Modules\Catalog\App\Models\Brand) {
+            if ($model instanceof \Modules\Catalog\App\Models\Category
+                || $model instanceof \Modules\Catalog\App\Models\Brand
+                || $model instanceof \Modules\Catalog\App\Models\ProductVariant) {
                 $model->clearMediaCollection($collection);
             }
         }

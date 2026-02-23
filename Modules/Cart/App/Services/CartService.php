@@ -56,27 +56,26 @@ class CartService
 
     /**
      * Add item to cart
-     * 
-     * @param int $productId Product ID
+     *
+     * @param int $productId Product ID (parent for configurable)
      * @param int $quantity Quantity
      * @param int $price Price in smallest unit
      * @param int $vatRate VAT rate in percentage
+     * @param int|null $productVariantId Product variant ID (for configurable)
      * @return array Updated cart
      */
-    public function addItem(int $productId, int $quantity, int $price, int $vatRate = 0): array
+    public function addItem(int $productId, int $quantity, int $price, int $vatRate = 0, ?int $productVariantId = null): array
     {
         $cart = $this->getCart();
 
-        // Check if item already exists
-        $itemKey = $this->findItemKey($cart, $productId);
+        $itemKey = $this->findItemKey($cart, $productId, $productVariantId);
 
         if ($itemKey !== null) {
-            // Update quantity
             $cart[$itemKey]['quantity'] += $quantity;
         } else {
-            // Add new item
             $cart[] = [
                 'product_id' => $productId,
+                'product_variant_id' => $productVariantId,
                 'quantity' => $quantity,
                 'price' => $price,
                 'vat_rate' => $vatRate,
@@ -93,18 +92,19 @@ class CartService
 
     /**
      * Remove item from cart
-     * 
+     *
      * @param int $productId Product ID
+     * @param int|null $productVariantId Product variant ID
      * @return array Updated cart
      */
-    public function removeItem(int $productId): array
+    public function removeItem(int $productId, ?int $productVariantId = null): array
     {
         $cart = $this->getCart();
-        $itemKey = $this->findItemKey($cart, $productId);
+        $itemKey = $this->findItemKey($cart, $productId, $productVariantId);
 
         if ($itemKey !== null) {
             unset($cart[$itemKey]);
-            $cart = array_values($cart); // Reindex array
+            $cart = array_values($cart);
             $this->saveCart($cart);
 
             event(new CartItemRemoved($productId));
@@ -116,19 +116,20 @@ class CartService
 
     /**
      * Update item quantity
-     * 
+     *
      * @param int $productId Product ID
      * @param int $quantity New quantity
+     * @param int|null $productVariantId Product variant ID
      * @return array Updated cart
      */
-    public function updateQuantity(int $productId, int $quantity): array
+    public function updateQuantity(int $productId, int $quantity, ?int $productVariantId = null): array
     {
         $cart = $this->getCart();
-        $itemKey = $this->findItemKey($cart, $productId);
+        $itemKey = $this->findItemKey($cart, $productId, $productVariantId);
 
         if ($itemKey !== null) {
             if ($quantity <= 0) {
-                return $this->removeItem($productId);
+                return $this->removeItem($productId, $productVariantId);
             }
 
             $cart[$itemKey]['quantity'] = $quantity;
@@ -218,15 +219,18 @@ class CartService
 
     /**
      * Find item key in cart array
-     * 
+     *
      * @param array $cart Cart array
      * @param int $productId Product ID
+     * @param int|null $productVariantId Product variant ID
      * @return int|null Item key or null if not found
      */
-    protected function findItemKey(array $cart, int $productId): ?int
+    protected function findItemKey(array $cart, int $productId, ?int $productVariantId = null): ?int
     {
         foreach ($cart as $key => $item) {
-            if ($item['product_id'] === $productId) {
+            $matchProduct = (int) ($item['product_id'] ?? 0) === $productId;
+            $matchVariant = ($item['product_variant_id'] ?? null) == $productVariantId;
+            if ($matchProduct && $matchVariant) {
                 return $key;
             }
         }

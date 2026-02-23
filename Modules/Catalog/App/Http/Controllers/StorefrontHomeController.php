@@ -22,11 +22,21 @@ class StorefrontHomeController extends Controller
             abort(404);
         }
 
-        // Get featured products for carousel (latest 5 enabled products)
+        // Featured products for hero carousel (latest 5, for this store)
         $featuredProducts = Product::query()
             ->where('enabled', true)
+            ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
             ->orderByDesc('created_at')
             ->limit(5)
+            ->get();
+
+        // Latest products for product section (8 products - parent products only)
+        $latestProducts = Product::query()
+            ->where('enabled', true)
+            ->whereNull('parent_id')
+            ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
+            ->orderByDesc('created_at')
+            ->limit(8)
             ->get();
 
         // Get root category and its children for display
@@ -57,6 +67,7 @@ class StorefrontHomeController extends Controller
 
         return view('home', [
             'featuredProducts' => $featuredProducts,
+            'latestProducts' => $latestProducts,
             'featuredCategories' => $featuredCategories,
             'brands' => $brands,
         ]);
