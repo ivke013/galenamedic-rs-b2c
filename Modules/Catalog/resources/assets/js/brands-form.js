@@ -110,6 +110,16 @@
             window.$('#brand-description').summernote({ height: 200, toolbar: [['style',['bold','italic','underline']],['para',['ul','ol']],['insert',['link']]] });
         }
 
+        var supplierEl = document.getElementById('brand-supplier-id');
+        if (supplierEl && typeof window.$ !== 'undefined' && window.$.fn && window.$.fn.select2) {
+            window.$(supplierEl).select2({
+                placeholder: (Config.messages && Config.messages.selectSupplier) || '— Select supplier —',
+                allowClear: true,
+                width: '100%',
+                minimumResultsForSearch: 0
+            });
+        }
+
         var zone = document.getElementById('brand-logo-zone');
         var input = document.getElementById('brand-logo-input');
         var preview = document.getElementById('brand-logo-preview');
