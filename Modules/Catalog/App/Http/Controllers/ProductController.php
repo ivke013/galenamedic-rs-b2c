@@ -58,6 +58,9 @@ class ProductController extends Controller
     {
         $query = Product::query()->with(['brand', 'categories', 'stores']);
 
+        // Magento-style: show only parent products (hide variant children)
+        $query->whereNull('parent_id');
+
         // ID range filter
         $idFrom = $request->input('id_from', '');
         if ($idFrom !== '') {
