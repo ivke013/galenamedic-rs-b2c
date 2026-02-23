@@ -30,6 +30,7 @@
         'mediaUpload' => route('media.upload'),
         'categoriesStore' => route('catalog.categories.store'),
         'brandsStore' => route('catalog.brands.store'),
+        'videoOembed' => route('catalog.products.video-oembed'),
     ],
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}
 </script>

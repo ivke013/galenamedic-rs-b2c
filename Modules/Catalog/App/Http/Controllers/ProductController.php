@@ -9,6 +9,7 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductVideo;
 use Modules\Catalog\App\Models\ProductVariant;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Modules\Catalog\App\Models\Brand;
@@ -472,6 +473,8 @@ class ProductController extends Controller
                 }
             }
 
+            $this->syncProductVideos($product, $request->input('product_videos', []));
+
             if ($request->expectsJson()) {
                 $saveAction = $request->input('save_action', 'save');
                 
@@ -638,6 +641,8 @@ class ProductController extends Controller
                     $image->save();
                 }
             }
+
+            $this->syncProductVideos($product, $request->input('product_videos', []));
 
             if ($request->expectsJson()) {
                 $saveAction = $request->input('save_action', 'save');
@@ -1235,6 +1240,58 @@ class ProductController extends Controller
     }
 
     /**
+     * Fetch video oEmbed info (YouTube/Vimeo) for product form
+     */
+    public function videoOembed(Request $request): JsonResponse
+    {
+        $url = trim((string) $request->query('url', ''));
+        if (!$url) {
+            return response()->json(['success' => false, 'message' => 'URL is required'], 400);
+        }
+
+        $oembedUrl = null;
+        if (preg_match('#(?:youtube\.com/watch\?v=|youtu\.be/)([a-zA-Z0-9_-]+)#', $url, $m)) {
+            $oembedUrl = 'https://www.youtube.com/oembed?url=' . urlencode($url) . '&format=json';
+        } elseif (preg_match('#vimeo\.com/(?:video/)?(\d+)#', $url, $m)) {
+            $oembedUrl = 'https://vimeo.com/api/oembed.json?url=' . urlencode($url);
+        }
+
+        if (!$oembedUrl) {
+            return response()->json(['success' => false, 'message' => 'Unsupported video URL (YouTube or Vimeo only)'], 400);
+        }
+
+        try {
+            $client = new \GuzzleHttp\Client(['timeout' => 10]);
+            $response = $client->get($oembedUrl);
+            $data = json_decode((string) $response->getBody(), true);
+            if (!$data) {
+                return response()->json(['success' => false, 'message' => 'Invalid oEmbed response'], 400);
+            }
+
+            $embedUrl = null;
+            if (!empty($data['html'])) {
+                if (preg_match('#src=["\']([^"\']+)["\']#', $data['html'], $src)) {
+                    $embedUrl = $src[1];
+                }
+            }
+            if (!$embedUrl && !empty($data['thumbnail_url'])) {
+                $embedUrl = str_replace('/maxresdefault', '/hqdefault', $data['thumbnail_url'] ?? '');
+            }
+
+            return response()->json([
+                'success' => true,
+                'title' => $data['title'] ?? '',
+                'author_name' => $data['author_name'] ?? '',
+                'thumbnail_url' => $data['thumbnail_url'] ?? null,
+                'html' => $data['html'] ?? null,
+                'embed_url' => $embedUrl,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Could not fetch video info: ' . $e->getMessage()], 400);
+        }
+    }
+
+    /**
      * Search products for modals
      */
     public function search(Request $request): JsonResponse
@@ -1386,5 +1443,27 @@ class ProductController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Sync product videos from request (delete old, create new).
+     */
+    protected function syncProductVideos(Product $product, array $videos): void
+    {
+        $product->videos()->delete();
+
+        $videos = array_values(array_filter($videos, function ($v) {
+            return !empty($v['url'] ?? '');
+        }));
+
+        foreach ($videos as $position => $item) {
+            ProductVideo::create([
+                'product_id' => $product->id,
+                'url' => $item['url'] ?? '',
+                'title' => $item['title'] ?? null,
+                'description' => $item['description'] ?? null,
+                'position' => (int) ($item['position'] ?? $position),
+            ]);
+        }
     }
 }
