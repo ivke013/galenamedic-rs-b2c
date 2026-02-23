@@ -18,19 +18,7 @@
                     <div class="form-group row">
                         <label for="description" class="col-3">Description</label>
                         <div class="col-9">
-                            <div class="rich-editor-wrapper">
-                                <div class="editor-mode-tabs mb-2">
-                                    <button type="button" class="btn btn-sm btn-light-primary editor-tab active" data-mode="visual" data-target="description">Visual</button>
-                                    <button type="button" class="btn btn-sm btn-light editor-tab" data-mode="html" data-target="description">HTML</button>
-                                </div>
-                                <div id="description-visual-wrap">
-                                    <div id="description-editor" style="min-height: 250px;"></div>
-                                </div>
-                                <div id="description-html-wrap" class="d-none">
-                                    <textarea id="description-html-source" class="form-control font-monospace" rows="12" placeholder="Paste or edit HTML here (tables, etc.)">{{ $descriptionValue }}</textarea>
-                                </div>
-                            </div>
-                            <textarea id="description" name="description" style="display: none;">{{ $descriptionValue }}</textarea>
+                            <textarea id="description" name="description" class="product-summernote" rows="12">{{ $descriptionValue }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -40,19 +28,7 @@
                     <div class="form-group row">
                         <label for="short_description" class="col-3">Short Description</label>
                         <div class="col-9">
-                            <div class="rich-editor-wrapper">
-                                <div class="editor-mode-tabs mb-2">
-                                    <button type="button" class="btn btn-sm btn-light-primary editor-tab active" data-mode="visual" data-target="short_description">Visual</button>
-                                    <button type="button" class="btn btn-sm btn-light editor-tab" data-mode="html" data-target="short_description">HTML</button>
-                                </div>
-                                <div id="short-description-visual-wrap">
-                                    <div id="short-description-editor" style="min-height: 150px;"></div>
-                                </div>
-                                <div id="short-description-html-wrap" class="d-none">
-                                    <textarea id="short-description-html-source" class="form-control font-monospace" rows="6" placeholder="Paste or edit HTML here">{{ $shortDescriptionValue }}</textarea>
-                                </div>
-                            </div>
-                            <textarea id="short_description" name="short_description" style="display: none;">{{ $shortDescriptionValue }}</textarea>
+                            <textarea id="short_description" name="short_description" class="product-summernote-short" rows="6">{{ $shortDescriptionValue }}</textarea>
                         </div>
                     </div>
                 </div>

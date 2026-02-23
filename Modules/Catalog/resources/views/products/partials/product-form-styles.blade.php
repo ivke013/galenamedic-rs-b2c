@@ -261,11 +261,9 @@ button.primary:hover { background-color: #d04a02 !important; border-color: #d04a
 #contentSection .description-editor-row,
 #contentSection .short-description-editor-row { display: flex !important; flex-wrap: wrap; width: 100%; margin-left: 0; margin-right: 0; }
 #contentSection .description-editor-row { margin-bottom: 1rem; }
-#contentSection .ql-container { height: auto !important; min-height: 200px; }
-#contentSection .ql-editor { height: auto !important; min-height: 200px; }
-#contentSection .short-description-editor-row .ql-container,
-#contentSection .short-description-editor-row .ql-editor { min-height: 120px; }
-#contentSection .rich-editor-wrapper, #contentSection .ql-toolbar, #contentSection .ql-container, #contentSection .ql-editor { overflow: visible !important; }
+#contentSection .note-editor, #contentSection .note-editing-area { min-height: 250px !important; }
+#contentSection .short-description-editor-row .note-editor,
+#contentSection .short-description-editor-row .note-editing-area { min-height: 120px !important; }
 #contentSection .ql-toolbar.ql-snow { flex-wrap: wrap; white-space: normal; }
 #contentSection .form-group.row > .col-9 { min-width: 20rem; }
 #contentSection .description-editor-row + .short-description-editor-row { margin-top: 3rem !important; padding-top: 0 !important; border: none !important; }

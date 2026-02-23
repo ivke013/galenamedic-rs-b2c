@@ -1,9 +1,9 @@
 /**
  * Catalog Module - Product Form
  * =============================
- * Product create/edit form: SKU/slug auto-fill, Quill editors, category tree,
+ * Product create/edit form: SKU/slug auto-fill, Summernote editors, category tree,
  * image upload, product selection modals, AJAX submit.
- * Requires: jQuery, Quill, Bootstrap, SweetAlert2 (optional)
+ * Requires: jQuery, Summernote, Bootstrap, SweetAlert2 (optional)
  * Config: #product-form-config script (JSON) or window.__PRODUCT_FORM_CONFIG__
  */
 (function() {
@@ -26,30 +26,23 @@
     var categoryIds = cfg.categoryIds || [];
     var productId = cfg.productId || null;
 
-    var descriptionQuill = null;
-    var shortDescriptionQuill = null;
     var currentProductSelectionType = null;
     var selectedCategoryIds = categoryIds;
     var categoryTreeData = [];
 
     var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || (document.querySelector('input[name="_token"]') || {}).value || '';
 
-    var FULL_QUILL_TOOLBAR = [
-        [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-        ['bold', 'italic', 'underline', 'strike'],
-        ['blockquote', 'code-block'],
-        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-        [{ 'indent': '-1'}, { 'indent': '+1' }],
-        ['link', 'image'],
-        ['clean']
+    var SUMMERNOTE_TOOLBAR_FULL = [
+        ['style', ['style', 'bold', 'italic', 'underline', 'clear']],
+        ['para', ['ul', 'ol', 'paragraph']],
+        ['insert', ['link', 'picture']],
+        ['view', ['codeview']]
     ];
-    var SHORT_QUILL_TOOLBAR = [
-        [{ 'header': [1, 2, 3, false] }],
-        ['bold', 'italic', 'underline'],
-        ['blockquote', 'code-block'],
-        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-        ['link'],
-        ['clean']
+    var SUMMERNOTE_TOOLBAR_SHORT = [
+        ['style', ['bold', 'italic', 'underline', 'clear']],
+        ['para', ['ul', 'ol', 'paragraph']],
+        ['insert', ['link', 'picture']],
+        ['view', ['codeview']]
     ];
     var SEO_LIMITS = { metaTitle: { optimal: 60, max: 70 }, metaDescription: { optimal: 160, max: 320 } };
 
@@ -62,7 +55,7 @@
         initializeWeightUnitValidation();
         initializeSEOLengthCounters();
         initializeSEOPreview();
-        initializeQuillEditors();
+        initializeSummernoteEditors();
         initializeCategoryTree();
         initializeImageUpload();
         initializeMediaPicker();
@@ -340,75 +333,41 @@
         initDeviceToggle();
     }
 
-    /* --- Quill rich text editors (description, short description) --- */
-    function initializeQuillEditors() {
-        var descEditor = document.getElementById('description-editor');
-        var shortEditor = document.getElementById('short-description-editor');
-        if (typeof Quill === 'undefined') return;
+    /* --- Summernote rich text editors (description, short description) --- */
+    function initializeSummernoteEditors() {
+        var descTextarea = document.getElementById('description');
+        var shortTextarea = document.getElementById('short_description');
+        if (typeof $ === 'undefined' || !$.fn.summernote || !descTextarea || !shortTextarea) return;
 
-        if (descEditor) {
-            var descTextarea = document.getElementById('description');
-            var descHtmlSource = document.getElementById('description-html-source');
-            var initialContent = descTextarea ? descTextarea.value : '';
-            descriptionQuill = new Quill('#description-editor', { modules: { toolbar: FULL_QUILL_TOOLBAR }, theme: 'snow' });
-            if (initialContent) descriptionQuill.root.innerHTML = initialContent;
-            if (descHtmlSource) descHtmlSource.value = initialContent;
-            descriptionQuill.on('text-change', function() {
-                if (descTextarea) descTextarea.value = descriptionQuill.root.innerHTML;
-                if (descHtmlSource) descHtmlSource.value = descriptionQuill.root.innerHTML;
-            });
+        var uploadUrl = routes.mediaUpload || '';
+        function uploadImg($editor, files) {
+            if (!files || !files[0] || !uploadUrl) return;
+            var fd = new FormData();
+            fd.append('file', files[0]);
+            fd.append('_token', csrf);
+            fetch(uploadUrl, {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success && data.media && data.media.url) {
+                        $editor.summernote('insertImage', data.media.url);
+                    }
+                })
+                .catch(function() {});
         }
-        if (shortEditor) {
-            var shortTextarea = document.getElementById('short_description');
-            var shortHtmlSource = document.getElementById('short-description-html-source');
-            var shortInitial = shortTextarea ? shortTextarea.value : '';
-            shortDescriptionQuill = new Quill('#short-description-editor', { modules: { toolbar: SHORT_QUILL_TOOLBAR }, theme: 'snow' });
-            if (shortInitial) shortDescriptionQuill.root.innerHTML = shortInitial;
-            if (shortHtmlSource) shortHtmlSource.value = shortInitial;
-            shortDescriptionQuill.on('text-change', function() {
-                if (shortTextarea) shortTextarea.value = shortDescriptionQuill.root.innerHTML;
-                if (shortHtmlSource) shortHtmlSource.value = shortDescriptionQuill.root.innerHTML;
-            });
-        }
-        document.querySelectorAll('.editor-tab').forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                var mode = this.dataset.mode;
-                var target = this.dataset.target;
-                var wrapper = this.closest('.rich-editor-wrapper');
-                if (!wrapper) return;
-                var visualWrap = target === 'description' ? document.getElementById('description-visual-wrap') : document.getElementById('short-description-visual-wrap');
-                var htmlWrap = target === 'description' ? document.getElementById('description-html-wrap') : document.getElementById('short-description-html-wrap');
-                var textarea = target === 'description' ? document.getElementById('description') : document.getElementById('short_description');
-                var htmlSource = target === 'description' ? document.getElementById('description-html-source') : document.getElementById('short-description-html-source');
-                var quill = target === 'description' ? descriptionQuill : shortDescriptionQuill;
-                wrapper.querySelectorAll('.editor-tab').forEach(function(b) {
-                    b.classList.remove('active', 'btn-light-primary');
-                    b.classList.add('btn-light');
-                });
-                this.classList.add('active', 'btn-light-primary');
-                this.classList.remove('btn-light');
-                if (mode === 'html') {
-                    if (quill) htmlSource.value = quill.root.innerHTML;
-                    if (textarea) textarea.value = htmlSource.value;
-                    visualWrap.classList.add('d-none');
-                    htmlWrap.classList.remove('d-none');
-                } else {
-                    if (quill) quill.root.innerHTML = htmlSource.value;
-                    if (textarea) textarea.value = htmlSource.value;
-                    htmlWrap.classList.add('d-none');
-                    visualWrap.classList.remove('d-none');
-                }
-            });
+
+        $('#description').summernote({
+            height: 280,
+            toolbar: SUMMERNOTE_TOOLBAR_FULL,
+            callbacks: { onImageUpload: function(files) { uploadImg($('#description'), files); } }
         });
-        ['description-html-source', 'short-description-html-source'].forEach(function(id) {
-            var ta = document.getElementById(id);
-            if (ta) {
-                ta.addEventListener('input', function() {
-                    var targetId = id.replace('-html-source', '');
-                    var hidden = document.getElementById(targetId);
-                    if (hidden) hidden.value = ta.value;
-                });
-            }
+        $('#short_description').summernote({
+            height: 150,
+            toolbar: SUMMERNOTE_TOOLBAR_SHORT,
+            callbacks: { onImageUpload: function(files) { uploadImg($('#short_description'), files); } }
         });
     }
 
@@ -1142,6 +1101,11 @@
             e.preventDefault();
             if (typeof updateCategoryInput === 'function') updateCategoryInput();
             if (typeof updateHiddenInputs === 'function') updateHiddenInputs();
+            if (typeof $ !== 'undefined' && $.fn.summernote) {
+                var $desc = $('#description'), $short = $('#short_description');
+                if ($desc.data('summernote')) $desc.summernote('code', $desc.summernote('code'));
+                if ($short.data('summernote')) $short.summernote('code', $short.summernote('code'));
+            }
             var fd = new FormData(form);
             fd.set('save_action', document.getElementById('save_action').value);
             var desc = document.getElementById('description');

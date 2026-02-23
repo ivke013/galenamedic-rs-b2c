@@ -2,6 +2,12 @@
     $isEdit = $isEdit ?? false;
     $product = $product ?? null;
 @endphp
+@push('vendor-styles')
+<link href="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.css') }}" rel="stylesheet" type="text/css" />
+@endpush
+@push('vendor-scripts')
+<script src="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.js') }}"></script>
+@endpush
 <script type="application/json" id="product-form-config">
 {!! json_encode([
     'isEdit' => $isEdit,
@@ -21,6 +27,7 @@
         'productsSearch' => route('catalog.products.search'),
         'productsDeleteImage' => $isEdit && $product ? route('catalog.products.delete-image', ['product' => $product->id, 'mediaId' => '__MEDIA_ID__']) : '',
         'mediaAttachBulk' => route('media.attach-bulk'),
+        'mediaUpload' => route('media.upload'),
         'categoriesStore' => route('catalog.categories.store'),
         'brandsStore' => route('catalog.brands.store'),
     ],
