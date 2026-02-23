@@ -64,4 +64,3 @@
         </div>
     </div>
 </div>
-@include('catalog::products.partials.add-video-modal')

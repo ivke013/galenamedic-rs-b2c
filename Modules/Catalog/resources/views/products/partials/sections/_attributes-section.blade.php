@@ -4,7 +4,7 @@
 <div class="accordion-item">
     <div class="accordion-header">
         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#attributesSection" aria-expanded="false" aria-controls="attributesSection">
-            <span class="accordion-title">Attributes</span>
+            <span class="accordion-title">{{ __('catalog::catalog.attributes') }}</span>
             <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
         </button>
     </div>
@@ -20,7 +20,7 @@
                 <p class="text-muted small mb-3">{{ __('catalog::catalog.attributes_help', [], 'Select attributes to create variants (e.g., Size, Color). For conditional attributes, put the parent attribute first.') }}</p>
                 <div class="form-group mb-4">
                     <select multiple class="form-control" id="configurable-attributes" size="6" style="min-height: 160px;">
-                        <option value="">Loading attributes...</option>
+                        <option value="">{{ __('catalog::catalog.loading_attributes') }}</option>
                     </select>
                     <small class="form-text text-muted">{{ __('catalog::catalog.hold_ctrl_select', [], 'Hold Ctrl/Cmd to select multiple attributes') }}</small>
                 </div>
@@ -89,9 +89,9 @@
                     <div class="form-group mb-3">
                         <label for="new-attribute-type">{{ __('catalog::catalog.type', [], 'Type') }} *</label>
                         <select class="form-select" id="new-attribute-type" name="type" required>
-                            <option value="select" selected>Select</option>
-                            <option value="text">Text</option>
-                            <option value="number">Number</option>
+                            <option value="select" selected>{{ __('catalog::catalog.type_select') }}</option>
+                            <option value="text">{{ __('catalog::catalog.type_text') }}</option>
+                            <option value="number">{{ __('catalog::catalog.type_number') }}</option>
                         </select>
                     </div>
                     <div class="form-check mb-3">
