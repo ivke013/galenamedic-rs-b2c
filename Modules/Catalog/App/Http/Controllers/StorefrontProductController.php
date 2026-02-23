@@ -40,14 +40,11 @@ class StorefrontProductController extends Controller
         }
 
         if ($product->isConfigurable()) {
-            $configAttrIds = $product->configurableAttributes->pluck('id')->toArray();
-            $childrenQuery = $product->children()
-                ->where('products.enabled', true)
-                ->with(['attributes' => fn ($aq) => empty($configAttrIds)
-                    ? $aq
-                    : $aq->whereIn('attributes.id', $configAttrIds)])
-                ->orderBy('products.id');
-            $product->setRelation('configurableChildren', $childrenQuery->get());
+            $variants = $product->productVariants()
+                ->where('enabled', true)
+                ->with('attributes')
+                ->get();
+            $product->setRelation('configurableChildren', $variants);
         }
 
         $relatedProducts = $product->relatedProducts()

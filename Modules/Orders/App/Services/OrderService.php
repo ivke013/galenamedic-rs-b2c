@@ -66,6 +66,7 @@ class OrderService
             OrderItem::create([
                 'order_id' => $order->id,
                 'product_id' => $item['product_id'],
+                'product_variant_id' => $item['product_variant_id'] ?? null,
                 'product_name' => $item['product_name'] ?? 'Product',
                 'product_sku' => $item['product_sku'] ?? null,
                 'quantity' => $item['quantity'],

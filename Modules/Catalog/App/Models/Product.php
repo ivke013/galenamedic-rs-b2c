@@ -191,12 +191,23 @@ class Product extends Model implements HasMedia
 
     /**
      * Get child products relationship (for configurable/grouped/bundle)
-     * 
+     * Legacy: variants stored as product rows.
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function children()
     {
         return $this->hasMany(Product::class, 'parent_id');
+    }
+
+    /**
+     * Get product variants (from product_variants table)
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function productVariants()
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('position');
     }
 
     /**

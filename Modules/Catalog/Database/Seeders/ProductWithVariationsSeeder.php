@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductVariant;
 use Modules\Store\App\Models\Store;
 
 /**
@@ -82,35 +83,19 @@ class ProductWithVariationsSeeder extends Seeder
             $prices = [899.99, 999.99, 1099.99, 1199.99];
 
             foreach ($sizes as $i => $size) {
-                $childSlug = $slug . '-' . strtolower($size);
-                $childSku = $parent->sku . '-' . $size;
-
-                $child = Product::create([
-                    'sku' => $childSku,
-                    'type' => Product::TYPE_SIMPLE,
-                    'parent_id' => $parent->id,
+                $variant = ProductVariant::create([
+                    'product_id' => $parent->id,
+                    'sku' => $parent->sku . '-' . $size,
                     'price' => $prices[$i],
                     'vat_rate' => 20,
                     'enabled' => true,
-                    'stock_status' => 'in_stock',
-                    'visibility' => 'catalog_search',
+                    'position' => $i,
                 ]);
 
-                $child->update([
-                    'name' => $baseName . ' - ' . $size,
-                    'slug' => $childSlug,
-                    'description' => 'Varijanta veličine ' . $size . '.',
-                    'short_description' => 'Veličina: ' . $size,
-                ]);
-
-                $child->attributes()->syncWithoutDetaching([$attr->id => ['value' => $size]]);
-
-                $parent->configurableChildren()->syncWithoutDetaching([
-                    $child->id => ['position' => $i],
-                ]);
+                $variant->attributes()->attach($attr->id, ['value' => $size]);
             }
 
-            $this->command->info("Created configurable product: {$parent->name} (ID: {$parent->id})");
+            $this->command->info("Created configurable product: {$baseName} (ID: {$parent->id})");
             $this->command->info("Slug: {$parent->slug}");
             $this->command->info('Variations: ' . implode(', ', $sizes));
         });

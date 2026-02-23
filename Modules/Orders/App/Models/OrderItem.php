@@ -27,7 +27,8 @@ class OrderItem extends Model
      */
     protected $fillable = [
         'order_id',
-        'product_id', // Reference to product (may be deleted later)
+        'product_id', // Reference to product (parent for configurable)
+        'product_variant_id', // Reference to product variant (when configurable)
         'product_name', // Snapshot: product name at time of purchase
         'product_sku', // Snapshot: product SKU at time of purchase
         'quantity',

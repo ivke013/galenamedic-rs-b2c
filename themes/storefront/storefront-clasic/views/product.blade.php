@@ -135,6 +135,7 @@
                 <form action="{{ route('cart.store') }}" method="post" class="space-y-4" id="add-to-cart-form">
                     @csrf
                     <input type="hidden" name="product_id" id="form-product-id" value="{{ $product->id }}">
+                    <input type="hidden" name="product_variant_id" id="form-product-variant-id" value="">
                     <input type="hidden" name="price" id="form-price" value="{{ $displayPrice }}">
                     <input type="hidden" name="vat_rate" value="{{ $product->vat_rate ?? 0 }}">
                     <div class="flex items-center gap-4">
@@ -268,8 +269,9 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         return null;
     }
 
+    const formProductVariantId = document.getElementById('form-product-variant-id');
     function selectVariant(variantId, price, sku) {
-        if (formProductId) formProductId.value = variantId;
+        if (formProductVariantId) formProductVariantId.value = variantId;
         if (formPrice) formPrice.value = price;
         if (priceSpan) priceSpan.textContent = parseFloat(price).toFixed(2) + ' ' + (priceSpan.textContent.split(' ').pop() || '');
         if (addBtn) {
@@ -287,7 +289,7 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
     }
 
     function clearVariant() {
-        if (formProductId) formProductId.value = formProductId.dataset.parentId || '';
+        if (formProductVariantId) formProductVariantId.value = '';
         if (formPrice) formPrice.value = formPrice.dataset.originalPrice || '';
         if (priceSpan && formPrice.dataset.originalPrice) {
             priceSpan.textContent = parseFloat(formPrice.dataset.originalPrice).toFixed(2) + ' ' + (priceSpan.textContent.split(' ').pop() || '');

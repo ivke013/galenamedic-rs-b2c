@@ -56,15 +56,16 @@ class CartController extends Controller
     }
 
     /**
-     * Add item to cart
-     * 
+     * Add item to cart (POST /cart)
+     *
      * @param Request $request
      * @return \Illuminate\Http\RedirectResponse
      */
-    public function add(Request $request)
+    public function store(Request $request)
     {
         $request->validate([
             'product_id' => 'required|integer',
+            'product_variant_id' => 'nullable|integer',
             'quantity' => 'required|integer|min:1',
             'price' => 'required|numeric|min:0',
             'vat_rate' => 'nullable|integer|min:0|max:100',
@@ -73,10 +74,11 @@ class CartController extends Controller
         $priceInSmallestUnit = $this->moneyService->toSmallestUnit((float) $request->price);
 
         $this->cartService->addItem(
-            $request->product_id,
+            (int) $request->product_id,
             $request->quantity,
             $priceInSmallestUnit,
-            $request->vat_rate ?? 0
+            $request->vat_rate ?? 0,
+            $request->product_variant_id ? (int) $request->product_variant_id : null
         );
 
         return redirect()->back()->with('success', 'Item added to cart');
@@ -93,22 +95,31 @@ class CartController extends Controller
     {
         $request->validate([
             'quantity' => 'required|integer|min:1',
+            'product_variant_id' => 'nullable|integer',
         ]);
 
-        $this->cartService->updateQuantity($productId, $request->quantity);
+        $this->cartService->updateQuantity(
+            $productId,
+            $request->quantity,
+            $request->product_variant_id ? (int) $request->product_variant_id : null
+        );
 
         return redirect()->back()->with('success', 'Cart updated');
     }
 
     /**
      * Remove item from cart
-     * 
+     *
      * @param int $productId Product ID
      * @return \Illuminate\Http\RedirectResponse
      */
-    public function remove(int $productId)
+    public function destroy(Request $request, int $productId)
     {
-        $this->cartService->removeItem($productId);
+        $productVariantId = $request->query('product_variant_id');
+        $this->cartService->removeItem(
+            $productId,
+            $productVariantId ? (int) $productVariantId : null
+        );
 
         return redirect()->back()->with('success', 'Item removed from cart');
     }
