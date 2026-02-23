@@ -214,9 +214,7 @@
                     <div class="form-group mb-3">
                         <label>Variant Image</label>
                         <div class="d-flex align-items-center gap-2">
-                            <div id="variant-image-preview" class="border rounded p-1" style="width:60px;height:60px;background:#f8f9fa;display:flex;align-items:center;justify-content:center;">
-                                <span class="text-muted small">No image</span>
-                            </div>
+                            <div id="variant-image-preview" class="border rounded p-1" style="width:60px;height:60px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#999;font-size:0.9rem;">—</div>
                             <div>
                                 <button type="button" class="btn btn-sm btn-outline-primary" id="variant-select-image-btn">
                                     <i class="fa fa-image"></i> Select Image
@@ -536,7 +534,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const imgUrl = variant.image_thumb_url || variant.image_url || '';
             const imgHtml = imgUrl
                 ? '<img src="' + imgUrl + '" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:4px;">'
-                : '<span class="text-muted small">—</span>';
+                : '<div style="width:40px;height:40px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#999;font-size:0.9rem;border-radius:4px;" title="No image">—</div>';
             tr.innerHTML = `
                 <td>
                     <input type="checkbox" class="variant-checkbox" value="${variant.id}">
@@ -671,7 +669,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (variant.image_url || variant.image_thumb_url) {
             prevEl.innerHTML = '<img src="' + (variant.image_thumb_url || variant.image_url) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">';
         } else {
-            prevEl.innerHTML = '<span class="text-muted small">No image</span>';
+            prevEl.innerHTML = '<div style="width:100%;height:100%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#999;font-size:0.9rem;" title="No image">—</div>';
         }
         document.getElementById('variant-remove-image-btn').classList.toggle('d-none', !variant.image_url);
 
@@ -730,7 +728,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     document.getElementById('variant-remove-image-btn').addEventListener('click', function() {
         document.getElementById('variant-media-id').value = '';
-        document.getElementById('variant-image-preview').innerHTML = '<span class="text-muted small">No image</span>';
+        document.getElementById('variant-image-preview').innerHTML = '<div style="width:100%;height:100%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#999;font-size:0.9rem;" title="No image">—</div>';
         this.classList.add('d-none');
     });
 

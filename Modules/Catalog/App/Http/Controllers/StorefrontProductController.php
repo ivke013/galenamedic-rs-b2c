@@ -20,7 +20,7 @@ class StorefrontProductController extends Controller
         }
 
         $product = Product::query()
-            ->with(['brand', 'configurableAttributes.values', 'parent'])
+            ->with(['brand', 'configurableAttributes.values', 'parent', 'media'])
             ->where('id', $productId)
             ->where('enabled', true)
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
@@ -31,7 +31,7 @@ class StorefrontProductController extends Controller
             $parent = $product->parent;
             if ($parent->enabled && $parent->stores()->where('stores.id', $store->id)->exists()) {
                 $product = Product::query()
-                    ->with(['brand', 'configurableAttributes.values'])
+                    ->with(['brand', 'configurableAttributes.values', 'parent', 'media'])
                     ->where('id', $parent->id)
                     ->where('enabled', true)
                     ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
@@ -42,10 +42,33 @@ class StorefrontProductController extends Controller
         if ($product->isConfigurable()) {
             $variants = $product->productVariants()
                 ->where('enabled', true)
-                ->with('attributes')
+                ->with(['attributes', 'media'])
+                ->orderBy('position')
                 ->get();
             $product->setRelation('configurableChildren', $variants);
         }
+
+        // #region agent log
+        $variantsCount = $product->relationLoaded('configurableChildren') ? $product->configurableChildren->count() : 0;
+        $mediaCount = $product->getMedia('images')->count();
+        $logLine = json_encode([
+            'sessionId' => 'a72c39',
+            'runId' => 'run1',
+            'hypothesisId' => 'A',
+            'location' => 'StorefrontProductController.php:showById',
+            'message' => 'Product load debug',
+            'data' => [
+                'product_id' => $product->id,
+                'type' => $product->type,
+                'isConfigurable' => $product->isConfigurable(),
+                'variants_count' => $variantsCount,
+                'media_count' => $mediaCount,
+                'configurable_attrs_count' => $product->configurableAttributes->count(),
+            ],
+            'timestamp' => (int) (microtime(true) * 1000),
+        ]) . "\n";
+        file_put_contents(base_path('debug-a72c39.log'), $logLine, FILE_APPEND | LOCK_EX);
+        // #endregion
 
         $relatedProducts = $product->relatedProducts()
             ->where('products.enabled', true)

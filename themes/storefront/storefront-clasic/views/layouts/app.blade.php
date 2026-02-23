@@ -145,7 +145,7 @@
                 <div class="flex justify-between h-16 overflow-visible">
                     <div class="flex items-center gap-8">
                         <a href="{{ url('/') }}" class="flex-shrink-0">
-                            <h1 class="text-xl font-bold text-gray-900">{{ config('app.name', 'Laravel') }}</h1>
+                            <h1 class="text-xl font-bold"><span class="text-gray-900">Galena</span><span class="text-teal-600">Medic</span></h1>
                         </a>
                         @include('partials.menu')
                     </div>
@@ -163,14 +163,7 @@
             @yield('content')
         </main>
 
-        <!-- Footer -->
-        <footer class="bg-white border-t border-gray-200 mt-auto">
-            <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
-                <p class="text-center text-sm text-gray-500">
-                    &copy; {{ date('Y') }} {{ config('app.name', 'Laravel') }}. All rights reserved.
-                </p>
-            </div>
-        </footer>
+        @include('partials.footer')
     </div>
 
     @if(file_exists($themeBase . '/js/functions.js'))

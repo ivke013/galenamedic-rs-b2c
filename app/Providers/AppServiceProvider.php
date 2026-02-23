@@ -35,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
             'App\Models\User' => User::class,
             'Modules\Catalog\App\Models\Category' => \Modules\Catalog\App\Models\Category::class,
             'Modules\Catalog\App\Models\Product' => \Modules\Catalog\App\Models\Product::class,
+            'Modules\Catalog\App\Models\ProductVariant' => \Modules\Catalog\App\Models\ProductVariant::class,
             'Modules\Catalog\App\Models\Brand' => \Modules\Catalog\App\Models\Brand::class,
             'Modules\Catalog\App\Models\Attribute' => \Modules\Catalog\App\Models\Attribute::class,
             'Modules\Catalog\App\Models\AttributeValue' => \Modules\Catalog\App\Models\AttributeValue::class,
