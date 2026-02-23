@@ -56,7 +56,7 @@ class ProductController extends Controller
      */
     protected function buildProductsQuery(Request $request)
     {
-        $query = Product::query()->with(['brand', 'categories', 'stores']);
+        $query = Product::query()->with(['brand', 'categories', 'stores', 'supplier']);
 
         // ID range filter
         $idFrom = $request->input('id_from', '');
@@ -127,6 +127,18 @@ class ProductController extends Controller
             $query->where('type', $type);
         }
 
+        // Source filter
+        $sourceFilter = trim((string) $request->input('source', ''));
+        if (in_array($sourceFilter, ['manual', 'scraping', 'csv', 'api'], true)) {
+            $query->where('source', $sourceFilter);
+        }
+
+        // Supplier filter
+        $supplierId = $request->input('supplier_id', '');
+        if ($supplierId !== '') {
+            $query->where('supplier_id', (int) $supplierId);
+        }
+
         // Visibility filter (form uses 'both' for catalog_search)
         $visibility = $request->input('visibility', '');
         $visibilityMap = ['catalog' => 'catalog', 'search' => 'search', 'both' => 'catalog_search', 'not_visible' => 'not_visible'];
@@ -169,6 +181,7 @@ class ProductController extends Controller
         $categories = Category::orderBy('name')->get();
 
         $stores = Store::orderBy('name')->get();
+        $suppliers = Supplier::orderBy('name')->get();
 
         // Define all available columns for the products grid
         $availableColumns = [
@@ -183,6 +196,7 @@ class ProductController extends Controller
             ['key' => 'salable_quantity', 'label' => 'Salable Quantity', 'visible' => true],
             ['key' => 'visibility', 'label' => 'Visibility', 'visible' => true],
             ['key' => 'status', 'label' => 'Enabled', 'visible' => true],
+            ['key' => 'source', 'label' => 'Source', 'visible' => true],
             ['key' => 'websites', 'label' => 'Websites', 'visible' => true],
             ['key' => 'action', 'label' => 'Action', 'visible' => true],
             ['key' => 'short_description', 'label' => 'Short Description', 'visible' => false],
@@ -218,6 +232,7 @@ class ProductController extends Controller
             'brands' => $brands,
             'categories' => $categories,
             'stores' => $stores,
+            'suppliers' => $suppliers,
             'availableColumns' => $availableColumns,
             'visibleColumnsCount' => $visibleCount,
             'totalColumnsCount' => $totalCount,
@@ -233,6 +248,8 @@ class ProductController extends Controller
                 'price_to' => $request->input('price_to', ''),
                 'sku' => $request->input('sku', ''),
                 'type' => $request->input('type', ''),
+                'source' => $request->input('source', ''),
+                'supplier_id' => $request->input('supplier_id', ''),
                 'visibility' => $request->input('visibility', ''),
                 'sort_by' => $request->input('sort_by', 'id'),
                 'sort_dir' => $request->input('sort_dir', 'desc'),

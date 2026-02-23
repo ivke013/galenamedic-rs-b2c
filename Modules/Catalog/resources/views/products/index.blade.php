@@ -47,6 +47,14 @@
                     $visLabels = ['catalog' => 'Catalog', 'search' => 'Search', 'both' => 'Catalog, Search', 'not_visible' => 'Not Visible'];
                     $activeFilters[] = ['label' => 'Visibility', 'value' => $visLabels[$filters['visibility']] ?? $filters['visibility'], 'key' => 'visibility'];
                 }
+                if (!empty($filters['source'])) {
+                    $sourceLabels = ['manual' => 'Manual', 'scraping' => 'Scraping', 'csv' => 'CSV', 'api' => 'API'];
+                    $activeFilters[] = ['label' => __('catalog::catalog.source'), 'value' => $sourceLabels[$filters['source']] ?? $filters['source'], 'key' => 'source'];
+                }
+                if (!empty($filters['supplier_id'])) {
+                    $supplier = ($suppliers ?? collect())->firstWhere('id', $filters['supplier_id']);
+                    if ($supplier) $activeFilters[] = ['label' => __('catalog::catalog.supplier'), 'value' => $supplier->name, 'key' => 'supplier_id'];
+                }
                 if (!empty($filters['price_from']) || !empty($filters['price_to'])) {
                     $priceRange = '';
                     if (!empty($filters['price_from'])) $priceRange .= $filters['price_from'];
@@ -342,6 +350,33 @@
                                     </select>
                                 </div>
                             </div>
+
+                            {{-- Source --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">{{ __('catalog::catalog.source') }}</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="source" style="width: 100%;">
+                                        <option value=""> </option>
+                                        <option value="manual" {{ ($filters['source'] ?? '') === 'manual' ? 'selected' : '' }}>{{ __('catalog::catalog.source_manual') }}</option>
+                                        <option value="scraping" {{ ($filters['source'] ?? '') === 'scraping' ? 'selected' : '' }}>{{ __('catalog::catalog.source_scraping') }}</option>
+                                        <option value="csv" {{ ($filters['source'] ?? '') === 'csv' ? 'selected' : '' }}>{{ __('catalog::catalog.source_csv') }}</option>
+                                        <option value="api" {{ ($filters['source'] ?? '') === 'api' ? 'selected' : '' }}>{{ __('catalog::catalog.source_api') }}</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {{-- Supplier --}}
+                            <div class="admin__form-field" style="margin: 0;">
+                                <label class="admin__form-field-label" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 0.5rem;">{{ __('catalog::catalog.supplier') }}</label>
+                                <div class="admin__form-field-control">
+                                    <select class="admin__control-select" name="supplier_id" style="width: 100%;">
+                                        <option value=""> </option>
+                                        @foreach($suppliers ?? [] as $supplier)
+                                            <option value="{{ $supplier->id }}" {{ ($filters['supplier_id'] ?? '') == $supplier->id ? 'selected' : '' }}>{{ $supplier->name }}{{ $supplier->code ? ' (' . $supplier->code . ')' : '' }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="admin__data-grid-filters-footer">
@@ -577,6 +612,11 @@
                             <span class="data-grid-cell-content">Enabled</span>
                         </a>
                     </th>
+                    <th class="data-grid-th _sortable {{ $getSortClass('source') }}" data-column="source">
+                        <a href="{{ $getSortUrl('source') }}">
+                            <span class="data-grid-cell-content">{{ __('catalog::catalog.source') }}</span>
+                        </a>
+                    </th>
                     <th class="data-grid-th _sortable {{ $getSortClass('websites') }}" data-column="websites">
                         <a href="{{ $getSortUrl('websites') }}">
                             <span class="data-grid-cell-content">Websites</span>
@@ -633,6 +673,12 @@
                             {{ $product->enabled ? 'Enabled' : 'Disabled' }}
                         </span>
                     </td>
+                    <td data-column="source">
+                        @php
+                            $sourceLabels = ['manual' => __('catalog::catalog.source_manual'), 'scraping' => __('catalog::catalog.source_scraping'), 'csv' => __('catalog::catalog.source_csv'), 'api' => __('catalog::catalog.source_api')];
+                        @endphp
+                        {{ $product->source ? ($sourceLabels[$product->source] ?? $product->source) : '-' }}
+                    </td>
                     <td data-column="websites">
                         @if($product->stores->isNotEmpty())
                             @foreach($product->stores as $store)
@@ -648,7 +694,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="14" style="text-align: center; padding: 3rem; color: #666; font-size: 1.1rem;">
+                    <td colspan="15" style="text-align: center; padding: 3rem; color: #666; font-size: 1.1rem;">
                         No products found
                     </td>
                 </tr>

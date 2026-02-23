@@ -42,6 +42,12 @@
             {{ $product->enabled ? 'Enabled' : 'Disabled' }}
         </span>
     </td>
+    <td data-column="source">
+        @php
+            $sourceLabels = ['manual' => __('catalog::catalog.source_manual'), 'scraping' => __('catalog::catalog.source_scraping'), 'csv' => __('catalog::catalog.source_csv'), 'api' => __('catalog::catalog.source_api')];
+        @endphp
+        {{ $product->source ? ($sourceLabels[$product->source] ?? $product->source) : '-' }}
+    </td>
     <td data-column="websites">
         @if($product->stores->isNotEmpty())
             @foreach($product->stores as $store)
@@ -57,7 +63,7 @@
 </tr>
 @empty
 <tr>
-    <td colspan="14" style="text-align: center; padding: 3rem; color: #666; font-size: 1.1rem;">No products found</td>
+    <td colspan="15" style="text-align: center; padding: 3rem; color: #666; font-size: 1.1rem;">No products found</td>
 </tr>
 @endforelse
 </tbody>

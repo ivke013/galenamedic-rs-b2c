@@ -181,7 +181,8 @@ class BrandController extends Controller
 
     public function create(): View
     {
-        return view('catalog::brands.create', ['brand' => new Brand()]);
+        $brendoviFolder = $this->mediaService->getOrCreateFolderByName('Brendovi');
+        return view('catalog::brands.create', ['brand' => new Brand(), 'brendoviFolderId' => $brendoviFolder->id]);
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse
@@ -223,7 +224,8 @@ class BrandController extends Controller
 
     public function edit(Brand $brand): View
     {
-        return view('catalog::brands.edit', ['brand' => $brand]);
+        $brendoviFolder = $this->mediaService->getOrCreateFolderByName('Brendovi');
+        return view('catalog::brands.edit', ['brand' => $brand, 'brendoviFolderId' => $brendoviFolder->id]);
     }
 
     public function update(Request $request, Brand $brand): JsonResponse|RedirectResponse

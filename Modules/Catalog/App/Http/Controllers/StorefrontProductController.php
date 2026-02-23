@@ -20,6 +20,7 @@ class StorefrontProductController extends Controller
         }
 
         $product = Product::query()
+            ->with('brand')
             ->where('id', $productId)
             ->where('enabled', true)
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))

@@ -294,8 +294,10 @@ class MediaService
             $this->loadFolderChildrenRecursive($root);
         }
 
+        $productCount = $this->getProductImagesCount();
         $tree = [
             ['id' => 'all', 'text' => __('media::media.all_media'), 'children' => []],
+            ['id' => 'products', 'text' => __('media::media.folder_products') . ' (' . $productCount . ')', 'children' => []],
             ['id' => '0', 'text' => __('media::media.uncategorized'), 'children' => []],
         ];
 
@@ -320,8 +322,9 @@ class MediaService
         $hasChildren = $folder->relationLoaded('children') && $folder->children->isNotEmpty();
 
         return [
-            'id' => (string) $folder->id,
+            'id' => 'folder_' . $folder->id,
             'text' => $folder->name . ' (' . $count . ')',
+            'state' => ['opened' => true],
             'children' => $hasChildren
                 ? array_map(fn ($c) => $this->folderToJsTreeNode($c), $folder->children->all())
                 : [],

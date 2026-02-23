@@ -7,7 +7,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body d-flex gap-3" style="min-height: 450px;">
-                <div id="picker-folders" class="border-end pe-3">
+                <div id="picker-folders" class="border-end pe-3" style="max-height: 400px; overflow-y: auto;">
                     <div class="small fw-semibold text-muted mb-2">{{ __('media::media.folders') }}</div>
                     <div id="picker-folder-tree" class="min-h-200px"></div>
                 </div>

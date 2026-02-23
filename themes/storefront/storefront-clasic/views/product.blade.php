@@ -69,6 +69,20 @@
             </div>
 
             <div>
+                @if($product->brand)
+                    @php $brandUrl = $product->brand->getSlug() ? route('storefront.url', ['path' => 'brend/' . $product->brand->getSlug()]) : null; @endphp
+                    @if($brandUrl)
+                        <a href="{{ $brandUrl }}" class="inline-flex items-center gap-2 mb-4 hover:opacity-80 transition-opacity">
+                    @else
+                        <div class="inline-flex items-center gap-2 mb-4">
+                    @endif
+                        @if($product->brand->getFirstMediaUrl('logo'))
+                            <img src="{{ $product->brand->getFirstMediaUrl('logo') }}" alt="{{ $product->brand->getName() }}" class="h-10 w-auto max-w-[120px] object-contain">
+                        @else
+                            <span class="text-sm font-medium text-gray-600">{{ $product->brand->getName() }}</span>
+                        @endif
+                    @if($brandUrl)</a>@else</div>@endif
+                @endif
                 <h1 class="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">{{ $product->getName() }}</h1>
                 @if($product->sku)
                     <p class="text-sm text-gray-500 mb-4">{{ __('catalog::catalog.sku') }}: {{ $product->sku }}</p>

@@ -148,7 +148,13 @@ class MediaController extends Controller
             $folderId = 0;
         }
 
-        $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, false, $page);
+        $sourceProductImages = $request->input('source') === 'products';
+        $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, $sourceProductImages, $page);
+
+        // When gallery empty and viewing All/Uncategorized, fallback to product images (same as products/category)
+        if ($paginator->total() === 0 && ($folderId === null || $folderId === 0) && !$sourceProductImages) {
+            $paginator = $this->mediaService->listProductImages($perPage, $type, $search, $page);
+        }
 
         $items = $paginator->getCollection()->map(function ($media) {
             return [
@@ -174,7 +180,7 @@ class MediaController extends Controller
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
 
     /**

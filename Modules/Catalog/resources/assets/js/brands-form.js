@@ -150,7 +150,7 @@
         document.getElementById('btn-brand-select-gallery') && document.getElementById('btn-brand-select-gallery').addEventListener('click', function(e) {
             e.preventDefault();
             if (typeof MediaPicker !== 'undefined') {
-                MediaPicker.open({
+                var opts = {
                     onSelect: function(selected) {
                         if (selected && selected.id && preview) {
                             preview.style.backgroundImage = 'url(' + (selected.url || '') + ')';
@@ -161,7 +161,9 @@
                             if (imageMediaIdInput) imageMediaIdInput.value = selected.id;
                         }
                     }
-                });
+                };
+                if (Config.brendoviFolderId) opts.uploadFolderId = Config.brendoviFolderId;
+                MediaPicker.open(opts);
             }
         });
 

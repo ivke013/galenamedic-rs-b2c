@@ -20,6 +20,9 @@ class SeedMediaFoldersCommand extends Command
         $parent = $mediaService->getOrCreateFolderByName('Kategorije');
         $this->line("  <info>✓</info> Kategorije (ID: {$parent->id})");
 
+        $brandsFolder = $mediaService->getOrCreateFolderByName('Brendovi');
+        $this->line("  <info>✓</info> Brendovi (ID: {$brandsFolder->id})");
+
         foreach (['Hero', 'Galerija', 'Slika', 'OG'] as $name) {
             $folder = $mediaService->getOrCreateFolderByName($name, $parent->id);
             $this->line("  <info>✓</info>   └ {$name} (ID: {$folder->id})");

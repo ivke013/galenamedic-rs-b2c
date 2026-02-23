@@ -13,6 +13,7 @@ window.MediaPicker = (function() {
     var options = {};
     var currentPage = 1;
     var treeInitialized = false;
+    var programmaticSelect = false;
 
     function init() {
         if (modalEl) return;
@@ -116,7 +117,7 @@ window.MediaPicker = (function() {
         fd.append('file', file);
         fd.append('_token', token);
         fd.append('collection', 'gallery');
-        var fid = options.folderId;
+        var fid = options.uploadFolderId !== undefined && options.uploadFolderId !== null ? options.uploadFolderId : options.folderId;
         if (fid !== undefined && fid !== null && fid !== 0) fd.append('folder_id', fid);
         fetch(uploadUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': token } })
             .then(function(r) { return r.json(); })
@@ -144,7 +145,7 @@ window.MediaPicker = (function() {
         var treeEl = document.getElementById('picker-folder-tree');
         if (!treeEl || typeof $ === 'undefined' || !$.fn || !$.fn.jstree) return;
         var $tree = $('#picker-folder-tree');
-        var nodeId = (activeFolderId === undefined || activeFolderId === null) ? 'all' : (activeFolderId === 0 ? '0' : String(activeFolderId));
+        var nodeId = (activeFolderId === undefined || activeFolderId === null) ? 'all' : (activeFolderId === 'products' ? 'products' : (activeFolderId === 0 || activeFolderId === '0' ? '0' : ((typeof activeFolderId === 'number' && activeFolderId > 0) ? 'folder_' + activeFolderId : String(activeFolderId))));
         if (treeInitialized) {
             $tree.jstree('select_node', nodeId, true);
             return;
@@ -158,12 +159,19 @@ window.MediaPicker = (function() {
                 multiple: false
             }
         }).on('select_node.jstree', function(e, data) {
+            if (programmaticSelect) return;
             var id = data.node.id;
-            options.folderId = (id === 'all' || id === '') ? undefined : (id === '0' ? 0 : parseInt(id, 10));
+            options.sourceProducts = (id === 'products');
+            var fid = (id && id.toString().startsWith('folder_')) ? parseInt(id.toString().slice(7), 10) : NaN;
+            var parsed = (id === '0' ? 0 : fid);
+            if (isNaN(parsed)) parsed = (id === '0' ? 0 : parseInt(id, 10));
+            options.folderId = (id === 'all' || id === '' || id === 'products') ? undefined : ((id === '0' || !isNaN(parsed)) ? parsed : undefined);
             loadPage(1);
         });
         treeInitialized = true;
+        programmaticSelect = true;
         $tree.jstree('select_node', nodeId, true);
+        programmaticSelect = false;
     }
 
     function setPreloader(show) {
@@ -225,10 +233,11 @@ window.MediaPicker = (function() {
         var search = document.getElementById('picker-search')?.value || '';
         var params = new URLSearchParams({ page: page, per_page: 24, type: 'image' });
         if (search) params.set('search', search);
-        if (options.folderId !== undefined && options.folderId !== null) params.set('folder_id', options.folderId);
+        if (options.sourceProducts) params.set('source', 'products');
+        else if (typeof options.folderId === 'number' && !isNaN(options.folderId)) params.set('folder_id', options.folderId);
         var url = pickerUrl + '?' + params;
         setPreloader(true);
-        fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' })
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 setPreloader(false);
@@ -239,7 +248,10 @@ window.MediaPicker = (function() {
                     if (!append) grid.innerHTML = '<p class="text-danger small">' + (res.error || 'Error').replace(/</g, '&lt;') + '</p>';
                     return;
                 }
-                if (!append) renderFolderTree(res.folders, options.folderId);
+                if (!append) {
+                    var activeNode = options.sourceProducts ? 'products' : (options.folderId === undefined || options.folderId === null ? undefined : (options.folderId === 0 ? 0 : options.folderId));
+                    renderFolderTree(res.folders, activeNode);
+                }
                 appendItemsToGrid(grid, res.data || []);
                 currentPage = page;
                 var lastPage = res.meta && res.meta.last_page ? res.meta.last_page : 1;
@@ -288,14 +300,20 @@ window.MediaPicker = (function() {
         }
     }
 
-    return {
+        return {
         open: function(opts) {
             init();
+            if (!modalEl) return;
             options = opts || {};
             selectedId = null;
             selectedIds = [];
             treeInitialized = false;
-            document.getElementById('picker-search').value = '';
+            if (options.uploadFolderId !== undefined && options.uploadFolderId !== null && options.uploadFolderId > 0) {
+                options.folderId = options.uploadFolderId;
+                options.sourceProducts = false;
+            }
+            var searchEl = document.getElementById('picker-search');
+            if (searchEl) searchEl.value = '';
             showUploadView();
             loadPage(1);
             if (modal) modal.show();

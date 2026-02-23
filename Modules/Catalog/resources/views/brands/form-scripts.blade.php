@@ -19,6 +19,7 @@
 window.CatalogBrandFormConfig = {
     brandId: @json($brand->id ?? ''),
     isEdit: @json(isset($brand) && $brand->exists),
+    brendoviFolderId: @json($brendoviFolderId ?? null),
     urls: {
         checkSlug: "{{ route('catalog.brands.check-slug') }}",
         suggestSlug: "{{ route('catalog.brands.suggest-slug') }}",
