@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         variants.forEach(function(v) {
-            var attrText = v.attributes ? Object.entries(v.attributes).map(function(e) { return e[0] + ': ' + e[1]; }).join(', ') : 'N/A';
+            var attrText = v.attributes ? Object.values(v.attributes).join(', ') : 'N/A';
             var imgUrl = v.image_thumb_url || v.image_url || '';
             var imgHtml = imgUrl ? '<img src="' + imgUrl + '" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:4px;">' : '<div style="width:40px;height:40px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#999;font-size:0.9rem;border-radius:4px;">—</div>';
             var tr = document.createElement('tr');
