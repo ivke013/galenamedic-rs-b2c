@@ -81,13 +81,17 @@ class ProductControllerFormTest extends TestCase
         $response->assertViewHas('type', 'downloadable');
     }
 
-    public function test_create_configurable_uses_dedicated_view(): void
+    public function test_create_configurable_uses_unified_form_view(): void
     {
         $response = $this->actingAs($this->admin)
             ->get(route('catalog.products.create', ['type' => 'configurable']));
 
         $response->assertOk();
-        $response->assertViewIs('catalog::products.create-configurable');
+        $response->assertViewIs('catalog::products.form');
+        $response->assertViewHas('type', 'configurable');
+        $content = $response->getContent();
+        $this->assertStringContainsString('productAccordion', $content);
+        $this->assertStringContainsString('contentSection', $content);
     }
 
     public function test_edit_simple_uses_unified_form_view(): void
