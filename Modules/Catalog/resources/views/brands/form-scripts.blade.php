@@ -4,6 +4,25 @@
   Summernote: Rich text editor za description (lokalno u admin temi)
   jQuery: Admin layout već uključuje jQuery - ne učitavati ponovo
 --}}
+@push('styles')
+<style>
+.seo-progress-wrap { display: flex; align-items: center; gap: 0.5rem; }
+.seo-progress-wrap .seo-progress-bar { flex: 1; height: 6px; background: #e9ecef; border-radius: 3px; overflow: hidden; }
+.seo-progress-wrap .seo-progress-fill { height: 100%; background: #6c757d; transition: width 0.2s, background 0.2s; }
+.seo-progress-wrap.seo-optimal .seo-progress-fill { background: #198754; }
+.seo-progress-wrap.seo-warning .seo-progress-fill { background: #fd7e14; }
+.seo-progress-wrap.seo-over .seo-progress-fill { background: #dc3545; }
+.seo-progress-wrap .seo-progress-label { font-size: 0.875rem; color: #6c757d; min-width: 4rem; }
+.seo-serp-preview { padding: 1rem; border: 1px solid #e9ecef; border-radius: 8px; background: #f8f9fa; margin-top: 0.5rem; }
+.seo-serp-preview.seo-serp-desktop { max-width: 600px; }
+.seo-serp-preview.seo-serp-mobile { max-width: 384px; }
+.seo-serp-url { color: #202124; font-size: 0.875rem; margin-bottom: 0.25rem; }
+.seo-serp-title { color: #1a0dab; font-size: 1.25rem; cursor: pointer; margin-bottom: 0.25rem; }
+.seo-serp-title:hover { text-decoration: underline; }
+.seo-serp-desc { color: #4d5156; font-size: 0.875rem; line-height: 1.4; }
+</style>
+@endpush
+
 @push('vendor-styles')
 <link href="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.css') }}" rel="stylesheet" type="text/css" />
 @endpush

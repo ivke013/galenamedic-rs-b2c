@@ -150,7 +150,7 @@
         document.getElementById('btn-brand-select-gallery') && document.getElementById('btn-brand-select-gallery').addEventListener('click', function(e) {
             e.preventDefault();
             if (typeof MediaPicker !== 'undefined') {
-                MediaPicker.open({
+                var opts = {
                     onSelect: function(selected) {
                         if (selected && selected.id && preview) {
                             preview.style.backgroundImage = 'url(' + (selected.url || '') + ')';
@@ -161,7 +161,9 @@
                             if (imageMediaIdInput) imageMediaIdInput.value = selected.id;
                         }
                     }
-                });
+                };
+                if (Config.brendoviFolderId) opts.uploadFolderId = Config.brendoviFolderId;
+                MediaPicker.open(opts);
             }
         });
 
@@ -250,6 +252,90 @@
         if (document.getElementById('brand-slug') && document.getElementById('brand-slug').value && document.getElementById('brand-slug').value.trim()) {
             debouncedSlugCheck();
         }
+
+        initializeBrandSEOTool();
+    }
+
+    function initializeBrandSEOTool() {
+        var SEO_LIMITS = { metaTitle: { optimal: 60, max: 70 }, metaDescription: { optimal: 160, max: 320 } };
+        var SERP_LIMITS = { desktop: { title: 60, desc: 155 }, mobile: { title: 50, desc: 120 } };
+
+        function updateProgressBar(input, barWrap, limits) {
+            if (!input || !barWrap) return;
+            var len = (input.value || '').length;
+            var pct = Math.min(100, (len / limits.max) * 100);
+            var fill = barWrap.querySelector('.seo-progress-fill');
+            var label = barWrap.querySelector('.seo-progress-label');
+            if (fill) fill.style.width = pct + '%';
+            if (label) label.textContent = len + ' / ' + limits.max;
+            barWrap.classList.remove('seo-optimal', 'seo-warning', 'seo-over');
+            if (len <= limits.optimal) barWrap.classList.add('seo-optimal');
+            else if (len <= limits.max) barWrap.classList.add('seo-warning');
+            else barWrap.classList.add('seo-over');
+        }
+        var titleInput = document.getElementById('brand-meta-title');
+        var descInput = document.getElementById('brand-meta-description');
+        var titleBar = document.getElementById('brand_meta_title_seo_bar');
+        var descBar = document.getElementById('brand_meta_description_seo_bar');
+        if (titleInput && titleBar) {
+            var upTitle = function() { updateProgressBar(titleInput, titleBar, SEO_LIMITS.metaTitle); };
+            titleInput.addEventListener('input', upTitle);
+            titleInput.addEventListener('keyup', upTitle);
+            upTitle();
+        }
+        if (descInput && descBar) {
+            var upDesc = function() { updateProgressBar(descInput, descBar, SEO_LIMITS.metaDescription); };
+            descInput.addEventListener('input', upDesc);
+            descInput.addEventListener('keyup', upDesc);
+            upDesc();
+        }
+
+        function truncateForSerp(str, max) {
+            if (!str || str === '\u2014') return str;
+            str = String(str);
+            if (str.length <= max) return str;
+            return str.substring(0, max - 3).trim() + '...';
+        }
+        function updateSeoPreview() {
+            var titleEl = document.getElementById('brand-meta-title');
+            var descEl = document.getElementById('brand-meta-description');
+            var slugEl = document.getElementById('brand-slug');
+            var nameEl = document.getElementById('brand-name-input');
+            var title = (titleEl && titleEl.value) || (nameEl && nameEl.value) || '\u2014';
+            var desc = (descEl && descEl.value) || '\u2014';
+            var slug = (slugEl && slugEl.value) || '';
+            var baseUrl = (typeof window.location !== 'undefined' ? window.location.origin : '') + '/brend/' + (slug || 'brand');
+            ['desktop', 'mobile'].forEach(function(device) {
+                var lim = SERP_LIMITS[device];
+                var titleOut = document.getElementById('brand-seo-preview-title-' + device);
+                var descOut = document.getElementById('brand-seo-preview-desc-' + device);
+                var urlOut = document.getElementById('brand-seo-preview-url-' + device);
+                if (titleOut) titleOut.textContent = truncateForSerp(title, lim.title);
+                if (descOut) descOut.textContent = truncateForSerp(desc, lim.desc);
+                if (urlOut) urlOut.textContent = baseUrl;
+            });
+        }
+        document.querySelectorAll('input[name="brand-seo-preview-device"]').forEach(function(radio) {
+            radio.addEventListener('change', function() {
+                var desktop = document.getElementById('brand-seo-serp-desktop');
+                var mobile = document.getElementById('brand-seo-serp-mobile');
+                if (this.value === 'desktop') {
+                    if (desktop) desktop.classList.remove('d-none');
+                    if (mobile) mobile.classList.add('d-none');
+                } else {
+                    if (desktop) desktop.classList.add('d-none');
+                    if (mobile) mobile.classList.remove('d-none');
+                }
+            });
+        });
+        ['brand-meta-title', 'brand-meta-description', 'brand-slug', 'brand-name-input'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', updateSeoPreview);
+                el.addEventListener('change', updateSeoPreview);
+            }
+        });
+        updateSeoPreview();
     }
 
     if (document.readyState === 'loading') {

@@ -56,6 +56,7 @@ class CatalogServiceProvider extends ServiceProvider
         $this->commands([
             \Modules\Catalog\App\Console\UrlRewriteSyncCommand::class,
             \Modules\Catalog\App\Console\SyncCategoryStoreCommand::class,
+            \Modules\Catalog\App\Console\ClearCatalogForScrapingCommand::class,
         ]);
     }
 

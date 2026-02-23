@@ -97,9 +97,9 @@
                         <div class="p-4">
                             <h3 class="font-semibold text-gray-900 mb-2 line-clamp-2 group-hover:text-teal-600 transition-colors">{{ $product->getName() }}</h3>
                             <div class="flex items-baseline gap-2">
-                                <span class="text-lg font-bold text-teal-600">{{ number_format((float) $displayPrice / 100, 2) }} {{ $currency }}</span>
+                                <span class="text-lg font-bold text-teal-600">{{ number_format((float) $displayPrice, 2) }} {{ $currency }}</span>
                                 @if($product->special_price && $product->special_price < $product->price)
-                                    <span class="text-sm text-gray-400 line-through">{{ number_format((float) $product->price / 100, 2) }} {{ $currency }}</span>
+                                    <span class="text-sm text-gray-400 line-through">{{ number_format((float) $product->price, 2) }} {{ $currency }}</span>
                                 @endif
                             </div>
                         </div>

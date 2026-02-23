@@ -81,12 +81,33 @@
     </div>
     <div class="card-body pt-0">
         <div class="mb-5">
-            <label class="form-label">{{ __('catalog::catalog.meta_title') }}</label>
-            <input type="text" class="form-control" name="meta_title" value="{{ old('meta_title', $metaTitle) }}" maxlength="70">
+            <label class="form-label" for="brand-meta-title">{{ __('catalog::catalog.meta_title') }}</label>
+            <input type="text" class="form-control" name="meta_title" id="brand-meta-title" value="{{ old('meta_title', $metaTitle) }}" maxlength="70">
+            <div id="brand_meta_title_seo_bar" class="seo-progress-wrap mt-1"><div class="seo-progress-bar"><div class="seo-progress-fill"></div></div><span class="seo-progress-label">0 / 70</span></div>
         </div>
-        <div class="mb-0">
-            <label class="form-label">{{ __('catalog::catalog.meta_description') }}</label>
-            <textarea class="form-control" name="meta_description" rows="3" maxlength="160">{{ old('meta_description', $metaDesc) }}</textarea>
+        <div class="mb-5">
+            <label class="form-label" for="brand-meta-description">{{ __('catalog::catalog.meta_description') }}</label>
+            <textarea class="form-control" name="meta_description" id="brand-meta-description" rows="3" maxlength="320">{{ old('meta_description', $metaDesc) }}</textarea>
+            <div id="brand_meta_description_seo_bar" class="seo-progress-wrap mt-1"><div class="seo-progress-bar"><div class="seo-progress-fill"></div></div><span class="seo-progress-label">0 / 320</span></div>
+        </div>
+        <div class="mt-4">
+            <small class="text-muted d-block mb-2">{{ __('catalog::catalog.seo_preview_title') }}</small>
+            <div class="btn-group btn-group-sm mb-2" role="group">
+                <input type="radio" class="btn-check" name="brand-seo-preview-device" id="brand-seo-preview-desktop" value="desktop" checked>
+                <label class="btn btn-outline-secondary" for="brand-seo-preview-desktop">{{ __('catalog::catalog.seo_preview_desktop') }}</label>
+                <input type="radio" class="btn-check" name="brand-seo-preview-device" id="brand-seo-preview-mobile" value="mobile">
+                <label class="btn btn-outline-secondary" for="brand-seo-preview-mobile">{{ __('catalog::catalog.seo_preview_mobile') }}</label>
+            </div>
+            <div id="brand-seo-serp-desktop" class="seo-serp-preview seo-serp-desktop">
+                <div class="seo-serp-url" id="brand-seo-preview-url-desktop">—</div>
+                <div class="seo-serp-title" id="brand-seo-preview-title-desktop">—</div>
+                <div class="seo-serp-desc" id="brand-seo-preview-desc-desktop">—</div>
+            </div>
+            <div id="brand-seo-serp-mobile" class="seo-serp-preview seo-serp-mobile d-none">
+                <div class="seo-serp-url" id="brand-seo-preview-url-mobile">—</div>
+                <div class="seo-serp-title" id="brand-seo-preview-title-mobile">—</div>
+                <div class="seo-serp-desc" id="brand-seo-preview-desc-mobile">—</div>
+            </div>
         </div>
     </div>
 </div>

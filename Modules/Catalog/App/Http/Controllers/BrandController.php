@@ -216,10 +216,19 @@ class BrandController extends Controller
         return redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_created'));
     }
 
-    public function show(Brand $brand): View
+    public function show(Request $request, Brand $brand): View
     {
-        $brand->load(['products' => fn ($q) => $q->orderBy('id')]);
-        return view('catalog::brands.show', ['brand' => $brand]);
+        $productSearch = $request->input('product_search', '');
+        $productsQuery = $brand->products()->orderBy('id');
+        if ($productSearch !== '') {
+            $productsQuery->where(function ($q) use ($productSearch) {
+                $q->where('name', 'like', '%' . $productSearch . '%')
+                    ->orWhere('sku', 'like', '%' . $productSearch . '%');
+            });
+        }
+        $products = $productsQuery->paginate(12)->withQueryString();
+
+        return view('catalog::brands.show', ['brand' => $brand, 'products' => $products, 'productSearch' => $productSearch]);
     }
 
     public function edit(Brand $brand): View
