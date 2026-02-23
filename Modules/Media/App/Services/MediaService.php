@@ -141,6 +141,17 @@ class MediaService
     }
 
     /**
+     * Count brand logo media (for Brendovi folder badge).
+     */
+    public function getBrandLogoCount(): int
+    {
+        return Media::query()
+            ->where('model_type', \Modules\Catalog\App\Models\Brand::class)
+            ->where('collection_name', 'logo')
+            ->count();
+    }
+
+    /**
      * Get media by ID.
      */
     public function getMedia(int $id): ?Media
@@ -343,6 +354,9 @@ class MediaService
     protected function folderToJsTreeNode(MediaFolder $folder): array
     {
         $count = $folder->media_items_count ?? 0;
+        if ($folder->name === 'Brendovi') {
+            $count += $this->getBrandLogoCount();
+        }
         $hasChildren = $folder->relationLoaded('children') && $folder->children->isNotEmpty();
 
         return [
