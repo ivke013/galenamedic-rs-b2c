@@ -83,6 +83,30 @@ class MediaService
     }
 
     /**
+     * List brand logo media (Media attached to Brand, collection 'logo').
+     * Used by picker when Brendovi folder is selected and gallery has no items.
+     */
+    public function listBrandLogoMedia(int $perPage = 24, string $type = 'image', ?string $search = null, ?int $page = null): LengthAwarePaginator
+    {
+        $query = Media::query()
+            ->where('model_type', \Modules\Catalog\App\Models\Brand::class)
+            ->where('collection_name', 'logo');
+
+        if ($type === 'image') {
+            $query->where('mime_type', 'like', 'image/%');
+        }
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('file_name', 'like', '%' . $search . '%');
+            });
+        }
+
+        return $query->orderByDesc('created_at')->paginate($perPage, ['*'], 'page', $page);
+    }
+
+    /**
      * List product images (Media attached to Product, collection 'images').
      */
     public function listProductImages(int $perPage = 24, string $type = 'image', ?string $search = null, ?int $page = null): LengthAwarePaginator
@@ -113,6 +137,17 @@ class MediaService
         return Media::query()
             ->where('model_type', Product::class)
             ->where('collection_name', 'images')
+            ->count();
+    }
+
+    /**
+     * Count brand logo media (for Brendovi folder badge).
+     */
+    public function getBrandLogoCount(): int
+    {
+        return Media::query()
+            ->where('model_type', \Modules\Catalog\App\Models\Brand::class)
+            ->where('collection_name', 'logo')
             ->count();
     }
 
@@ -319,6 +354,9 @@ class MediaService
     protected function folderToJsTreeNode(MediaFolder $folder): array
     {
         $count = $folder->media_items_count ?? 0;
+        if ($folder->name === 'Brendovi') {
+            $count += $this->getBrandLogoCount();
+        }
         $hasChildren = $folder->relationLoaded('children') && $folder->children->isNotEmpty();
 
         return [

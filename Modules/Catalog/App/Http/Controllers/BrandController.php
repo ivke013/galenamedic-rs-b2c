@@ -9,6 +9,7 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
 use Modules\Catalog\App\Models\Brand;
+use Modules\Catalog\App\Models\Supplier;
 use Modules\Catalog\App\Services\BrandService;
 use Modules\Media\App\Services\MediaService;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -182,7 +183,8 @@ class BrandController extends Controller
     public function create(): View
     {
         $brendoviFolder = $this->mediaService->getOrCreateFolderByName('Brendovi');
-        return view('catalog::brands.create', ['brand' => new Brand(), 'brendoviFolderId' => $brendoviFolder->id]);
+        $suppliers = Supplier::orderBy('name')->get();
+        return view('catalog::brands.create', ['brand' => new Brand(), 'brendoviFolderId' => $brendoviFolder->id, 'suppliers' => $suppliers]);
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse
@@ -197,10 +199,12 @@ class BrandController extends Controller
             'meta_title' => 'nullable|string|max:70',
             'meta_description' => 'nullable|string|max:160',
             'status' => 'nullable|in:active,inactive',
+            'supplier_id' => 'nullable|integer|exists:suppliers,id',
         ]);
 
         $validated['status'] = $validated['status'] ?? 'active';
         $validated['website_url'] = $request->filled('website_url') ? $request->website_url : null;
+        $validated['supplier_id'] = $request->filled('supplier_id') ? (int) $request->supplier_id : null;
 
         $brand = $this->brandService->create($validated);
 
@@ -234,7 +238,8 @@ class BrandController extends Controller
     public function edit(Brand $brand): View
     {
         $brendoviFolder = $this->mediaService->getOrCreateFolderByName('Brendovi');
-        return view('catalog::brands.edit', ['brand' => $brand, 'brendoviFolderId' => $brendoviFolder->id]);
+        $suppliers = Supplier::orderBy('name')->get();
+        return view('catalog::brands.edit', ['brand' => $brand, 'brendoviFolderId' => $brendoviFolder->id, 'suppliers' => $suppliers]);
     }
 
     public function update(Request $request, Brand $brand): JsonResponse|RedirectResponse
@@ -249,10 +254,12 @@ class BrandController extends Controller
             'meta_title' => 'nullable|string|max:70',
             'meta_description' => 'nullable|string|max:160',
             'status' => 'nullable|in:active,inactive',
+            'supplier_id' => 'nullable|integer|exists:suppliers,id',
         ]);
 
         $validated['status'] = $validated['status'] ?? 'active';
         $validated['website_url'] = $request->filled('website_url') ? $request->website_url : null;
+        $validated['supplier_id'] = $request->filled('supplier_id') ? (int) $request->supplier_id : null;
         $validated['create_redirect'] = $request->boolean('create_redirect', true);
 
         $updated = $this->brandService->update($brand, $validated);

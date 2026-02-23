@@ -37,6 +37,16 @@
             <div class="form-text">{{ __('catalog::catalog.brand_website_hint') }}</div>
             @error('website_url')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
         </div>
+        <div class="mb-5">
+            <label class="form-label">{{ __('catalog::catalog.supplier') }}</label>
+            <select class="form-select" name="supplier_id" id="brand-supplier-id">
+                <option value="">{{ __('catalog::catalog.select_supplier') }}</option>
+                @foreach($suppliers ?? [] as $s)
+                    <option value="{{ $s->id }}" {{ (string)old('supplier_id', $brand->supplier_id ?? '') === (string)$s->id ? 'selected' : '' }}>{{ $s->name }}{{ $s->code ? ' (' . $s->code . ')' : '' }}</option>
+                @endforeach
+            </select>
+            @error('supplier_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+        </div>
         <div class="mb-0">
             <label class="form-label">{{ __('catalog::catalog.description') }}</label>
             <textarea class="form-control" name="description" id="brand-description" rows="6">{{ old('description', $brandDesc) }}</textarea>

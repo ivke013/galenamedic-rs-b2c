@@ -56,7 +56,8 @@ window.CatalogBrandFormConfig = {
         redirectConfirmTitle: @json(__('catalog::catalog.redirect_confirm_title')),
         redirectConfirmText: @json(__('catalog::catalog.redirect_confirm_text')),
         redirectYes: @json(__('catalog::catalog.redirect_yes')),
-        redirectNo: @json(__('catalog::catalog.redirect_no'))
+        redirectNo: @json(__('catalog::catalog.redirect_no')),
+        selectSupplier: @json(__('catalog::catalog.select_supplier'))
     }
 };
 </script>

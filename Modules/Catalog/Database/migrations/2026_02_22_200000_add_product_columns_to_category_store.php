@@ -13,7 +13,10 @@ return new class extends Migration
         }
         if (!Schema::hasColumn('category_store', 'product_columns')) {
             Schema::table('category_store', function (Blueprint $table) {
-                $table->unsignedTinyInteger('product_columns')->nullable()->after('subcategory_columns');
+                $after = Schema::hasColumn('category_store', 'subcategory_columns')
+                    ? 'subcategory_columns'
+                    : 'sort_by';
+                $table->unsignedTinyInteger('product_columns')->nullable()->after($after);
             });
         }
     }

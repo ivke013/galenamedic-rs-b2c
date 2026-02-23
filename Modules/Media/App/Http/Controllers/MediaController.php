@@ -156,6 +156,12 @@ class MediaController extends Controller
             $paginator = $this->mediaService->listProductImages($perPage, $type, $search, $page);
         }
 
+        // When Brendovi folder is selected and gallery empty, show Brand logo media (attached to Brand model)
+        $brendoviFolder = $folderId > 0 ? \Modules\Media\App\Models\MediaFolder::find($folderId) : null;
+        if ($paginator->total() === 0 && $brendoviFolder?->name === 'Brendovi' && !$sourceProductImages) {
+            $paginator = $this->mediaService->listBrandLogoMedia($perPage, $type, $search, $page);
+        }
+
         $items = $paginator->getCollection()->map(function ($media) {
             return [
                 'id' => $media->id,

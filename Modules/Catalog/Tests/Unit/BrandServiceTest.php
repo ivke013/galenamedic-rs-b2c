@@ -161,6 +161,65 @@ class BrandServiceTest extends TestCase
         $this->assertSame('duplicate-2', $suggested);
     }
 
+    public function test_create_brand_with_supplier_id(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('suppliers') || !\Illuminate\Support\Facades\Schema::hasColumn('brands', 'supplier_id')) {
+            $this->markTestSkipped('suppliers table or supplier_id column not available');
+        }
+
+        $supplier = \Modules\Catalog\App\Models\Supplier::create(['name' => 'Test Supplier', 'code' => 'TS01']);
+
+        $brand = $this->service->create([
+            'name' => 'Brand With Supplier',
+            'slug' => 'brand-with-supplier',
+            'status' => 'active',
+            'supplier_id' => $supplier->id,
+        ]);
+
+        $this->assertSame($supplier->id, $brand->supplier_id);
+        $this->assertNotNull($brand->supplier);
+        $this->assertSame('Test Supplier', $brand->supplier->name);
+    }
+
+    public function test_update_brand_with_supplier_id(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('suppliers') || !\Illuminate\Support\Facades\Schema::hasColumn('brands', 'supplier_id')) {
+            $this->markTestSkipped('suppliers table or supplier_id column not available');
+        }
+
+        $supplier = \Modules\Catalog\App\Models\Supplier::create(['name' => 'Updated Supplier', 'code' => 'US01']);
+        $brand = $this->service->create([
+            'name' => 'Brand',
+            'slug' => 'brand',
+            'status' => 'active',
+        ]);
+
+        $this->assertNull($brand->supplier_id);
+
+        $updated = $this->service->update($brand, ['supplier_id' => $supplier->id]);
+
+        $this->assertSame($supplier->id, $updated->supplier_id);
+    }
+
+    public function test_update_brand_clears_supplier_when_null(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('suppliers') || !\Illuminate\Support\Facades\Schema::hasColumn('brands', 'supplier_id')) {
+            $this->markTestSkipped('suppliers table or supplier_id column not available');
+        }
+
+        $supplier = \Modules\Catalog\App\Models\Supplier::create(['name' => 'Supplier', 'code' => 'S1']);
+        $brand = $this->service->create([
+            'name' => 'Brand',
+            'slug' => 'brand',
+            'status' => 'active',
+            'supplier_id' => $supplier->id,
+        ]);
+
+        $updated = $this->service->update($brand, ['supplier_id' => null]);
+
+        $this->assertNull($updated->supplier_id);
+    }
+
     public function test_sync_brand_to_url_rewrite_creates_for_all_active_stores(): void
     {
         if (!Schema::hasTable('url_rewrite') || !Schema::hasTable('brands')) {
