@@ -64,6 +64,7 @@
 @include('catalog::products.partials.product-selection-modal')
 @include('catalog::products.partials.category-create-modal')
 @include('catalog::products.partials.brand-create-modal')
+@include('catalog::products.partials.add-video-modal')
 @include('media::partials.picker')
 
 @push('scripts')

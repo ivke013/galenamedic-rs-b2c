@@ -33,7 +33,8 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::delete('products/mass-delete', [ProductController::class, 'massDelete'])->name('products.mass-delete');
     Route::patch('products/mass-update-status', [ProductController::class, 'massUpdateStatus'])->name('products.mass-update-status');
     Route::get('products/search', [ProductController::class, 'search'])->name('products.search');
-    
+    Route::get('products/video-oembed', [ProductController::class, 'videoOembed'])->name('products.video-oembed');
+
     // Configurable product attributes and variants
     Route::get('products/{product}/configurable-attributes', [ProductController::class, 'getConfigurableAttributes'])->name('products.configurable-attributes');
     Route::post('products/{product}/configurable-attributes', [ProductController::class, 'saveConfigurableAttributes'])->name('products.save-configurable-attributes');
