@@ -69,12 +69,58 @@
             </div>
 
             <div>
+                @if($product->brand)
+                    @php $brandUrl = $product->brand->getSlug() ? route('storefront.url', ['path' => 'brend/' . $product->brand->getSlug()]) : null; @endphp
+                    @if($brandUrl)
+                        <a href="{{ $brandUrl }}" class="inline-flex items-center gap-2 mb-4 hover:opacity-80 transition-opacity">
+                    @else
+                        <div class="inline-flex items-center gap-2 mb-4">
+                    @endif
+                        @if($product->brand->getFirstMediaUrl('logo'))
+                            <img src="{{ $product->brand->getFirstMediaUrl('logo') }}" alt="{{ $product->brand->getName() }}" class="h-10 w-auto max-w-[120px] object-contain">
+                        @else
+                            <span class="text-sm font-medium text-gray-600">{{ $product->brand->getName() }}</span>
+                        @endif
+                    @if($brandUrl)</a>@else</div>@endif
+                @endif
                 <h1 class="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">{{ $product->getName() }}</h1>
                 @if($product->sku)
                     <p class="text-sm text-gray-500 mb-4">{{ __('catalog::catalog.sku') }}: {{ $product->sku }}</p>
                 @endif
 
-                <div class="flex items-baseline gap-3 mb-6">
+                @php
+                    $variants = $product->isConfigurable() ? ($product->configurableChildren ?? $product->children ?? collect()) : collect();
+                    $variantAttrs = $product->configurableAttributes->isNotEmpty()
+                        ? $product->configurableAttributes
+                        : ($variants->first()?->attributes ?? collect())->sortBy('id')->values();
+                @endphp
+                @if($product->isConfigurable() && $variants->isNotEmpty() && $variantAttrs->isNotEmpty())
+                    <div class="space-y-4 mb-6" id="configurable-options">
+                        @foreach($variantAttrs as $attr)
+                            @php
+                                $variantValues = $variants->flatMap(function ($v) use ($attr) {
+                                    $av = $v->attributes->firstWhere('id', $attr->id);
+                                    return $av ? [trim($av->pivot->value ?? '')] : [];
+                                })->filter()->unique()->sort()->values();
+                            @endphp
+                            @if($variantValues->isNotEmpty())
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">{{ $attr->getName() ?? 'Attribute' }}</label>
+                                    <select class="configurable-select w-full max-w-xs border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500" data-attr-id="{{ $attr->id }}" data-attr-name="{{ $attr->getName() ?? 'attr_' . $attr->id }}">
+                                        <option value="">{{ __('catalog::catalog.please_select', [], 'Please select') }}</option>
+                                        @foreach($variantValues as $val)
+                                            <option value="{{ $val }}">{{ $val }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+                    <p class="text-sm text-gray-500 mb-2" id="selected-variant-sku" style="display: none;"></p>
+                    <input type="hidden" name="selected_variant_id" id="selected-variant-id" value="">
+                @endif
+
+                <div class="flex items-baseline gap-3 mb-6" id="price-block">
                     <span class="text-2xl font-bold text-teal-600">{{ number_format((float) $displayPrice, 2) }} {{ $currency }}</span>
                     @if($hasDiscount)
                         <span class="text-lg text-gray-400 line-through">{{ number_format((float) $product->price, 2) }} {{ $currency }}</span>
@@ -86,19 +132,19 @@
                     <div class="prose prose-sm text-gray-600 mb-6">{!! nl2br(e($product->getShortDescription())) !!}</div>
                 @endif
 
-                <form action="{{ route('cart.store') }}" method="post" class="space-y-4">
+                <form action="{{ route('cart.store') }}" method="post" class="space-y-4" id="add-to-cart-form">
                     @csrf
-                    <input type="hidden" name="product_id" value="{{ $product->id }}">
-                    <input type="hidden" name="price" value="{{ $displayPrice }}">
+                    <input type="hidden" name="product_id" id="form-product-id" value="{{ $product->id }}">
+                    <input type="hidden" name="price" id="form-price" value="{{ $displayPrice }}">
                     <input type="hidden" name="vat_rate" value="{{ $product->vat_rate ?? 0 }}">
                     <div class="flex items-center gap-4">
                         <label for="qty" class="text-sm font-medium text-gray-700">{{ __('catalog::catalog.quantity') }}:</label>
                         <input type="number" name="quantity" id="qty" value="1" min="1" max="99"
                             class="w-20 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
                     </div>
-                    <button type="submit" class="inline-flex items-center justify-center px-6 py-3 bg-teal-600 text-white font-semibold rounded-lg hover:bg-teal-700 transition-colors">
-                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                        {{ __('catalog::catalog.add_to_cart', [], 'Add to cart') }}
+                    <button type="submit" id="add-to-cart-btn" class="inline-flex items-center justify-center px-6 py-3 bg-teal-600 text-white font-semibold rounded-lg hover:bg-teal-700 transition-colors" @if($product->isConfigurable() && $variants->isNotEmpty()) disabled @endif>
+                        <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                        <span id="add-to-cart-btn-text">{{ $product->isConfigurable() && $variants->isNotEmpty() ? __('catalog::catalog.select_options', [], 'Select options') : __('catalog::catalog.add_to_cart', [], 'Add to cart') }}</span>
                     </button>
                 </form>
 
@@ -110,6 +156,53 @@
                 @endif
             </div>
         </div>
+
+        @if($product->isConfigurable() && $variants->isNotEmpty())
+            <div class="mt-12 pt-8 border-t border-gray-200">
+                <h2 class="text-xl font-bold text-gray-900 mb-4">{{ __('catalog::catalog.variants', [], 'Variants') }}</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-lg overflow-hidden">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                @foreach($variantAttrs as $attr)
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ $attr->getName() ?? 'Attribute' }}</th>
+                                @endforeach
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.sku') }}</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.price') }}</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            @foreach($variants as $variant)
+                                @php
+                                    $attrsMap = $variant->attributes->keyBy('id');
+                                    $vPrice = $variant->special_price && $variant->special_price < $variant->price ? $variant->special_price : $variant->price;
+                                    $attrValues = [];
+                                    foreach ($variantAttrs as $attr) {
+                                        $attrName = $attr->getName() ?? 'attr_' . $attr->id;
+                                        $av = $attrsMap->get($attr->id);
+                                        $attrValues[$attrName] = $av ? trim($av->pivot->value ?? '') : '-';
+                                    }
+                                @endphp
+                                <tr class="variant-row hover:bg-gray-50" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}" data-variant-sku="{{ $variant->sku }}" data-variant-attrs="{{ json_encode($attrValues) }}">
+                                    @foreach($variantAttrs as $attr)
+                                        @php $attrName = $attr->getName() ?? 'attr_' . $attr->id; @endphp
+                                        <td class="px-4 py-3 text-sm text-gray-900">{{ $attrValues[$attrName] ?? '-' }}</td>
+                                    @endforeach
+                                    <td class="px-4 py-3 text-sm text-gray-500">{{ $variant->sku }}</td>
+                                    <td class="px-4 py-3 text-sm font-semibold text-teal-600">{{ number_format((float) $vPrice, 2) }} {{ $currency }}</td>
+                                    <td class="px-4 py-3">
+                                        <button type="button" class="select-variant-btn text-sm font-medium text-teal-600 hover:text-teal-700" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}">
+                                            {{ __('catalog::catalog.select', [], 'Select') }}
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
 
         @if($relatedProducts->isNotEmpty())
             <div class="mt-16 pt-12 border-t border-gray-200">
@@ -149,6 +242,98 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         this.classList.add('border-teal-500');
     });
 });
+
+(function() {
+    const selects = document.querySelectorAll('.configurable-select');
+    const variantRows = document.querySelectorAll('.variant-row');
+    if (!selects.length && !variantRows.length) return;
+    const priceBlock = document.getElementById('price-block');
+    const priceSpan = priceBlock ? priceBlock.querySelector('span.text-2xl') : null;
+    const oldPriceSpan = priceBlock ? priceBlock.querySelector('span.line-through') : null;
+    const formProductId = document.getElementById('form-product-id');
+    const formPrice = document.getElementById('form-price');
+    const addBtn = document.getElementById('add-to-cart-btn');
+    const skuEl = document.getElementById('selected-variant-sku');
+    const variantSelectBtns = document.querySelectorAll('.select-variant-btn');
+
+    function findMatchingVariant() {
+        const selected = {};
+        selects.forEach(s => { selected[s.dataset.attrName] = s.value.trim(); });
+        for (const row of variantRows) {
+            const attrs = JSON.parse(row.dataset.variantAttrs || '{}');
+            if (Object.keys(selected).every(k => selected[k] && attrs[k] === selected[k])) {
+                return row;
+            }
+        }
+        return null;
+    }
+
+    function selectVariant(variantId, price, sku) {
+        if (formProductId) formProductId.value = variantId;
+        if (formPrice) formPrice.value = price;
+        if (priceSpan) priceSpan.textContent = parseFloat(price).toFixed(2) + ' ' + (priceSpan.textContent.split(' ').pop() || '');
+        if (addBtn) {
+            addBtn.disabled = false;
+            const txt = document.getElementById('add-to-cart-btn-text');
+            if (txt) txt.textContent = addBtn.dataset.addText || 'Add to cart';
+        }
+        if (skuEl) {
+            skuEl.style.display = sku ? 'block' : 'none';
+            skuEl.textContent = (skuEl.dataset.label || 'SKU') + ': ' + (sku || '');
+        }
+        variantRows.forEach(r => r.classList.remove('bg-teal-50'));
+        const matched = document.querySelector('[data-variant-id="' + variantId + '"]');
+        if (matched) matched.classList.add('bg-teal-50');
+    }
+
+    function clearVariant() {
+        if (formProductId) formProductId.value = formProductId.dataset.parentId || '';
+        if (formPrice) formPrice.value = formPrice.dataset.originalPrice || '';
+        if (priceSpan && formPrice.dataset.originalPrice) {
+            priceSpan.textContent = parseFloat(formPrice.dataset.originalPrice).toFixed(2) + ' ' + (priceSpan.textContent.split(' ').pop() || '');
+        }
+        if (addBtn && variantRows.length) {
+            addBtn.disabled = true;
+            const txt = document.getElementById('add-to-cart-btn-text');
+            if (txt) txt.textContent = addBtn.dataset.selectText || 'Select options';
+        }
+        if (skuEl) skuEl.style.display = 'none';
+        variantRows.forEach(r => r.classList.remove('bg-teal-50'));
+    }
+
+    if (addBtn) {
+        addBtn.dataset.addText = addBtn.textContent.trim();
+        addBtn.dataset.selectText = {!! json_encode(__('catalog::catalog.select_options', [], 'Select options')) !!};
+    }
+    if (formProductId) formProductId.dataset.parentId = formProductId.value;
+    if (formPrice) formPrice.dataset.originalPrice = formPrice.value;
+    if (skuEl) skuEl.dataset.label = {!! json_encode(__('catalog::catalog.sku')) !!};
+
+    selects.forEach(s => {
+        s.addEventListener('change', function() {
+            const row = findMatchingVariant();
+            if (row) {
+                selectVariant(row.dataset.variantId, row.dataset.variantPrice, row.dataset.variantSku);
+                selects.forEach(sel => { sel.value = JSON.parse(row.dataset.variantAttrs || '{}')[sel.dataset.attrName] || ''; });
+            } else {
+                const anyEmpty = Array.from(selects).some(sel => !sel.value.trim());
+                if (anyEmpty) clearVariant();
+            }
+        });
+    });
+
+    variantSelectBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const variantId = this.dataset.variantId;
+            const price = this.dataset.variantPrice;
+            const row = this.closest('.variant-row');
+            const sku = row ? row.dataset.variantSku : '';
+            selectVariant(variantId, price, sku);
+            const attrs = row ? JSON.parse(row.dataset.variantAttrs || '{}') : {};
+            selects.forEach(sel => { sel.value = attrs[sel.dataset.attrName] || ''; });
+        });
+    });
+})();
 </script>
 @endpush
 @endsection
