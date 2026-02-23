@@ -6,12 +6,12 @@
             <button id="back" title="Back" type="button" class="action-back" onclick="window.location.href='{{ route('catalog.products.index') }}'">
                 <span>Back</span>
             </button>
-            <button id="addAttribute" title="Add Attribute" type="button" class="action scalable action-secondary" onclick="alert('Add Attribute functionality coming soon')">
-                <span>Add Attribute</span>
-            </button>
             @if(!empty($isEdit) && $isEdit)
-                <button id="save-button" title="Save" class="action scalable primary" data-ui-id="save-button" type="submit" form="product-form">
-                    <span>Save</span>
+                <button id="save-and-stay-btn" title="{{ __('catalog::catalog.save_and_stay', [], 'Save and Stay') }}" class="action scalable primary" data-ui-id="save-and-stay-button" type="button" onclick="ProductForm && ProductForm.saveAndStay()">
+                    <span>{{ __('catalog::catalog.save_and_stay', [], 'Save and Stay') }}</span>
+                </button>
+                <button id="save-btn" title="{{ __('catalog::catalog.save', [], 'Save') }}" class="action scalable action-secondary" data-ui-id="save-button" type="button" onclick="ProductForm && ProductForm.saveToIndex()">
+                    <span>{{ __('catalog::catalog.save', [], 'Save') }}</span>
                 </button>
             @else
                 <div title="Save" class="actions-split save primary">

@@ -123,6 +123,7 @@ return [
     'load_more' => 'Učitaj još',
     'no_products_in_brand' => 'Nema proizvoda ovog brenda.',
     'save' => 'Sačuvaj',
+    'save_and_stay' => 'Sačuvaj i ostani',
     'save_and_new' => 'Sačuvaj i novi',
     'description' => 'Opis',
     'short_description' => 'Kratak opis',

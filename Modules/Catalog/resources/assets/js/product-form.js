@@ -1335,6 +1335,8 @@
         removeGalleryPick: removeGalleryPick,
         setPrimaryGalleryPick: setPrimaryGalleryPick,
         removeProduct: removeProduct,
+        saveAndStay: function() { document.getElementById('save_action').value = 'save_and_stay'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
+        saveToIndex: function() { document.getElementById('save_action').value = 'save'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
         saveAndNew: function() { document.getElementById('save_action').value = 'save_and_new'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
         saveAndDuplicate: function() { document.getElementById('save_action').value = 'save_and_duplicate'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
         saveAndClose: function() { document.getElementById('save_action').value = 'save_and_close'; document.getElementById('product-form').dispatchEvent(new Event('submit')); }

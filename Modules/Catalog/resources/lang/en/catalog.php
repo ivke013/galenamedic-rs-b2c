@@ -123,6 +123,7 @@ return [
     'load_more' => 'Load more',
     'no_products_in_brand' => 'No products in this brand yet.',
     'save' => 'Save',
+    'save_and_stay' => 'Save and Stay',
     'save_and_new' => 'Save & New',
     'description' => 'Description',
     'short_description' => 'Short description',
