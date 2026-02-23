@@ -26,7 +26,7 @@
                                     </button>
                                 </div>
                                 <div id="product-videos-list" class="product-videos-list">
-                                    @if(isset($product) && $product && $product->videos->isNotEmpty())
+                                    @if(isset($product) && $product && optional($product->videos)->isNotEmpty())
                                         @foreach($product->videos as $video)
                                             <div class="video-card mb-2 p-2 border rounded bg-white" data-video-id="{{ $video->id }}">
                                                 <div class="d-flex gap-2 align-items-start">
@@ -53,7 +53,7 @@
                                         @endforeach
                                     @endif
                                 </div>
-                                <div id="product-videos-empty" class="text-center text-muted py-4 small {{ (isset($product) && $product && $product->videos->isNotEmpty()) ? 'd-none' : '' }}">
+                                <div id="product-videos-empty" class="text-center text-muted py-4 small {{ (isset($product) && $product && optional($product->videos)->isNotEmpty()) ? 'd-none' : '' }}">
                                     {{ __('catalog::catalog.no_videos_yet', [], 'No videos added yet.') }}
                                 </div>
                             </div>

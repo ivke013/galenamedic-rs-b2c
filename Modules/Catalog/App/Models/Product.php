@@ -333,6 +333,16 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * Get product videos relationship
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function videos()
+    {
+        return $this->hasMany(ProductVideo::class)->orderBy('position');
+    }
+
+    /**
      * Get unit of measure relationship
      * 
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo

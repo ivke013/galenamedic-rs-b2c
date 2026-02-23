@@ -3,6 +3,7 @@
 namespace Modules\Catalog\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductVideo extends Model
 {
@@ -15,7 +16,11 @@ class ProductVideo extends Model
         'position',
     ];
 
-    public function product()
+    protected $casts = [
+        'position' => 'integer',
+    ];
+
+    public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
@@ -25,6 +30,8 @@ class ProductVideo extends Model
         if (!$this->preview_path) {
             return null;
         }
-        return asset('storage/' . ltrim($this->preview_path, '/'));
+        return str_starts_with($this->preview_path, 'http')
+            ? $this->preview_path
+            : asset('storage/' . ltrim($this->preview_path, '/'));
     }
 }

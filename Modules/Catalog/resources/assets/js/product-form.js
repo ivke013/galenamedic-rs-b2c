@@ -268,7 +268,6 @@
         var previewContent = document.getElementById('video-preview-content');
         var previewIframe = document.getElementById('video-preview-iframe');
         var previewMeta = document.getElementById('video-preview-meta');
-        var previewImg = document.getElementById('video-preview-image');
         if (!addBtn || !modalEl || !listEl || !emptyEl || !urlInp || !titleInp || !confirmBtn) return;
 
         addBtn.addEventListener('click', function() {
@@ -290,8 +289,8 @@
                     if (data && data.title) titleInp.value = data.title;
                     if (data && data.description) descInp.value = data.description || '';
                     if (data && (data.html || data.thumbnail_url || data.embed_url)) {
-                        previewEmpty.classList.add('d-none');
-                        previewContent.classList.remove('d-none');
+                        if (previewEmpty) previewEmpty.classList.add('d-none');
+                        if (previewContent) previewContent.classList.remove('d-none');
                         if (previewIframe) {
                             if (data.html) {
                                 previewIframe.srcdoc = data.html;
@@ -301,10 +300,10 @@
                                 previewIframe.removeAttribute('srcdoc');
                             }
                         }
-                        if (previewMeta) previewMeta.textContent = (data.author_name ? 'By ' + data.author_name : '') + (data.thumbnail_url ? ' | Thumbnail available' : '');
+                        if (previewMeta) previewMeta.textContent = (data.author_name ? 'By ' + data.author_name : '') + (data.thumbnail_url ? ' | Thumbnail' : '');
                     } else {
-                        previewEmpty.classList.remove('d-none');
-                        previewContent.classList.add('d-none');
+                        if (previewEmpty) previewEmpty.classList.remove('d-none');
+                        if (previewContent) previewContent.classList.add('d-none');
                     }
                 })
                 .catch(function() {
@@ -329,22 +328,19 @@
             }
             var description = (descInp.value || '').trim();
             var position = listEl.querySelectorAll('.video-card').length;
+            var thumbUrl = extractThumbnailFromUrl(url);
             var card = document.createElement('div');
             card.className = 'video-card mb-2 p-2 border rounded bg-white';
-            card.dataset.tempId = 'v' + Date.now();
-            var thumbHtml = '';
-            var thumbUrl = extractThumbnailFromUrl(url);
-            if (thumbUrl) thumbHtml = '<img src="' + escapeHtml(thumbUrl) + '" alt="" style="width: 100%; height: 100%; object-fit: cover;">';
-            else thumbHtml = '<div class="d-flex align-items-center justify-content-center h-100 text-muted"><i class="ki-duotone ki-video fs-4"></i></div>';
+            var thumbHtml = thumbUrl
+                ? '<img src="' + escapeHtml(thumbUrl) + '" alt="" style="width: 100%; height: 100%; object-fit: cover;">'
+                : '<div class="d-flex align-items-center justify-content-center h-100 text-muted"><i class="ki-duotone ki-video fs-4"></i></div>';
             card.innerHTML =
                 '<div class="d-flex gap-2 align-items-start">' +
                 '<div class="video-thumb flex-shrink-0" style="width: 80px; height: 45px; background: #e9ecef; border-radius: 4px; overflow: hidden;">' + thumbHtml + '</div>' +
                 '<div class="flex-grow-1 min-w-0">' +
                 '<div class="fw-semibold text-truncate" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</div>' +
-                '<div class="small text-muted text-truncate">' + escapeHtml(url) + '</div>' +
-                '</div>' +
-                '<button type="button" class="btn btn-sm btn-icon btn-light-danger flex-shrink-0 btn-remove-video" title="Remove"><i class="ki-duotone ki-trash fs-5"></i></button>' +
-                '</div>' +
+                '<div class="small text-muted text-truncate">' + escapeHtml(url) + '</div></div>' +
+                '<button type="button" class="btn btn-sm btn-icon btn-light-danger flex-shrink-0 btn-remove-video" title="Remove"><i class="ki-duotone ki-trash fs-5"></i></button></div>' +
                 '<input type="hidden" name="product_videos[][url]" value="' + escapeHtml(url) + '">' +
                 '<input type="hidden" name="product_videos[][title]" value="' + escapeHtml(title) + '">' +
                 '<input type="hidden" name="product_videos[][description]" value="' + escapeHtml(description) + '">' +
@@ -370,9 +366,10 @@
             if (urlInp) urlInp.value = '';
             if (titleInp) titleInp.value = '';
             if (descInp) descInp.value = '';
+            var previewImg = document.getElementById('video-preview-image');
             if (previewImg) previewImg.value = '';
-            if (previewEmpty) { previewEmpty.classList.remove('d-none'); }
-            if (previewContent) { previewContent.classList.add('d-none'); }
+            if (previewEmpty) previewEmpty.classList.remove('d-none');
+            if (previewContent) previewContent.classList.add('d-none');
             if (previewIframe) { previewIframe.srcdoc = ''; previewIframe.removeAttribute('src'); }
             if (previewMeta) previewMeta.textContent = '';
         }
@@ -393,8 +390,10 @@
     }
 
     function fetchOEmbed(url) {
-        var oembedUrl = (routes.videoOembed || '').replace(/\/$/, '') + '?url=' + encodeURIComponent(url);
-        if (!oembedUrl || oembedUrl.indexOf('?url=') < 0) return Promise.reject(new Error('oEmbed route not configured'));
+        var base = routes.videoOembed || '';
+        if (!base) return Promise.reject(new Error('oEmbed route not configured'));
+        var sep = base.indexOf('?') >= 0 ? '&' : '?';
+        var oembedUrl = base + sep + 'url=' + encodeURIComponent(url);
         return fetch(oembedUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
             .then(function(r) { return r.json(); })
             .then(function(json) {

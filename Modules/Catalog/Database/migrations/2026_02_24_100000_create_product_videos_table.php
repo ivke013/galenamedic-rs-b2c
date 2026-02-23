@@ -10,11 +10,11 @@ return new class extends Migration
     {
         Schema::create('product_videos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
             $table->string('url', 512);
             $table->string('title')->nullable();
             $table->text('description')->nullable();
-            $table->string('preview_path')->nullable();
+            $table->string('preview_path', 512)->nullable();
             $table->unsignedInteger('position')->default(0);
             $table->timestamps();
         });
