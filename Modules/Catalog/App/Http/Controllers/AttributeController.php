@@ -192,7 +192,7 @@ class AttributeController extends Controller
     }
 
     /**
-     * AJAX endpoint for creating attribute from modal
+     * AJAX endpoint for creating attribute from modal (with optional values)
      */
     public function storeAjax(Request $request): JsonResponse
     {
@@ -200,6 +200,8 @@ class AttributeController extends Controller
             'name' => 'required|string|max:255',
             'type' => 'required|in:text,number,select',
             'is_filterable' => 'boolean',
+            'values' => 'nullable|array',
+            'values.*' => 'string|max:255',
         ]);
 
         $attribute = Attribute::create([
@@ -208,11 +210,24 @@ class AttributeController extends Controller
             'is_filterable' => $request->has('is_filterable'),
         ]);
 
+        $createdValues = [];
+        if (!empty($validated['values'])) {
+            foreach (array_values(array_filter($validated['values'])) as $sortOrder => $val) {
+                $av = AttributeValue::create([
+                    'attribute_id' => $attribute->id,
+                    'value' => trim($val),
+                    'sort_order' => $sortOrder,
+                ]);
+                $createdValues[] = ['id' => $av->id, 'value' => $av->value];
+            }
+        }
+
         return response()->json([
             'success' => true,
             'attribute' => [
                 'id' => $attribute->id,
                 'name' => $attribute->getName(),
+                'values' => $createdValues,
             ],
         ]);
     }

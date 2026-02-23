@@ -251,6 +251,247 @@ button.primary:hover { background-color: #d04a02 !important; border-color: #d04a
 .product-accordion .accordion-icon i { color: #303030; font-size: 1.2rem; }
 .product-accordion .accordion-collapse { border: none; }
 .product-accordion .accordion-body { padding: 0; background: #fff; }
+
+/* Variations Accordion – enterprise UI (same style as Attributes) */
+.config-variations-accordion-item .accordion-header { margin: 0; }
+.config-variations-accordion-item .accordion-button {
+    background: #F8FAFC !important;
+    border: none;
+    padding: 1rem 1.5rem;
+    font-size: 1.4rem;
+    font-weight: 400;
+    color: #303030;
+    box-shadow: none;
+    border-left: 4px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+}
+.config-variations-accordion-item .accordion-button:hover { background: #F1F5F9 !important; }
+.config-variations-accordion-item .accordion-button:not(.collapsed) {
+    background: #EEF4FF !important;
+    border-left-color: #2563EB;
+}
+.config-variations-accordion-item .accordion-button:focus { box-shadow: none; outline: none; }
+.config-variations-accordion-item .config-var-header-icon { color: #64748B; }
+.config-variations-accordion-item .config-var-badge {
+    background: #DBEAFE;
+    color: #1D4ED8;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    min-width: 1.5rem;
+    text-align: center;
+}
+.config-variations-accordion-item .accordion-icon { transition: transform 0.2s; }
+.config-variations-accordion-item .accordion-button:not(.collapsed) .accordion-icon { transform: rotate(180deg); }
+
+/* Variations panel – card body */
+.config-variations-panel { max-width: 900px; }
+.config-var-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
+/* Nested variant accordion items */
+#variants-accordion .config-var-item {
+    border: 1px solid #E5E7EB;
+    margin-bottom: 0.5rem;
+    border-radius: 8px;
+    overflow: hidden;
+}
+#variants-accordion .config-var-item:last-of-type { margin-bottom: 0; }
+#variants-accordion .config-var-item .accordion-button {
+    background: #F8FAFC !important;
+    color: #0F172A !important;
+    border: none;
+}
+#variants-accordion .config-var-item .accordion-button:hover { background: #F1F5F9 !important; }
+#variants-accordion .config-var-item .accordion-button:not(.collapsed) {
+    background: #EEF4FF !important;
+    border-left: 3px solid #2563EB;
+}
+#variants-accordion .config-var-item .accordion-button::after { display: none; }
+.config-var-id { font-weight: 600; color: #0F172A; font-size: 14px; }
+.config-var-chips-inline .config-attr-chip { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.config-var-chevron { transition: transform 0.2s; }
+#variants-accordion .config-var-item .accordion-collapse.show .config-var-chevron { transform: rotate(180deg); }
+.config-var-actions .variant-delete-btn {
+    color: #DC2626 !important;
+    font-size: 0.875rem;
+}
+.config-var-actions .variant-delete-btn:hover { color: #B91C1C !important; text-decoration: underline; }
+.config-var-btn-danger {
+    background: transparent !important;
+    color: #DC2626 !important;
+    border: 1px solid #DC2626 !important;
+}
+.config-var-btn-danger:hover { background: #FEE2E2 !important; color: #B91C1C !important; }
+
+#productVariantsSection .accordion-body { padding: 2rem 1.5rem !important; }
+.config-var-form-body { background: #F8FAFC !important; }
+
+/* Configurable Attributes Accordion – enterprise UI */
+.config-attributes-accordion-item .accordion-header { margin: 0; }
+.config-attributes-accordion-item .accordion-button {
+    background: #F8FAFC !important;
+    border: none;
+    padding: 1rem 1.5rem;
+    font-size: 1.4rem;
+    font-weight: 400;
+    color: #303030;
+    box-shadow: none;
+    border-left: 4px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+}
+.config-attributes-accordion-item .accordion-button:hover { background: #F1F5F9 !important; }
+.config-attributes-accordion-item .accordion-button:not(.collapsed) {
+    background: #EEF4FF !important;
+    border-left-color: #2563EB;
+}
+.config-attributes-accordion-item .accordion-button:focus { box-shadow: none; outline: none; }
+.config-attributes-accordion-item .config-attr-header-icon { color: #64748B; }
+.config-attributes-accordion-item .config-attr-badge {
+    background: #DBEAFE;
+    color: #1D4ED8;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    min-width: 1.5rem;
+    text-align: center;
+}
+.config-attributes-accordion-item .accordion-icon { transition: transform 0.2s; }
+.config-attributes-accordion-item .accordion-button:not(.collapsed) .accordion-icon { transform: rotate(180deg); }
+
+/* Configurable attributes panel – card body */
+.configurable-attributes-panel { max-width: 680px; }
+.config-attr-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.config-attr-help { color: #64748B !important; font-size: 0.875rem; }
+.config-attr-toolbar { padding: 0; }
+.config-attr-muted { color: #64748B !important; }
+
+/* Button hierarchy */
+.config-attr-btn-primary {
+    background: #2563EB !important;
+    color: #fff !important;
+    border: none !important;
+    font-weight: 500;
+}
+.config-attr-btn-primary:hover { background: #1D4ED8 !important; color: #fff !important; }
+.config-attr-btn-secondary {
+    background: #E5E7EB !important;
+    color: #1F2937 !important;
+    border: none !important;
+}
+.config-attr-btn-secondary:hover { background: #D1D5DB !important; color: #1F2937 !important; }
+.config-attr-btn-save {
+    background: #16A34A !important;
+    color: #fff !important;
+    border: none !important;
+    font-weight: 500;
+}
+.config-attr-btn-save:hover { background: #15803D !important; color: #fff !important; }
+.config-attr-link-muted { color: #64748B !important; }
+.config-attr-link-muted:hover { color: #334155 !important; }
+
+/* Sticky footer */
+.config-attr-footer-sticky {
+    position: sticky;
+    bottom: 0;
+    background: #FFFFFF;
+    border-top: 1px solid #E5E7EB;
+    padding: 12px 0;
+    margin-top: 16px;
+}
+
+/* Attributes list */
+.config-attr-list .config-attr-item {
+    transition: box-shadow 0.2s;
+    min-height: 52px;
+    background: #FFFFFF !important;
+    border: 1px solid #E5E7EB !important;
+    border-radius: 8px;
+    margin-bottom: 0.75rem !important;
+    overflow: hidden;
+}
+.config-attr-list .config-attr-item:hover { box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.config-attr-drag {
+    min-width: 44px;
+    background: #F8FAFC !important;
+    border-color: #E5E7EB !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.config-attr-item-header {
+    cursor: pointer;
+    padding: 0.75rem 1rem !important;
+    min-height: 52px;
+    align-items: center;
+}
+.config-attr-item-header:hover { background: #F8FAFC !important; }
+.config-attr-title {
+    font-weight: 700;
+    font-size: 15px;
+    color: #0F172A;
+}
+.config-attr-chips-inline .config-attr-chip { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.config-attr-chevron { transition: transform 0.2s; }
+.config-attr-list .config-attr-item .collapse.show .config-attr-chevron { transform: rotate(180deg); }
+
+/* Values body & chips */
+.config-attr-values-body { background: #F8FAFC !important; }
+.config-attr-values-label { font-weight: 600; }
+.config-attr-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: #F1F5F9;
+    color: #334155;
+    font-size: 0.8125rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    transition: background 0.15s;
+}
+.config-attr-chip:hover { background: #E2E8F0; }
+.config-attr-chip-removable { padding-right: 0.35rem; }
+.config-attr-chip-remove {
+    opacity: 0;
+    font-size: 0.7rem;
+    margin-left: 0.15rem;
+    transition: opacity 0.15s;
+}
+.config-attr-chip-removable:hover .config-attr-chip-remove { opacity: 0.7; }
+
+/* Remove button – danger */
+.config-attr-actions-cell .attr-remove-btn {
+    color: #DC2626 !important;
+    font-size: 0.875rem;
+    text-decoration: none;
+}
+.config-attr-actions-cell .attr-remove-btn:hover {
+    color: #B91C1C !important;
+    text-decoration: underline;
+}
+
+.config-attr-list .ki-down { transition: transform 0.2s; }
+.config-attr-empty {
+    padding: 2.5rem 1.5rem !important;
+    background: #F8FAFC;
+    border: 1px solid #E5E7EB;
+}
+
+#configurableAttributesSection .accordion-body { padding: 2rem 1.5rem !important; }
+
 .product-accordion .accordion-body .container,
 .product-accordion .accordion-body .container-fluid { padding: 2rem 1.5rem; }
 

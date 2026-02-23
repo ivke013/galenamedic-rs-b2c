@@ -49,7 +49,8 @@
                 @include('catalog::products.partials.sections._content-section', ['product' => $product, 'isEdit' => $isEdit])
                 @include('catalog::products.partials.sections._images-section', ['product' => $product, 'isEdit' => $isEdit])
                 @if($type === 'configurable' && $isEdit && $product)
-                    @include('catalog::products.partials.sections._attributes-section', ['product' => $product])
+                    @include('catalog::products.partials.sections._configurable-attributes-section', ['product' => $product])
+                    @include('catalog::products.partials.sections._product-variants-section', ['product' => $product])
                 @endif
                 @include('catalog::products.partials.sections._seo-section', ['product' => $product])
                 @include('catalog::products.partials.sections._related-section', ['product' => $product, 'isEdit' => $isEdit])
@@ -68,11 +69,16 @@
 @include('catalog::products.partials.product-selection-modal')
 @include('catalog::products.partials.category-create-modal')
 @include('catalog::products.partials.brand-create-modal')
+@if($type === 'configurable' && $isEdit && $product)
+@include('catalog::products.partials.add-attribute-modal')
+@include('catalog::products.partials.variant-edit-modal')
+@endif
 @include('media::partials.picker')
 
 @push('scripts')
 @include('catalog::products.partials.product-form-scripts', ['product' => $product, 'isEdit' => $isEdit])
 @if($type === 'configurable' && $isEdit && $product)
+<script src="{{ asset('modules/catalog/js/sortable.min.js') }}"></script>
 @include('catalog::products.partials.edit-configurable-scripts', ['product' => $product])
 @endif
 @endpush

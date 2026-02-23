@@ -926,16 +926,25 @@ class ProductController extends Controller
 
             $available = Attribute::where('type', 'select')
                 ->with('values')
+                ->orderBy('name')
                 ->get()
                 ->map(function ($attr) {
                     return [
                         'id' => $attr->id,
                         'name' => $attr->getName() ?? 'Unnamed Attribute',
+                        'values' => $attr->values->map(fn ($v) => ['id' => $v->id, 'value' => $v->getValue()])->toArray(),
                     ];
                 })
                 ->values();
 
-            $selected = $product->configurableAttributes()->pluck('attributes.id')->toArray();
+            $selectedAttrs = $product->configurableAttributes()->with('values')->orderBy('product_configurable_attributes.position')->get();
+            $selected = $selectedAttrs->map(function ($attr) {
+                return [
+                    'id' => $attr->id,
+                    'name' => $attr->getName() ?? 'Unnamed',
+                    'values' => $attr->values->map(fn ($v) => ['id' => $v->id, 'value' => $v->getValue()])->toArray(),
+                ];
+            })->values()->toArray();
 
             return response()->json([
                 'available' => $available,
@@ -964,10 +973,14 @@ class ProductController extends Controller
         }
 
         $attributeIds = $request->input('attribute_ids', []);
-        $attributeIds = array_filter(array_map('intval', $attributeIds));
+        $attributeIds = array_values(array_filter(array_map('intval', $attributeIds)));
 
-        // Sync configurable attributes
-        $product->configurableAttributes()->sync($attributeIds);
+        // Sync configurable attributes with position for ordering
+        $syncData = [];
+        foreach ($attributeIds as $pos => $id) {
+            $syncData[$id] = ['position' => $pos];
+        }
+        $product->configurableAttributes()->sync($syncData);
 
         return response()->json(['success' => true]);
     }
@@ -1186,6 +1199,7 @@ class ProductController extends Controller
                     }
                 }
                 if ($mediaId) {
+                    $variant->clearMediaCollection('images');
                     app(MediaService::class)->attachMediaToModel($variant, $mediaId, 'images');
                 }
             } else {
