@@ -136,7 +136,7 @@ class ProductControllerFormTest extends TestCase
         $response->assertViewHas('type', 'virtual');
     }
 
-    public function test_edit_configurable_uses_dedicated_view(): void
+    public function test_edit_configurable_uses_unified_form_view(): void
     {
         $product = Product::create([
             'sku' => 'TEST-CONFIG',
@@ -154,7 +154,11 @@ class ProductControllerFormTest extends TestCase
             ->get(route('catalog.products.edit', $product));
 
         $response->assertOk();
-        $response->assertViewIs('catalog::products.edit-configurable');
+        $response->assertViewIs('catalog::products.form');
+        $response->assertViewHas('type', 'configurable');
+        $content = $response->getContent();
+        $this->assertStringContainsString('attributesSection', $content);
+        $this->assertStringContainsString('configurable-attributes', $content);
     }
 
     public function test_unified_form_contains_expected_sections(): void

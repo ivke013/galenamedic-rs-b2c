@@ -561,10 +561,7 @@ class ProductController extends Controller
         $unitsOfMeasure = UnitOfMeasure::active()->weight()->sorted()->get();
         $suppliers = Supplier::orderBy('name')->get();
 
-        // Use unified form for most types; configurable has custom edit view (attributes/variants)
-        $view = ($type === Product::TYPE_CONFIGURABLE) ? 'catalog::products.edit-configurable' : 'catalog::products.form';
-
-        return view($view, [
+        return view('catalog::products.form', [
             'product' => $product,
             'type' => $type,
             'isEdit' => true,

@@ -48,6 +48,9 @@
             <div class="accordion accordion-icon-collapse" id="productAccordion">
                 @include('catalog::products.partials.sections._content-section', ['product' => $product, 'isEdit' => $isEdit])
                 @include('catalog::products.partials.sections._images-section', ['product' => $product, 'isEdit' => $isEdit])
+                @if($type === 'configurable')
+                    @include('catalog::products.partials.sections._attributes-section', ['product' => $product])
+                @endif
                 @include('catalog::products.partials.sections._seo-section', ['product' => $product])
                 @include('catalog::products.partials.sections._related-section', ['product' => $product, 'isEdit' => $isEdit])
                 @include('catalog::products.partials.sections._supplier-manufacturer-section', ['product' => $product, 'suppliers' => $suppliers ?? []])
@@ -68,4 +71,7 @@
 
 @push('scripts')
 @include('catalog::products.partials.product-form-scripts', ['product' => $product, 'isEdit' => $isEdit])
+@if($type === 'configurable')
+@include('catalog::products.partials.edit-configurable-scripts', ['product' => $product])
+@endif
 @endpush
