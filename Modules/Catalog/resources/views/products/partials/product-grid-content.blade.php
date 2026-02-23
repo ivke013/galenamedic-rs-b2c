@@ -33,9 +33,17 @@
     <td data-column="type">{{ $typeLabels[$product->type ?? 'simple'] ?? 'Simple Product' }}</td>
     <td data-column="sku">{{ $product->sku ?? '-' }}</td>
     <td data-column="brand">{{ $product->brand?->getName() ?? '-' }}</td>
+    <td data-column="categories">
+        @if($product->categories->isNotEmpty())
+            @foreach($product->categories as $cat)
+                <span style="display: inline-block; padding: 0.2rem 0.5rem; margin: 0.1rem; border-radius: 0.25rem; font-size: 0.85rem; background: #e8f5e9; color: #2e7d32;">{{ $cat->name }}</span>
+            @endforeach
+        @else
+            <span style="color: #999;">-</span>
+        @endif
+    </td>
     <td data-column="price">{{ number_format((float) $product->price, 2) }} {{ function_exists('currentStore') && currentStore() ? currentStore()->currency : 'RSD' }}</td>
     <td data-column="quantity">-</td>
-    <td data-column="salable_quantity">-</td>
     <td data-column="visibility">Catalog, Search</td>
     <td data-column="status">
         <span style="padding: 0.3rem 0.8rem; border-radius: 0.3rem; font-size: 0.9rem; background: {{ $product->enabled ? '#d4edda' : '#f8d7da' }}; color: {{ $product->enabled ? '#155724' : '#721c24' }}; display: inline-block;">
