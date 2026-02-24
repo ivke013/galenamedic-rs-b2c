@@ -25,7 +25,6 @@ class ProductModelTest extends TestCase
         $defaults = [
             'sku' => 'SKU-' . uniqid(),
             'name' => 'Test Product',
-            'slug' => 'test-product-' . uniqid(),
             'type' => 'simple',
             'price' => 10000,
             'vat_rate' => 20,

@@ -99,7 +99,6 @@ class ProductControllerFormTest extends TestCase
         $product = Product::create([
             'sku' => 'TEST-SIMPLE',
             'name' => 'Test Simple',
-            'slug' => 'test-simple',
             'type' => 'simple',
             'price' => 10000,
             'vat_rate' => 20,
@@ -123,7 +122,6 @@ class ProductControllerFormTest extends TestCase
         $product = Product::create([
             'sku' => 'TEST-VIRTUAL',
             'name' => 'Test Virtual',
-            'slug' => 'test-virtual',
             'type' => 'virtual',
             'price' => 5000,
             'vat_rate' => 20,
@@ -145,7 +143,6 @@ class ProductControllerFormTest extends TestCase
         $product = Product::create([
             'sku' => 'TEST-CONFIG',
             'name' => 'Test Configurable',
-            'slug' => 'test-configurable',
             'type' => 'configurable',
             'price' => 0,
             'vat_rate' => 20,
@@ -194,7 +191,6 @@ class ProductControllerFormTest extends TestCase
         $product = Product::create([
             'sku' => 'AUTH-TEST',
             'name' => 'Auth Test',
-            'slug' => 'auth-test',
             'type' => 'simple',
             'price' => 1000,
             'vat_rate' => 20,

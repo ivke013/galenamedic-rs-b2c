@@ -80,8 +80,7 @@ class ProductController extends Controller
             $query->where(function ($q) use ($search) {
                 $like = '%' . $search . '%';
                 $q->where('sku', 'like', $like)
-                    ->orWhere('name', 'like', $like)
-                    ->orWhere('slug', 'like', $like);
+                    ->orWhere('name', 'like', $like);
             });
         }
 
@@ -282,8 +281,9 @@ class ProductController extends Controller
     public function suggestSlug(Request $request): JsonResponse
     {
         $name = (string) $request->query('name', '');
+        $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
         $slug = \Illuminate\Support\Str::slug($name) ?: 'product';
-        $slug = $this->productService->ensureUniqueSlugForSuggestion($slug);
+        $slug = $this->productService->ensureUniqueSlugForSuggestion($slug, $storeId);
         return response()->json(['slug' => $slug]);
     }
 
@@ -294,7 +294,8 @@ class ProductController extends Controller
     {
         $slug = (string) $request->query('slug', '');
         $excludeProductId = $request->query('exclude_product_id') ? (int) $request->query('exclude_product_id') : null;
-        $available = $this->productService->isSlugAvailable($slug, $excludeProductId);
+        $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
+        $available = $this->productService->isSlugAvailable($slug, $excludeProductId, $storeId);
         return response()->json(['available' => $available]);
     }
 
@@ -504,9 +505,7 @@ class ProductController extends Controller
                     unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
                     $duplicateData['sku'] = ($duplicateData['sku'] ?? '') . '-copy-' . time();
                     $suffix = '-copy-' . time();
-                    if (isset($duplicateData['slug']) && is_string($duplicateData['slug'])) {
-                        $duplicateData['slug'] = ($duplicateData['slug'] ?: 'product') . $suffix;
-                    }
+                    $duplicateData['slug'] = ($product->getSlug() ?: 'product') . $suffix;
                     $duplicate = $this->productService->create($duplicateData);
                     
                     // Copy relationships
@@ -623,8 +622,11 @@ class ProductController extends Controller
             $productVideos = $data['product_videos'] ?? [];
             unset($data['product_videos']);
             
+            $createRedirect = $request->boolean('create_redirect', true);
+            $data['create_redirect'] = $createRedirect;
             $this->productService->update($product, $data);
-            
+            $product->refresh();
+
             $this->syncProductVideos($product, $productVideos);
             
             // Handle image uploads
@@ -675,21 +677,26 @@ class ProductController extends Controller
 
             if ($request->expectsJson()) {
                 $saveAction = $request->input('save_action', 'save');
-                
+                $json = [
+                    'success' => true,
+                    'message' => __('catalog::catalog.product_updated'),
+                ];
+                $redirectInfo = $product->syncRedirectInfo ?? null;
+                if ($redirectInfo && !empty($redirectInfo['redirect_created'])) {
+                    $json['redirect_created'] = true;
+                    $json['redirect_from'] = $redirectInfo['redirect_from'] ?? '';
+                    $json['redirect_to'] = $redirectInfo['redirect_to'] ?? '';
+                }
+
                 if ($saveAction === 'save_and_new') {
-                    return response()->json([
-                        'success' => true,
-                        'message' => __('catalog::catalog.product_updated'),
-                        'redirect' => route('catalog.products.create', ['type' => $product->type])
-                    ]);
+                    $json['redirect'] = route('catalog.products.create', ['type' => $product->type]);
+                    return response()->json($json);
                 } elseif ($saveAction === 'save_and_duplicate') {
                     $duplicateData = $product->toArray();
                     unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
                     $duplicateData['sku'] = ($duplicateData['sku'] ?? '') . '-copy-' . time();
                     $suffix = '-copy-' . time();
-                    if (isset($duplicateData['slug']) && is_string($duplicateData['slug'])) {
-                        $duplicateData['slug'] = ($duplicateData['slug'] ?: 'product') . $suffix;
-                    }
+                    $duplicateData['slug'] = ($product->getSlug() ?: 'product') . $suffix;
                     $duplicate = $this->productService->create($duplicateData);
                     
                     // Copy relationships
@@ -699,24 +706,13 @@ class ProductController extends Controller
                     $duplicate->upsellProducts()->sync($product->upsellProducts->pluck('id'));
                     $duplicate->crosssellProducts()->sync($product->crosssellProducts->pluck('id'));
                     
-                    return response()->json([
-                        'success' => true,
-                        'message' => __('catalog::catalog.product_updated'),
-                        'redirect' => route('catalog.products.edit', $duplicate)
-                    ]);
+                    $json['redirect'] = route('catalog.products.edit', $duplicate);
+                    return response()->json($json);
                 } elseif ($saveAction === 'save' || $saveAction === 'save_and_close') {
-                    // Save and redirect to index
-                    return response()->json([
-                        'success' => true,
-                        'message' => __('catalog::catalog.product_updated'),
-                        'redirect' => route('catalog.products.index')
-                    ]);
+                    $json['redirect'] = route('catalog.products.index');
+                    return response()->json($json);
                 } else {
-                    // save_and_stay - stay on same page
-                    return response()->json([
-                        'success' => true,
-                        'message' => __('catalog::catalog.product_updated')
-                    ]);
+                    return response()->json($json);
                 }
             }
             
@@ -1476,8 +1472,7 @@ class ProductController extends Controller
             $like = "%{$search}%";
             $query->where(function ($q) use ($like) {
                 $q->where('sku', 'like', $like)
-                  ->orWhere('name', 'like', $like)
-                  ->orWhere('slug', 'like', $like);
+                  ->orWhere('name', 'like', $like);
             });
         }
         

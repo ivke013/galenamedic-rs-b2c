@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * ARHITEKTONSKI PRINCIPI:
  * - Integracija sa MoneyService za cene
  * - Emituje evente: ProductCreated, ProductUpdated, ProductDeleted
- * - Translatable content handling
+ * - Product slug se čuva u url_rewrite tabeli, ne u products
  * 
  * @package Modules\Catalog\App\Services
  */
@@ -30,14 +30,12 @@ class ProductService
      */
     protected MoneyService $moneyService;
 
-    /**
-     * ProductService constructor
-     * 
-     * @param MoneyService $moneyService
-     */
-    public function __construct(MoneyService $moneyService)
+    protected UrlRewriteService $urlRewriteService;
+
+    public function __construct(MoneyService $moneyService, UrlRewriteService $urlRewriteService)
     {
         $this->moneyService = $moneyService;
+        $this->urlRewriteService = $urlRewriteService;
     }
 
     /**
@@ -67,15 +65,19 @@ class ProductService
         $relatedProductIds = $data['related_product_ids'] ?? [];
         $upsellProductIds = $data['upsell_product_ids'] ?? [];
         $crosssellProductIds = $data['crosssell_product_ids'] ?? [];
-        // Remove relationship data from product data
-        unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'], 
-              $data['upsell_product_ids'], $data['crosssell_product_ids']);
+        $slug = isset($data['slug']) ? trim((string) $data['slug']) : null;
+        // Remove relationship data and slug from product data (slug lives in url_rewrite)
+        unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'],
+              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['slug']);
 
         $product = Product::create($data);
 
         // Sync relationships
         if (!empty($storeIds)) {
             $this->syncStores($product, $storeIds);
+        }
+        if ($slug !== null && $slug !== '') {
+            $this->syncProductSlugToUrlRewrite($product, $slug);
         }
         if (!empty($categoryIds)) {
             $product->categories()->sync($categoryIds);
@@ -120,15 +122,22 @@ class ProductService
         $relatedProductIds = $data['related_product_ids'] ?? null;
         $upsellProductIds = $data['upsell_product_ids'] ?? null;
         $crosssellProductIds = $data['crosssell_product_ids'] ?? null;
-        // Remove relationship data from product data
-        unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'], 
-              $data['upsell_product_ids'], $data['crosssell_product_ids']);
+        $slug = isset($data['slug']) ? trim((string) $data['slug']) : null;
+        $createRedirect = (bool) ($data['create_redirect'] ?? true);
+        // Remove relationship data, slug and create_redirect from product data (slug lives in url_rewrite)
+        unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'],
+              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['slug'], $data['create_redirect']);
 
         $product->update($data);
 
         // Sync relationships if provided
         if ($storeIds !== null) {
             $this->syncStores($product, $storeIds);
+        }
+        if ($slug !== null && $slug !== '') {
+            $oldSlug = $product->getSlug();
+            $redirectInfo = $this->syncProductSlugToUrlRewrite($product, $slug, $oldSlug, $createRedirect);
+            $product->syncRedirectInfo = $redirectInfo;
         }
         if ($categoryIds !== null) {
             $product->categories()->sync($categoryIds);
@@ -160,6 +169,7 @@ class ProductService
         $deleted = $product->delete();
 
         if ($deleted) {
+            $this->urlRewriteService->deleteForEntity(UrlRewrite::ENTITY_PRODUCT, $productId);
             event(new ProductDeleted($productId));
         }
 
@@ -289,26 +299,78 @@ class ProductService
     }
 
     /**
-     * Check if slug is available (products table has slug as JSON)
+     * Strip "product/" prefix from slug so pasted full path is normalized.
      */
-    public function isSlugAvailable(string $slug, ?int $excludeProductId = null): bool
+    protected function normalizeProductSlug(string $slug): string
     {
-        $slug = Str::slug($slug);
-        if (!$slug) return true;
-        $query = Product::where('slug', $slug);
-        if ($excludeProductId) {
-            $query->where('id', '!=', $excludeProductId);
+        $prefix = Product::PRODUCT_PATH_PREFIX;
+        if (str_starts_with($slug, $prefix)) {
+            $slug = substr($slug, strlen($prefix));
         }
-        return !$query->exists();
+        return trim($slug);
     }
 
     /**
-     * Ensure unique slug for suggestion (adds number suffix if needed)
+     * Sync product slug to url_rewrite for all stores the product is in.
+     * When $oldSlug is provided and $createRedirect is true, creates 301 redirect from old to new path.
+     *
+     * @return array{redirect_created: bool, redirect_from?: string, redirect_to?: string}|null
      */
-    public function ensureUniqueSlugForSuggestion(string $base): string
+    public function syncProductSlugToUrlRewrite(Product $product, string $slug, ?string $oldSlug = null, bool $createRedirect = true): ?array
+    {
+        $slug = Str::slug($this->normalizeProductSlug($slug));
+        if ($slug === '') {
+            return null;
+        }
+        $requestPath = Product::PRODUCT_PATH_PREFIX . $slug;
+        $storeIds = $product->stores()->where('stores.is_active', true)->pluck('stores.id')->all();
+        if (empty($storeIds)) {
+            $storeIds = Store::where('is_active', true)->pluck('id')->all();
+        }
+        $oldPath = $oldSlug !== null && $oldSlug !== '' ? Product::PRODUCT_PATH_PREFIX . Str::slug($this->normalizeProductSlug($oldSlug)) : null;
+        foreach ($storeIds as $storeId) {
+            if ($oldPath && $createRedirect && $oldPath !== $requestPath) {
+                $this->urlRewriteService->createRedirect($oldPath, $requestPath, $storeId, UrlRewrite::REDIRECT_301);
+            }
+            $this->urlRewriteService->upsert(
+                UrlRewrite::ENTITY_PRODUCT,
+                $product->id,
+                $requestPath,
+                $storeId
+            );
+        }
+        if ($oldPath && $createRedirect && $oldPath !== $requestPath) {
+            return ['redirect_created' => true, 'redirect_from' => $oldPath, 'redirect_to' => $requestPath];
+        }
+        return null;
+    }
+
+    /**
+     * Check if slug is available in url_rewrite (per store or any store).
+     * Normalizes slug so "product/xxx" is treated as "xxx".
+     */
+    public function isSlugAvailable(string $slug, ?int $excludeProductId = null, ?int $storeId = null): bool
+    {
+        $slug = Str::slug($this->normalizeProductSlug($slug));
+        if (!$slug) {
+            return true;
+        }
+        $requestPath = Product::PRODUCT_PATH_PREFIX . $slug;
+        return $this->urlRewriteService->isPathAvailable(
+            $requestPath,
+            $storeId ?? Store::where('is_active', true)->value('id') ?? 0,
+            UrlRewrite::ENTITY_PRODUCT,
+            $excludeProductId
+        );
+    }
+
+    /**
+     * Ensure unique slug for suggestion (adds number suffix if needed).
+     */
+    public function ensureUniqueSlugForSuggestion(string $base, ?int $storeId = null): string
     {
         $slug = Str::slug($base) ?: 'product';
-        if ($this->isSlugAvailable($slug)) {
+        if ($this->isSlugAvailable($slug, null, $storeId)) {
             return $slug;
         }
 
@@ -316,7 +378,7 @@ class ProductService
         do {
             $newSlug = $slug . '-' . $counter;
             $counter++;
-        } while (!$this->isSlugAvailable($newSlug) && $counter < 1000);
+        } while (!$this->isSlugAvailable($newSlug, null, $storeId) && $counter < 1000);
 
         return $newSlug;
     }

@@ -41,7 +41,6 @@ class ProductControllerIndexTest extends TestCase
         $defaults = [
             'sku' => 'SKU-' . uniqid(),
             'name' => 'Test Product',
-            'slug' => 'test-product-' . uniqid(),
             'type' => 'simple',
             'price' => 10000, // 100.00 in cents
             'vat_rate' => 20,
@@ -134,16 +133,16 @@ class ProductControllerIndexTest extends TestCase
         $response->assertDontSee('ABC-111', false);
     }
 
-    public function test_index_filter_by_search_slug(): void
+    public function test_index_filter_by_search_partial_name(): void
     {
-        $this->createProduct(['name' => 'Product A', 'slug' => 'my-unique-slug-here']);
-        $this->createProduct(['name' => 'Product B', 'slug' => 'different-slug']);
+        $this->createProduct(['name' => 'Product A Unique']);
+        $this->createProduct(['name' => 'Product B Other']);
 
-        $response = $this->actingAs($this->admin)->get(route('catalog.products.index', ['search' => 'unique-slug']));
+        $response = $this->actingAs($this->admin)->get(route('catalog.products.index', ['search' => 'Unique']));
 
         $response->assertOk();
-        $response->assertSee('Product A', false);
-        $response->assertDontSee('Product B', false);
+        $response->assertSee('Product A Unique', false);
+        $response->assertDontSee('Product B Other', false);
     }
 
     public function test_index_filter_by_enabled_true(): void

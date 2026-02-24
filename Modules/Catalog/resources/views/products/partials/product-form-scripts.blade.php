@@ -33,11 +33,28 @@
         'brandsStore' => route('catalog.brands.store'),
         'brandsCheckSlug' => route('catalog.brands.check-slug'),
         'brandsSuggestSlug' => route('catalog.brands.suggest-slug'),
+        'productsCheckSlug' => route('catalog.products.check-slug'),
+        'productsSuggestSlug' => route('catalog.products.suggest-slug'),
         'videoOembed' => route('catalog.products.video-oembed'),
     ],
+    'productSlug' => $isEdit && $product ? ($product->getSlug() ?? '') : '',
     'brandSlugMessages' => [
         'slugAvailable' => __('catalog::catalog.slug_available'),
         'slugTaken' => __('catalog::catalog.slug_taken'),
+    ],
+    'productSlugMessages' => [
+        'slugAvailable' => __('catalog::catalog.slug_available'),
+        'slugTaken' => __('catalog::catalog.slug_taken'),
+    ],
+    'redirectMessages' => [
+        'redirectConfirmTitle' => __('catalog::catalog.redirect_confirm_title'),
+        'redirectConfirmText' => __('catalog::catalog.redirect_confirm_text'),
+        'redirectFrom' => __('catalog::catalog.redirect_from'),
+        'redirectTo' => __('catalog::catalog.redirect_to'),
+        'redirectYes' => __('catalog::catalog.redirect_yes'),
+        'redirectNo' => __('catalog::catalog.redirect_no'),
+        'redirectCreated' => __('catalog::catalog.redirect_created'),
+        'savedNoRedirect' => __('catalog::catalog.saved_no_redirect'),
     ],
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}
 </script>

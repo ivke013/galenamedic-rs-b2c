@@ -131,7 +131,6 @@ class ProductDemoSeeder extends Seeder
                 ]);
                 $product->update([
                     'name' => $name,
-                    'slug' => $slug,
                     'description' => $this->opisi[array_rand($this->opisi)] . ' ' . $name . '.',
                     'short_description' => 'Kvalitetan ' . mb_strtolower($name) . ' za profesionalnu i kućnu upotrebu.',
                     'meta_title' => $name . ' - Kupi online',
@@ -147,6 +146,7 @@ class ProductDemoSeeder extends Seeder
                 if (!empty($storeIds)) {
                     $product->stores()->sync($storeIds);
                 }
+                app(\Modules\Catalog\App\Services\ProductService::class)->syncProductSlugToUrlRewrite($product, $slug);
 
                 $this->attachAttributes($product, $attributes);
                 });

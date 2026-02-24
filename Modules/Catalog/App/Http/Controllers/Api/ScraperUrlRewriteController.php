@@ -124,7 +124,7 @@ class ScraperUrlRewriteController extends Controller
                 $storeIds = [$singleStoreId];
             } else {
                 $storeIds = $entityType === UrlRewrite::ENTITY_PRODUCT
-                    ? $entity->stores()->where('stores.is_active', true)->pluck('id')->all()
+                    ? $entity->stores()->where('stores.is_active', true)->pluck('stores.id')->all()
                     : Store::where('is_active', true)->pluck('id')->all();
             }
         }

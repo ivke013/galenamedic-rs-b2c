@@ -31,6 +31,9 @@ class Product extends Model implements HasMedia
     const TYPE_SIMPLE = 'simple';
     const TYPE_CONFIGURABLE = 'configurable';
 
+    /** URL path prefix for product in url_rewrite (request_path = PRODUCT_PATH_PREFIX . slug). */
+    public const PRODUCT_PATH_PREFIX = 'product/';
+
     const SOURCE_MANUAL = 'manual';
     const SOURCE_SCRAPING = 'scraping';
     const SOURCE_CSV = 'csv';
@@ -55,7 +58,6 @@ class Product extends Model implements HasMedia
         'name',
         'description',
         'short_description',
-        'slug',
         'meta_title',
         'meta_description',
         'seo_data',
@@ -454,9 +456,28 @@ class Product extends Model implements HasMedia
         return $this->name;
     }
 
-    public function getSlug(): ?string
+    /**
+     * Get product slug from url_rewrite (stored per store).
+     * If $storeId is null, returns slug from first rewrite found.
+     */
+    public function getSlug(?int $storeId = null): ?string
     {
-        return $this->slug;
+        $query = UrlRewrite::where('entity_type', UrlRewrite::ENTITY_PRODUCT)
+            ->where('entity_id', $this->id)
+            ->where('redirect_type', UrlRewrite::REDIRECT_NONE);
+
+        if ($storeId !== null) {
+            $query->where('store_id', $storeId);
+        }
+
+        $requestPath = $query->value('request_path');
+        if ($requestPath === null || $requestPath === '') {
+            return null;
+        }
+        if (str_starts_with($requestPath, self::PRODUCT_PATH_PREFIX)) {
+            return substr($requestPath, strlen(self::PRODUCT_PATH_PREFIX));
+        }
+        return $requestPath;
     }
 
     /**

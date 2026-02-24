@@ -9,6 +9,7 @@ use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\ProductVariant;
+use Modules\Catalog\App\Services\ProductService;
 use Modules\Store\App\Models\Store;
 
 /**
@@ -67,7 +68,6 @@ class ProductWithVariationsSeeder extends Seeder
 
             $parent->update([
                 'name' => $baseName,
-                'slug' => $slug,
                 'description' => 'Proizvod sa varijacijama veličine S, M, L, XL za test prikaza na storefrontu.',
                 'short_description' => 'Testni configurable proizvod.',
                 'meta_title' => $baseName . ' - Kupi online',
@@ -76,6 +76,7 @@ class ProductWithVariationsSeeder extends Seeder
 
             $parent->categories()->attach($category->id, ['position' => 0]);
             $parent->stores()->sync($storeIds);
+            app(ProductService::class)->syncProductSlugToUrlRewrite($parent, $slug);
 
             $parent->configurableAttributes()->attach($attr->id, ['position' => 0]);
 
@@ -96,7 +97,7 @@ class ProductWithVariationsSeeder extends Seeder
             }
 
             $this->command->info("Created configurable product: {$baseName} (ID: {$parent->id})");
-            $this->command->info("Slug: {$parent->slug}");
+            $this->command->info("Slug: {$slug}");
             $this->command->info('Variations: ' . implode(', ', $sizes));
         });
     }

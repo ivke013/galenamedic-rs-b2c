@@ -1,6 +1,6 @@
 @php
     $product = $product ?? null;
-    $slugValue = old('slug', $product?->slug ?? '');
+    $slugValue = old('slug', $product?->getSlug() ?? '');
     $metaTitleValue = old('meta_title', $product?->meta_title ?? '');
     $metaDescriptionValue = old('meta_description', $product?->meta_description ?? '');
 @endphp
@@ -19,10 +19,12 @@
     <div id="seoSection" class="accordion-collapse collapse" data-bs-parent="#productAccordion">
         <div class="accordion-body">
             <div class="container">
+                <input type="hidden" name="create_redirect" id="product-create-redirect" value="1">
                 <div class="form-group row">
                     <label for="url_key" class="col-3">URL Key (Slug)</label>
                     <div class="col-9">
                         <input type="text" class="form-control" id="url_key" name="slug" value="{{ $slugValue }}">
+                        <div id="product-slug-feedback" class="feedback d-none"></div>
                     </div>
                 </div>
                 <div class="form-group row">

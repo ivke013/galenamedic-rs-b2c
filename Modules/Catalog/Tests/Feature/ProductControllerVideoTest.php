@@ -176,7 +176,6 @@ class ProductControllerVideoTest extends TestCase
         $product = Product::create([
             'sku' => 'UPDATE-VID',
             'name' => 'Update Video Test',
-            'slug' => 'update-video-test',
             'type' => 'simple',
             'price' => 500,
             'vat_rate' => 20,
@@ -230,7 +229,6 @@ class ProductControllerVideoTest extends TestCase
         $product = Product::create([
             'sku' => 'EMPTY-VID',
             'name' => 'Empty Videos Test',
-            'slug' => 'empty-videos-test',
             'type' => 'simple',
             'price' => 100,
             'vat_rate' => 20,
@@ -306,7 +304,6 @@ class ProductControllerVideoTest extends TestCase
         $product = Product::create([
             'sku' => 'VID-SECTION',
             'name' => 'Video Section Test',
-            'slug' => 'video-section-test',
             'type' => 'simple',
             'price' => 100,
             'vat_rate' => 20,

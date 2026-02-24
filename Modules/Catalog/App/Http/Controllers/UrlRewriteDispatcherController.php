@@ -46,14 +46,14 @@ class UrlRewriteDispatcherController extends Controller
 
         $rewrite = $this->urlRewriteService->findByPath($path, $store->id);
 
-        // Fallback: /product/{slug} or /product/{id} - resolve product and show
+        // Fallback: /product/{id} when numeric (slug is only in url_rewrite)
         if (!$rewrite && str_starts_with($path, 'product/')) {
             $slugOrId = substr($path, strlen('product/'));
-            $product = is_numeric($slugOrId)
-                ? Product::where('id', (int) $slugOrId)->where('enabled', true)->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))->first()
-                : Product::where('slug', $slugOrId)->where('enabled', true)->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))->first();
-            if ($product) {
-                return app(StorefrontProductController::class)->showById($request, $product->id);
+            if (is_numeric($slugOrId)) {
+                $product = Product::where('id', (int) $slugOrId)->where('enabled', true)->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))->first();
+                if ($product) {
+                    return app(StorefrontProductController::class)->showById($request, $product->id);
+                }
             }
         }
 
