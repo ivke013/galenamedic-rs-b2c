@@ -49,13 +49,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var saveAttrBtn = document.getElementById('save-attributes-btn');
     var genVariantsBtn = document.getElementById('generate-variants-btn');
+    var addManualBtn = document.getElementById('add-manual-variant-btn');
     var saveNewAttrBtn = document.getElementById('save-new-attribute-btn');
     var deleteSelectedBtn = document.getElementById('delete-selected-variants');
+    var variationAttr1Select = document.getElementById('variation-attr-1');
+    var variationAttr2Select = document.getElementById('variation-attr-2');
 
     if (!saveAttrBtn) return;
 
     var variantsLoaded = false;
     loadAttributes().then(function() {
+        renderVariationHeaderSelects();
         var variantsSection = document.getElementById('productVariantsSection');
         if (variantsSection) {
             variantsSection.addEventListener('shown.bs.collapse', function onShown() {
@@ -78,12 +82,57 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     if (genVariantsBtn) genVariantsBtn.addEventListener('click', function() {
-        if (selectedAttributes.length === 0) {
-            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst);
+        var ids = getVariationAttributeIds();
+        if (!ids || ids.length < 2) {
+            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select Attribute 1 and Attribute 2 first.');
             return;
         }
-        generateVariants();
+        generateVariants(ids);
     });
+
+    if (addManualBtn) addManualBtn.addEventListener('click', function() {
+        var ids = getVariationAttributeIds();
+        if (!ids || ids.length < 2) {
+            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select Attribute 1 and Attribute 2 first.');
+            return;
+        }
+        addManualVariant();
+    });
+
+    function getVariationAttributeIds() {
+        var id1 = variationAttr1Select && variationAttr1Select.value ? parseInt(variationAttr1Select.value, 10) : null;
+        var id2 = variationAttr2Select && variationAttr2Select.value ? parseInt(variationAttr2Select.value, 10) : null;
+        if (!id1 || !id2 || id1 === id2) return null;
+        return [id1, id2];
+    }
+
+    function getVariationAttributes() {
+        var ids = getVariationAttributeIds();
+        if (!ids) return [];
+        return ids.map(function(id) {
+            return selectedAttributes.find(function(a) { return a.id === id; });
+        }).filter(Boolean);
+    }
+
+    function renderVariationHeaderSelects() {
+        if (!variationAttr1Select || !variationAttr2Select) return;
+        var opts1 = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>';
+        selectedAttributes.forEach(function(a) {
+            opts1 += '<option value="' + a.id + '">' + (a.name || '#' + a.id) + '</option>';
+        });
+        variationAttr1Select.innerHTML = opts1;
+        variationAttr2Select.innerHTML = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>';
+        variationAttr1Select.onchange = function() {
+            var id1 = variationAttr1Select.value ? parseInt(variationAttr1Select.value, 10) : null;
+            var opts2 = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>';
+            selectedAttributes.forEach(function(a) {
+                if (a.id !== id1) opts2 += '<option value="' + a.id + '">' + (a.name || '#' + a.id) + '</option>';
+            });
+            variationAttr2Select.innerHTML = opts2;
+        };
+        if (genVariantsBtn) genVariantsBtn.style.display = selectedAttributes.length >= 2 ? 'inline-block' : 'none';
+        if (addManualBtn) addManualBtn.style.display = selectedAttributes.length >= 2 ? 'inline-block' : 'none';
+    }
 
     function getOrderedAttributeIds() {
         var list = document.getElementById('attributes-list');
@@ -432,6 +481,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         }
                     });
                     renderAttributesList();
+                    renderVariationHeaderSelects();
                 });
                 alert(window.CATALOG_ATTRIBUTES_I18N.attributesSaved);
             } else { alert(window.CATALOG_ATTRIBUTES_I18N.errorSavingAttributes + (data.message ? ': ' + data.message : '')); }
@@ -492,17 +542,23 @@ document.addEventListener('DOMContentLoaded', function() {
         var selectImg = window.CATALOG_ATTRIBUTES_I18N.selectImage || 'Select Image';
 
         var attrsHtml = '';
-        if (v.attributes && selectedAttributes.length > 0) {
-            selectedAttributes.forEach(function(attr) {
+        var attrsToShow = getVariationAttributes();
+        if (attrsToShow.length === 0) attrsToShow = selectedAttributes;
+        if (attrsToShow.length > 0) {
+            attrsToShow.forEach(function(attr, attrIdx) {
                 var av = attributeValues[attr.id];
-                if (av && av.values) {
-                    var opts = av.values.map(function(val) {
+                var parentAttr = attrIdx > 0 ? attrsToShow[attrIdx - 1] : null;
+                var hasDependency = av && (av.parentAttributeIds || []).length > 0;
+                var opts = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>';
+                if (av && av.values && av.values.length > 0) {
+                    opts += av.values.map(function(val) {
                         var valStr = typeof val === 'object' ? val.value : val;
-                        var sel = v.attributes[av.name] === valStr ? ' selected' : '';
+                        var sel = v.attributes && v.attributes[av.name] === valStr ? ' selected' : '';
                         return '<option value="' + (val.id || valStr) + '"' + sel + '>' + valStr + '</option>';
                     }).join('');
-                    attrsHtml += '<div class="mb-3"><label class="form-label">' + (av.name || '') + ' *</label><select class="form-select form-select-sm variant-attr-select" data-attr-id="' + attr.id + '" data-variant-id="' + v.id + '">' + opts + '</select></div>';
                 }
+                var depData = (hasDependency && parentAttr) ? ' data-depends-on-attr="' + parentAttr.id + '"' : '';
+                attrsHtml += '<div class="mb-3"><label class="form-label">' + (av ? av.name : attr.name) + ' *</label><select class="form-select form-select-sm variant-attr-select" data-attr-id="' + attr.id + '" data-variant-id="' + v.id + '"' + depData + '>' + opts + '</select></div>';
             });
         }
 
@@ -543,6 +599,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 var safe = String(val).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 return '<span class="config-attr-chip">' + safe + '</span>';
             }).join('') : '<span class="config-attr-muted small">—</span>';
+            var displayId = (typeof v.id === 'string' && v.id.indexOf('new-') === 0) ? 'New' : ('#' + v.id);
             var collapseId = 'variant-collapse-' + v.id;
             var deleteTxt = window.CATALOG_ATTRIBUTES_I18N.delete;
             var item = document.createElement('div');
@@ -551,7 +608,7 @@ document.addEventListener('DOMContentLoaded', function() {
             item.dataset.variantId = v.id;
             item.innerHTML = '<h2 class="accordion-header d-flex align-items-stretch m-0">' +
                 '<button class="accordion-button collapsed flex-grow-1" type="button" data-bs-toggle="collapse" data-bs-target="#' + collapseId + '" aria-expanded="false" aria-controls="' + collapseId + '">' +
-                '<span class="config-var-id me-2">#' + v.id + '</span>' +
+                '<span class="config-var-id me-2">' + displayId + '</span>' +
                 '<div class="config-var-chips-inline d-flex flex-wrap align-items-center gap-1 flex-grow-1">' + chipsHtml + '</div>' +
                 '<i class="ki-duotone ki-down fs-5 ms-auto config-attr-muted config-var-chevron"></i>' +
                 '</button>' +
@@ -571,15 +628,30 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function attachVariantListeners() {
         document.querySelectorAll('.variant-delete-btn').forEach(function(btn) {
-            btn.onclick = function(e) { e.stopPropagation(); if (confirm(window.CATALOG_ATTRIBUTES_I18N.deleteThisVariant)) deleteVariant(parseInt(this.dataset.variantId, 10)); };
+            btn.onclick = function(e) {
+                e.stopPropagation();
+                if (!confirm(window.CATALOG_ATTRIBUTES_I18N.deleteThisVariant)) return;
+                var vid = btn.dataset.variantId;
+                if (typeof vid === 'string' && vid.indexOf('new-') === 0) {
+                    variants = variants.filter(function(x) { return x.id !== vid; });
+                    renderVariantsAccordion();
+                } else {
+                    deleteVariant(parseInt(vid, 10));
+                }
+            };
         });
-        document.querySelectorAll('.variant-checkbox').forEach(function(cb) { cb.onclick = function(e) { e.stopPropagation(); }; cb.onchange = updateBulkActions; });
+        document.querySelectorAll('.variant-checkbox').forEach(function(cb) {
+            cb.onclick = function(e) { e.stopPropagation(); };
+            cb.onchange = updateBulkActions;
+            var vid = cb.value;
+            if (typeof vid === 'string' && vid.indexOf('new-') === 0) cb.style.display = 'none';
+        });
         document.querySelectorAll('.variant-save-inline-btn').forEach(function(btn) {
-            btn.onclick = function() { saveVariantInline(parseInt(this.dataset.variantId, 10)); };
+            btn.onclick = function() { saveVariantInline(btn.dataset.variantId); };
         });
         document.querySelectorAll('.variant-select-image-btn').forEach(function(btn) {
             btn.onclick = function() {
-                var vid = parseInt(this.dataset.variantId, 10);
+                var vid = btn.dataset.variantId;
                 if (typeof MediaPicker === 'undefined') return;
                 MediaPicker.open({ multiple: false, onSelect: function(s) {
                     if (s && s.id) {
@@ -602,6 +674,26 @@ document.addEventListener('DOMContentLoaded', function() {
             checkboxes.forEach(function(cb) { cb.checked = !allChecked; });
             updateBulkActions();
         };
+        document.querySelectorAll('#variants-accordion .variant-attr-select[data-depends-on-attr]').forEach(function(sel) {
+            var parentDepId = parseInt(sel.dataset.dependsOnAttr, 10);
+            var parentSel = sel.closest('.accordion-body').querySelector('.variant-attr-select[data-attr-id="' + parentDepId + '"]');
+            if (parentSel) {
+                parentSel.onchange = function() {
+                    var parentValId = parentSel.value;
+                    if (!parentValId) { sel.innerHTML = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>'; return; }
+                    var childAttrId = parseInt(sel.dataset.attrId, 10);
+                    loadAttributeValues([childAttrId], { [parentDepId]: [parseInt(parentValId, 10) || parentValId] }).then(function() {
+                        var av = attributeValues[childAttrId];
+                        if (!av || !av.values) return;
+                        sel.innerHTML = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>' + av.values.map(function(val) {
+                            var v = typeof val === 'object' ? val.value : val;
+                            var vid = typeof val === 'object' ? (val.id || val.value) : val;
+                            return '<option value="' + vid + '">' + v + '</option>';
+                        }).join('');
+                    });
+                };
+            }
+        });
     }
 
     function saveVariantInline(variantId) {
@@ -625,14 +717,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
+        var isNew = typeof variantId === 'string' && String(variantId).indexOf('new-') === 0;
         var data = {
-            variant_id: variantId,
             sku: skuEl.value.trim(),
             price: Math.round(parseFloat(priceEl.value || 0) * 100),
             status: statusEl.value,
             attributes: attrs,
             media_id: mediaEl && mediaEl.value ? parseInt(mediaEl.value, 10) : null
         };
+        if (!isNew) data.variant_id = parseInt(variantId, 10);
 
         var saveTxt = window.CATALOG_ATTRIBUTES_I18N.saveVariant || 'Save Variant';
         if (saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>' + saveTxt; }
@@ -646,7 +739,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(function(res) {
             if (res.success) {
                 if (saveBtn) { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="ki-duotone ki-check fs-6"></i> ' + saveTxt; }
-                loadVariants(variantId);
+                loadVariants();
             } else {
                 if (saveBtn) { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="ki-duotone ki-check fs-6"></i> ' + saveTxt; }
                 alert(window.CATALOG_ATTRIBUTES_I18N.errorSavingVariant + (res.message ? ': ' + res.message : ''));
@@ -714,16 +807,40 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    function generateVariants() {
+    function generateVariants(attributeIds) {
+        var ids = attributeIds || getVariationAttributeIds();
+        if (!ids || ids.length < 2) return;
         if (!confirm(window.CATALOG_ATTRIBUTES_I18N.generateAllCombinations)) return;
         fetch('/admin/catalog/products/' + productId + '/generate-variants', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
-            body: JSON.stringify({ attribute_ids: getOrderedAttributeIds() })
+            body: JSON.stringify({ attribute_ids: ids })
         })
         .then(function(r) { return r.json(); })
         .then(function(data) { if (data.success) { alert(window.CATALOG_ATTRIBUTES_I18N.generatedVariantsCount.replace(':count', data.count)); loadVariants(); } else { alert(window.CATALOG_ATTRIBUTES_I18N.errorGeneratingVariants + (data.message ? ': ' + data.message : '')); } })
         .catch(function(e) { console.error(e); alert(window.CATALOG_ATTRIBUTES_I18N.errorGeneratingVariants); });
+    }
+
+    function addManualVariant() {
+        var v = {
+            id: 'new-' + Date.now(),
+            sku: '',
+            price: 0,
+            status: 'draft',
+            attributes: {},
+            image_url: '',
+            image_thumb_url: ''
+        };
+        variants.push(v);
+        var containerEl = document.getElementById('variants-accordion-container');
+        var emptyEl = document.getElementById('variants-empty');
+        if (containerEl) containerEl.style.display = 'block';
+        if (emptyEl) emptyEl.style.display = 'none';
+        renderVariantsAccordion();
+        var collapseEl = document.getElementById('variant-collapse-' + v.id);
+        if (collapseEl && typeof bootstrap !== 'undefined') {
+            (bootstrap.Collapse.getInstance(collapseEl) || new bootstrap.Collapse(collapseEl)).show();
+        }
     }
 
     function editVariant(variantId) {
