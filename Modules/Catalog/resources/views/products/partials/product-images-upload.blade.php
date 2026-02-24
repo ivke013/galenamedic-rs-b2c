@@ -19,16 +19,6 @@
             <span class="upload-cube-label">{{ __('catalog::catalog.upload_images', [], 'Upload') }}</span>
             <span class="upload-cube-hint">JPG, PNG, WebP</span>
         </div>
-        <button type="button" class="picker-cube" id="btn-product-select-gallery">
-            <div class="picker-cube-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                    <circle cx="8.5" cy="8.5" r="1.5"/>
-                    <polyline points="21 15 16 10 5 21"/>
-                </svg>
-            </div>
-            <span class="picker-cube-label">{{ __('catalog::catalog.select_from_gallery') }}</span>
-        </button>
         <div id="images-grid" class="images-grid-inline" style="display: contents;">
         @if($isEdit && $product)
             @foreach($product->getMedia('images') as $image)
@@ -45,7 +35,6 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         </button>
                     </div>
-                    <input type="hidden" name="existing_images[]" value="{{ $image->id }}">
                 </div>
             @endforeach
         @endif
@@ -53,7 +42,6 @@
         <div id="image-preview-container" style="display: contents;"></div>
     </div>
     <input type="file" id="product-images" name="images[]" multiple accept="image/jpeg,image/png,image/webp,image/gif">
-    <input type="hidden" name="gallery_media_ids" id="gallery_media_ids" value="">
     @if($isEdit)
         <input type="hidden" id="primary_image_id" name="primary_image_id" value="{{ $product ? $product->getMedia('images')->where('custom_properties.is_primary', true)->first()?->id : '' }}">
     @else

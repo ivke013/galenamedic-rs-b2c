@@ -1,7 +1,7 @@
 /**
  * Product Images Upload
  * ---------------------
- * Upload cube + picker cube + images in a unified grid.
+ * Upload cube + image cards in a unified grid.
  */
 .product-images-upload {
     --upload-accent: #3699FF;
@@ -12,7 +12,7 @@
     --card-shadow-hover: 0 4px 16px rgba(0,0,0,.12);
 }
 
-/* Unified grid: upload cube, picker cube, image cards */
+/* Unified grid: upload cube + image cards */
 .product-images-upload .product-images-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -66,46 +66,6 @@
     margin-top: 0.15rem;
 }
 
-/* Picker cube – same size, different style */
-.product-images-upload .picker-cube {
-    aspect-ratio: 1;
-    border: 2px solid var(--upload-border);
-    border-radius: 12px;
-    background: #fff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 0.75rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    min-height: 120px;
-}
-.product-images-upload .picker-cube:hover {
-    border-color: var(--upload-accent);
-    background: var(--upload-hover);
-}
-.product-images-upload .picker-cube-icon {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 0.5rem;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--upload-accent);
-    background: rgba(54, 153, 255, 0.1);
-}
-.product-images-upload .picker-cube-icon svg {
-    flex-shrink: 0;
-}
-.product-images-upload .picker-cube-label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #3f4254;
-    display: block;
-}
 .product-images-upload .image-card {
     position: relative;
     aspect-ratio: 1;

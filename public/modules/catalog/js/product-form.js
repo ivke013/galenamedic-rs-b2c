@@ -59,7 +59,6 @@
         initializeSummernoteEditors();
         initializeCategoryTree();
         initializeImageUpload();
-        initializeMediaPicker();
         initializeProductSelectionModals();
         initializeCategoryCreateModal();
         initializeBrandCreateModal();
@@ -885,122 +884,14 @@
         });
     }
 
-    /* --- Media picker (select from gallery) --- */
-    function initializeMediaPicker() {
-        var btn = document.getElementById('btn-product-select-gallery');
-        if (!btn || typeof MediaPicker === 'undefined' || !MediaPicker.open) return;
-        btn.addEventListener('click', function() {
-            MediaPicker.open({
-                multiple: true,
-                onSelect: function(selected) {
-                    var items = Array.isArray(selected) ? selected : (selected ? [selected] : []);
-                    if (items.length === 0) return;
-                    var ids = items.map(function(it) { return it.id; });
-                    if (isEdit && productId && routes.mediaAttachBulk) {
-                        var fd = new FormData();
-                        fd.append('_token', csrf);
-                        fd.append('model_type', 'product');
-                        fd.append('model_id', productId);
-                        fd.append('collection', 'images');
-                        ids.forEach(function(id) { fd.append('media_ids[]', id); });
-                        fetch(routes.mediaAttachBulk, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
-                            .then(function(r) { return r.json(); })
-                            .then(function(res) {
-                                if (res.success && res.attached > 0) location.reload();
-                            });
-                    } else {
-                        var hidden = document.getElementById('gallery_media_ids');
-                        var primaryInput = document.getElementById('primary_image_index');
-                        var existing = (hidden ? hidden.value : '').split(',').filter(Boolean).map(Number);
-                        ids.forEach(function(id) { if (existing.indexOf(id) < 0) existing.push(id); });
-                        if (hidden) hidden.value = existing.join(',');
-                        var fileCount = (document.getElementById('product-images').files || []).length;
-                        items.forEach(function(it, idx) {
-                            var url = it.url || '';
-                            if (url && !url.startsWith('http')) url = (window.location.origin || '') + (url.startsWith('/') ? '' : '/') + url;
-                            var grid = document.getElementById('images-grid');
-                            if (grid) {
-                                var globalIndex = fileCount + existing.indexOf(it.id);
-                                var isPrimary = primaryInput && String(primaryInput.value) === String(globalIndex);
-                                if (!primaryInput.value && existing.length > 0 && existing.indexOf(it.id) === 0) {
-                                    if (primaryInput) primaryInput.value = globalIndex;
-                                    isPrimary = true;
-                                }
-                                var div = document.createElement('div');
-                                div.className = 'image-card';
-                                div.dataset.mediaId = it.id;
-                                div.dataset.galleryPick = '1';
-                                div.dataset.galleryIndex = String(globalIndex);
-                                div.innerHTML = '<img src="' + (url || '') + '" alt="">' +
-                                    (isPrimary ? '<span class="badge-primary">Primarna</span>' : '') +
-                                    '<div class="card-overlay">' +
-                                    '<button type="button" class="btn-action" onclick="event.stopPropagation(); ProductForm.setPrimaryGalleryPick(' + it.id + ')" title="Postavi kao primarnu"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>' +
-                                    '<button type="button" class="btn-action btn-danger" onclick="event.stopPropagation(); ProductForm.removeGalleryPick(' + it.id + ')" title="Ukloni"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>';
-                                grid.appendChild(div);
-                            }
-                        });
-                    }
-                }
-            });
-        });
-    }
-
-    function removeGalleryPick(mediaId) {
-        var card = document.querySelector('.image-card[data-media-id="' + mediaId + '"][data-gallery-pick="1"]');
-        var primaryInput = document.getElementById('primary_image_index');
-        var removedIndex = null;
-        var hidden = document.getElementById('gallery_media_ids');
-        if (hidden) {
-            var ids = hidden.value.split(',').filter(Boolean).map(Number);
-            var fileCount = (document.getElementById('product-images').files || []).length;
-            var idx = ids.indexOf(mediaId);
-            if (idx >= 0) removedIndex = fileCount + idx;
-            ids = ids.filter(function(id) { return id !== mediaId; });
-            hidden.value = ids.join(',');
-            if (primaryInput && removedIndex !== null && String(primaryInput.value) === String(removedIndex) && ids.length > 0) {
-                primaryInput.value = String(fileCount);
-                var firstCard = document.querySelector('.image-card[data-gallery-pick="1"][data-media-id="' + ids[0] + '"]');
-                if (firstCard) {
-                    var badge = firstCard.querySelector('.badge-primary');
-                    if (!badge) {
-                        badge = document.createElement('span');
-                        badge.className = 'badge-primary';
-                        badge.textContent = 'Primarna';
-                        firstCard.insertBefore(badge, firstCard.firstChild);
-                    }
-                }
-            }
-        }
-        if (card) card.remove();
-    }
-
-    function setPrimaryGalleryPick(mediaId) {
-        var primaryInput = document.getElementById('primary_image_index');
-        var hidden = document.getElementById('gallery_media_ids');
-        if (!primaryInput || !hidden) return;
-        var ids = hidden.value.split(',').filter(Boolean).map(Number);
-        var idx = ids.indexOf(mediaId);
-        if (idx < 0) return;
-        var fileCount = (document.getElementById('product-images').files || []).length;
-        var globalIndex = fileCount + idx;
-        primaryInput.value = String(globalIndex);
-        document.querySelectorAll('.image-card[data-gallery-pick="1"] .badge-primary').forEach(function(b) { b.remove(); });
-        document.querySelectorAll('#image-preview-container .badge-primary').forEach(function(b) { b.remove(); });
-        var card = document.querySelector('.image-card[data-media-id="' + mediaId + '"][data-gallery-pick="1"]');
-        if (card) {
-            var badge = document.createElement('span');
-            badge.className = 'badge-primary';
-            badge.textContent = 'Primarna';
-            card.insertBefore(badge, card.firstChild);
-        }
-    }
-
-    /* --- Image upload (drag & drop, preview, primary selection) --- */
+    /* --- Image upload (AJAX on edit, preview + form submit on create) --- */
     function initializeImageUpload() {
         var imageInput = document.getElementById('product-images');
         var previewContainer = document.getElementById('image-preview-container');
         var uploadZone = document.getElementById('upload-zone');
         if (!imageInput || !previewContainer) return;
+
+        var uploadUrl = isEdit && productId && (routes.productsUploadImages || '');
 
         function renderPreviews() {
             var files = Array.from(imageInput.files || []);
@@ -1027,7 +918,51 @@
                 reader.readAsDataURL(file);
             });
         }
-        imageInput.addEventListener('change', renderPreviews);
+
+        function doAjaxUpload(files) {
+            if (!uploadUrl || !files || files.length === 0) return;
+            var fd = new FormData();
+            fd.append('_token', csrf);
+            for (var i = 0; i < files.length; i++) fd.append('images[]', files[i]);
+            fetch(uploadUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.success && res.media && res.media.length) {
+                        var grid = document.getElementById('images-grid');
+                        var primaryInput = document.getElementById('primary_image_id');
+                        var hadImages = grid && grid.querySelectorAll('.image-card').length > 0;
+                        res.media.forEach(function(m, idx) {
+                            var isPrimary = !hadImages && idx === 0;
+                            var url = (m.url || '').indexOf('http') === 0 ? m.url : (window.location.origin || '') + (m.url || '');
+                            var div = document.createElement('div');
+                            div.className = 'image-card';
+                            div.dataset.mediaId = m.id;
+                            div.innerHTML = '<img src="' + url + '" alt="">' +
+                                (isPrimary ? '<span class="badge-primary">Primarna</span>' : '') +
+                                '<div class="card-overlay">' +
+                                '<button type="button" class="btn-action" onclick="event.stopPropagation(); ProductForm.setPrimaryImage(' + m.id + ')" title="Postavi kao primarnu"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>' +
+                                '<button type="button" class="btn-action btn-danger" onclick="event.stopPropagation(); ProductForm.deleteImage(' + m.id + ')" title="Obriši"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>';
+                            if (grid) grid.appendChild(div);
+                            if (isPrimary && primaryInput) primaryInput.value = m.id;
+                        });
+                        imageInput.value = '';
+                        if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: (res.media.length > 1 ? 'Slike dodate.' : 'Slika dodata.'), showConfirmButton: false, timer: 2500, timerProgressBar: true });
+                    }
+                })
+                .catch(function() {
+                    if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Greška pri upload-u', showConfirmButton: false, timer: 3000, timerProgressBar: true });
+                });
+        }
+
+        imageInput.addEventListener('change', function() {
+            var files = Array.from(imageInput.files || []);
+            if (uploadUrl && files.length) {
+                doAjaxUpload(files);
+            } else if (!uploadUrl) {
+                renderPreviews();
+            }
+        });
+
         if (uploadZone) {
             ['dragenter', 'dragover'].forEach(function(ev) {
                 uploadZone.addEventListener(ev, function(e) { e.preventDefault(); uploadZone.classList.add('dragover'); });
@@ -1036,13 +971,18 @@
                 uploadZone.addEventListener(ev, function(e) { e.preventDefault(); uploadZone.classList.remove('dragover'); });
             });
             uploadZone.addEventListener('drop', function(e) {
-                var files = e.dataTransfer.files;
-                if (files.length) {
+                var files = Array.from(e.dataTransfer.files || []).filter(function(f) { return f.type.indexOf('image/') === 0; });
+                if (files.length === 0) return;
+                if (uploadUrl) {
+                    var dt = new DataTransfer();
+                    files.forEach(function(f) { dt.items.add(f); });
+                    imageInput.files = dt.files;
+                    doAjaxUpload(files);
+                    imageInput.value = '';
+                } else {
                     var dt = new DataTransfer();
                     Array.from(imageInput.files || []).forEach(function(f) { dt.items.add(f); });
-                    Array.from(files).forEach(function(f) {
-                        if (f.type.indexOf('image/') === 0) dt.items.add(f);
-                    });
+                    files.forEach(function(f) { dt.items.add(f); });
                     imageInput.files = dt.files;
                     renderPreviews();
                 }
@@ -1072,7 +1012,6 @@
         var primaryInput = document.getElementById('primary_image_index') || document.getElementById('primary_image_id');
         if (primaryInput) primaryInput.value = index;
         document.querySelectorAll('#image-preview-container .badge-primary').forEach(function(b) { b.remove(); });
-        document.querySelectorAll('.image-card[data-gallery-pick="1"] .badge-primary').forEach(function(b) { b.remove(); });
         var card = document.querySelector('#image-preview-container .preview-card[data-preview-index="' + index + '"]');
         if (card) {
             var badge = document.createElement('span');
@@ -1099,8 +1038,8 @@
                     if (card) card.remove();
                     if (data.new_primary_id) {
                         document.getElementById('primary_image_id').value = data.new_primary_id;
-                        document.querySelectorAll('#images-grid .badge-primary').forEach(function(b) { b.remove(); });
-                        var nc = document.querySelector('#images-grid .image-card[data-media-id="' + data.new_primary_id + '"]');
+                        document.querySelectorAll('.product-images-upload .image-card .badge-primary').forEach(function(b) { b.remove(); });
+                        var nc = document.querySelector('.product-images-upload .image-card[data-media-id="' + data.new_primary_id + '"]');
                         if (nc) {
                             var b = document.createElement('span');
                             b.className = 'badge-primary';
@@ -1124,15 +1063,33 @@
         } else if (confirm('Obriši sliku?')) doDelete();
     }
 
-    /** Set primary image for existing product (edit mode, reloads page). */
+    /** Set primary image for existing product (edit mode, AJAX). */
     function setPrimaryImage(imageId) {
-        document.getElementById('primary_image_id').value = imageId;
-        var form = document.getElementById('product-form');
-        var fd = new FormData(form);
-        fd.append('primary_image_id', imageId);
-        fetch(form.action, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
+        var primaryInput = document.getElementById('primary_image_id');
+        var setPrimaryUrl = routes.productsSetPrimaryImage || '';
+        if (!setPrimaryUrl) return;
+        var fd = new FormData();
+        fd.append('_token', csrf);
+        fd.append('media_id', imageId);
+        fetch(setPrimaryUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
             .then(function(r) { return r.json(); })
-            .then(function(data) { if (data.success) location.reload(); });
+            .then(function(data) {
+                if (data && data.success) {
+                    if (primaryInput) primaryInput.value = imageId;
+                    document.querySelectorAll('.product-images-upload .image-card .badge-primary').forEach(function(b) { b.remove(); });
+                    var card = document.querySelector('.product-images-upload .image-card[data-media-id="' + imageId + '"]');
+                    if (card) {
+                        var badge = document.createElement('span');
+                        badge.className = 'badge-primary';
+                        badge.textContent = 'Primarna';
+                        card.insertBefore(badge, card.firstChild);
+                    }
+                    if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Primarna slika postavljena', showConfirmButton: false, timer: 2000, timerProgressBar: true });
+                }
+            })
+            .catch(function() {
+                if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: 'Greška', showConfirmButton: false, timer: 3000, timerProgressBar: true });
+            });
     }
 
     /* --- Product selection modals (related, upsell, cross-sell) --- */
@@ -1609,8 +1566,6 @@
         setPrimaryImagePreview: setPrimaryImagePreview,
         deleteImage: deleteImage,
         setPrimaryImage: setPrimaryImage,
-        removeGalleryPick: removeGalleryPick,
-        setPrimaryGalleryPick: setPrimaryGalleryPick,
         removeProduct: removeProduct,
         saveAndStay: function() { document.getElementById('save_action').value = 'save_and_stay'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
         saveToIndex: function() { document.getElementById('save_action').value = 'save'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },

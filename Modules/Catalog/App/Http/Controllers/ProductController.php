@@ -469,17 +469,6 @@ class ProductController extends Controller
                 }
             }
 
-            // Attach images from gallery picker (create mode)
-            $galleryIds = $request->input('gallery_media_ids');
-            if ($galleryIds) {
-                $ids = is_array($galleryIds)
-                    ? array_filter(array_map('intval', $galleryIds))
-                    : array_filter(array_map('intval', explode(',', (string) $galleryIds)));
-                foreach ($ids as $mediaId) {
-                    $this->mediaService->attachMediaToModel($product, $mediaId, 'images');
-                }
-            }
-            
             // Set primary image if specified
             if ($request->has('primary_image_index')) {
                 $images = $product->getMedia('images');
@@ -629,42 +618,7 @@ class ProductController extends Controller
 
             $this->syncProductVideos($product, $productVideos);
             
-            // Handle image uploads
-            if ($request->hasFile('images')) {
-                foreach ($request->file('images') as $index => $image) {
-                    $product->addMediaFromRequest("images.{$index}")
-                        ->toMediaCollection('images');
-                }
-            }
-            
-            // Handle image deletion
-            if ($request->has('delete_images')) {
-                $deleteIds = is_array($request->input('delete_images'))
-                    ? $request->input('delete_images')
-                    : [$request->input('delete_images')];
-                $deletedPrimary = false;
-                foreach ($deleteIds as $mediaId) {
-                    $media = $product->getMedia('images')->firstWhere('id', $mediaId);
-                    if ($media) {
-                        if ($media->getCustomProperty('is_primary')) {
-                            $deletedPrimary = true;
-                        }
-                        $media->delete();
-                    }
-                }
-                if ($deletedPrimary) {
-                    $remaining = $product->getMedia('images');
-                    if ($remaining->isNotEmpty()) {
-                        foreach ($remaining as $img) {
-                            $img->setCustomProperty('is_primary', false);
-                            $img->save();
-                        }
-                        $remaining->first()->setCustomProperty('is_primary', true)->save();
-                    }
-                }
-            }
-
-            // Set primary image if specified
+            // Set primary image if specified (images are uploaded via AJAX on edit)
             if ($request->has('primary_image_id')) {
                 $images = $product->getMedia('images');
                 foreach ($images as $image) {
@@ -771,6 +725,76 @@ class ProductController extends Controller
     }
 
     /**
+     * Upload product images (AJAX). Accepts multiple files, attaches to product.
+     * If product has no images, first uploaded is set as primary.
+     *
+     * @param Request $request
+     * @param Product $product
+     * @return JsonResponse
+     */
+    public function uploadImages(Request $request, Product $product): JsonResponse
+    {
+        $request->validate([
+            'images' => 'required|array|min:1|max:20',
+            'images.*' => 'required|image|mimes:jpeg,png,webp,gif|max:10240',
+        ], [], ['images' => __('catalog::catalog.product_images')]);
+
+        $hadImages = $product->getMedia('images')->isNotEmpty();
+        $uploaded = [];
+
+        foreach ($request->file('images') as $file) {
+            $media = $product->addMedia($file)->toMediaCollection('images');
+            $uploaded[] = [
+                'id' => $media->id,
+                'url' => $media->getUrl(),
+            ];
+        }
+
+        if (!$hadImages && !empty($uploaded)) {
+            $first = $product->getMedia('images')->first();
+            if ($first) {
+                $first->setCustomProperty('is_primary', true);
+                $first->save();
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'media' => $uploaded,
+        ]);
+    }
+
+    /**
+     * Set product primary image (AJAX). Media must belong to this product.
+     *
+     * @param Request $request
+     * @param Product $product
+     * @return JsonResponse
+     */
+    public function setPrimaryImage(Request $request, Product $product): JsonResponse
+    {
+        $validated = $request->validate([
+            'media_id' => 'required|integer|exists:media,id',
+        ]);
+
+        $media = $product->getMedia('images')->firstWhere('id', $validated['media_id']);
+        if (!$media) {
+            return response()->json(['success' => false, 'message' => __('catalog::catalog.image_not_found')], 404);
+        }
+
+        foreach ($product->getMedia('images') as $img) {
+            $img->setCustomProperty('is_primary', $img->id === $media->id);
+            $img->save();
+        }
+
+        return response()->json([
+            'success' => true,
+            'url' => $media->getUrl(),
+            'thumb_url' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
+        ]);
+    }
+
+    /**
      * Quick update product (for storefront inline admin edit).
      *
      * @param Request $request
@@ -843,44 +867,6 @@ class ProductController extends Controller
         return response()->json([
             'success' => true,
             'message' => __('catalog::catalog.product_updated'),
-        ]);
-    }
-
-    /**
-     * Set product primary image from gallery (attach + set primary).
-     *
-     * @param Request $request
-     * @param Product $product
-     * @return JsonResponse
-     */
-    public function setPrimaryImage(Request $request, Product $product): JsonResponse
-    {
-        $validated = $request->validate([
-            'media_id' => 'required|integer|exists:media,id',
-        ]);
-
-        $sourceMedia = Media::find($validated['media_id']);
-        if (!$sourceMedia) {
-            return response()->json(['success' => false, 'message' => 'Media not found'], 404);
-        }
-
-        $path = $sourceMedia->getPath();
-        $url = $sourceMedia->getUrl();
-        if ($path && file_exists($path) && is_readable($path)) {
-            $newMedia = $product->addMedia($path)->preservingOriginal()->toMediaCollection('images');
-        } else {
-            $newMedia = $product->addMediaFromUrl($url)->toMediaCollection('images');
-        }
-
-        foreach ($product->getMedia('images') as $img) {
-            $img->setCustomProperty('is_primary', $img->id === $newMedia->id);
-            $img->save();
-        }
-
-        return response()->json([
-            'success' => true,
-            'url' => $newMedia->getUrl(),
-            'thumb_url' => $newMedia->hasGeneratedConversion('thumb') ? $newMedia->getUrl('thumb') : $newMedia->getUrl(),
         ]);
     }
 
