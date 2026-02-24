@@ -57,6 +57,7 @@ class CatalogServiceProvider extends ServiceProvider
             \Modules\Catalog\App\Console\UrlRewriteSyncCommand::class,
             \Modules\Catalog\App\Console\SyncCategoryStoreCommand::class,
             \Modules\Catalog\App\Console\ClearCatalogForScrapingCommand::class,
+            \Modules\Catalog\App\Console\ScraperApiTestCommand::class,
         ]);
     }
 

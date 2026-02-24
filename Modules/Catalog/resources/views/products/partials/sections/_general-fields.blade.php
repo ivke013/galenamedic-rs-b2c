@@ -151,7 +151,7 @@
     <div class="row">
         <div class="col-12">
             <div class="form-group row">
-                <label for="categories" class="col-3">Categories</label>
+                <label for="categories" class="col-3">{{ __('catalog::catalog.categories', [], 'Categories') }} <span class="text-danger">*</span></label>
                 <div class="col-5">
                     <div class="category-select-wrapper" style="position: relative; width: 100%;">
                         <input type="text" class="form-control" id="category-select-input" placeholder="Select..." readonly style="cursor: pointer; width: 100%;">

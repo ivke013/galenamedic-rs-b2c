@@ -31,14 +31,11 @@
 <script src="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.js') }}"></script>
 @endpush
 
-@include('media::partials.picker')
-
 @push('scripts')
 <script>
 window.CatalogBrandFormConfig = {
     brandId: @json($brand->id ?? ''),
     isEdit: @json(isset($brand) && $brand->exists),
-    brendoviFolderId: @json($brendoviFolderId ?? null),
     urls: {
         checkSlug: "{{ route('catalog.brands.check-slug') }}",
         suggestSlug: "{{ route('catalog.brands.suggest-slug') }}",
@@ -57,6 +54,8 @@ window.CatalogBrandFormConfig = {
         redirectConfirmText: @json(__('catalog::catalog.redirect_confirm_text')),
         redirectYes: @json(__('catalog::catalog.redirect_yes')),
         redirectNo: @json(__('catalog::catalog.redirect_no')),
+        confirmRemoveYes: @json(__('catalog::catalog.confirm_remove_yes')),
+        confirmRemoveNo: @json(__('catalog::catalog.confirm_remove_no')),
         selectSupplier: @json(__('catalog::catalog.select_supplier'))
     }
 };

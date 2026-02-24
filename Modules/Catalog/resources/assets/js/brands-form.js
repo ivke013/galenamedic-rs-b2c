@@ -1,8 +1,8 @@
 /**
  * Catalog Module - Brand Create/Edit Form
  * ========================================
- * Slug check, Summernote init, logo zone, AJAX submit (edit).
- * Requires: jQuery, Summernote, MediaPicker (optional).
+ * Slug check, Summernote init, logo upload (file from computer), delete with confirmation, AJAX submit (edit).
+ * Requires: jQuery, Summernote.
  * Config: window.CatalogBrandFormConfig
  */
 (function(window, document) {
@@ -126,11 +126,10 @@
         var placeholder = document.getElementById('brand-logo-placeholder');
         var btnRemove = document.getElementById('btn-remove-brand-logo');
         var removeInput = document.getElementById('brand-remove-image');
-        var imageMediaIdInput = document.getElementById('brand-image-media-id');
 
         if (zone && input) {
             zone.addEventListener('click', function(e) {
-                if (!e.target.closest('#btn-remove-brand-logo') && !e.target.closest('#btn-brand-select-gallery')) input.click();
+                if (!e.target.closest('#btn-remove-brand-logo')) input.click();
             });
             input.addEventListener('change', function() {
                 var f = this.files[0];
@@ -141,41 +140,36 @@
                     if (placeholder) placeholder.classList.add('d-none');
                     if (btnRemove) btnRemove.classList.remove('d-none');
                     if (removeInput) removeInput.value = '0';
-                    if (imageMediaIdInput) imageMediaIdInput.value = '';
                 }
             });
         }
         if (btnRemove) {
             btnRemove.addEventListener('click', function(e) {
-                e.preventDefault(); e.stopPropagation();
-                if (preview) preview.style.backgroundImage = '';
-                if (placeholder) placeholder.classList.remove('d-none');
-                btnRemove.classList.add('d-none');
-                if (input) input.value = '';
-                if (removeInput) removeInput.value = '1';
-                if (imageMediaIdInput) imageMediaIdInput.value = '';
+                e.preventDefault();
+                e.stopPropagation();
+                var msg = (btnRemove.getAttribute('data-confirm') || 'Remove this image?').trim();
+                var doRemove = function() {
+                    if (preview) preview.style.backgroundImage = '';
+                    if (placeholder) placeholder.classList.remove('d-none');
+                    btnRemove.classList.add('d-none');
+                    if (input) input.value = '';
+                    if (removeInput) removeInput.value = '1';
+                };
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'question',
+                        title: msg,
+                        showCancelButton: true,
+                        confirmButtonText: (Config.messages && Config.messages.confirmRemoveYes) || 'Yes, remove',
+                        cancelButtonText: (Config.messages && Config.messages.confirmRemoveNo) || 'Cancel'
+                    }).then(function(result) {
+                        if (result.isConfirmed) doRemove();
+                    });
+                } else if (confirm(msg)) {
+                    doRemove();
+                }
             });
         }
-
-        document.getElementById('btn-brand-select-gallery') && document.getElementById('btn-brand-select-gallery').addEventListener('click', function(e) {
-            e.preventDefault();
-            if (typeof MediaPicker !== 'undefined') {
-                var opts = {
-                    onSelect: function(selected) {
-                        if (selected && selected.id && preview) {
-                            preview.style.backgroundImage = 'url(' + (selected.url || '') + ')';
-                            preview.style.backgroundSize = 'cover';
-                            if (placeholder) placeholder.classList.add('d-none');
-                            if (btnRemove) btnRemove.classList.remove('d-none');
-                            if (removeInput) removeInput.value = '0';
-                            if (imageMediaIdInput) imageMediaIdInput.value = selected.id;
-                        }
-                    }
-                };
-                if (Config.brendoviFolderId) opts.uploadFolderId = Config.brendoviFolderId;
-                MediaPicker.open(opts);
-            }
-        });
 
         if (Config.isEdit && Config.brandId) {
             var form = document.querySelector('form[action*="brands"]');
@@ -211,6 +205,17 @@
                     }).then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
                     .then(function(res) {
                         if (res.ok && res.data && res.data.saved) {
+                            var logoUrl = res.data.logo_thumb_url || res.data.logo_url;
+                            if (logoUrl && preview) {
+                                preview.style.backgroundImage = 'url(' + logoUrl + ')';
+                                preview.style.backgroundSize = 'cover';
+                                if (placeholder) placeholder.classList.add('d-none');
+                                if (btnRemove) btnRemove.classList.remove('d-none');
+                            } else if (!logoUrl && preview) {
+                                preview.style.backgroundImage = '';
+                                if (placeholder) placeholder.classList.remove('d-none');
+                                if (btnRemove) btnRemove.classList.add('d-none');
+                            }
                             var msg = messages.saved || 'Saved';
                             if (res.data.redirect_created && res.data.redirect_from && res.data.redirect_to) {
                                 msg += '\n' + (messages.redirectCreated || '').replace('{from}', res.data.redirect_from).replace('{to}', res.data.redirect_to);

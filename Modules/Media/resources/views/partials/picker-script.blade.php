@@ -98,6 +98,9 @@ window.MediaPicker = (function() {
                         item.querySelector('.picker-item-name').textContent = name;
                         item.dataset.name = name;
                     }
+                    if (options.onSelect && (selectedId === parseInt(id, 10) || (options.multiple && selectedIds.indexOf(parseInt(id, 10)) >= 0))) {
+                        onSelect();
+                    }
                 }
             })
             .catch(function() {});
@@ -182,14 +185,18 @@ window.MediaPicker = (function() {
     }
 
     function appendItemsToGrid(grid, items) {
+        var placeholderSvg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect fill="#eee" width="100" height="100"/><text x="50" y="50" fill="#999" font-size="12" text-anchor="middle" dy=".3em">?</text></svg>');
+        var errorSvg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect fill="#f8d7da" width="100" height="100"/><text x="50" y="50" fill="#721c24" font-size="10" text-anchor="middle" dy=".3em">err</text></svg>');
         (items || []).forEach(function(m) {
             var div = document.createElement('div');
             div.className = 'picker-item' + (selectedId === m.id || selectedIds.indexOf(m.id) >= 0 ? ' selected' : '');
             div.dataset.id = m.id;
-            div.dataset.url = m.url || m.thumb_url;
+            div.dataset.url = m.url || m.thumb_url || '';
             div.dataset.name = m.name || m.file_name || '';
             var nameEsc = (m.name || m.file_name || '').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-            div.innerHTML = '<img src="' + (m.thumb_url || m.url) + '" alt="" loading="eager">' +
+            var imgSrc = (m.thumb_url || m.url || '').replace(/"/g, '&quot;');
+            if (!imgSrc) imgSrc = placeholderSvg;
+            div.innerHTML = '<img src="' + imgSrc + '" alt="" loading="eager" onerror="this.onerror=null;this.src=\'' + errorSvg + '\';">' +
                 '<span class="picker-item-name">' + nameEsc + '</span>';
             div.addEventListener('click', function() {
                 if (options.multiple) {
@@ -234,7 +241,10 @@ window.MediaPicker = (function() {
         var params = new URLSearchParams({ page: page, per_page: 24, type: 'image' });
         if (search) params.set('search', search);
         if (options.sourceProducts) params.set('source', 'products');
-        else if (typeof options.folderId === 'number' && !isNaN(options.folderId)) params.set('folder_id', options.folderId);
+        else {
+            var fid = options.folderId != null ? parseInt(options.folderId, 10) : NaN;
+            if (!isNaN(fid) && fid > 0) params.set('folder_id', fid);
+        }
         var url = pickerUrl + '?' + params;
         setPreloader(true);
         fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' })
@@ -308,8 +318,9 @@ window.MediaPicker = (function() {
             selectedId = null;
             selectedIds = [];
             treeInitialized = false;
-            if (options.uploadFolderId !== undefined && options.uploadFolderId !== null && options.uploadFolderId > 0) {
-                options.folderId = options.uploadFolderId;
+            var uploadFid = options.uploadFolderId != null ? parseInt(options.uploadFolderId, 10) : NaN;
+            if (!isNaN(uploadFid) && uploadFid > 0) {
+                options.folderId = uploadFid;
                 options.sourceProducts = false;
             }
             var searchEl = document.getElementById('picker-search');

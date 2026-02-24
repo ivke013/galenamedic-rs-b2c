@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use Modules\Media\App\Models\MediaItem;
+use Modules\Media\Support\PathGenerator\BrandPathGenerator;
 use Modules\Media\Support\PathGenerator\MediaPathGenerator;
 use Modules\Media\Support\UrlGenerator\MediaUrlGenerator;
 
@@ -93,7 +94,10 @@ class MediaServiceProvider extends ServiceProvider
     {
         Config::set('media-library.custom_path_generators', array_merge(
             Config::get('media-library.custom_path_generators', []),
-            [MediaItem::class => MediaPathGenerator::class]
+            [
+                MediaItem::class => MediaPathGenerator::class,
+                \Modules\Catalog\App\Models\Brand::class => BrandPathGenerator::class,
+            ]
         ));
         Config::set('media-library.url_generator', MediaUrlGenerator::class);
     }

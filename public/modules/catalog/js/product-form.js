@@ -199,26 +199,162 @@
         var modalEl = document.getElementById('brandCreateModal');
         var formEl = document.getElementById('brand-create-form');
         var errorEl = document.getElementById('brand-create-error');
+        var slugInp = document.getElementById('brand-create-slug');
+        var slugFeedbackInvalid = document.getElementById('brand-create-slug-feedback');
+        var slugFeedbackValid = document.getElementById('brand-create-slug-valid');
+        var brandSlugMessages = (cfg.brandSlugMessages || { slugAvailable: 'Slug available', slugTaken: 'Slug taken' });
+        var brandSlugCheckTimeout = null;
+        var brandSlugCheckAbort = null;
+        var brandSlugLastAvailable = null;
+
         if (!addBtn || !saveBtn || !modalEl || !formEl) return;
+
+        function clearBrandSlugFeedback() {
+            if (slugInp) slugInp.classList.remove('is-invalid', 'is-valid');
+            if (slugFeedbackInvalid) { slugFeedbackInvalid.classList.add('d-none'); slugFeedbackInvalid.textContent = ''; }
+            if (slugFeedbackValid) { slugFeedbackValid.classList.add('d-none'); slugFeedbackValid.textContent = ''; }
+            brandSlugLastAvailable = null;
+        }
+
+        function checkBrandSlugAvailability() {
+            var slug = slugInp && slugInp.value ? slugInp.value.trim() : '';
+            if (!slug) { clearBrandSlugFeedback(); return; }
+            if (brandSlugCheckAbort) brandSlugCheckAbort.abort();
+            brandSlugCheckAbort = new AbortController();
+            var url = (routes.brandsCheckSlug || '') + '?slug=' + encodeURIComponent(slug);
+            if (!routes.brandsCheckSlug) return;
+            fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, signal: brandSlugCheckAbort.signal })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    brandSlugCheckAbort = null;
+                    if (slugInp && slugFeedbackInvalid && slugFeedbackValid) {
+                        brandSlugLastAvailable = !!data.available;
+                        if (data.available) {
+                            slugInp.classList.remove('is-invalid');
+                            slugInp.classList.add('is-valid');
+                            slugFeedbackValid.textContent = brandSlugMessages.slugAvailable;
+                            slugFeedbackValid.className = 'valid-feedback';
+                            slugFeedbackValid.classList.remove('d-none');
+                            slugFeedbackInvalid.classList.add('d-none');
+                        } else {
+                            slugInp.classList.remove('is-valid');
+                            slugInp.classList.add('is-invalid');
+                            slugFeedbackInvalid.textContent = brandSlugMessages.slugTaken;
+                            slugFeedbackInvalid.className = 'invalid-feedback';
+                            slugFeedbackInvalid.classList.remove('d-none');
+                            slugFeedbackValid.classList.add('d-none');
+                        }
+                    }
+                })
+                .catch(function(err) {
+                    brandSlugCheckAbort = null;
+                    if (err.name !== 'AbortError') clearBrandSlugFeedback();
+                });
+        }
+
+        function debouncedBrandSlugCheck() {
+            if (brandSlugCheckTimeout) clearTimeout(brandSlugCheckTimeout);
+            brandSlugCheckTimeout = setTimeout(checkBrandSlugAvailability, 300);
+        }
 
         addBtn.addEventListener('click', function() {
             formEl.reset();
             if (errorEl) { errorEl.classList.add('d-none'); errorEl.textContent = ''; }
+            clearBrandSlugFeedback();
+            var logoPreview = document.getElementById('brand-create-logo-preview');
+            var logoPlaceholder = document.getElementById('brand-create-logo-placeholder');
+            var logoInput = document.getElementById('brand-create-logo-input');
+            var imageMediaIdInp = document.getElementById('brand-create-image-media-id');
+            var btnRemoveLogo = document.getElementById('btn-remove-brand-create-logo');
+            if (logoPreview) logoPreview.style.backgroundImage = '';
+            if (logoPlaceholder) logoPlaceholder.classList.remove('d-none');
+            if (logoInput) logoInput.value = '';
+            if (imageMediaIdInp) imageMediaIdInp.value = '';
+            if (btnRemoveLogo) { btnRemoveLogo.classList.add('d-none'); }
             var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
             modal.show();
         });
 
+        if (slugInp) {
+            slugInp.addEventListener('input', function() {
+                this.dataset.manuallyEdited = '1';
+                debouncedBrandSlugCheck();
+            });
+        }
+        var nameInp = document.getElementById('brand-create-name');
+        if (nameInp && slugInp && routes.brandsSuggestSlug) {
+            nameInp.addEventListener('blur', function() {
+                if (slugInp.dataset.manuallyEdited) return;
+                var name = (this.value || '').trim();
+                if (!name) return;
+                fetch(routes.brandsSuggestSlug + '?name=' + encodeURIComponent(name), { headers: { 'Accept': 'application/json' } })
+                    .then(function(r) { return r.json(); })
+                    .then(function(d) {
+                        if (d.slug && slugInp) {
+                            slugInp.value = d.slug;
+                            debouncedBrandSlugCheck();
+                        }
+                    })
+                    .catch(function() {});
+            });
+        }
+
+        var logoZone = document.getElementById('brand-create-logo-zone');
+        var logoInput = document.getElementById('brand-create-logo-input');
+        var logoPreview = document.getElementById('brand-create-logo-preview');
+        var logoPlaceholder = document.getElementById('brand-create-logo-placeholder');
+        var imageMediaIdInp = document.getElementById('brand-create-image-media-id');
+        var btnRemoveLogo = document.getElementById('btn-remove-brand-create-logo');
+        if (logoZone && logoInput) {
+            logoZone.addEventListener('click', function(e) {
+                if (!e.target.closest('#btn-remove-brand-create-logo')) logoInput.click();
+            });
+            logoInput.addEventListener('change', function() {
+                var f = this.files[0];
+                if (f) {
+                    var r = new FileReader();
+                    r.onload = function() {
+                        if (logoPreview) logoPreview.style.backgroundImage = 'url(' + r.result + ')';
+                    };
+                    r.readAsDataURL(f);
+                    if (logoPlaceholder) logoPlaceholder.classList.add('d-none');
+                    if (btnRemoveLogo) btnRemoveLogo.classList.remove('d-none');
+                    if (imageMediaIdInp) imageMediaIdInp.value = '';
+                }
+            });
+        }
+        if (btnRemoveLogo) {
+            btnRemoveLogo.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (logoPreview) logoPreview.style.backgroundImage = '';
+                if (logoPlaceholder) logoPlaceholder.classList.remove('d-none');
+                btnRemoveLogo.classList.add('d-none');
+                if (logoInput) logoInput.value = '';
+                if (imageMediaIdInp) imageMediaIdInp.value = '';
+            });
+        }
+
         saveBtn.addEventListener('click', function() {
-            var nameInp = document.getElementById('brand-create-name');
-            var slugInp = document.getElementById('brand-create-slug');
-            if (!nameInp || !nameInp.value.trim()) {
+            var nameInpEl = document.getElementById('brand-create-name');
+            var slugInpEl = document.getElementById('brand-create-slug');
+            if (!nameInpEl || !nameInpEl.value.trim()) {
                 if (errorEl) { errorEl.textContent = 'Brand name is required.'; errorEl.classList.remove('d-none'); }
+                return;
+            }
+            var slugVal = slugInpEl && slugInpEl.value ? slugInpEl.value.trim() : '';
+            if (slugVal && brandSlugLastAvailable === false) {
+                if (errorEl) {
+                    errorEl.textContent = brandSlugMessages.slugTaken || 'Slug taken.';
+                    errorEl.classList.remove('d-none');
+                }
                 return;
             }
             if (errorEl) errorEl.classList.add('d-none');
             saveBtn.disabled = true;
             var fd = new FormData(formEl);
             fd.append('status', 'active');
+            if (imageMediaIdInp && imageMediaIdInp.value) fd.set('image_media_id', imageMediaIdInp.value);
             fetch(routes.brandsStore || '', {
                 method: 'POST',
                 body: fd,
@@ -231,7 +367,7 @@
                         if (sel) {
                             var opt = document.createElement('option');
                             opt.value = data.id;
-                            opt.textContent = data.name || nameInp.value.trim();
+                            opt.textContent = data.name || nameInpEl.value.trim();
                             sel.appendChild(opt);
                             sel.value = data.id;
                             if (typeof $ !== 'undefined' && $.fn && $.fn.select2) {
@@ -642,6 +778,7 @@
                 input.placeholder = 'Select...';
             } else {
                 input.value = getCategoryNamesByIds(selectedCategoryIds, categoryTreeData).join(', ');
+                input.classList.remove('is-invalid');
             }
         }
     }
@@ -1226,6 +1363,18 @@
         var form = document.getElementById('product-form');
         if (!form) return;
         form.addEventListener('submit', function(e) {
+            if (typeof selectedCategoryIds !== 'undefined' && (!selectedCategoryIds || selectedCategoryIds.length === 0)) {
+                e.preventDefault();
+                var catInput = document.getElementById('category-select-input');
+                if (catInput) {
+                    catInput.classList.add('is-invalid');
+                    catInput.focus();
+                }
+                var msg = (cfg.messages && cfg.messages.categoryRequired) || 'At least one category is required.';
+                if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'error', title: msg, showConfirmButton: false, timer: 4000 });
+                else alert(msg);
+                return;
+            }
             var priceEl = document.getElementById('price');
             var specialEl = document.getElementById('special_price');
             if (priceEl && specialEl) {
@@ -1272,14 +1421,20 @@
             if (short) fd.set('short_description', short.value);
             showPreloader();
             fetch(form.action, { method: form.method, body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
-                .then(function(r) { return r.json(); })
-                .then(function(data) {
+                .then(function(r) { return r.json().then(function(data) { return { ok: r.ok, status: r.status, data: data }; }); })
+                .then(function(res) {
                     setTimeout(function() {
-                        if (data.success) {
-                            showSuccessMessage(data.message);
-                            if (data.redirect) setTimeout(function() { window.location.href = data.redirect; }, 1000);
+                        if (res.ok && res.data && res.data.success) {
+                            showSuccessMessage(res.data.message);
+                            if (res.data.redirect) setTimeout(function() { window.location.href = res.data.redirect; }, 1000);
                         } else {
-                            showErrorMessage(data.message || 'An error occurred');
+                            var msg = (res.data && res.data.message) || 'An error occurred';
+                            if (res.data && res.data.errors && res.data.errors.category_ids && res.data.errors.category_ids.length) {
+                                msg = res.data.errors.category_ids[0];
+                                var catInput = document.getElementById('category-select-input');
+                                if (catInput) catInput.classList.add('is-invalid');
+                            }
+                            showErrorMessage(msg);
                         }
                     }, 0);
                 })

@@ -190,12 +190,58 @@ class MediaService
     }
 
     /**
+     * Attach existing media (from gallery or other) to Brand as logo. Copies file into brendovi/ (used only if picker is used elsewhere).
+     */
+    public function attachBrandLogoFromMediaId(object $brand, int $mediaId): bool
+    {
+        if (!$brand instanceof \Modules\Catalog\App\Models\Brand) {
+            return false;
+        }
+
+        $media = Media::find($mediaId);
+        if (!$media) {
+            return false;
+        }
+
+        $path = $media->getPath();
+        if (!$path || !file_exists($path) || !is_readable($path)) {
+            $url = $media->getUrl();
+            if ($url) {
+                $brand->addMediaFromUrl($url)->toMediaCollection('logo');
+                return true;
+            }
+            return false;
+        }
+
+        // Copy to temp so addMedia moves the copy into brendovi/ and original stays in place
+        $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg';
+        $tempPath = sys_get_temp_dir() . '/' . Str::random(16) . '.' . $ext;
+        copy($path, $tempPath);
+        $mime = $media->mime_type ?: mime_content_type($path);
+        $file = new UploadedFile($tempPath, $media->file_name ?? basename($path), $mime, 0, true);
+        $this->addBrandLogoFromFile($brand, $file);
+        @unlink($tempPath);
+
+        activity(LogNames::MEDIA)
+            ->performedOn($brand)
+            ->causedBy(auth()->user())
+            ->withProperties(['action' => 'attach_logo', 'source_media_id' => $mediaId])
+            ->log('media.attached');
+
+        return true;
+    }
+
+    /**
      * Attach media (by URL) to a model. Used when selecting from gallery for category/product/etc.
      */
     public function attachMediaToModel(object $model, int $mediaId, string $collection = 'image'): bool
     {
         if (!$model instanceof \Spatie\MediaLibrary\HasMedia) {
             return false;
+        }
+
+        if ($model instanceof \Modules\Catalog\App\Models\Brand && $collection === 'logo') {
+            return $this->attachBrandLogoFromMediaId($model, $mediaId);
         }
 
         $media = Media::find($mediaId);
@@ -449,6 +495,17 @@ class MediaService
         }
         $folder->delete();
         return true;
+    }
+
+    /**
+     * Add logo file directly to Brand so it is stored under public/storage/brendovi/{id}/
+     * (uses BrandPathGenerator). Use this for brand create/edit and modal uploads.
+     */
+    public function addBrandLogoFromFile(object $brand, UploadedFile $file): Media
+    {
+        return $brand->addMedia($file)
+            ->usingFileName($this->generateSeoFilename($file))
+            ->toMediaCollection('logo');
     }
 
     /**

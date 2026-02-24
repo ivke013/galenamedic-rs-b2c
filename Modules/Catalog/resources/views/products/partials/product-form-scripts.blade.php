@@ -14,6 +14,7 @@
     'messages' => [
         'specialPriceError' => __('catalog::catalog.special_price_must_be_less_or_equal'),
         'weightRequiresUnit' => __('catalog::catalog.weight_requires_unit'),
+        'categoryRequired' => __('catalog::catalog.category_required'),
     ],
     'productId' => $isEdit && $product ? $product->id : null,
     'selectedProducts' => [
@@ -30,7 +31,13 @@
         'mediaUpload' => route('media.upload'),
         'categoriesStore' => route('catalog.categories.store'),
         'brandsStore' => route('catalog.brands.store'),
+        'brandsCheckSlug' => route('catalog.brands.check-slug'),
+        'brandsSuggestSlug' => route('catalog.brands.suggest-slug'),
         'videoOembed' => route('catalog.products.video-oembed'),
+    ],
+    'brandSlugMessages' => [
+        'slugAvailable' => __('catalog::catalog.slug_available'),
+        'slugTaken' => __('catalog::catalog.slug_taken'),
     ],
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}
 </script>

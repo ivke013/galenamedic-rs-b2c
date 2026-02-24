@@ -34,14 +34,25 @@ class MediaController extends Controller
             $folderId = 0; // root = no folder
         }
 
-        $media = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, $sourceProductImages);
+        // When Brendovi folder is selected, show Brand logo media (attached to Brand model)
+        $brendoviFolder = $folderId > 0 ? \Modules\Media\App\Models\MediaFolder::find($folderId) : null;
+        $isBrendoviFolder = $brendoviFolder?->name === 'Brendovi' && !$sourceProductImages;
+
+        if ($isBrendoviFolder) {
+            $media = $this->mediaService->listBrandLogoMedia($perPage, $type, $search);
+        } else {
+            $media = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, $sourceProductImages);
+        }
+
         $folders = $this->mediaService->getRootFolders();
+        $brandLogoCount = $this->mediaService->getBrandLogoCount();
         $inUseMediaIds = $this->mediaService->getInUseMediaIds();
 
         $productImagesCount = $this->mediaService->getProductImagesCount();
 
         return view('media::index', [
             'media' => $media,
+            'brand_logo_count' => $brandLogoCount,
             'type' => $type,
             'search' => $search,
             'per_page' => $perPage,
@@ -149,28 +160,36 @@ class MediaController extends Controller
         }
 
         $sourceProductImages = $request->input('source') === 'products';
-        $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, $sourceProductImages, $page);
 
-        // When gallery empty and viewing All/Uncategorized, fallback to product images (same as products/category)
-        if ($paginator->total() === 0 && ($folderId === null || $folderId === 0) && !$sourceProductImages) {
-            $paginator = $this->mediaService->listProductImages($perPage, $type, $search, $page);
-        }
-
-        // When Brendovi folder is selected and gallery empty, show Brand logo media (attached to Brand model)
+        // When Brendovi folder is selected, show Brand logo media (same as Media index)
         $brendoviFolder = $folderId > 0 ? \Modules\Media\App\Models\MediaFolder::find($folderId) : null;
-        if ($paginator->total() === 0 && $brendoviFolder?->name === 'Brendovi' && !$sourceProductImages) {
+        $isBrendoviFolder = $brendoviFolder?->name === 'Brendovi' && !$sourceProductImages;
+
+        if ($isBrendoviFolder) {
             $paginator = $this->mediaService->listBrandLogoMedia($perPage, $type, $search, $page);
+        } else {
+            $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, $sourceProductImages, $page);
+            // When gallery empty and viewing All/Uncategorized, fallback to product images (same as products/category)
+            if ($paginator->total() === 0 && ($folderId === null || $folderId === 0) && !$sourceProductImages) {
+                $paginator = $this->mediaService->listProductImages($perPage, $type, $search, $page);
+            }
         }
 
         $items = $paginator->getCollection()->map(function ($media) {
+            $url = $media->getUrl();
+            $thumbUrl = $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $url;
+            $path = method_exists($media, 'getPathRelativeToRoot') ? $media->getPathRelativeToRoot() : '';
+            if ($path !== '' && str_starts_with($path, 'media/brendovi/')) {
+                $thumbUrl = $url;
+            }
             return [
                 'id' => $media->id,
                 'name' => $media->name,
                 'file_name' => $media->file_name,
                 'mime_type' => $media->mime_type,
                 'size' => $media->size,
-                'url' => $media->getUrl(),
-                'thumb_url' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
+                'url' => $url ? (\Illuminate\Support\Str::startsWith($url, ['http://', 'https://']) ? $url : url($url)) : '',
+                'thumb_url' => $thumbUrl ? (\Illuminate\Support\Str::startsWith($thumbUrl, ['http://', 'https://']) ? $thumbUrl : url($thumbUrl)) : '',
                 'created_at' => $media->created_at->toIso8601String(),
             ];
         });

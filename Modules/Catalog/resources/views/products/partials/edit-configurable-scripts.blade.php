@@ -52,9 +52,6 @@ document.addEventListener('DOMContentLoaded', function() {
     var addManualBtn = document.getElementById('add-manual-variant-btn');
     var saveNewAttrBtn = document.getElementById('save-new-attribute-btn');
     var deleteSelectedBtn = document.getElementById('delete-selected-variants');
-    var variationAttr1Select = document.getElementById('variation-attr-1');
-    var variationAttr2Select = document.getElementById('variation-attr-2');
-
     if (!saveAttrBtn) return;
 
     var variantsLoaded = false;
@@ -82,32 +79,51 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     if (genVariantsBtn) genVariantsBtn.addEventListener('click', function() {
-        var ids = getVariationAttributeIds();
+        var ids = getOrderedVariationAttributeIds();
         if (!ids || ids.length < 2) {
-            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select Attribute 1 and Attribute 2 first.');
+            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select and save at least 2 attributes first.');
             return;
         }
         generateVariants(ids);
     });
 
     if (addManualBtn) addManualBtn.addEventListener('click', function() {
-        var ids = getVariationAttributeIds();
+        var ids = getOrderedVariationAttributeIds();
         if (!ids || ids.length < 2) {
-            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select Attribute 1 and Attribute 2 first.');
+            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select and save at least 2 attributes first.');
             return;
         }
         addManualVariant();
     });
 
-    function getVariationAttributeIds() {
-        var id1 = variationAttr1Select && variationAttr1Select.value ? parseInt(variationAttr1Select.value, 10) : null;
-        var id2 = variationAttr2Select && variationAttr2Select.value ? parseInt(variationAttr2Select.value, 10) : null;
-        if (!id1 || !id2 || id1 === id2) return null;
-        return [id1, id2];
+    function getOrderedVariationAttributeIds() {
+        var ids = getOrderedAttributeIds();
+        if (!ids || ids.length < 2) return null;
+        var result = [];
+        var added = {};
+        var maxIter = ids.length * ids.length;
+        var iter = 0;
+        while (result.length < ids.length && iter++ < maxIter) {
+            var addedOne = false;
+            for (var i = 0; i < ids.length; i++) {
+                var id = ids[i];
+                if (added[id]) continue;
+                var av = attributeValues[id];
+                var parents = (av && av.parentAttributeIds) ? av.parentAttributeIds : [];
+                var allParentsSatisfied = parents.every(function(pid) { return added[pid] || ids.indexOf(pid) < 0; });
+                if (allParentsSatisfied) {
+                    result.push(id);
+                    added[id] = true;
+                    addedOne = true;
+                }
+            }
+            if (!addedOne) break;
+        }
+        return result.length === ids.length ? result : ids;
     }
 
     function getVariationAttributes() {
-        var ids = getVariationAttributeIds();
+        var ids = getOrderedVariationAttributeIds();
         if (!ids) return [];
         return ids.map(function(id) {
             return selectedAttributes.find(function(a) { return a.id === id; });
@@ -115,21 +131,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function renderVariationHeaderSelects() {
-        if (!variationAttr1Select || !variationAttr2Select) return;
-        var opts1 = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>';
-        selectedAttributes.forEach(function(a) {
-            opts1 += '<option value="' + a.id + '">' + (a.name || '#' + a.id) + '</option>';
-        });
-        variationAttr1Select.innerHTML = opts1;
-        variationAttr2Select.innerHTML = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>';
-        variationAttr1Select.onchange = function() {
-            var id1 = variationAttr1Select.value ? parseInt(variationAttr1Select.value, 10) : null;
-            var opts2 = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>';
-            selectedAttributes.forEach(function(a) {
-                if (a.id !== id1) opts2 += '<option value="' + a.id + '">' + (a.name || '#' + a.id) + '</option>';
-            });
-            variationAttr2Select.innerHTML = opts2;
-        };
         if (genVariantsBtn) genVariantsBtn.style.display = selectedAttributes.length >= 2 ? 'inline-block' : 'none';
         if (addManualBtn) addManualBtn.style.display = selectedAttributes.length >= 2 ? 'inline-block' : 'none';
     }
@@ -233,11 +234,16 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function updateAttributeValues() {
+        var prev = attributeValues;
         attributeValues = {};
         selectedAttributes.forEach(function(a) {
-            attributeValues[a.id] = { id: a.id, name: a.name, values: (a.values || []).map(function(v) {
-                return typeof v === 'object' ? v : { id: v, value: String(v) };
-            }) };
+            var existing = prev[a.id];
+            attributeValues[a.id] = {
+                id: a.id,
+                name: a.name,
+                values: (a.values || []).map(function(v) { return typeof v === 'object' ? v : { id: v, value: String(v) }; }),
+                parentAttributeIds: (a.parentAttributeIds && a.parentAttributeIds.length) ? a.parentAttributeIds : (existing && existing.parentAttributeIds) || []
+            };
         });
     }
 
@@ -550,12 +556,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 var parentAttr = attrIdx > 0 ? attrsToShow[attrIdx - 1] : null;
                 var hasDependency = av && (av.parentAttributeIds || []).length > 0;
                 var opts = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>';
-                if (av && av.values && av.values.length > 0) {
-                    opts += av.values.map(function(val) {
-                        var valStr = typeof val === 'object' ? val.value : val;
-                        var sel = v.attributes && v.attributes[av.name] === valStr ? ' selected' : '';
-                        return '<option value="' + (val.id || valStr) + '"' + sel + '>' + valStr + '</option>';
-                    }).join('');
+                if (!(hasDependency && parentAttr)) {
+                    if (av && av.values && av.values.length > 0) {
+                        opts += av.values.map(function(val) {
+                            var valStr = typeof val === 'object' ? val.value : val;
+                            var sel = v.attributes && v.attributes[av.name] === valStr ? ' selected' : '';
+                            return '<option value="' + (val.id || valStr) + '"' + sel + '>' + valStr + '</option>';
+                        }).join('');
+                    }
                 }
                 var depData = (hasDependency && parentAttr) ? ' data-depends-on-attr="' + parentAttr.id + '"' : '';
                 attrsHtml += '<div class="mb-3"><label class="form-label">' + (av ? av.name : attr.name) + ' *</label><select class="form-select form-select-sm variant-attr-select" data-attr-id="' + attr.id + '" data-variant-id="' + v.id + '"' + depData + '>' + opts + '</select></div>';
@@ -682,16 +690,23 @@ document.addEventListener('DOMContentLoaded', function() {
                     var parentValId = parentSel.value;
                     if (!parentValId) { sel.innerHTML = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>'; return; }
                     var childAttrId = parseInt(sel.dataset.attrId, 10);
+                    var childAttr = attributeValues[childAttrId];
+                    var variant = variants.find(function(x) { return String(x.id) === String(sel.dataset.variantId); });
+                    var selectedValId = sel.value;
+                    var selectedValStr = (variant && variant.attributes && childAttr) ? variant.attributes[childAttr.name] : null;
                     loadAttributeValues([childAttrId], { [parentDepId]: [parseInt(parentValId, 10) || parentValId] }).then(function() {
                         var av = attributeValues[childAttrId];
                         if (!av || !av.values) return;
                         sel.innerHTML = '<option value="">' + (window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —') + '</option>' + av.values.map(function(val) {
                             var v = typeof val === 'object' ? val.value : val;
                             var vid = typeof val === 'object' ? (val.id || val.value) : val;
-                            return '<option value="' + vid + '">' + v + '</option>';
+                            var keepSel = (selectedValId && String(vid) === String(selectedValId)) || (selectedValStr && String(v) === String(selectedValStr));
+                            var s = keepSel ? ' selected' : '';
+                            return '<option value="' + vid + '"' + s + '>' + v + '</option>';
                         }).join('');
                     });
                 };
+                if (parentSel.value) parentSel.onchange();
             }
         });
     }
@@ -808,7 +823,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     function generateVariants(attributeIds) {
-        var ids = attributeIds || getVariationAttributeIds();
+        var ids = attributeIds || getOrderedVariationAttributeIds();
         if (!ids || ids.length < 2) return;
         if (!confirm(window.CATALOG_ATTRIBUTES_I18N.generateAllCombinations)) return;
         fetch('/admin/catalog/products/' + productId + '/generate-variants', {

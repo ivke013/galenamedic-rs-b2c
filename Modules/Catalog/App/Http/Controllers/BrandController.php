@@ -182,9 +182,8 @@ class BrandController extends Controller
 
     public function create(): View
     {
-        $brendoviFolder = $this->mediaService->getOrCreateFolderByName('Brendovi');
         $suppliers = Supplier::orderBy('name')->get();
-        return view('catalog::brands.create', ['brand' => new Brand(), 'brendoviFolderId' => $brendoviFolder->id, 'suppliers' => $suppliers]);
+        return view('catalog::brands.create', ['brand' => new Brand(), 'suppliers' => $suppliers]);
     }
 
     public function store(Request $request): JsonResponse|RedirectResponse
@@ -193,7 +192,6 @@ class BrandController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255',
             'website_url' => 'nullable|url|max:500',
-            'image_media_id' => 'nullable|integer|exists:media,id',
             'remove_image' => 'nullable|boolean',
             'description' => 'nullable|string',
             'meta_title' => 'nullable|string|max:70',
@@ -201,6 +199,9 @@ class BrandController extends Controller
             'status' => 'nullable|in:active,inactive',
             'supplier_id' => 'nullable|integer|exists:suppliers,id',
         ]);
+        if ($request->hasFile('logo')) {
+            $request->validate(['logo' => 'image|mimes:jpeg,png,jpg,webp|max:5120']);
+        }
 
         $validated['status'] = $validated['status'] ?? 'active';
         $validated['website_url'] = $request->filled('website_url') ? $request->website_url : null;
@@ -211,10 +212,15 @@ class BrandController extends Controller
         $this->handleBrandImage($request, $brand);
 
         if ($request->wantsJson()) {
+            $logo = $brand->getFirstMedia('logo');
+            $logoUrl = $logo ? $logo->getUrl() : null;
+            $logoThumbUrl = $logo && $logo->hasGeneratedConversion('thumb') ? $logo->getUrl('thumb') : $logoUrl;
             return response()->json([
                 'id' => $brand->id,
                 'name' => $brand->getName(),
                 'redirect' => route('catalog.brands.edit', $brand),
+                'logo_url' => $logoUrl ? (str_starts_with($logoUrl, 'http') ? $logoUrl : url($logoUrl)) : null,
+                'logo_thumb_url' => $logoThumbUrl ? (str_starts_with($logoThumbUrl, 'http') ? $logoThumbUrl : url($logoThumbUrl)) : null,
             ]);
         }
         return redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_created'));
@@ -237,9 +243,8 @@ class BrandController extends Controller
 
     public function edit(Brand $brand): View
     {
-        $brendoviFolder = $this->mediaService->getOrCreateFolderByName('Brendovi');
         $suppliers = Supplier::orderBy('name')->get();
-        return view('catalog::brands.edit', ['brand' => $brand, 'brendoviFolderId' => $brendoviFolder->id, 'suppliers' => $suppliers]);
+        return view('catalog::brands.edit', ['brand' => $brand, 'suppliers' => $suppliers]);
     }
 
     public function update(Request $request, Brand $brand): JsonResponse|RedirectResponse
@@ -248,7 +253,6 @@ class BrandController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255',
             'website_url' => 'nullable|url|max:500',
-            'image_media_id' => 'nullable|integer|exists:media,id',
             'remove_image' => 'nullable|boolean',
             'description' => 'nullable|string',
             'meta_title' => 'nullable|string|max:70',
@@ -256,6 +260,9 @@ class BrandController extends Controller
             'status' => 'nullable|in:active,inactive',
             'supplier_id' => 'nullable|integer|exists:suppliers,id',
         ]);
+        if ($request->hasFile('logo')) {
+            $request->validate(['logo' => 'image|mimes:jpeg,png,jpg,webp|max:5120']);
+        }
 
         $validated['status'] = $validated['status'] ?? 'active';
         $validated['website_url'] = $request->filled('website_url') ? $request->website_url : null;
@@ -273,6 +280,11 @@ class BrandController extends Controller
                 $res['redirect_from'] = $updated->syncRedirectInfo['redirect_from'] ?? '';
                 $res['redirect_to'] = $updated->syncRedirectInfo['redirect_to'] ?? '';
             }
+            $logo = $updated->getFirstMedia('logo');
+            $logoUrl = $logo ? $logo->getUrl() : null;
+            $logoThumbUrl = $logo && $logo->hasGeneratedConversion('thumb') ? $logo->getUrl('thumb') : $logoUrl;
+            $res['logo_url'] = $logoUrl ? (str_starts_with($logoUrl, 'http') ? $logoUrl : url($logoUrl)) : null;
+            $res['logo_thumb_url'] = $logoThumbUrl ? (str_starts_with($logoThumbUrl, 'http') ? $logoThumbUrl : url($logoThumbUrl)) : null;
             return response()->json($res);
         }
         return redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_updated'));
@@ -281,29 +293,11 @@ class BrandController extends Controller
     protected function handleBrandImage(Request $request, Brand $brand): void
     {
         if ($request->boolean('remove_image')) {
-            $sourceIds = $brand->getMedia('logo')
-                ->map(fn ($m) => $m->getCustomProperty('source_media_id'))
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
             $brand->clearMediaCollection('logo');
-            foreach ($sourceIds as $id) {
-                if (!$this->mediaService->isMediaInUse((int) $id)) {
-                    $this->mediaService->delete((int) $id);
-                }
-            }
-        } elseif ($request->hasFile('logo')) {
+        }
+        if ($request->hasFile('logo')) {
             $brand->clearMediaCollection('logo');
-            $folder = $this->mediaService->getOrCreateFolderByName('Brendovi');
-            $media = $this->mediaService->uploadToGallery($request->file('logo'), null, $folder->id);
-            $this->mediaService->attachMediaToModel($brand, $media->id, 'logo');
-        } elseif ($request->filled('image_media_id')) {
-            $mediaId = (int) $request->input('image_media_id');
-            if ($mediaId) {
-                $brand->clearMediaCollection('logo');
-                $this->mediaService->attachMediaToModel($brand, $mediaId, 'logo');
-            }
+            $this->mediaService->addBrandLogoFromFile($brand, $request->file('logo'));
         }
     }
 

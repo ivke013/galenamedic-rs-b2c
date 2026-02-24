@@ -71,5 +71,6 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'store.resolve' => \Modules\Store\App\Http\Middleware\StoreResolver::class,
+        'scraper.api.key' => \Modules\Catalog\App\Http\Middleware\ScraperApiKey::class,
     ];
 }

@@ -4,13 +4,18 @@ namespace Modules\Catalog\Tests\Feature;
 
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Modules\Catalog\App\Models\Brand;
 use Modules\UserManager\App\Models\User;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
 
 class BrandControllerTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const MINIMAL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
     private User $admin;
 
@@ -26,6 +31,11 @@ class BrandControllerTest extends TestCase
 
         $this->admin = User::factory()->create();
         $this->admin->assignRole('Admin');
+    }
+
+    private function createFakeImage(string $name = 'logo.png'): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, base64_decode(self::MINIMAL_PNG));
     }
 
     public function test_index_displays_brands(): void
@@ -199,5 +209,104 @@ class BrandControllerTest extends TestCase
         $this->assertCount(1, $data);
         $this->assertSame('Inactive Only', $data[0]['name']);
         $this->assertSame('inactive', $data[0]['status']);
+    }
+
+    public function test_store_with_logo_creates_brand_and_media(): void
+    {
+        Storage::fake('public');
+
+        $file = $this->createFakeImage('brand-logo.png');
+
+        $response = $this->actingAs($this->admin)->post(route('catalog.brands.store'), [
+            'name' => 'New Brand With Logo',
+            'slug' => 'new-brand-with-logo',
+            'status' => 'active',
+            'logo' => $file,
+        ]);
+
+        $response->assertRedirect(route('catalog.brands.index'));
+        $brand = Brand::where('slug', 'new-brand-with-logo')->first();
+        $this->assertNotNull($brand);
+        $this->assertSame('New Brand With Logo', $brand->name);
+
+        $media = Media::where('model_type', Brand::class)
+            ->where('model_id', $brand->id)
+            ->where('collection_name', 'logo')
+            ->first();
+        $this->assertNotNull($media, 'Brand logo media record should exist in database');
+        $this->assertNotEmpty($brand->fresh()->getFirstMediaUrl('logo'));
+
+        $relativePath = 'brendovi/' . $media->id . '/' . $media->file_name;
+        $this->assertTrue(
+            Storage::disk('public')->exists($relativePath),
+            "Logo file should be stored at: {$relativePath}"
+        );
+    }
+
+    public function test_store_without_logo_creates_brand(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('catalog.brands.store'), [
+            'name' => 'Brand No Logo',
+            'slug' => 'brand-no-logo',
+            'status' => 'active',
+        ]);
+
+        $response->assertRedirect(route('catalog.brands.index'));
+        $brand = Brand::where('slug', 'brand-no-logo')->first();
+        $this->assertNotNull($brand);
+        $this->assertCount(0, $brand->getMedia('logo'));
+    }
+
+    public function test_update_with_logo_replaces_logo(): void
+    {
+        Storage::fake('public');
+
+        $brand = Brand::create([
+            'name' => 'Update Logo Brand',
+            'slug' => 'update-logo-brand',
+            'status' => 'active',
+        ]);
+
+        $file = $this->createFakeImage('new-logo.png');
+
+        $response = $this->actingAs($this->admin)->post(route('catalog.brands.update', $brand), [
+            '_method' => 'PUT',
+            '_token' => csrf_token(),
+            'name' => 'Update Logo Brand',
+            'slug' => 'update-logo-brand',
+            'status' => 'active',
+            'logo' => $file,
+        ]);
+
+        $response->assertRedirect(route('catalog.brands.index'));
+        $brand->refresh();
+        $this->assertCount(1, $brand->getMedia('logo'));
+        $this->assertStringContainsString('new-logo', $brand->getFirstMedia('logo')->file_name);
+    }
+
+    public function test_update_with_remove_image_clears_logo(): void
+    {
+        Storage::fake('public');
+
+        $brand = Brand::create([
+            'name' => 'Remove Logo Brand',
+            'slug' => 'remove-logo-brand',
+            'status' => 'active',
+        ]);
+        $file = $this->createFakeImage('to-remove.png');
+        $brand->addMedia($file)->usingFileName('to-remove.png')->toMediaCollection('logo');
+        $this->assertCount(1, $brand->fresh()->getMedia('logo'));
+
+        $response = $this->actingAs($this->admin)->post(route('catalog.brands.update', $brand), [
+            '_method' => 'PUT',
+            '_token' => csrf_token(),
+            'name' => 'Remove Logo Brand',
+            'slug' => 'remove-logo-brand',
+            'status' => 'active',
+            'remove_image' => '1',
+        ]);
+
+        $response->assertRedirect(route('catalog.brands.index'));
+        $this->assertCount(0, $brand->fresh()->getMedia('logo'));
     }
 }

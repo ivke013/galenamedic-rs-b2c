@@ -19,32 +19,16 @@
                     <div class="form-group row">
                         <label class="col-3">{{ __('catalog::catalog.variations_tab', [], 'Variations') }}</label>
                         <div class="col-9">
-                            <div id="variants-section" class="config-variations-panel">
+                                <div id="variants-section" class="config-variations-panel">
                                 <div class="config-var-card">
-                                    <div class="config-var-header-selects d-flex flex-wrap align-items-end gap-3 mb-3 p-3 bg-light rounded">
-                                        <div>
-                                            <label class="form-label small mb-1">{{ __('catalog::catalog.attribute_1', [], 'Attribute 1') }}</label>
-                                            <select class="form-select form-select-sm" id="variation-attr-1" style="min-width: 140px;">
-                                                <option value="">{{ __('catalog::catalog.select_attribute', [], '— Select —') }}</option>
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label class="form-label small mb-1">{{ __('catalog::catalog.attribute_2', [], 'Attribute 2') }}</label>
-                                            <select class="form-select form-select-sm" id="variation-attr-2" style="min-width: 140px;">
-                                                <option value="">{{ __('catalog::catalog.select_attribute', [], '— Select —') }}</option>
-                                            </select>
-                                        </div>
-                                        <div class="d-flex gap-2">
+                                    <div class="config-var-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
                                             <button type="button" class="btn config-attr-btn-primary btn-sm" id="generate-variants-btn" style="display: none;">
                                                 <i class="ki-duotone ki-check-circle fs-6"></i> {{ __('catalog::catalog.generate_all', [], 'Generate all') }}
                                             </button>
                                             <button type="button" class="btn config-attr-btn-secondary btn-sm" id="add-manual-variant-btn" style="display: none;">
                                                 <i class="ki-duotone ki-plus fs-6"></i> {{ __('catalog::catalog.add_manual', [], 'Add manual') }}
                                             </button>
-                                        </div>
-                                    </div>
-                                    <div class="config-var-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
-                                        <div class="d-flex flex-wrap align-items-center gap-2">
                                             <button type="button" class="btn config-attr-btn-secondary btn-sm" id="expand-all-variants">{{ __('catalog::catalog.expand_all', [], 'Expand all') }}</button>
                                             <button type="button" class="btn config-attr-btn-secondary btn-sm" id="collapse-all-variants">{{ __('catalog::catalog.collapse_all', [], 'Collapse all') }}</button>
                                             <button type="button" class="btn config-attr-btn-secondary btn-sm" id="select-all-variants">{{ __('catalog::catalog.select_all', [], 'Select All') }}</button>

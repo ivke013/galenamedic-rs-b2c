@@ -3,17 +3,23 @@
 namespace Modules\Catalog\Tests\Unit;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\Supplier;
 use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
 use Modules\Store\Database\Seeders\StoreDatabaseSeeder;
 use Modules\Catalog\Database\Seeders\CatalogDatabaseSeeder;
+use Modules\Media\App\Services\MediaService;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
 
 class BrandTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const MINIMAL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
     protected function setUp(): void
     {
@@ -21,6 +27,11 @@ class BrandTest extends TestCase
         $this->seed(CoreDatabaseSeeder::class);
         $this->seed(StoreDatabaseSeeder::class);
         $this->seed(CatalogDatabaseSeeder::class);
+    }
+
+    private function createFakeImage(string $name = 'logo.png'): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, base64_decode(self::MINIMAL_PNG));
     }
 
     public function test_get_name_returns_name(): void
@@ -201,5 +212,89 @@ class BrandTest extends TestCase
         ]);
 
         $this->assertNull($brand->supplier);
+    }
+
+    public function test_add_brand_logo_from_file_creates_media_record(): void
+    {
+        Storage::fake('public');
+
+        $brand = Brand::create([
+            'name' => 'Logo Brand',
+            'slug' => 'logo-brand',
+            'status' => 'active',
+        ]);
+
+        $file = $this->createFakeImage('brand-logo.png');
+        $mediaService = $this->app->make(MediaService::class);
+        $media = $mediaService->addBrandLogoFromFile($brand, $file);
+
+        $this->assertInstanceOf(Media::class, $media);
+        $this->assertSame(Brand::class, $media->model_type);
+        $this->assertSame((string) $brand->id, (string) $media->model_id);
+        $this->assertSame('logo', $media->collection_name);
+        $this->assertNotEmpty($media->file_name);
+        $this->assertStringContainsString('.png', $media->file_name);
+
+        $brand->refresh();
+        $this->assertCount(1, $brand->getMedia('logo'));
+        $this->assertSame($media->id, $brand->getFirstMedia('logo')->id);
+    }
+
+    public function test_add_brand_logo_from_file_stores_file_under_brendovi_path(): void
+    {
+        Storage::fake('public');
+
+        $brand = Brand::create([
+            'name' => 'Path Brand',
+            'slug' => 'path-brand',
+            'status' => 'active',
+        ]);
+
+        $file = $this->createFakeImage('image.png');
+        $mediaService = $this->app->make(MediaService::class);
+        $media = $mediaService->addBrandLogoFromFile($brand, $file);
+
+        $relativePath = 'brendovi/' . $media->id . '/' . $media->file_name;
+        $this->assertTrue(
+            Storage::disk('public')->exists($relativePath),
+            "Expected file to exist at: {$relativePath}"
+        );
+    }
+
+    public function test_brand_get_first_media_url_returns_url_when_logo_exists(): void
+    {
+        Storage::fake('public');
+
+        $brand = Brand::create([
+            'name' => 'Url Brand',
+            'slug' => 'url-brand',
+            'status' => 'active',
+        ]);
+
+        $file = $this->createFakeImage('logo.jpg');
+        $this->app->make(MediaService::class)->addBrandLogoFromFile($brand, $file);
+
+        $url = $brand->fresh()->getFirstMediaUrl('logo');
+        $this->assertNotEmpty($url);
+        $this->assertStringContainsString('brendovi', $url);
+    }
+
+    public function test_clear_media_collection_removes_logo(): void
+    {
+        Storage::fake('public');
+
+        $brand = Brand::create([
+            'name' => 'Clear Brand',
+            'slug' => 'clear-brand',
+            'status' => 'active',
+        ]);
+
+        $file = $this->createFakeImage('to-remove.png');
+        $this->app->make(MediaService::class)->addBrandLogoFromFile($brand, $file);
+        $this->assertCount(1, $brand->fresh()->getMedia('logo'));
+
+        $brand->clearMediaCollection('logo');
+        $this->assertCount(0, $brand->fresh()->getMedia('logo'));
+        $this->assertEmpty($brand->fresh()->getFirstMediaUrl('logo'));
     }
 }

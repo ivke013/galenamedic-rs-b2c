@@ -387,22 +387,50 @@
                 @endif
 
                 @if($product->isConfigurable() && $variants->isNotEmpty() && $variantAttrs->isNotEmpty())
-                    <div class="space-y-4 mb-6" id="configurable-options">
-                        @foreach($variantAttrs as $attr)
+                    @php
+                        $parentAttr = $variantAttrs->first();
+                        $childAttr = $variantAttrs->count() > 1 ? $variantAttrs->get(1) : null;
+                        $parentValues = $parentAttr ? $variants->flatMap(function ($v) use ($parentAttr) {
+                            $av = $v->attributes->firstWhere('id', $parentAttr->id);
+                            return $av ? [trim($av->pivot->value ?? '')] : [];
+                        })->filter()->unique()->sort()->values() : collect();
+                        $parentToChildMap = [];
+                        if ($parentAttr && $childAttr) {
+                            foreach ($variants as $v) {
+                                $attrsMap = $v->attributes->keyBy('id');
+                                $pv = $attrsMap->get($parentAttr->id) ? trim($attrsMap->get($parentAttr->id)->pivot->value ?? '') : '';
+                                $cv = $attrsMap->get($childAttr->id) ? trim($attrsMap->get($childAttr->id)->pivot->value ?? '') : '';
+                                if ($pv && $cv) {
+                                    if (!isset($parentToChildMap[$pv])) $parentToChildMap[$pv] = [];
+                                    if (!in_array($cv, $parentToChildMap[$pv])) $parentToChildMap[$pv][] = $cv;
+                                }
+                            }
+                            foreach ($parentToChildMap as $k => $arr) { sort($parentToChildMap[$k]); }
+                        }
+                    @endphp
+                    <div class="space-y-4 mb-6" id="configurable-options" data-parent-to-child="{{ json_encode($parentToChildMap) }}" data-parent-attr-name="{{ $parentAttr ? ($parentAttr->getName() ?? 'attr_' . $parentAttr->id) : '' }}" data-child-attr-name="{{ $childAttr ? ($childAttr->getName() ?? 'attr_' . $childAttr->id) : '' }}" data-please-select="{{ __('catalog::catalog.please_select', [], 'Please select') }}">
+                        @foreach($variantAttrs as $attrIdx => $attr)
                             @php
-                                $variantValues = $variants->flatMap(function ($v) use ($attr) {
-                                    $av = $v->attributes->firstWhere('id', $attr->id);
-                                    return $av ? [trim($av->pivot->value ?? '')] : [];
-                                })->filter()->unique()->sort()->values();
+                                $isChild = $childAttr && $attr->id === $childAttr->id;
+                                if ($isChild) {
+                                    $variantValues = collect();
+                                } else {
+                                    $variantValues = $variants->flatMap(function ($v) use ($attr) {
+                                        $av = $v->attributes->firstWhere('id', $attr->id);
+                                        return $av ? [trim($av->pivot->value ?? '')] : [];
+                                    })->filter()->unique()->sort()->values();
+                                }
                             @endphp
-                            @if($variantValues->isNotEmpty())
+                            @if($variantValues->isNotEmpty() || $isChild)
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 mb-2">{{ $attr->getName() ?? 'Attribute' }}</label>
-                                    <select class="configurable-select w-full max-w-xs border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-shadow" data-attr-id="{{ $attr->id }}" data-attr-name="{{ $attr->getName() ?? 'attr_' . $attr->id }}">
+                                    <select class="configurable-select w-full max-w-xs border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-shadow" data-attr-id="{{ $attr->id }}" data-attr-name="{{ $attr->getName() ?? 'attr_' . $attr->id }}" data-is-child="{{ $isChild ? '1' : '0' }}">
                                         <option value="">{{ __('catalog::catalog.please_select', [], 'Please select') }}</option>
-                                        @foreach($variantValues as $val)
-                                            <option value="{{ $val }}">{{ $val }}</option>
-                                        @endforeach
+                                        @if(!$isChild)
+                                            @foreach($variantValues as $val)
+                                                <option value="{{ $val }}">{{ $val }}</option>
+                                            @endforeach
+                                        @endif
                                     </select>
                                 </div>
                             @endif
@@ -586,9 +614,30 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
 });
 
 (function() {
+    const optsWrap = document.getElementById('configurable-options');
+    const parentToChildMap = optsWrap && optsWrap.dataset.parentToChild ? JSON.parse(optsWrap.dataset.parentToChild || '{}') : {};
+    const parentAttrName = optsWrap ? (optsWrap.dataset.parentAttrName || '') : '';
+    const childAttrName = optsWrap ? (optsWrap.dataset.childAttrName || '') : '';
+
     const selects = document.querySelectorAll('.configurable-select');
     const variantRows = document.querySelectorAll('.variant-row');
     if (!selects.length && !variantRows.length) return;
+
+    const parentSel = Array.from(selects).find(s => s.dataset.isChild === '0');
+    const childSel = Array.from(selects).find(s => s.dataset.isChild === '1');
+    const pleaseSelectTxt = optsWrap ? (optsWrap.dataset.pleaseSelect || 'Please select') : 'Please select';
+    if (parentSel && childSel && Object.keys(parentToChildMap).length > 0) {
+        parentSel.addEventListener('change', function() {
+            const parentVal = this.value.trim();
+            childSel.innerHTML = '<option value="">' + pleaseSelectTxt.replace(/"/g, '&quot;') + '</option>';
+            if (parentVal && parentToChildMap[parentVal]) {
+                parentToChildMap[parentVal].forEach(function(val) {
+                    childSel.innerHTML += '<option value="' + (val.replace(/"/g, '&quot;')) + '">' + (val.replace(/</g, '&lt;')) + '</option>';
+                });
+            }
+            childSel.value = '';
+        });
+    }
     const priceBlock = document.getElementById('price-block');
     const priceSpan = priceBlock ? priceBlock.querySelector('span.text-3xl, span.text-2xl') : priceBlock?.querySelector('span.font-bold');
     const oldPriceSpan = priceBlock ? priceBlock.querySelector('span.line-through') : null;

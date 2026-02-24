@@ -440,6 +440,18 @@ class ProductController extends Controller
             
             // Process form data
             $data = $this->processFormData($data);
+
+            $categoryIds = $data['category_ids'] ?? [];
+            if (!is_array($categoryIds) || count($categoryIds) < 1) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('catalog::catalog.category_required'),
+                        'errors' => ['category_ids' => [__('catalog::catalog.category_required')]],
+                    ], 422);
+                }
+                return redirect()->back()->withInput()->withErrors(['category_ids' => __('catalog::catalog.category_required')]);
+            }
             
             $productVideos = $data['product_videos'] ?? [];
             unset($data['product_videos']);
@@ -595,6 +607,18 @@ class ProductController extends Controller
             
             // Process form data
             $data = $this->processFormData($data);
+
+            $categoryIds = $data['category_ids'] ?? [];
+            if (!is_array($categoryIds) || count($categoryIds) < 1) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => __('catalog::catalog.category_required'),
+                        'errors' => ['category_ids' => [__('catalog::catalog.category_required')]],
+                    ], 422);
+                }
+                return redirect()->back()->withInput()->withErrors(['category_ids' => __('catalog::catalog.category_required')]);
+            }
             
             $productVideos = $data['product_videos'] ?? [];
             unset($data['product_videos']);
@@ -763,6 +787,9 @@ class ProductController extends Controller
         if (array_key_exists('brand_id', $input) && ((string) $input['brand_id'] === '' || $input['brand_id'] === '0')) {
             $input['brand_id'] = null;
         }
+        if (array_key_exists('category_ids', $input) && is_string($input['category_ids'])) {
+            $input['category_ids'] = json_decode($input['category_ids'], true) ?? [];
+        }
         $request->merge($input);
 
         $validated = $request->validate([
@@ -771,7 +798,7 @@ class ProductController extends Controller
             'brand_id' => 'nullable|integer|exists:brands,id',
             'stock_status' => 'nullable|string|in:in_stock,out_of_stock,backorder',
             'country_of_manufacture' => 'nullable|string|max:10',
-            'category_ids' => 'nullable|array',
+            'category_ids' => 'required|array|min:1',
             'category_ids.*' => 'integer|exists:categories,id',
             'related_product_ids' => 'nullable|array',
             'related_product_ids.*' => 'integer|exists:products,id',
@@ -1160,7 +1187,7 @@ class ProductController extends Controller
         }
 
         $attributeIds = $request->input('attribute_ids', []);
-        $attributeIds = array_filter(array_map('intval', $attributeIds));
+        $attributeIds = array_filter(array_map('intval', (array) $attributeIds));
 
         if (empty($attributeIds)) {
             return response()->json(['success' => false, 'message' => 'No attributes selected'], 400);
@@ -1188,7 +1215,7 @@ class ProductController extends Controller
                     if ($attr) {
                         $attrValue = $attr->values->find($valueId);
                         if ($attrValue) {
-                            $valueStrings[$attrId] = $attrValue->value;
+                            $valueStrings[$attrId] = $attrValue->getValue() ?? (string) $attrValue->value;
                         }
                     }
                 }
@@ -1231,6 +1258,7 @@ class ProductController extends Controller
     /**
      * Generate all combinations of attribute values.
      * Respects attribute_value_dependencies: only valid parent+child pairs are combined.
+     * Attributes are sorted so parents come before their children (required for dependency filtering).
      */
     private function generateCombinations($attributes): array
     {
@@ -1241,9 +1269,22 @@ class ProductController extends Controller
         $attributeIds = $attributes->pluck('id')->all();
         $childToParentMap = $this->getAttributeDependencyMap($attributeIds);
 
+        // Sort so parent attributes are processed before their children
+        $sorted = $attributes->sort(function ($a, $b) use ($childToParentMap) {
+            $aParents = $childToParentMap[$a->id] ?? [];
+            $bParents = $childToParentMap[$b->id] ?? [];
+            if (in_array($a->id, $bParents)) {
+                return -1; // $a is parent of $b, $a comes first
+            }
+            if (in_array($b->id, $aParents)) {
+                return 1; // $a is child of $b, $b (parent) comes first
+            }
+            return 0;
+        })->values();
+
         $combinations = [[]];
 
-        foreach ($attributes as $attr) {
+        foreach ($sorted as $attr) {
             $parentAttrIds = $childToParentMap[$attr->id] ?? [];
             $newCombinations = [];
 
@@ -1264,7 +1305,10 @@ class ProductController extends Controller
                         ->pluck('child_value_id')
                         ->unique()
                         ->all();
-                    $valuesToUse = $attr->values->filter(fn ($v) => in_array($v->id, $allowedChildIds));
+                    if (!empty($allowedChildIds)) {
+                        $valuesToUse = $attr->values->filter(fn ($v) => in_array($v->id, $allowedChildIds));
+                    }
+                    // else: no dependencies defined for these parent values -> use all child values
                 }
 
                 foreach ($valuesToUse as $value) {

@@ -7,7 +7,7 @@ use Spatie\MediaLibrary\Support\PathGenerator\PathGenerator;
 
 /**
  * Brand logo path: brendovi/{media_id}/
- * Stores brand logos in brendovi folder for organization.
+ * Stores brand logos in public/storage/brendovi/ for brand create/edit uploads.
  */
 class BrandPathGenerator implements PathGenerator
 {

@@ -29,12 +29,13 @@
                 <a href="{{ route('media.index', array_merge(request()->only(['search', 'type', 'per_page']), ['folder_id' => 0])) }}" class="list-group-item list-group-item-action {{ $folder_id === 0 ? 'active' : '' }}">{{ __('media::media.uncategorized') }}</a>
                 @foreach($folders ?? [] as $f)
                 <div class="folder-row">
-                    <a href="{{ route('media.index', array_merge(request()->only(['search', 'type', 'per_page']), ['folder_id' => $f->id])) }}" class="folder-link list-group-item list-group-item-action {{ (isset($folder_id) && $folder_id === (int)$f->id) ? 'active' : '' }}"><i class="ki-duotone ki-folder fs-6 me-1"><span class="path1"></span><span class="path2"></span></i>{{ $f->name }} ({{ $f->media_items_count ?? 0 }})</a>
+                    <a href="{{ route('media.index', array_merge(request()->only(['search', 'type', 'per_page']), ['folder_id' => $f->id])) }}" class="folder-link list-group-item list-group-item-action {{ (isset($folder_id) && $folder_id === (int)$f->id) ? 'active' : '' }}"><i class="ki-duotone ki-folder fs-6 me-1"><span class="path1"></span><span class="path2"></span></i>{{ $f->name }} ({{ ($f->name === 'Brendovi' ? (($f->media_items_count ?? 0) + ($brand_logo_count ?? 0)) : ($f->media_items_count ?? 0)) }})</a>
                     <div class="dropdown folder-actions">
                         <button type="button" class="btn btn-sm btn-icon btn-light" data-bs-toggle="dropdown"><i class="ki-duotone ki-dots-vertical fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item btn-folder-rename" href="#" data-id="{{ $f->id }}" data-name="{{ e($f->name) }}">{{ __('media::media.rename_folder') }}</a></li>
-                            <li><a class="dropdown-item btn-folder-delete {{ ($f->media_items_count ?? 0) > 0 ? 'disabled' : '' }}" href="#" data-id="{{ $f->id }}" data-has-media="{{ ($f->media_items_count ?? 0) > 0 ? '1' : '0' }}" title="{{ ($f->media_items_count ?? 0) > 0 ? __('media::media.folder_has_media_cannot_delete') : '' }}">{{ __('media::media.delete_folder') }}</a></li>
+                            @php $fCount = ($f->name === 'Brendovi') ? (($f->media_items_count ?? 0) + ($brand_logo_count ?? 0)) : ($f->media_items_count ?? 0); @endphp
+                            <li><a class="dropdown-item btn-folder-delete {{ $fCount > 0 ? 'disabled' : '' }}" href="#" data-id="{{ $f->id }}" data-has-media="{{ $fCount > 0 ? '1' : '0' }}" title="{{ $fCount > 0 ? __('media::media.folder_has_media_cannot_delete') : '' }}">{{ __('media::media.delete_folder') }}</a></li>
                         </ul>
                     </div>
                 </div>
@@ -42,12 +43,13 @@
                 <div class="folder-children">
                     @foreach($f->children as $child)
                     <div class="folder-row">
-                        <a href="{{ route('media.index', array_merge(request()->only(['search', 'type', 'per_page']), ['folder_id' => $child->id])) }}" class="folder-link list-group-item list-group-item-action {{ (isset($folder_id) && $folder_id === (int)$child->id) ? 'active' : '' }}"><i class="ki-duotone ki-folder fs-6 me-1"><span class="path1"></span><span class="path2"></span></i>{{ $child->name }} ({{ $child->media_items_count ?? 0 }})</a>
+                        <a href="{{ route('media.index', array_merge(request()->only(['search', 'type', 'per_page']), ['folder_id' => $child->id])) }}" class="folder-link list-group-item list-group-item-action {{ (isset($folder_id) && $folder_id === (int)$child->id) ? 'active' : '' }}"><i class="ki-duotone ki-folder fs-6 me-1"><span class="path1"></span><span class="path2"></span></i>{{ $child->name }} ({{ ($child->name === 'Brendovi' ? (($child->media_items_count ?? 0) + ($brand_logo_count ?? 0)) : ($child->media_items_count ?? 0)) }})</a>
                         <div class="dropdown folder-actions">
                             <button type="button" class="btn btn-sm btn-icon btn-light" data-bs-toggle="dropdown"><i class="ki-duotone ki-dots-vertical fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i></button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a class="dropdown-item btn-folder-rename" href="#" data-id="{{ $child->id }}" data-name="{{ e($child->name) }}">{{ __('media::media.rename_folder') }}</a></li>
-                                <li><a class="dropdown-item btn-folder-delete {{ ($child->media_items_count ?? 0) > 0 ? 'disabled' : '' }}" href="#" data-id="{{ $child->id }}" data-has-media="{{ ($child->media_items_count ?? 0) > 0 ? '1' : '0' }}">{{ __('media::media.delete_folder') }}</a></li>
+                                @php $childCount = ($child->name === 'Brendovi') ? (($child->media_items_count ?? 0) + ($brand_logo_count ?? 0)) : ($child->media_items_count ?? 0); @endphp
+                                <li><a class="dropdown-item btn-folder-delete {{ $childCount > 0 ? 'disabled' : '' }}" href="#" data-id="{{ $child->id }}" data-has-media="{{ $childCount > 0 ? '1' : '0' }}">{{ __('media::media.delete_folder') }}</a></li>
                             </ul>
                         </div>
                     </div>

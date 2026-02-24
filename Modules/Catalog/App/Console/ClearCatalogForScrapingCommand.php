@@ -5,19 +5,24 @@ namespace Modules\Catalog\App\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductVariant;
 use Modules\Catalog\App\Models\UrlRewrite;
 
 /**
  * Clear products, brands and their media for quick scraping testing.
  * Deletes: products, brands, url_rewrite (product/brand), media files.
+ * Options: --variants, --attributes
  */
 class ClearCatalogForScrapingCommand extends Command
 {
     protected $signature = 'catalog:clear-for-scraping
                             {--force : Skip confirmation}
-                            {--media-only : Only delete MediaItems (gallery) and their files}';
+                            {--media-only : Only delete MediaItems (gallery) and their files}
+                            {--variants : Also delete all product variants}
+                            {--attributes : Also delete all attributes and their values}';
 
     protected $description = 'Clear products, brands, their media and url_rewrites for scraping tests';
 
@@ -30,6 +35,14 @@ class ClearCatalogForScrapingCommand extends Command
 
         if ($this->option('media-only')) {
             return $this->clearMediaItemsOnly();
+        }
+
+        if ($this->option('variants')) {
+            $this->clearVariants();
+        }
+
+        if ($this->option('attributes')) {
+            $this->clearAttributes();
         }
 
         $productsCount = Product::count();
@@ -64,6 +77,43 @@ class ClearCatalogForScrapingCommand extends Command
 
         $this->info('Done. Products, brands and their media cleared.');
         return 0;
+    }
+
+    protected function clearVariants(): void
+    {
+        if (! Schema::hasTable('product_variants')) {
+            return;
+        }
+        $count = ProductVariant::count();
+        $this->info("Deleting {$count} product variants...");
+        if (Schema::hasTable('product_variant_attribute')) {
+            DB::table('product_variant_attribute')->delete();
+        }
+        ProductVariant::query()->delete();
+        $this->newLine();
+    }
+
+    protected function clearAttributes(): void
+    {
+        if (! Schema::hasTable('attributes')) {
+            return;
+        }
+        $count = Attribute::count();
+        $this->info("Deleting {$count} attributes (values and dependencies cascade)...");
+        if (Schema::hasTable('product_variant_attribute')) {
+            DB::table('product_variant_attribute')->delete();
+        }
+        if (Schema::hasTable('product_configurable_attributes')) {
+            DB::table('product_configurable_attributes')->delete();
+        }
+        if (Schema::hasTable('product_attribute')) {
+            DB::table('product_attribute')->delete();
+        }
+        if (Schema::hasTable('category_store') && Schema::hasColumn('category_store', 'filterable_attribute_ids')) {
+            DB::table('category_store')->whereNotNull('filterable_attribute_ids')->update(['filterable_attribute_ids' => null]);
+        }
+        Attribute::query()->delete();
+        $this->newLine();
     }
 
     protected function clearFeaturedProductIds(): void

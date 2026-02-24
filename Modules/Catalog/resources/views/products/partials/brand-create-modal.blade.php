@@ -16,6 +16,21 @@
                     <div class="mb-3">
                         <label for="brand-create-slug" class="form-label">{{ __('catalog::catalog.slug', [], 'Slug') }}</label>
                         <input type="text" class="form-control" id="brand-create-slug" name="slug" maxlength="255" placeholder="{{ __('catalog::catalog.auto_generated', [], 'Auto-generated from name') }}">
+                        <div id="brand-create-slug-feedback" class="invalid-feedback d-none"></div>
+                        <div id="brand-create-slug-valid" class="valid-feedback d-none"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ __('catalog::catalog.image', [], 'Image') }}</label>
+                        <div class="d-flex gap-2 align-items-start flex-wrap">
+                            <div id="brand-create-logo-zone" class="position-relative" style="width: 80px; height: 80px; border: 2px dashed var(--bs-gray-400); border-radius: 8px; overflow: hidden; cursor: pointer;">
+                                <div id="brand-create-logo-preview" class="w-100 h-100 bg-light" style="background-size: cover; background-position: center; background-repeat: no-repeat;"></div>
+                                <div id="brand-create-logo-placeholder" class="position-absolute inset-0 d-flex flex-column align-items-center justify-content-center text-muted p-1 text-center small">
+                                    {{ __('catalog::catalog.image_upload_click', [], 'Click to upload') }}
+                                </div>
+                                <input type="file" name="logo" id="brand-create-logo-input" accept=".png,.jpg,.jpeg,.webp" class="d-none">
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger d-none" id="btn-remove-brand-create-logo">{{ __('media::media.delete', [], 'Delete') }}</button>
+                        </div>
                     </div>
                     <div id="brand-create-error" class="alert alert-danger d-none" role="alert"></div>
                 </form>
