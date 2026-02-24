@@ -10,6 +10,7 @@ use App\Events\Catalog\ProductCreated;
 use App\Events\Catalog\ProductUpdated;
 use App\Events\Catalog\ProductDeleted;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ProductService - Business logika za proizvode
@@ -36,6 +37,42 @@ class ProductService
     {
         $this->moneyService = $moneyService;
         $this->urlRewriteService = $urlRewriteService;
+    }
+
+    /** SKU prefix for auto-generated codes (e.g. PR-00001). */
+    public const SKU_PREFIX = 'PR';
+
+    /**
+     * Suggest next SKU for display (PR-00001, PR-00002, ...). Read-only, no lock; for AJAX pre-fill.
+     */
+    public function suggestNextSku(): string
+    {
+        $prefix = self::SKU_PREFIX . '-';
+        $max = Product::where('sku', 'like', $prefix . '%')
+            ->get()
+            ->max(function ($p) use ($prefix) {
+                $num = substr($p->sku, strlen($prefix));
+                return is_numeric($num) ? (int) $num : 0;
+            }) ?: 0;
+
+        return $prefix . str_pad((string) ($max + 1), 5, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Generate next unique SKU (PR-00001, PR-00002, ...). Must be called inside a DB transaction.
+     */
+    public function generateNextSku(): string
+    {
+        $prefix = self::SKU_PREFIX . '-';
+        $max = Product::where('sku', 'like', $prefix . '%')
+            ->lockForUpdate()
+            ->get()
+            ->max(function ($p) use ($prefix) {
+                $num = substr($p->sku, strlen($prefix));
+                return is_numeric($num) ? (int) $num : 0;
+            }) ?: 0;
+
+        return $prefix . str_pad((string) ($max + 1), 5, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -70,29 +107,39 @@ class ProductService
         unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'],
               $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['slug']);
 
-        $product = Product::create($data);
+        $product = DB::transaction(function () use ($data, $storeIds, $categoryIds, $relatedProductIds, $upsellProductIds, $crosssellProductIds, $slug) {
+            // Auto-assign SKU if empty (unique sequence PR-00001, PR-00002, ...)
+            $sku = isset($data['sku']) ? trim((string) $data['sku']) : '';
+            if ($sku === '') {
+                $data['sku'] = $this->generateNextSku();
+            }
 
-        // Sync relationships
-        if (!empty($storeIds)) {
-            $this->syncStores($product, $storeIds);
-        }
-        if ($slug !== null && $slug !== '') {
-            $this->syncProductSlugToUrlRewrite($product, $slug);
-        }
-        if (!empty($categoryIds)) {
-            $product->categories()->sync($categoryIds);
-        }
-        if (!empty($relatedProductIds)) {
-            $this->syncRelatedProducts($product, $relatedProductIds);
-        }
-        if (!empty($upsellProductIds)) {
-            $this->syncUpsellProducts($product, $upsellProductIds);
-        }
-        if (!empty($crosssellProductIds)) {
-            $this->syncCrosssellProducts($product, $crosssellProductIds);
-        }
+            $product = Product::create($data);
 
-        event(new ProductCreated($product->id));
+            // Sync relationships
+            if (!empty($storeIds)) {
+                $this->syncStores($product, $storeIds);
+            }
+            if ($slug !== null && $slug !== '') {
+                $this->syncProductSlugToUrlRewrite($product, $slug);
+            }
+            if (!empty($categoryIds)) {
+                $product->categories()->sync($categoryIds);
+            }
+            if (!empty($relatedProductIds)) {
+                $this->syncRelatedProducts($product, $relatedProductIds);
+            }
+            if (!empty($upsellProductIds)) {
+                $this->syncUpsellProducts($product, $upsellProductIds);
+            }
+            if (!empty($crosssellProductIds)) {
+                $this->syncCrosssellProducts($product, $crosssellProductIds);
+            }
+
+            event(new ProductCreated($product->id));
+
+            return $product;
+        });
 
         return $product;
     }

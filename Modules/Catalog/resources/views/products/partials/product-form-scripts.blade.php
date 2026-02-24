@@ -35,6 +35,8 @@
         'brandsSuggestSlug' => route('catalog.brands.suggest-slug'),
         'productsCheckSlug' => route('catalog.products.check-slug'),
         'productsSuggestSlug' => route('catalog.products.suggest-slug'),
+        'productsCheckSku' => route('catalog.products.check-sku'),
+        'productsNextSku' => !$isEdit ? route('catalog.products.next-sku') : '',
         'videoOembed' => route('catalog.products.video-oembed'),
     ],
     'productSlug' => $isEdit && $product ? ($product->getSlug() ?? '') : '',
@@ -45,6 +47,10 @@
     'productSlugMessages' => [
         'slugAvailable' => __('catalog::catalog.slug_available'),
         'slugTaken' => __('catalog::catalog.slug_taken'),
+    ],
+    'productSkuMessages' => [
+        'skuAvailable' => __('catalog::catalog.sku_available'),
+        'skuTaken' => __('catalog::catalog.sku_taken'),
     ],
     'redirectMessages' => [
         'redirectConfirmTitle' => __('catalog::catalog.redirect_confirm_title'),

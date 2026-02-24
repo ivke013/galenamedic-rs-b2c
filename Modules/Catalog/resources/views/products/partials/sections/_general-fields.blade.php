@@ -35,9 +35,10 @@
     <div class="row">
         <div class="col-12">
             <div class="form-group row">
-                <label for="sku" class="col-3">SKU <span class="required">*</span></label>
+                <label for="sku" class="col-3">SKU @if($isEdit)<span class="required">*</span>@endif</label>
                 <div class="col-6">
-                    <input type="text" class="form-control" id="sku" name="sku" value="{{ old('sku', $product?->sku ?? '') }}" required>
+                    <input type="text" class="form-control" id="sku" name="sku" value="{{ old('sku', $product?->sku ?? '') }}" @if($isEdit) required @endif placeholder="{{ $isEdit ? '' : __('catalog::catalog.sku_auto_placeholder', [], 'Leave empty for auto (PR-00001…)') }}">
+                    <div id="product-sku-feedback" class="feedback d-none"></div>
                 </div>
             </div>
         </div>

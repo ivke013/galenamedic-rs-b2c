@@ -1,3 +1,1 @@
-1. SLUG product
-2. 1. select from galery kada se klikne na sliku proizvoda i doda se proizvod ne vidi se slika kao da nije dobra putanja.  sacuvava sliku proizvoda u D:\Radni\B2C-main\public\storage\media\images\2026\02 a treba u D:\Radni\B2C-main\public\storage\proizvodi. 
-3. SKU kako da se generise
+1. Varijacije fali generate variation a bilo je

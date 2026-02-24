@@ -29,10 +29,12 @@ Route::group([], function () {
 Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->group(function () {
     Route::get('products/suggest-slug', [ProductController::class, 'suggestSlug'])->name('products.suggest-slug');
     Route::get('products/check-slug', [ProductController::class, 'checkSlug'])->name('products.check-slug');
+    Route::get('products/check-sku', [ProductController::class, 'checkSku'])->name('products.check-sku');
     Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
     Route::delete('products/mass-delete', [ProductController::class, 'massDelete'])->name('products.mass-delete');
     Route::patch('products/mass-update-status', [ProductController::class, 'massUpdateStatus'])->name('products.mass-update-status');
     Route::get('products/search', [ProductController::class, 'search'])->name('products.search');
+    Route::get('products/next-sku', [ProductController::class, 'nextSku'])->name('products.next-sku');
     Route::get('products/video-oembed', [ProductController::class, 'videoOembed'])->name('products.video-oembed');
 
     // Configurable product attributes and variants

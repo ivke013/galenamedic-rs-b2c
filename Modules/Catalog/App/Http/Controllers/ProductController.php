@@ -300,6 +300,34 @@ class ProductController extends Controller
     }
 
     /**
+     * Return next suggested SKU for create form (AJAX pre-fill).
+     */
+    public function nextSku(): JsonResponse
+    {
+        $sku = $this->productService->suggestNextSku();
+        return response()->json(['sku' => $sku]);
+    }
+
+    /**
+     * Check if SKU is available (AJAX live validation).
+     */
+    public function checkSku(Request $request): JsonResponse
+    {
+        $sku = trim((string) $request->query('sku', ''));
+        $excludeProductId = $request->query('exclude_product_id') ? (int) $request->query('exclude_product_id') : null;
+
+        if ($sku === '') {
+            return response()->json(['available' => true]);
+        }
+
+        $exists = Product::where('sku', $sku)
+            ->when($excludeProductId, fn ($q) => $q->where('id', '!=', $excludeProductId))
+            ->exists();
+
+        return response()->json(['available' => !$exists]);
+    }
+
+    /**
      * Export products
      */
     public function export(Request $request): StreamedResponse|Response
@@ -430,6 +458,9 @@ class ProductController extends Controller
 
         $this->validateSpecialPrice($request);
         $this->validateWeightWithUnit($request);
+        $request->validate([
+            'sku' => 'nullable|string|max:64|unique:products,sku',
+        ], [], ['sku' => 'SKU']);
 
         try {
             $data = $request->all();
@@ -589,6 +620,9 @@ class ProductController extends Controller
     {
         $this->validateSpecialPrice($request);
         $this->validateWeightWithUnit($request);
+        $request->validate([
+            'sku' => 'required|string|max:64|unique:products,sku,' . $product->id,
+        ], [], ['sku' => 'SKU']);
 
         try {
             $data = $request->all();
@@ -1563,13 +1597,7 @@ class ProductController extends Controller
             $data['crosssell_product_ids'] = json_decode($data['crosssell_product_ids'], true) ?? [];
         }
         
-        // Auto-generate SKU from name if not provided
-        if (empty($data['sku']) && !empty($data['name'])) {
-            $name = is_array($data['name']) ? reset($data['name']) : $data['name'];
-            if ($name) {
-                $data['sku'] = \Illuminate\Support\Str::slug($name);
-            }
-        }
+        // SKU: if empty, ProductService::create() will auto-assign PR-00001, PR-00002, ...
 
         // Normalize translatable fields to plain string (single language)
         foreach (['name', 'description', 'short_description', 'slug', 'meta_title', 'meta_description'] as $key) {
