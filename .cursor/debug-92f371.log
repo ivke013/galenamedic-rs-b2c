@@ -1,0 +1,27 @@
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771890820364}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771890821804}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771890836837}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771890837558}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771890859746}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771890860503}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771890876745}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771890877416}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadVariants called","data":{"productId":9051,"selectedAttrCount":1},"hypothesisId":"H4,H5","timestamp":1771890878049}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771890878049}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"variants fetch response","data":{"ok":true,"status":200},"hypothesisId":"H4","timestamp":1771890878782}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771890879461}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadVariants finally","data":{"variantCount":6},"hypothesisId":"H4,H5","timestamp":1771890879464}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771891018912}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771891020372}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadVariants called","data":{"productId":9051,"selectedAttrCount":1},"hypothesisId":"H4,H5","timestamp":1771891020582}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771891020583}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771891021271}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"variants fetch response","data":{"ok":true,"status":200},"hypothesisId":"H4","timestamp":1771891021902}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadVariants finally","data":{"variantCount":6},"hypothesisId":"H4,H5","timestamp":1771891021905}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771891032191}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771891032917}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadVariants called","data":{"productId":9051,"selectedAttrCount":1},"hypothesisId":"H4,H5","timestamp":1771891052012}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues start","data":{"ids":[10]},"hypothesisId":"H5","timestamp":1771891052013}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"variants fetch response","data":{"ok":true,"status":200},"hypothesisId":"H4","timestamp":1771891052698}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadAttributeValues response","data":{"ok":true,"status":200},"hypothesisId":"H5","timestamp":1771891053498}
+{"sessionId":"92f371","location":"edit-configurable-scripts","message":"loadVariants finally","data":{"variantCount":6},"hypothesisId":"H4,H5","timestamp":1771891053501}

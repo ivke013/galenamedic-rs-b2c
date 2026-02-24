@@ -28,6 +28,7 @@
                                             </button>
                                             <button type="button" class="btn config-attr-btn-secondary btn-sm" id="expand-all-variants">{{ __('catalog::catalog.expand_all', [], 'Expand all') }}</button>
                                             <button type="button" class="btn config-attr-btn-secondary btn-sm" id="collapse-all-variants">{{ __('catalog::catalog.collapse_all', [], 'Collapse all') }}</button>
+                                            <button type="button" class="btn config-attr-btn-secondary btn-sm" id="select-all-variants">{{ __('catalog::catalog.select_all', [], 'Select All') }}</button>
                                         </div>
                                         <span class="config-attr-muted small" id="variants-count-label">0 {{ __('catalog::catalog.variations', [], 'variations') }}</span>
                                     </div>
@@ -37,10 +38,28 @@
                                     </div>
                                     <div id="variants-accordion-container" class="mx-auto" style="display: none; max-width: 900px;">
                                         <div class="accordion" id="variants-accordion"></div>
-                                        <div class="config-var-bulk-actions mt-3" id="variants-bulk-actions" style="display: none;">
-                                            <button type="button" class="btn config-var-btn-danger btn-sm" id="delete-selected-variants">
-                                                <i class="ki-duotone ki-trash fs-5"></i> {{ __('catalog::catalog.delete_selected', [], 'Delete Selected') }}
-                                            </button>
+                                        <div class="config-var-bulk-actions mt-3 p-3 border rounded bg-light" id="variants-bulk-actions" style="display: none;">
+                                            <div class="d-flex flex-wrap align-items-end gap-3">
+                                                <div>
+                                                    <label class="form-label small mb-1">{{ __('catalog::catalog.price', [], 'Price') }}</label>
+                                                    <input type="number" class="form-control form-control-sm" id="bulk-variant-price" step="0.01" placeholder="{{ __('catalog::catalog.bulk_leave_empty', [], 'Leave empty') }}" style="min-width: 100px;">
+                                                </div>
+                                                <div>
+                                                    <label class="form-label small mb-1">{{ __('catalog::catalog.status', [], 'Status') }}</label>
+                                                    <select class="form-select form-select-sm" id="bulk-variant-status" style="min-width: 120px;">
+                                                        <option value="">{{ __('catalog::catalog.bulk_leave_empty', [], 'Leave empty') }}</option>
+                                                        <option value="active">{{ __('catalog::catalog.active', [], 'Active') }}</option>
+                                                        <option value="inactive">{{ __('catalog::catalog.inactive', [], 'Inactive') }}</option>
+                                                        <option value="draft">{{ __('catalog::catalog.draft', [], 'Draft') }}</option>
+                                                    </select>
+                                                </div>
+                                                <button type="button" class="btn config-attr-btn-primary btn-sm" id="bulk-update-variants-btn">
+                                                    <i class="ki-duotone ki-check fs-5"></i> {{ __('catalog::catalog.bulk_apply', [], 'Apply to Selected') }}
+                                                </button>
+                                                <button type="button" class="btn config-var-btn-danger btn-sm" id="delete-selected-variants">
+                                                    <i class="ki-duotone ki-trash fs-5"></i> {{ __('catalog::catalog.delete_selected', [], 'Delete Selected') }}
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                     <div id="variants-empty" class="text-center config-attr-empty py-5 rounded" style="display: none;">

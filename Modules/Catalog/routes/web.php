@@ -42,6 +42,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('products/{product}/variants', [ProductController::class, 'getVariants'])->name('products.variants');
     Route::post('products/{product}/generate-variants', [ProductController::class, 'generateVariants'])->name('products.generate-variants');
     Route::post('products/{product}/variants', [ProductController::class, 'saveVariant'])->name('products.save-variant');
+    Route::post('products/{product}/variants/bulk-update', [ProductController::class, 'bulkUpdateVariants'])->name('products.bulk-update-variants');
     Route::delete('products/{product}/variants/{variant}', [ProductController::class, 'deleteVariant'])->name('products.delete-variant');
     Route::delete('products/{product}/images/{mediaId}', [ProductController::class, 'deleteImage'])->name('products.delete-image');
     Route::patch('products/{product}/quick-update', [ProductController::class, 'quickUpdate'])->name('products.quick-update');

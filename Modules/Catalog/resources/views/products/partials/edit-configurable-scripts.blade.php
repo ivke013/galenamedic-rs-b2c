@@ -31,6 +31,10 @@
         'attributes' => __('catalog::catalog.attributes', [], 'attributes'),
         'values' => __('catalog::catalog.values', [], 'Values'),
         'removeAttributeConfirm' => __('catalog::catalog.remove_attribute_confirm', [], 'Remove this attribute from the product?'),
+        'bulkApply' => __('catalog::catalog.bulk_apply', [], 'Apply to Selected'),
+        'bulkUpdateSuccess' => __('catalog::catalog.bulk_update_success', [], ':count variant(s) updated'),
+        'bulkUpdateError' => __('catalog::catalog.bulk_update_error', [], 'Error updating variants'),
+        'loadingVariantsTimeout' => __('catalog::catalog.loading_variants_timeout', [], 'Loading variants timed out. Please try again.'),
     ];
 @endphp
 @if($product && $product->id)
@@ -357,11 +361,16 @@ document.addEventListener('DOMContentLoaded', function() {
         if (containerEl) containerEl.style.display = 'none';
         if (emptyEl) emptyEl.style.display = 'none';
 
-        var variantsPromise = fetch('/admin/catalog/products/' + productId + '/variants')
+        var attrsPromise = selectedAttributes.length > 0 ? loadAttributeValues(selectedAttributes.map(function(a) { return a.id; })) : Promise.resolve();
+
+        function fetchWithTimeout(url, opts, ms) {
+            var timeout = new Promise(function(_, reject) { setTimeout(function() { reject(new Error('Request timeout')); }, ms || 15000); });
+            return Promise.race([fetch(url, opts), timeout]);
+        }
+
+        variantsPromise = fetchWithTimeout('/admin/catalog/products/' + productId + '/variants')
             .then(function(r) { return r.json(); })
             .then(function(data) { variants = data.variants || []; return variants; });
-
-        var attrsPromise = selectedAttributes.length > 0 ? loadAttributeValues(selectedAttributes.map(function(a) { return a.id; })) : Promise.resolve();
 
         Promise.all([variantsPromise, attrsPromise]).then(function() {
             renderVariantsAccordion();
@@ -371,7 +380,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     (bootstrap.Collapse.getInstance(collapseEl) || new bootstrap.Collapse(collapseEl)).show();
                 }
             }
-        }).catch(function(e) { console.error(e); }).finally(function() {
+        }).catch(function(e) {
+            console.error(e);
+            if (e && e.message === 'Request timeout') {
+                alert(window.CATALOG_ATTRIBUTES_I18N.loadingVariantsTimeout || 'Loading variants timed out. Please try again.');
+            }
+        }).finally(function() {
             variantsLoaded = true;
             if (loadingEl) loadingEl.style.display = 'none';
             if (variants.length > 0 && containerEl) containerEl.style.display = 'block';
@@ -495,6 +509,13 @@ document.addEventListener('DOMContentLoaded', function() {
         var collapseAll = document.getElementById('collapse-all-variants');
         if (expandAll) expandAll.onclick = function() { document.querySelectorAll('#variants-accordion .accordion-collapse').forEach(function(c) { (bootstrap.Collapse.getInstance(c) || new bootstrap.Collapse(c)).show(); }); };
         if (collapseAll) collapseAll.onclick = function() { document.querySelectorAll('#variants-accordion .accordion-collapse.show').forEach(function(c) { (bootstrap.Collapse.getInstance(c) || new bootstrap.Collapse(c)).hide(); }); };
+        var selectAllBtn = document.getElementById('select-all-variants');
+        if (selectAllBtn) selectAllBtn.onclick = function() {
+            var checkboxes = document.querySelectorAll('#variants-accordion .variant-checkbox');
+            var allChecked = Array.from(checkboxes).every(function(cb) { return cb.checked; });
+            checkboxes.forEach(function(cb) { cb.checked = !allChecked; });
+            updateBulkActions();
+        };
     }
 
     function saveVariantInline(variantId) {
@@ -562,6 +583,49 @@ document.addEventListener('DOMContentLoaded', function() {
         var checked = Array.from(document.querySelectorAll('.variant-checkbox:checked')).map(function(c) { return parseInt(c.value, 10); });
         if (checked.length === 0) { alert(window.CATALOG_ATTRIBUTES_I18N.selectOneVariant); return; }
         if (confirm(window.CATALOG_ATTRIBUTES_I18N.deleteVariantsConfirm.replace(':count', checked.length))) checked.forEach(deleteVariant);
+    });
+
+    var bulkUpdateBtn = document.getElementById('bulk-update-variants-btn');
+    if (bulkUpdateBtn) bulkUpdateBtn.addEventListener('click', function() {
+        var checked = Array.from(document.querySelectorAll('.variant-checkbox:checked')).map(function(c) { return parseInt(c.value, 10); });
+        if (checked.length === 0) { alert(window.CATALOG_ATTRIBUTES_I18N.selectOneVariant); return; }
+        var priceEl = document.getElementById('bulk-variant-price');
+        var statusEl = document.getElementById('bulk-variant-status');
+        var price = priceEl && priceEl.value.trim() !== '' ? priceEl.value : null;
+        var status = statusEl && statusEl.value ? statusEl.value : null;
+        if (!price && !status) {
+            alert(window.CATALOG_ATTRIBUTES_I18N.bulkApply + ' - ' + (window.CATALOG_ATTRIBUTES_I18N.price || 'Price') + ' or ' + (window.CATALOG_ATTRIBUTES_I18N.status || 'Status') + ' required');
+            return;
+        }
+        bulkUpdateBtn.disabled = true;
+        bulkUpdateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>' + (window.CATALOG_ATTRIBUTES_I18N.bulkApply || 'Apply');
+        fetch('/admin/catalog/products/' + productId + '/variants/bulk-update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+            body: JSON.stringify({ variant_ids: checked, price: price, status: status })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            bulkUpdateBtn.disabled = false;
+            bulkUpdateBtn.innerHTML = '<i class="ki-duotone ki-check fs-5"></i> ' + (window.CATALOG_ATTRIBUTES_I18N.bulkApply || 'Apply to Selected');
+            if (res.success) {
+                if (priceEl) priceEl.value = '';
+                if (statusEl) statusEl.value = '';
+                document.querySelectorAll('.variant-checkbox:checked').forEach(function(c) { c.checked = false; });
+                updateBulkActions();
+                loadVariants();
+                var msg = (window.CATALOG_ATTRIBUTES_I18N.bulkUpdateSuccess || ':count variant(s) updated').replace(':count', res.count);
+                if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: msg, showConfirmButton: false, timer: 3000 });
+                else alert(msg);
+            } else {
+                alert((window.CATALOG_ATTRIBUTES_I18N.bulkUpdateError || 'Error') + (res.message ? ': ' + res.message : ''));
+            }
+        })
+        .catch(function(e) {
+            bulkUpdateBtn.disabled = false;
+            bulkUpdateBtn.innerHTML = '<i class="ki-duotone ki-check fs-5"></i> ' + (window.CATALOG_ATTRIBUTES_I18N.bulkApply || 'Apply to Selected');
+            alert(window.CATALOG_ATTRIBUTES_I18N.bulkUpdateError + (e.message ? ': ' + e.message : ''));
+        });
     });
 
     function generateVariants() {

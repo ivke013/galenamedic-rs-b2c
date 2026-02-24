@@ -1057,6 +1057,7 @@ class ProductController extends Controller
                     }
                 }
 
+                $imgUrl = $variant->getImageUrl();
                 return [
                     'id' => $variant->id,
                     'sku' => $variant->sku,
@@ -1064,8 +1065,8 @@ class ProductController extends Controller
                     'quantity' => 0,
                     'status' => $variant->enabled ? 'active' : 'draft',
                     'attributes' => $attributes,
-                    'image_url' => $variant->getImageUrl(),
-                    'image_thumb_url' => $variant->getImageUrl('thumb'),
+                    'image_url' => $imgUrl,
+                    'image_thumb_url' => $imgUrl,
                 ];
             });
 
@@ -1244,6 +1245,55 @@ class ProductController extends Controller
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
             DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Bulk update variants (price, status)
+     */
+    public function bulkUpdateVariants(Request $request, Product $product): JsonResponse
+    {
+        if (!$product->isConfigurable()) {
+            return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
+        }
+
+        $variantIds = $request->input('variant_ids', []);
+        if (!is_array($variantIds)) {
+            $variantIds = array_filter(array_map('intval', explode(',', (string) $variantIds)));
+        } else {
+            $variantIds = array_filter(array_map('intval', $variantIds));
+        }
+
+        if (empty($variantIds)) {
+            return response()->json(['success' => false, 'message' => 'No variants selected'], 400);
+        }
+
+        $price = $request->input('price');
+        $status = $request->input('status');
+
+        $updates = [];
+        if ($price !== null && $price !== '') {
+            $priceDecimal = is_numeric($price) ? round((float) $price, 2) : null;
+            if ($priceDecimal !== null) {
+                $updates['price'] = $priceDecimal;
+            }
+        }
+        if (in_array($status, ['active', 'inactive', 'draft'], true)) {
+            $updates['enabled'] = $status === 'active';
+        }
+
+        if (empty($updates)) {
+            return response()->json(['success' => false, 'message' => 'Nothing to update'], 400);
+        }
+
+        try {
+            $count = ProductVariant::where('product_id', $product->id)
+                ->whereIn('id', $variantIds)
+                ->update($updates);
+
+            return response()->json(['success' => true, 'count' => $count]);
+        } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
