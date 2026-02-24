@@ -956,17 +956,23 @@ class ProductController extends Controller
                 ->values();
 
             $selectedAttrs = $product->configurableAttributes()->with('values')->orderBy('product_configurable_attributes.position')->get();
-            $selected = $selectedAttrs->map(function ($attr) {
+            $selectedIds = $selectedAttrs->pluck('id')->all();
+            $attributeDependencies = $this->getAttributeDependencyMap($selectedIds);
+
+            $selected = $selectedAttrs->map(function ($attr) use ($attributeDependencies) {
+                $parentIds = $attributeDependencies[$attr->id] ?? [];
                 return [
                     'id' => $attr->id,
                     'name' => $attr->getName() ?? 'Unnamed',
                     'values' => $attr->values->map(fn ($v) => ['id' => $v->id, 'value' => $v->getValue()])->toArray(),
+                    'parentAttributeIds' => $parentIds,
                 ];
             })->values()->toArray();
 
             return response()->json([
                 'available' => $available,
                 'selected' => $selected,
+                'attributeDependencies' => $attributeDependencies,
             ]);
         } catch (\Exception $e) {
             \Log::error('Error loading configurable attributes: ' . $e->getMessage(), [
@@ -1004,7 +1010,9 @@ class ProductController extends Controller
     }
 
     /**
-     * Get attribute values for selected attributes
+     * Get attribute values for selected attributes.
+     * Supports conditional attributes via parent_values: {"parent_attr_id": [value_id, ...]}
+     * Child values are filtered to only those valid for the selected parent value(s).
      */
     public function getAttributeValues(Request $request, Product $product): JsonResponse
     {
@@ -1015,25 +1023,94 @@ class ProductController extends Controller
             return response()->json([]);
         }
 
+        $parentValuesRaw = $request->input('parent_values', '');
+        $parentValues = [];
+        if (is_string($parentValuesRaw) && $parentValuesRaw !== '') {
+            $decoded = json_decode($parentValuesRaw, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $attrId => $valueIds) {
+                    $parentValues[(int) $attrId] = array_filter(array_map('intval', (array) $valueIds));
+                }
+            }
+        }
+
         $attributes = Attribute::whereIn('id', $attributeIds)
             ->with('values')
             ->get();
 
+        $childToParentMap = $this->getAttributeDependencyMap($attributeIds);
+
         $result = [];
         foreach ($attributes as $attr) {
+            $parentAttributeIds = $childToParentMap[$attr->id] ?? [];
+            $values = $attr->values;
+
+            if (!empty($parentAttributeIds)) {
+                $allParentValuesProvided = true;
+                $selectedParentValueIds = [];
+                foreach ($parentAttributeIds as $parentAttrId) {
+                    $ids = $parentValues[$parentAttrId] ?? [];
+                    if (empty($ids)) {
+                        $allParentValuesProvided = false;
+                        break;
+                    }
+                    $selectedParentValueIds = array_merge($selectedParentValueIds, $ids);
+                }
+                $selectedParentValueIds = array_unique($selectedParentValueIds);
+
+                if ($allParentValuesProvided && !empty($selectedParentValueIds)) {
+                    $allowedChildIds = DB::table('attribute_value_dependencies')
+                        ->whereIn('parent_value_id', $selectedParentValueIds)
+                        ->pluck('child_value_id')
+                        ->unique()
+                        ->values()
+                        ->all();
+                    $values = $attr->values->filter(fn ($v) => in_array($v->id, $allowedChildIds));
+                } else {
+                    $values = collect();
+                }
+            }
+
             $result[$attr->id] = [
                 'id' => $attr->id,
                 'name' => $attr->getName(),
-                'values' => $attr->values->map(function ($val) {
+                'values' => $values->map(function ($val) {
                     return [
                         'id' => $val->id,
                         'value' => $val->getValue(),
                     ];
-                })->toArray(),
+                })->values()->toArray(),
+                'parentAttributeIds' => $parentAttributeIds,
             ];
         }
 
         return response()->json($result);
+    }
+
+    /**
+     * Get map of child attribute ID => [parent attribute IDs]
+     */
+    private function getAttributeDependencyMap(array $attributeIds): array
+    {
+        if (!\Schema::hasTable('attribute_value_dependencies')) {
+            return [];
+        }
+
+        $rows = DB::table('attribute_value_dependencies')
+            ->join('attribute_values as av_child', 'attribute_value_dependencies.child_value_id', '=', 'av_child.id')
+            ->join('attribute_values as av_parent', 'attribute_value_dependencies.parent_value_id', '=', 'av_parent.id')
+            ->whereIn('av_child.attribute_id', $attributeIds)
+            ->selectRaw('DISTINCT av_child.attribute_id as child_attr_id, av_parent.attribute_id as parent_attr_id')
+            ->get();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[$row->child_attr_id] = $map[$row->child_attr_id] ?? [];
+            if (!in_array($row->parent_attr_id, $map[$row->child_attr_id])) {
+                $map[$row->child_attr_id][] = (int) $row->parent_attr_id;
+            }
+        }
+        return $map;
     }
 
     /**
@@ -1152,7 +1229,8 @@ class ProductController extends Controller
     }
 
     /**
-     * Generate all combinations of attribute values
+     * Generate all combinations of attribute values.
+     * Respects attribute_value_dependencies: only valid parent+child pairs are combined.
      */
     private function generateCombinations($attributes): array
     {
@@ -1160,12 +1238,36 @@ class ProductController extends Controller
             return [];
         }
 
+        $attributeIds = $attributes->pluck('id')->all();
+        $childToParentMap = $this->getAttributeDependencyMap($attributeIds);
+
         $combinations = [[]];
 
         foreach ($attributes as $attr) {
+            $parentAttrIds = $childToParentMap[$attr->id] ?? [];
             $newCombinations = [];
+
             foreach ($combinations as $combination) {
-                foreach ($attr->values as $value) {
+                $valuesToUse = $attr->values;
+                if (!empty($parentAttrIds)) {
+                    $parentValueIds = [];
+                    foreach ($parentAttrIds as $pid) {
+                        if (isset($combination[$pid])) {
+                            $parentValueIds[] = $combination[$pid];
+                        }
+                    }
+                    if (empty($parentValueIds)) {
+                        continue;
+                    }
+                    $allowedChildIds = DB::table('attribute_value_dependencies')
+                        ->whereIn('parent_value_id', $parentValueIds)
+                        ->pluck('child_value_id')
+                        ->unique()
+                        ->all();
+                    $valuesToUse = $attr->values->filter(fn ($v) => in_array($v->id, $allowedChildIds));
+                }
+
+                foreach ($valuesToUse as $value) {
                     $newCombination = $combination;
                     $newCombination[$attr->id] = $value->id;
                     $newCombinations[] = $newCombination;

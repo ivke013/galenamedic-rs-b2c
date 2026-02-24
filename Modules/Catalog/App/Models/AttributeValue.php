@@ -81,6 +81,22 @@ class AttributeValue extends Model
         return $this->belongsTo(Attribute::class);
     }
 
+    /**
+     * Dependencies where this value is the parent (child values valid when this is selected)
+     */
+    public function childDependencies()
+    {
+        return $this->hasMany(AttributeValueDependency::class, 'parent_value_id');
+    }
+
+    /**
+     * Dependencies where this value is the child
+     */
+    public function parentDependencies()
+    {
+        return $this->hasMany(AttributeValueDependency::class, 'child_value_id');
+    }
+
     public function getValue(): ?string
     {
         return $this->value;

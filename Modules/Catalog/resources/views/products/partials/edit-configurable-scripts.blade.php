@@ -164,6 +164,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         return a ? { id: a.id, name: a.name, values: a.values || [] } : { id: id, name: '#' + id, values: [] };
                     });
                 }
+                selectedAttributes.forEach(function(a) {
+                    attributeValues[a.id] = { id: a.id, name: a.name, values: (a.values || []).map(function(v) { return typeof v === 'object' ? v : { id: v, value: v }; }), parentAttributeIds: a.parentAttributeIds || [] };
+                });
                 updateAttributeValues();
                 renderAttributesList();
                 renderAddExistingMenu();
@@ -189,17 +192,69 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    function loadAttributeValues(ids) {
+    function buildParentValues(ids) {
+        var parentValues = {};
+        (ids || []).forEach(function(childId) {
+            var av = attributeValues[childId];
+            var parentIds = (av && av.parentAttributeIds) ? av.parentAttributeIds : [];
+            parentIds.forEach(function(parentId) {
+                var pa = selectedAttributes.find(function(a) { return a.id === parentId; });
+                if (pa && pa.values) {
+                    var vids = pa.values.map(function(v) { return typeof v === 'object' ? (v.id || v) : v; }).filter(Boolean);
+                    if (vids.length) parentValues[parentId] = (parentValues[parentId] || []).concat(vids);
+                }
+            });
+        });
+        Object.keys(parentValues).forEach(function(k) {
+            parentValues[k] = [...new Set(parentValues[k])];
+        });
+        return parentValues;
+    }
+
+    function loadAttributeValues(ids, parentValuesOverride) {
         if (!ids || ids.length === 0) return Promise.resolve();
-        return fetch('/admin/catalog/products/' + productId + '/attribute-values?attributes=' + ids.join(','))
+        var params = 'attributes=' + ids.join(',');
+        var parentValues = parentValuesOverride !== undefined ? parentValuesOverride : buildParentValues(ids);
+        if (Object.keys(parentValues).length > 0) {
+            params += '&parent_values=' + encodeURIComponent(JSON.stringify(parentValues));
+        }
+        return fetch('/admin/catalog/products/' + productId + '/attribute-values?' + params)
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 Object.keys(data).forEach(function(k) {
                     attributeValues[k] = data[k];
                 });
+                selectedAttributes.forEach(function(a) {
+                    if (attributeValues[a.id] && (attributeValues[a.id].parentAttributeIds || []).length > 0) {
+                        a.values = (attributeValues[a.id].values || []).map(function(v) { return typeof v === 'object' ? v : { id: v, value: v }; });
+                    }
+                });
                 return data;
             })
             .catch(function(e) { console.error(e); return {}; });
+    }
+
+    function reloadDependentAttributeValues(triggerAttrId) {
+        var ids = selectedAttributes.map(function(a) { return a.id; });
+        var toReload = [];
+        ids.forEach(function(id) {
+            var av = attributeValues[id];
+            if (av && av.parentAttributeIds && av.parentAttributeIds.indexOf(triggerAttrId) >= 0) {
+                toReload.push(id);
+            }
+        });
+        if (toReload.length) {
+            loadAttributeValues(toReload).then(function() {
+                selectedAttributes.forEach(function(a) {
+                    if (toReload.indexOf(a.id) >= 0 && attributeValues[a.id]) {
+                        a.values = (attributeValues[a.id].values || []).map(function(v) {
+                            return typeof v === 'object' ? v : { id: v, value: v };
+                        });
+                    }
+                });
+                renderAttributesList();
+            });
+        }
     }
 
     function renderAttributesList() {
@@ -225,11 +280,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
         selectedAttributes.forEach(function(attr, idx) {
             var values = attr.values || [];
-            var valuesArr = values.map(function(v) { return typeof v === 'object' ? (v.value || v) : v; });
+            var valuesArr = values.map(function(v) {
+                var o = typeof v === 'object' ? v : { id: v, value: v };
+                return o;
+            });
             var collapseId = 'attr-collapse-' + attr.id;
-            var chipsHtml = valuesArr.length ? valuesArr.map(function(v) {
-                var safe = String(v).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var chipsInlineHtml = valuesArr.length ? valuesArr.map(function(o) {
+                var safe = String(o.value || o).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 return '<span class="config-attr-chip">' + safe + '</span>';
+            }).join('') : '<span class="config-attr-muted small">—</span>';
+            var chipsBodyHtml = valuesArr.length ? valuesArr.map(function(o) {
+                var safe = String(o.value || o).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                return '<span class="config-attr-chip config-attr-chip-removable" data-attr-id="' + attr.id + '" data-value-id="' + (o.id || '') + '" title="' + (window.CATALOG_ATTRIBUTES_I18N.remove || 'Remove') + '">' + safe + '<i class="ki-duotone ki-trash fs-7 config-attr-chip-remove"></i></span>';
             }).join('') : '<span class="config-attr-muted small">—</span>';
             var item = document.createElement('div');
             item.className = 'list-group-item config-attr-item d-flex align-items-stretch p-0 border rounded mb-2';
@@ -238,15 +300,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 '<div class="config-attr-content flex-grow-1 min-w-0">' +
                 '<div class="d-flex align-items-center config-attr-item-header p-2" data-bs-toggle="collapse" data-bs-target="#' + collapseId + '" role="button">' +
                 '<span class="config-attr-title me-2">' + (attr.name || 'Attribute #' + attr.id) + '</span>' +
-                '<div class="config-attr-chips-inline flex-grow-1 d-flex flex-wrap align-items-center gap-1">' + chipsHtml + '</div>' +
+                '<div class="config-attr-chips-inline flex-grow-1 d-flex flex-wrap align-items-center gap-1">' + chipsInlineHtml + '</div>' +
                 '<i class="ki-duotone ki-down fs-5 ms-auto config-attr-muted config-attr-chevron"></i>' +
                 '</div>' +
                 '<div id="' + collapseId + '" class="collapse"><div class="config-attr-values-body p-3 border-top">' +
                 '<div class="config-attr-values-label small config-attr-muted mb-2">' + (window.CATALOG_ATTRIBUTES_I18N.values || 'Values') + '</div>' +
-                (valuesArr.length ? '<div class="config-attr-chips d-flex flex-wrap gap-1">' + valuesArr.map(function(v) {
-                    var safe = String(v).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                    return '<span class="config-attr-chip config-attr-chip-removable" title="' + (window.CATALOG_ATTRIBUTES_I18N.remove || 'Remove') + '">' + safe + '<i class="ki-duotone ki-trash fs-7 config-attr-chip-remove"></i></span>';
-                }).join('') + '</div>' : '<span class="config-attr-muted small">—</span>') +
+                (valuesArr.length ? '<div class="config-attr-chips d-flex flex-wrap gap-1">' + chipsBodyHtml + '</div>' : '<span class="config-attr-muted small">—</span>') +
                 '</div></div>' +
                 '</div>' +
                 '<div class="d-flex align-items-center px-2 config-attr-actions-cell">' +
@@ -264,6 +323,26 @@ document.addEventListener('DOMContentLoaded', function() {
                     renderAttributesList();
                     updateAttributeValues();
                 }
+            };
+        });
+
+        listEl.querySelectorAll('.config-attr-chip-removable .config-attr-chip-remove').forEach(function(icon) {
+            icon.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var chip = icon.closest('.config-attr-chip-removable');
+                if (!chip) return;
+                var attrId = parseInt(chip.dataset.attrId, 10);
+                var valueId = chip.dataset.valueId;
+                var attr = selectedAttributes.find(function(a) { return a.id === attrId; });
+                if (!attr) return;
+                attr.values = (attr.values || []).filter(function(v) {
+                    var vid = typeof v === 'object' ? (v.id || v.value) : v;
+                    return String(vid) !== String(valueId);
+                });
+                renderAttributesList();
+                updateAttributeValues();
+                reloadDependentAttributeValues(attrId);
             };
         });
 
@@ -346,7 +425,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 selectedAttributes = ids.map(function(id) {
                     return selectedAttributes.find(function(a) { return a.id === id; }) || { id: id, name: '#' + id, values: [] };
                 }).filter(Boolean);
-                loadAttributeValues(ids);
+                loadAttributeValues(ids).then(function() {
+                    selectedAttributes.forEach(function(a) {
+                        if (attributeValues[a.id]) {
+                            a.values = (attributeValues[a.id].values || []).map(function(v) { return typeof v === 'object' ? v : { id: v, value: v }; });
+                        }
+                    });
+                    renderAttributesList();
+                });
                 alert(window.CATALOG_ATTRIBUTES_I18N.attributesSaved);
             } else { alert(window.CATALOG_ATTRIBUTES_I18N.errorSavingAttributes + (data.message ? ': ' + data.message : '')); }
         })
