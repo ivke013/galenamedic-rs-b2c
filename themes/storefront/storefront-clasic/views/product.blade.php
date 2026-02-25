@@ -368,7 +368,7 @@
             {{-- Info --}}
             <div class="flex flex-col">
                 @if($product->brand)
-                    @php $brandUrl = $product->brand->getSlug() ? route('storefront.url', ['path' => 'brend/' . $product->brand->getSlug()]) : null; @endphp
+                    @php $brandPath = $product->brand->getStorefrontPath($store->id ?? null); $brandUrl = $brandPath ? url('/' . $brandPath) : null; @endphp
                     @if($brandUrl)
                         <a href="{{ $brandUrl }}" class="inline-flex items-center gap-2 mb-4 hover:opacity-80 transition-opacity w-fit">
                     @else

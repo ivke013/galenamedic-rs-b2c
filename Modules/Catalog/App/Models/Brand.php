@@ -4,6 +4,8 @@ namespace Modules\Catalog\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Traits\LogsActivity;
+use Modules\Catalog\App\Services\BrandService;
+use Modules\Catalog\App\Services\UrlRewriteService;
 use Spatie\Activitylog\LogOptions;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -77,6 +79,23 @@ class Brand extends Model implements HasMedia
     public function getSlug(): ?string
     {
         return $this->slug;
+    }
+
+    /**
+     * Get storefront URL path from url_rewrite for the given store (or current store).
+     * Falls back to brend/{slug} if no rewrite exists.
+     */
+    public function getStorefrontPath(?int $storeId = null): ?string
+    {
+        $storeId = $storeId ?? (function_exists('currentStore') ? currentStore()?->id : null);
+        if ($storeId) {
+            $path = app(UrlRewriteService::class)->getPathForEntity(UrlRewrite::ENTITY_BRAND, (int) $this->id, $storeId);
+            if ($path) {
+                return $path;
+            }
+        }
+        $slug = $this->getSlug();
+        return $slug ? BrandService::BRAND_PATH_PREFIX . $slug : null;
     }
 
     public function getDescription(): ?string

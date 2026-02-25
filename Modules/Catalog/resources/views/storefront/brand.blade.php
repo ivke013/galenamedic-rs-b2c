@@ -4,6 +4,7 @@
     $store = function_exists('currentStore') ? currentStore() : null;
     $brandName = $brand->getName();
     $currency = $store?->currency ?? 'RSD';
+    $brandsIndexUrl = url('/brendovi');
 @endphp
 
 @section('title', $brand->getMetaTitle())
@@ -24,7 +25,7 @@
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('storefront.brands.index') }}" class="text-gray-500 hover:text-gray-700 transition-colors">{{ __('catalog::catalog.brands') }}</a>
+                    <a href="{{ $brandsIndexUrl }}" class="text-gray-500 hover:text-gray-700 transition-colors">{{ __('catalog::catalog.brands') }}</a>
                 </li>
                 <li>
                     <div class="flex items-center">
@@ -77,7 +78,7 @@
                 @foreach($brand->products as $product)
                     @php
                         $displayPrice = $product->special_price && $product->special_price < $product->price ? $product->special_price : $product->price;
-                        $productUrl = route('storefront.url', ['path' => 'product/' . ($product->getSlug() ?: $product->id)]);
+                        $productPath = $product->getStorefrontPath($store?->id); $productUrl = $productPath ? url('/' . $productPath) : url('/product/' . ($product->getSlug() ?: $product->id));
                     @endphp
                     <a href="{{ $productUrl }}" class="group block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200">
                         <div class="relative overflow-hidden bg-gray-100 aspect-square">

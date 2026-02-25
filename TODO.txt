@@ -1,1 +1,9 @@
-1. Varijacije fali generate variation a bilo je
+1.  scraper da preuzima vecu sliku iz varijacija.
+    scraper da generise sku po referenci
+
+    b2c
+2. 
+   u atributima u configurable product kada ima previse vrednosti atribut header je preveliki. ne izlistavati vredno-
+   sti u header samo naziv. a vrednosti da su u accordion body
+
+   Virtual product

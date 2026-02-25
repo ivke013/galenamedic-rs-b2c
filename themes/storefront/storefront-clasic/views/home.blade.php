@@ -191,7 +191,7 @@
             <div class="bg-white rounded-2xl border border-gray-100 p-8 lg:p-12 shadow-sm">
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-8">
                     @foreach($brands as $brand)
-                    @php $brandUrl = $brand->getSlug() ? route('storefront.url', ['path' => 'brend/' . $brand->getSlug()]) : '#'; @endphp
+                    @php $brandPath = $brand->getStorefrontPath($store?->id); $brandUrl = $brandPath ? url('/' . $brandPath) : '#'; @endphp
                     <a href="{{ $brandUrl }}" class="flex flex-col items-center gap-4 p-6 rounded-xl hover:bg-teal-50/50 transition-all duration-300 group border border-transparent hover:border-teal-100">
                         @if($brand->getFirstMediaUrl('logo'))
                         <div class="w-20 h-20 flex items-center justify-center bg-gray-50 rounded-2xl overflow-hidden group-hover:bg-white group-hover:shadow-md transition-all">
@@ -206,14 +206,12 @@
                     </a>
                     @endforeach
                 </div>
-                @if(Route::has('storefront.brands.index'))
                 <div class="text-center mt-8">
-                    <a href="{{ route('storefront.brands.index') }}" class="inline-flex items-center gap-2 text-teal-600 font-semibold hover:text-teal-700">
+                    <a href="{{ url('/brendovi') }}" class="inline-flex items-center gap-2 text-teal-600 font-semibold hover:text-teal-700">
                         {{ __('catalog::catalog.view_all') }}
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                     </a>
                 </div>
-                @endif
             </div>
         </section>
         @endif

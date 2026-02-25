@@ -1,5 +1,9 @@
 @extends('layouts.app')
 
+@php
+    $store = function_exists('currentStore') ? currentStore() : null;
+@endphp
+
 @section('title', __('catalog::catalog.brands'))
 @section('meta_title', __('catalog::catalog.brands'))
 
@@ -35,7 +39,8 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 @foreach($brands as $brand)
                     @php
-                        $brandUrl = $brand->getSlug() ? route('storefront.url', ['path' => 'brend/' . $brand->getSlug()]) : '#';
+                        $brandPath = $brand->getStorefrontPath($store?->id);
+                        $brandUrl = $brandPath ? url('/' . $brandPath) : '#';
                     @endphp
                     <a href="{{ $brandUrl }}" class="flex items-center gap-3 bg-white rounded-lg border border-gray-200 p-3 hover:shadow-md hover:border-gray-300 transition-all">
                         @if($brand->getFirstMediaUrl('logo'))

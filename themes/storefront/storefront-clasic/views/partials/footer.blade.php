@@ -19,9 +19,7 @@
                 <h4 class="text-white font-semibold mb-4">{{ __('catalog::catalog.quick_links', [], 'Quick Links') }}</h4>
                 <ul class="space-y-3">
                     <li><a href="{{ url('/') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('catalog::catalog.home', [], 'Home') }}</a></li>
-                    @if(Route::has('storefront.brands.index'))
-                    <li><a href="{{ route('storefront.brands.index') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('catalog::catalog.brands') }}</a></li>
-                    @endif
+                    <li><a href="{{ url('/brendovi') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('catalog::catalog.brands') }}</a></li>
                     <li><a href="{{ route('login') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('catalog::catalog.login', [], 'Login') }}</a></li>
                 </ul>
             </div>

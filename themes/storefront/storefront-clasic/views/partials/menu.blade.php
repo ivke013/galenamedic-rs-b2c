@@ -2,7 +2,7 @@
 @php $menuCategories = $menuCategories ?? collect(); @endphp
 <div class="storefront-nav hidden sm:flex items-center gap-1">
     <a href="{{ url('/') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">{{ __('catalog::catalog.home', [], 'Home') }}</a>
-    <a href="{{ route('storefront.brands.index') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">{{ __('catalog::catalog.brands') }}</a>
+    <a href="{{ url('/brendovi') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">{{ __('catalog::catalog.brands') }}</a>
     @foreach($menuCategories as $category)
         @php $children = $category['children'] ?? []; $hasChildren = count($children) > 0; @endphp
         @if($hasChildren)

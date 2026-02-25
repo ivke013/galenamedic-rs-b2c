@@ -481,6 +481,24 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * Get storefront URL path from url_rewrite for the given store (or current store).
+     * Falls back to product/{slug} or product/{id} if no rewrite exists.
+     */
+    public function getStorefrontPath(?int $storeId = null): ?string
+    {
+        $storeId = $storeId ?? (function_exists('currentStore') ? currentStore()?->id : null);
+        if ($storeId) {
+            $path = app(\Modules\Catalog\App\Services\UrlRewriteService::class)
+                ->getPathForEntity(UrlRewrite::ENTITY_PRODUCT, (int) $this->id, $storeId);
+            if ($path) {
+                return $path;
+            }
+        }
+        $slug = $this->getSlug($storeId);
+        return self::PRODUCT_PATH_PREFIX . ($slug ?: $this->id);
+    }
+
+    /**
      * Ispravi UTF-8 mojibake (tekst upisan kao Latin-1/Windows-1250 pa sačuvan kao UTF-8).
      * Zamjenjuje samo poznate mojibake uzorke da ne pokvari ispravan tekst.
      */
