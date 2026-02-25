@@ -83,6 +83,7 @@ return [
      */
     'custom_path_generators' => [
         \Modules\Catalog\App\Models\Product::class => \Modules\Media\Support\PathGenerator\ProductPathGenerator::class,
+        \Modules\Catalog\App\Models\ProductVariant::class => \Modules\Media\Support\PathGenerator\ProductVariantPathGenerator::class,
         \Modules\Catalog\App\Models\Brand::class => \Modules\Media\Support\PathGenerator\BrandPathGenerator::class,
     ],
 

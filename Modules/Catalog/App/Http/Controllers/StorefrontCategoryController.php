@@ -157,8 +157,8 @@ class StorefrontCategoryController extends Controller
                 };
             }
 
-            // Paginate products (eager load media to avoid N+1 for product images)
-            $products = $q->with('media')->paginate($perPage > 0 ? $perPage : 12)->withQueryString();
+            // Paginate products (eager load media and brand for thumb badges)
+            $products = $q->with(['media', 'brand'])->paginate($perPage > 0 ? $perPage : 12)->withQueryString();
         }
 
         // Load filterable attributes with distinct values for products in category (only when is_anchor)
@@ -201,7 +201,7 @@ class StorefrontCategoryController extends Controller
             $featuredProducts = Product::query()
                 ->whereIn('id', $featuredProductIds)
                 ->where('enabled', true)
-                ->with('media')
+                ->with(['media', 'brand'])
                 ->get()
                 ->sortBy(fn ($p) => array_search($p->id, $featuredProductIds));
         }

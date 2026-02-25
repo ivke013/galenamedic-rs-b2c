@@ -215,6 +215,26 @@
     z-index: 1;
     box-shadow: 0 2px 8px rgba(239,68,68,0.4);
 }
+.cat-brand-badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 1;
+    width: 4rem;
+    height: 4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.95);
+    border-radius: 0.5rem;
+    padding: 0.25rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.cat-brand-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
 .cat-sort-select {
     border: 1px solid #e5e7eb;
     border-radius: 0.75rem;
@@ -475,6 +495,11 @@
                                 @if($product->getImageUrl())
                                     @php $hasDiscount = $product->special_price && $product->special_price < $product->price; @endphp
                                     @if($hasDiscount)<span class="cat-sale-badge">{{ __('catalog::catalog.sale', [], 'Sale') }}</span>@endif
+                                    @if($product->brand && $product->brand->getFirstMediaUrl('logo'))
+                                        <div class="cat-brand-badge" title="{{ $product->brand->getName() }}">
+                                            <img src="{{ $product->brand->getFirstMediaUrl('logo') }}" alt="{{ $product->brand->getName() }}">
+                                        </div>
+                                    @endif
                                     <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="w-full h-full object-cover">
                                 @else
                                     <div class="w-full h-full flex items-center justify-center text-gray-300">
@@ -533,6 +558,11 @@
                                         @if($product->getImageUrl())
                                             @php $hasDiscount = $product->special_price && $product->special_price < $product->price; @endphp
                                             @if($hasDiscount)<span class="cat-sale-badge">{{ __('catalog::catalog.sale', [], 'Sale') }}</span>@endif
+                                            @if($product->brand && $product->brand->getFirstMediaUrl('logo'))
+                                                <div class="cat-brand-badge" title="{{ $product->brand->getName() }}">
+                                                    <img src="{{ $product->brand->getFirstMediaUrl('logo') }}" alt="{{ $product->brand->getName() }}">
+                                                </div>
+                                            @endif
                                             <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="w-full h-full object-cover">
                                         @else
                                             <div class="w-full h-full flex items-center justify-center text-gray-300">
