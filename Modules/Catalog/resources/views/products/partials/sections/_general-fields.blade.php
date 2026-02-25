@@ -91,7 +91,7 @@
     </div>
     @endif
 
-    @if(in_array($type, ['simple', 'configurable', 'bundle', 'downloadable'], true))
+    @if(in_array($type, ['simple', 'configurable', 'bundle'], true))
     <div class="row">
         <div class="col-12">
             <div class="form-group row">
@@ -108,7 +108,7 @@
     </div>
     @endif
 
-    @if(!in_array($type, ['virtual', 'bundle'], true))
+    @if(!in_array($type, ['virtual', 'bundle', 'downloadable'], true))
     <div class="row">
         <div class="col-12">
             <div class="form-group row">
@@ -176,7 +176,7 @@
         </div>
     </div>
 
-    @if(!in_array($type, ['virtual', 'bundle'], true))
+    @if(!in_array($type, ['virtual', 'bundle', 'downloadable'], true))
     <div class="row">
         <div class="col-12">
             <div class="form-group row">

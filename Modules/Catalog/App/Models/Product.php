@@ -79,6 +79,9 @@ class Product extends Model implements HasMedia
         'source',
         'manufacturer_code',
         'manufacturer_product_name',
+        'download_limit',
+        'download_expires_in_days',
+        'download_requires_login',
     ];
 
     /**
@@ -100,6 +103,9 @@ class Product extends Model implements HasMedia
         'supplier_price' => 'decimal:2',
         'supplier_price_updated_at' => 'datetime',
         'supplier_last_scraped_at' => 'datetime',
+        'download_limit' => 'integer',
+        'download_expires_in_days' => 'integer',
+        'download_requires_login' => 'boolean',
     ];
 
     /**

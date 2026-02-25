@@ -473,10 +473,15 @@ class ProductController extends Controller
             // Process form data
             $data = $this->processFormData($data);
 
-            if (($data['type'] ?? $type ?? '') === Product::TYPE_VIRTUAL) {
+            if (in_array($data['type'] ?? $type ?? '', [Product::TYPE_VIRTUAL, Product::TYPE_DOWNLOADABLE], true)) {
                 $data['weight'] = null;
                 $data['unit_of_measure_id'] = null;
                 $data['country_of_manufacture'] = null;
+            }
+            if (($data['type'] ?? $type ?? '') === Product::TYPE_DOWNLOADABLE) {
+                $data['download_limit'] = isset($data['download_limit']) && $data['download_limit'] !== '' ? (int) $data['download_limit'] : null;
+                $data['download_expires_in_days'] = isset($data['download_expires_in_days']) && $data['download_expires_in_days'] !== '' ? (int) $data['download_expires_in_days'] : null;
+                $data['download_requires_login'] = isset($data['download_requires_login']) && $data['download_requires_login'] == '1';
             }
 
             $categoryIds = $data['category_ids'] ?? [];
@@ -655,10 +660,15 @@ class ProductController extends Controller
             $productVideos = $data['product_videos'] ?? [];
             unset($data['product_videos']);
 
-            if (in_array($product->type ?? '', [Product::TYPE_VIRTUAL, Product::TYPE_BUNDLE], true)) {
+            if (in_array($product->type ?? '', [Product::TYPE_VIRTUAL, Product::TYPE_BUNDLE, Product::TYPE_DOWNLOADABLE], true)) {
                 $data['weight'] = null;
                 $data['unit_of_measure_id'] = null;
                 $data['country_of_manufacture'] = null;
+            }
+            if (($product->type ?? '') === Product::TYPE_DOWNLOADABLE) {
+                $data['download_limit'] = $request->input('download_limit') !== '' && $request->input('download_limit') !== null ? (int) $request->input('download_limit') : null;
+                $data['download_expires_in_days'] = $request->input('download_expires_in_days') !== '' && $request->input('download_expires_in_days') !== null ? (int) $request->input('download_expires_in_days') : null;
+                $data['download_requires_login'] = $request->boolean('download_requires_login');
             }
             
             $createRedirect = $request->boolean('create_redirect', true);

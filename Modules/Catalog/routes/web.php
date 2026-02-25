@@ -11,6 +11,7 @@ use Modules\Catalog\App\Http\Controllers\StorefrontBrandController;
 use Modules\Catalog\App\Http\Controllers\StorefrontCategoryController;
 use Modules\Catalog\App\Http\Controllers\StorefrontSearchController;
 use Modules\Catalog\App\Http\Controllers\UrlRewriteDispatcherController;
+use Modules\Catalog\App\Http\Controllers\ProductDownloadableLinkController;
 
 /*
 |--------------------------------------------------------------------------
@@ -52,6 +53,10 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::post('products/{product}/images/upload', [ProductController::class, 'uploadImages'])->name('products.upload-images');
     Route::patch('products/{product}/quick-update', [ProductController::class, 'quickUpdate'])->name('products.quick-update');
     Route::post('products/{product}/set-primary-image', [ProductController::class, 'setPrimaryImage'])->name('products.set-primary-image');
+    Route::get('products/{product}/downloadable-links', [ProductDownloadableLinkController::class, 'index'])->name('products.downloadable-links.index');
+    Route::post('products/{product}/downloadable-links', [ProductDownloadableLinkController::class, 'store'])->name('products.downloadable-links.store');
+    Route::put('products/{product}/downloadable-links/{downloadable_link}', [ProductDownloadableLinkController::class, 'update'])->name('products.downloadable-links.update');
+    Route::delete('products/{product}/downloadable-links/{downloadable_link}', [ProductDownloadableLinkController::class, 'destroy'])->name('products.downloadable-links.destroy');
 
     Route::resource('products', ProductController::class)->names('products');
     Route::get('brands/suggest-slug', [BrandController::class, 'suggestSlug'])->name('brands.suggest-slug');

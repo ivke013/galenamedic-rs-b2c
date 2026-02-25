@@ -60,7 +60,12 @@
                 @endif
                 @include('catalog::products.partials.sections._seo-section', ['product' => $product])
                 @include('catalog::products.partials.sections._related-section', ['product' => $product, 'isEdit' => $isEdit])
-                @include('catalog::products.partials.sections._supplier-manufacturer-section', ['product' => $product, 'suppliers' => $suppliers ?? []])
+                @if($type !== 'downloadable')
+                    @include('catalog::products.partials.sections._supplier-manufacturer-section', ['product' => $product, 'suppliers' => $suppliers ?? []])
+                @endif
+                @if($type === 'downloadable')
+                    @include('catalog::products.partials.sections._downloadable-section', ['product' => $product, 'isEdit' => $isEdit])
+                @endif
                 @if($type === 'simple' && $isEdit)
                     @include('catalog::products.partials.sections._customizable-section')
                 @endif

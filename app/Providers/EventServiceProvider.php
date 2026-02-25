@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Events\Payments\PaymentPaid;
+use App\Listeners\GenerateDownloadTokensOnPaymentPaid;
 use App\Listeners\LogEmailVerified;
 use App\Listeners\LogFailedLogin;
 use App\Listeners\RemoveUserSessionOnLogout;
@@ -32,6 +34,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         Verified::class => [
             LogEmailVerified::class,
+        ],
+        PaymentPaid::class => [
+            GenerateDownloadTokensOnPaymentPaid::class,
         ],
     ];
 

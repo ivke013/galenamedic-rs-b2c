@@ -496,6 +496,13 @@
                 </div>
                 @endif
 
+                @if($product->isDownloadable())
+                <div class="mb-4 p-4 rounded-xl bg-teal-50 border border-teal-100">
+                    <span class="inline-block text-xs font-semibold uppercase tracking-wide text-teal-700 bg-teal-100 px-3 py-1 rounded-full mb-2">{{ __('catalog::catalog.digital_product_badge', [], 'Digitalni proizvod') }}</span>
+                    <p class="text-sm text-teal-800 mb-0">{{ __('catalog::catalog.download_available_after_purchase', [], 'Preuzimanje dostupno nakon uspešne kupovine') }}</p>
+                </div>
+                @endif
+
                 <form action="{{ route('cart.store') }}" method="post" class="mb-6 {{ ($product->isGrouped() && $groupedProducts->isNotEmpty()) || ($product->isBundle() && $bundleOptions->isNotEmpty()) ? 'hidden' : '' }}" id="add-to-cart-form">
                     @csrf
                     <input type="hidden" name="product_id" id="form-product-id" value="{{ $product->id }}">

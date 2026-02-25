@@ -4,6 +4,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Admin\GlobalSearchController;
+use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\MyDownloadsController;
 use Illuminate\Support\Facades\Route;
 use Igaster\LaravelTheme\Facades\Theme;
 
@@ -32,7 +34,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/profile/my-downloads', [MyDownloadsController::class, 'index'])->name('profile.my-downloads');
 });
+
+Route::get('/download/{token}', [DownloadController::class, 'download'])->name('download.token');
 
 // Admin language switching
 Route::middleware('auth')->group(function () {

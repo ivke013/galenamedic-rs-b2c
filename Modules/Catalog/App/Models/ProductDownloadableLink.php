@@ -19,7 +19,9 @@ class ProductDownloadableLink extends Model
 
     protected $fillable = [
         'product_id',
+        'link_type',
         'title',
+        'label',
         'file_path',
         'download_limit',
         'download_count',
@@ -35,6 +37,28 @@ class ProductDownloadableLink extends Model
         'position' => 'integer',
         'product_id' => 'integer',
     ];
+
+    /**
+     * Whether this link is a file (storage) vs URL
+     */
+    public function isFile(): bool
+    {
+        return ($this->link_type ?? 'file') === 'file';
+    }
+
+    /**
+     * Get display label (label or first title translation)
+     */
+    public function getDisplayLabel(): string
+    {
+        if (!empty($this->label)) {
+            return $this->label;
+        }
+        if (is_array($this->title)) {
+            return (string) (reset($this->title) ?: 'Download');
+        }
+        return (string) ($this->title ?: 'Download');
+    }
 
     public function getActivitylogOptions(): LogOptions
     {
