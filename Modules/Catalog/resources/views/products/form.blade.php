@@ -52,6 +52,9 @@
                     @include('catalog::products.partials.sections._configurable-attributes-section', ['product' => $product])
                     @include('catalog::products.partials.sections._product-variants-section', ['product' => $product])
                 @endif
+                @if($type === 'grouped' && $isEdit && $product)
+                    @include('catalog::products.partials.sections._grouped-products-section', ['product' => $product, 'isEdit' => $isEdit])
+                @endif
                 @include('catalog::products.partials.sections._seo-section', ['product' => $product])
                 @include('catalog::products.partials.sections._related-section', ['product' => $product, 'isEdit' => $isEdit])
                 @include('catalog::products.partials.sections._supplier-manufacturer-section', ['product' => $product, 'suppliers' => $suppliers ?? []])

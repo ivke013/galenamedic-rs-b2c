@@ -115,4 +115,39 @@ class ProductModelTest extends TestCase
         $this->assertCount(1, $product->stores);
         $this->assertEquals($storeB->id, $product->stores->first()->id);
     }
+
+    public function test_grouped_products_relationship(): void
+    {
+        $parent = $this->createProduct(['type' => 'grouped']);
+        $child1 = $this->createProduct(['sku' => 'GCHILD-1', 'name' => 'Group Child 1']);
+        $child2 = $this->createProduct(['sku' => 'GCHILD-2', 'name' => 'Group Child 2']);
+
+        $relation = $parent->groupedProducts();
+        $this->assertInstanceOf(\Illuminate\Database\Eloquent\Relations\BelongsToMany::class, $relation);
+        $this->assertEquals('product_grouped', $relation->getTable());
+        $this->assertEquals('parent_id', $relation->getForeignPivotKeyName());
+        $this->assertEquals('product_id', $relation->getRelatedPivotKeyName());
+
+        $parent->groupedProducts()->attach($child1->id, ['position' => 0, 'qty' => 1]);
+        $parent->groupedProducts()->attach($child2->id, ['position' => 1, 'qty' => 2]);
+
+        $parent->load('groupedProducts');
+        $this->assertCount(2, $parent->groupedProducts);
+        $this->assertEquals('Group Child 1', $parent->groupedProducts[0]->name);
+        $this->assertEquals(1, $parent->groupedProducts[0]->pivot->qty);
+        $this->assertEquals('Group Child 2', $parent->groupedProducts[1]->name);
+        $this->assertEquals(2, $parent->groupedProducts[1]->pivot->qty);
+    }
+
+    public function test_is_grouped_returns_true_for_grouped_type(): void
+    {
+        $product = $this->createProduct(['type' => 'grouped']);
+        $this->assertTrue($product->isGrouped());
+    }
+
+    public function test_is_grouped_returns_false_for_simple_type(): void
+    {
+        $product = $this->createProduct(['type' => 'simple']);
+        $this->assertFalse($product->isGrouped());
+    }
 }

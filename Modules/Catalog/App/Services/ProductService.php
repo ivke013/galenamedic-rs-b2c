@@ -102,12 +102,13 @@ class ProductService
         $relatedProductIds = $data['related_product_ids'] ?? [];
         $upsellProductIds = $data['upsell_product_ids'] ?? [];
         $crosssellProductIds = $data['crosssell_product_ids'] ?? [];
+        $groupedProductItems = $data['grouped_product_ids'] ?? [];
         $slug = isset($data['slug']) ? trim((string) $data['slug']) : null;
         // Remove relationship data and slug from product data (slug lives in url_rewrite)
         unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'],
-              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['slug']);
+              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['grouped_product_ids'], $data['slug']);
 
-        $product = DB::transaction(function () use ($data, $storeIds, $categoryIds, $relatedProductIds, $upsellProductIds, $crosssellProductIds, $slug) {
+        $product = DB::transaction(function () use ($data, $storeIds, $categoryIds, $relatedProductIds, $upsellProductIds, $crosssellProductIds, $groupedProductItems, $slug) {
             // Auto-assign SKU if empty (unique sequence PR-00001, PR-00002, ...)
             $sku = isset($data['sku']) ? trim((string) $data['sku']) : '';
             if ($sku === '') {
@@ -134,6 +135,9 @@ class ProductService
             }
             if (!empty($crosssellProductIds)) {
                 $this->syncCrosssellProducts($product, $crosssellProductIds);
+            }
+            if (!empty($groupedProductItems) && ($data['type'] ?? '') === Product::TYPE_GROUPED) {
+                $this->syncGroupedProducts($product, $groupedProductItems);
             }
 
             event(new ProductCreated($product->id));
@@ -169,11 +173,12 @@ class ProductService
         $relatedProductIds = $data['related_product_ids'] ?? null;
         $upsellProductIds = $data['upsell_product_ids'] ?? null;
         $crosssellProductIds = $data['crosssell_product_ids'] ?? null;
+        $groupedProductItems = $data['grouped_product_ids'] ?? null;
         $slug = isset($data['slug']) ? trim((string) $data['slug']) : null;
         $createRedirect = (bool) ($data['create_redirect'] ?? true);
         // Remove relationship data, slug and create_redirect from product data (slug lives in url_rewrite)
         unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'],
-              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['slug'], $data['create_redirect']);
+              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['grouped_product_ids'], $data['slug'], $data['create_redirect']);
 
         $product->update($data);
 
@@ -197,6 +202,9 @@ class ProductService
         }
         if ($crosssellProductIds !== null) {
             $this->syncCrosssellProducts($product, $crosssellProductIds);
+        }
+        if ($groupedProductItems !== null && ($product->type ?? '') === Product::TYPE_GROUPED) {
+            $this->syncGroupedProducts($product, $groupedProductItems);
         }
 
         event(new ProductUpdated($product->id));
@@ -488,5 +496,26 @@ class ProductService
             $syncData[$crosssellId] = ['position' => $index];
         }
         $product->crosssellProducts()->sync($syncData);
+    }
+
+    /**
+     * Sync grouped products (children of a grouped product).
+     * Expects array of [{id: int, qty: int}, ...] or [id, id, ...].
+     *
+     * @param Product $product
+     * @param array $groupedProductItems
+     * @return void
+     */
+    public function syncGroupedProducts(Product $product, array $groupedProductItems): void
+    {
+        $syncData = [];
+        foreach ($groupedProductItems as $index => $item) {
+            $productId = is_array($item) ? (int) ($item['id'] ?? $item['product_id'] ?? 0) : (int) $item;
+            $qty = is_array($item) ? max(1, (int) ($item['qty'] ?? 1)) : 1;
+            if ($productId > 0 && $productId !== $product->id) {
+                $syncData[$productId] = ['position' => $index, 'qty' => $qty];
+            }
+        }
+        $product->groupedProducts()->sync($syncData);
     }
 }

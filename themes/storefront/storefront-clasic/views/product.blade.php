@@ -20,6 +20,7 @@
     $variantAttrs = $product->configurableAttributes->isNotEmpty()
         ? $product->configurableAttributes
         : ($variants->first()?->attributes ?? collect())->sortBy('id')->values();
+    $groupedProducts = $product->isGrouped() ? ($product->groupedProductsList ?? $product->groupedProducts ?? collect()) : collect();
     $hasDescription = $product->getDescription() || $product->getShortDescription();
 @endphp
 
@@ -440,6 +441,7 @@
                     <input type="hidden" name="selected_variant_id" id="selected-variant-id" value="">
                 @endif
 
+                @if(!$product->isGrouped())
                 <div class="flex items-baseline gap-3 mb-4" id="price-block" data-display-price="{{ $displayPrice }}" data-price="{{ $product->price }}" data-special-price="{{ $product->special_price ?? '' }}">
                     <span class="text-3xl font-bold text-teal-600">{{ number_format((float) $displayPrice, 2) }} {{ $currency }}</span>
                     @if($hasDiscount)
@@ -447,8 +449,9 @@
                         <span class="bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1 rounded-full">{{ __('catalog::catalog.sale', [], 'Sale') }}</span>
                     @endif
                 </div>
+                @endif
 
-                <form action="{{ route('cart.store') }}" method="post" class="mb-6" id="add-to-cart-form">
+                <form action="{{ route('cart.store') }}" method="post" class="mb-6 {{ $product->isGrouped() && $groupedProducts->isNotEmpty() ? 'hidden' : '' }}" id="add-to-cart-form">
                     @csrf
                     <input type="hidden" name="product_id" id="form-product-id" value="{{ $product->id }}">
                     <input type="hidden" name="product_variant_id" id="form-product-variant-id" value="">
@@ -462,6 +465,9 @@
                             <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                             <span id="add-to-cart-btn-text">{{ $product->isConfigurable() && $variants->isNotEmpty() ? __('catalog::catalog.select_options', [], 'Select options') : __('catalog::catalog.add_to_cart', [], 'Add to cart') }}</span>
                         </button>
+                    @if($product->isGrouped() && $groupedProducts->isNotEmpty())
+                    <p class="text-sm text-gray-500 mt-2">{{ __('catalog::catalog.add_items_below', [], 'Add items to cart from the table below.') }}</p>
+                    @endif
                     </div>
                 </form>
 
@@ -531,6 +537,67 @@
                                             <button type="button" class="select-variant-btn text-sm font-semibold text-teal-600 hover:text-teal-700 px-3 py-1.5 rounded-lg hover:bg-teal-50 transition-colors" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}">
                                                 {{ __('catalog::catalog.select', [], 'Select') }}
                                             </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        {{-- Grouped products table --}}
+        @if($product->isGrouped() && $groupedProducts->isNotEmpty())
+            <div class="mb-12">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100">
+                        <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.grouped_products', [], 'Products in this group') }}</h2>
+                        <p class="text-sm text-gray-500 mt-0.5">{{ __('catalog::catalog.grouped_select_items', [], 'Select quantity and add to cart.') }}</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-100">
+                            <thead class="bg-gray-50/80">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-20"></th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.product', [], 'Product') }}</th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.sku') }}</th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.price') }}</th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.quantity') }}</th>
+                                    <th class="px-6 py-4"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-50">
+                                @foreach($groupedProducts as $child)
+                                    @php
+                                        $childPrice = $child->special_price && $child->special_price < $child->price ? $child->special_price : $child->price;
+                                        $defaultQty = $child->pivot->qty ?? 1;
+                                        $childUrl = route('storefront.url', ['path' => 'product/' . ($child->getSlug() ?: $child->id)]);
+                                    @endphp
+                                    <tr class="grouped-row">
+                                        <td class="px-6 py-4">
+                                            @if($child->getImageUrl())
+                                                <a href="{{ $childUrl }}"><img src="{{ $child->getImageUrl() }}" alt="" class="w-14 h-14 object-cover rounded-lg"></a>
+                                            @else
+                                                <div class="w-14 h-14 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400 text-sm">—</div>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <a href="{{ $childUrl }}" class="text-sm font-medium text-gray-900 hover:text-teal-600">{{ $child->getName() }}</a>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-500 font-mono">{{ $child->sku }}</td>
+                                        <td class="px-6 py-4 text-sm font-bold text-teal-600">{{ number_format((float) $childPrice, 2) }} {{ $currency }}</td>
+                                        <td class="px-6 py-4">
+                                            <form action="{{ route('cart.store') }}" method="post" class="grouped-add-form inline-flex items-center gap-2">
+                                                @csrf
+                                                <input type="hidden" name="product_id" value="{{ $child->id }}">
+                                                <input type="hidden" name="price" value="{{ $childPrice }}">
+                                                <input type="hidden" name="vat_rate" value="{{ $child->vat_rate ?? 0 }}">
+                                                <input type="number" name="quantity" value="{{ $defaultQty }}" min="1" max="99" class="w-16 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 grouped-qty-input">
+                                                <button type="submit" class="grouped-add-btn text-sm font-semibold text-teal-600 hover:text-teal-700 px-3 py-1.5 rounded-lg hover:bg-teal-50 transition-colors">
+                                                    {{ __('catalog::catalog.add_to_cart', [], 'Add to cart') }}
+                                                </button>
+                                            </form>
                                         </td>
                                     </tr>
                                 @endforeach

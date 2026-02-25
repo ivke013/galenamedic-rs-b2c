@@ -50,6 +50,16 @@ class StorefrontProductController extends Controller
             $product->setRelation('configurableChildren', $variants);
         }
 
+        if ($product->isGrouped()) {
+            $grouped = $product->groupedProducts()
+                ->where('products.enabled', true)
+                ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
+                ->with('media')
+                ->orderBy('product_grouped.position')
+                ->get();
+            $product->setRelation('groupedProductsList', $grouped);
+        }
+
         $relatedProducts = $product->relatedProducts()
             ->where('products.enabled', true)
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))

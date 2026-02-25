@@ -22,7 +22,7 @@
     var cfg = getConfig();
     var isEdit = !!cfg.isEdit;
     var routes = cfg.routes || {};
-    var selectedProducts = cfg.selectedProducts || { related: [], upsell: [], crosssell: [] };
+    var selectedProducts = cfg.selectedProducts || { related: [], upsell: [], crosssell: [], grouped: [] };
     var categoryIds = cfg.categoryIds || [];
     var productId = cfg.productId || null;
 
@@ -92,6 +92,7 @@
         updateProductList('related');
         updateProductList('upsell');
         updateProductList('crosssell');
+        updateProductList('grouped');
     }
 
     /* --- Next SKU: pre-fill on create form via AJAX --- */
@@ -1171,6 +1172,10 @@
             currentProductSelectionType = 'crosssell';
             openProductSelectionModal('Cross-Sell Products');
         });
+        document.getElementById('add-grouped-products-btn')?.addEventListener('click', function() {
+            currentProductSelectionType = 'grouped';
+            openProductSelectionModal('Grouped Products');
+        });
         var searchInput = document.getElementById('product-search-input');
         if (searchInput) {
             var searchTimeout;
@@ -1185,9 +1190,10 @@
                 return { id: parseInt(cb.value, 10), name: cb.dataset.name, sku: cb.dataset.sku };
             });
             if (currentProductSelectionType) {
-                selectedProducts[currentProductSelectionType] = selectedProducts[currentProductSelectionType].concat(
-                    selected.filter(function(p) { return !selectedProducts[currentProductSelectionType].find(function(sp) { return sp.id === p.id; }); })
-                );
+                var arr = selectedProducts[currentProductSelectionType] || [];
+                var toAdd = selected.filter(function(p) { return !arr.find(function(sp) { return sp.id === p.id; }); });
+                toAdd.forEach(function(p) { p.qty = p.qty || 1; });
+                selectedProducts[currentProductSelectionType] = arr.concat(toAdd);
                 updateProductList(currentProductSelectionType);
                 updateHiddenInputs();
             }
@@ -1219,10 +1225,26 @@
             .catch(function(e) { console.error('Error searching products:', e); });
     }
 
-    /** Render product list (related/upsell/crosssell). */
+    /** Render product list (related/upsell/crosssell/grouped). */
     function updateProductList(type) {
         var list = document.getElementById(type + '-products-list');
-        if (list) {
+        if (!list) return;
+        if (type === 'grouped') {
+            list.innerHTML = (selectedProducts.grouped || []).map(function(p) {
+                var qty = Math.max(1, parseInt(p.qty, 10) || 1);
+                return '<div class="d-flex justify-content-between align-items-center p-2 border mb-2"><span class="flex-grow-1">' + (p.name || '').replace(/</g, '&lt;') + ' (' + (p.sku || '') + ')</span>' +
+                    '<label class="ms-2 mb-0">Qty:</label><input type="number" class="form-control form-control-sm ms-1 grouped-qty-input" style="width:70px;" min="1" value="' + qty + '" data-product-id="' + p.id + '">' +
+                    '<button type="button" class="btn btn-sm btn-danger ms-2" onclick="ProductForm.removeProduct(\'grouped\', ' + p.id + ')">Remove</button></div>';
+            }).join('');
+            list.querySelectorAll('.grouped-qty-input').forEach(function(input) {
+                input.addEventListener('change', function() {
+                    var pid = parseInt(this.dataset.productId, 10);
+                    var q = Math.max(1, parseInt(this.value, 10) || 1);
+                    var item = (selectedProducts.grouped || []).find(function(x) { return x.id === pid; });
+                    if (item) { item.qty = q; updateHiddenInputs(); }
+                });
+            });
+        } else {
             list.innerHTML = (selectedProducts[type] || []).map(function(p) {
                 return '<div class="d-flex justify-content-between align-items-center p-2 border mb-2"><span>' + (p.name || '').replace(/</g, '&lt;') + ' (' + (p.sku || '') + ')</span><button type="button" class="btn btn-sm btn-danger" onclick="ProductForm.removeProduct(\'' + type + '\', ' + p.id + ')">Remove</button></div>';
             }).join('');
@@ -1241,9 +1263,11 @@
         var r = document.getElementById('related_product_ids');
         var u = document.getElementById('upsell_product_ids');
         var c = document.getElementById('crosssell_product_ids');
+        var g = document.getElementById('grouped_product_ids');
         if (r) r.value = JSON.stringify((selectedProducts.related || []).map(function(p) { return p.id; }));
         if (u) u.value = JSON.stringify((selectedProducts.upsell || []).map(function(p) { return p.id; }));
         if (c) c.value = JSON.stringify((selectedProducts.crosssell || []).map(function(p) { return p.id; }));
+        if (g) g.value = JSON.stringify((selectedProducts.grouped || []).map(function(p) { return { id: p.id, qty: Math.max(1, parseInt(p.qty, 10) || 1) }; }));
     }
 
     /* --- Category create modal (product form: add category from category dropdown) --- */

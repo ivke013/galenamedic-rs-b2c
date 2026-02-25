@@ -534,7 +534,11 @@ class ProductController extends Controller
                     $duplicate->relatedProducts()->sync($product->relatedProducts->pluck('id'));
                     $duplicate->upsellProducts()->sync($product->upsellProducts->pluck('id'));
                     $duplicate->crosssellProducts()->sync($product->crosssellProducts->pluck('id'));
-                    
+                    if ($product->isGrouped()) {
+                        $groupedSync = $product->groupedProducts->mapWithKeys(fn ($p) => [$p->id => ['position' => $p->pivot->position ?? 0, 'qty' => $p->pivot->qty ?? 1]])->toArray();
+                        $duplicate->groupedProducts()->sync($groupedSync);
+                    }
+
                     return response()->json([
                         'success' => true,
                         'message' => __('catalog::catalog.product_created'),
@@ -693,7 +697,11 @@ class ProductController extends Controller
                     $duplicate->relatedProducts()->sync($product->relatedProducts->pluck('id'));
                     $duplicate->upsellProducts()->sync($product->upsellProducts->pluck('id'));
                     $duplicate->crosssellProducts()->sync($product->crosssellProducts->pluck('id'));
-                    
+                    if ($product->isGrouped()) {
+                        $groupedSync = $product->groupedProducts->mapWithKeys(fn ($p) => [$p->id => ['position' => $p->pivot->position ?? 0, 'qty' => $p->pivot->qty ?? 1]])->toArray();
+                        $duplicate->groupedProducts()->sync($groupedSync);
+                    }
+
                     $json['redirect'] = route('catalog.products.edit', $duplicate);
                     return response()->json($json);
                 } elseif ($saveAction === 'save' || $saveAction === 'save_and_close') {
@@ -1614,7 +1622,12 @@ class ProductController extends Controller
         if (isset($data['crosssell_product_ids']) && is_string($data['crosssell_product_ids'])) {
             $data['crosssell_product_ids'] = json_decode($data['crosssell_product_ids'], true) ?? [];
         }
-        
+
+        // Handle grouped product IDs (array of {id, qty})
+        if (isset($data['grouped_product_ids']) && is_string($data['grouped_product_ids'])) {
+            $data['grouped_product_ids'] = json_decode($data['grouped_product_ids'], true) ?? [];
+        }
+
         // SKU: if empty, ProductService::create() will auto-assign PR-00001, PR-00002, ...
 
         // Normalize translatable fields to plain string (single language)

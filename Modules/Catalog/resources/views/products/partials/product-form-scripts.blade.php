@@ -21,6 +21,7 @@
         'related' => $isEdit && $product ? $product->relatedProducts->map(fn($p) => ['id' => $p->id, 'name' => $p->getName(), 'sku' => $p->sku])->toArray() : [],
         'upsell' => $isEdit && $product ? $product->upsellProducts->map(fn($p) => ['id' => $p->id, 'name' => $p->getName(), 'sku' => $p->sku])->toArray() : [],
         'crosssell' => $isEdit && $product ? $product->crosssellProducts->map(fn($p) => ['id' => $p->id, 'name' => $p->getName(), 'sku' => $p->sku])->toArray() : [],
+        'grouped' => $isEdit && $product && $product->isGrouped() ? $product->groupedProducts->map(fn($p) => ['id' => $p->id, 'name' => $p->getName(), 'sku' => $p->sku, 'qty' => (int)($p->pivot->qty ?? 1)])->toArray() : [],
     ],
     'categoryIds' => $isEdit && $product ? $product->categories->pluck('id')->toArray() : [],
     'routes' => [

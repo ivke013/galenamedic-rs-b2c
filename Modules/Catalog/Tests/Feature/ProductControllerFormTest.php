@@ -158,8 +158,8 @@ class ProductControllerFormTest extends TestCase
         $response->assertViewIs('catalog::products.form');
         $response->assertViewHas('type', 'configurable');
         $content = $response->getContent();
-        $this->assertStringContainsString('attributesSection', $content);
-        $this->assertStringContainsString('configurable-attributes', $content);
+        $this->assertStringContainsString('attributes-section', $content);
+        $this->assertStringContainsString('configurable-attributes-panel', $content);
     }
 
     public function test_unified_form_contains_expected_sections(): void
@@ -201,5 +201,103 @@ class ProductControllerFormTest extends TestCase
 
         $response = $this->get(route('catalog.products.edit', $product));
         $response->assertRedirect();
+    }
+
+    public function test_edit_grouped_shows_grouped_section(): void
+    {
+        $product = Product::create([
+            'sku' => 'TEST-GROUPED',
+            'name' => 'Test Grouped',
+            'type' => 'grouped',
+            'price' => 0,
+            'vat_rate' => 20,
+            'enabled' => true,
+            'stock_status' => 'in_stock',
+            'visibility' => 'catalog_search',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('catalog.products.edit', $product));
+
+        $response->assertOk();
+        $response->assertViewIs('catalog::products.form');
+        $response->assertViewHas('type', 'grouped');
+        $content = $response->getContent();
+        $this->assertStringContainsString('groupedSection', $content);
+        $this->assertStringContainsString('grouped_product_ids', $content);
+        $this->assertStringContainsString('add-grouped-products-btn', $content);
+    }
+
+    public function test_update_grouped_product_syncs_grouped_children(): void
+    {
+        $storeIds = \Modules\Store\App\Models\Store::where('is_active', true)->pluck('id')->toArray();
+        $categoryIds = \Modules\Catalog\App\Models\Category::limit(1)->pluck('id')->toArray();
+        if (empty($categoryIds) || empty($storeIds)) {
+            $this->markTestSkipped('Store or category required');
+        }
+
+        $child1 = Product::create([
+            'sku' => 'GROUP-CHILD-1',
+            'name' => 'Group Child 1',
+            'type' => 'simple',
+            'price' => 1000,
+            'vat_rate' => 20,
+            'enabled' => true,
+            'stock_status' => 'in_stock',
+            'visibility' => 'catalog_search',
+        ]);
+        $child1->stores()->sync($storeIds);
+        $child1->categories()->sync($categoryIds);
+
+        $child2 = Product::create([
+            'sku' => 'GROUP-CHILD-2',
+            'name' => 'Group Child 2',
+            'type' => 'simple',
+            'price' => 2000,
+            'vat_rate' => 20,
+            'enabled' => true,
+            'stock_status' => 'in_stock',
+            'visibility' => 'catalog_search',
+        ]);
+        $child2->stores()->sync($storeIds);
+        $child2->categories()->sync($categoryIds);
+
+        $grouped = Product::create([
+            'sku' => 'GROUPED-MAIN',
+            'name' => 'Grouped Main',
+            'type' => 'grouped',
+            'price' => 0,
+            'vat_rate' => 20,
+            'enabled' => true,
+            'stock_status' => 'in_stock',
+            'visibility' => 'catalog_search',
+        ]);
+        $grouped->stores()->sync($storeIds);
+        $grouped->categories()->sync($categoryIds);
+
+        $response = $this->actingAs($this->admin)
+            ->put(route('catalog.products.update', $grouped), [
+                '_token' => csrf_token(),
+                '_method' => 'PUT',
+                'name' => 'Grouped Main',
+                'sku' => 'GROUPED-MAIN',
+                'type' => 'grouped',
+                'enabled' => 1,
+                'category_ids' => json_encode($categoryIds),
+                'store_ids' => $storeIds,
+                'grouped_product_ids' => json_encode([
+                    ['id' => $child1->id, 'qty' => 2],
+                    ['id' => $child2->id, 'qty' => 1],
+                ]),
+            ]);
+
+        $response->assertRedirect();
+        $grouped->load('groupedProducts');
+        $this->assertCount(2, $grouped->groupedProducts);
+        $ordered = $grouped->groupedProducts->sortBy('pivot.position')->values();
+        $this->assertEquals($child1->id, $ordered[0]->id);
+        $this->assertEquals(2, $ordered[0]->pivot->qty);
+        $this->assertEquals($child2->id, $ordered[1]->id);
+        $this->assertEquals(1, $ordered[1]->pivot->qty);
     }
 }
