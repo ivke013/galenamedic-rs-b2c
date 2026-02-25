@@ -150,4 +150,34 @@ class ProductModelTest extends TestCase
         $product = $this->createProduct(['type' => 'simple']);
         $this->assertFalse($product->isGrouped());
     }
+
+    public function test_is_virtual_returns_true_for_virtual_type(): void
+    {
+        $product = $this->createProduct(['type' => Product::TYPE_VIRTUAL]);
+        $this->assertTrue($product->isVirtual());
+    }
+
+    public function test_is_virtual_returns_false_for_simple_type(): void
+    {
+        $product = $this->createProduct(['type' => 'simple']);
+        $this->assertFalse($product->isVirtual());
+    }
+
+    public function test_is_virtual_returns_false_for_configurable_type(): void
+    {
+        $product = $this->createProduct(['type' => Product::TYPE_CONFIGURABLE]);
+        $this->assertFalse($product->isVirtual());
+    }
+
+    public function test_get_available_types_includes_virtual(): void
+    {
+        $types = Product::getAvailableTypes();
+        $this->assertArrayHasKey(Product::TYPE_VIRTUAL, $types);
+        $this->assertSame('Virtual Product', $types[Product::TYPE_VIRTUAL]);
+    }
+
+    public function test_type_virtual_constant(): void
+    {
+        $this->assertSame('virtual', Product::TYPE_VIRTUAL);
+    }
 }

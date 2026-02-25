@@ -62,9 +62,10 @@ class CartService
      * @param int $price Price in smallest unit
      * @param int $vatRate VAT rate in percentage
      * @param int|null $productVariantId Product variant ID (for configurable)
+     * @param string|null $productType Product type (e.g. 'simple', 'virtual') for shipping logic
      * @return array Updated cart
      */
-    public function addItem(int $productId, int $quantity, int $price, int $vatRate = 0, ?int $productVariantId = null): array
+    public function addItem(int $productId, int $quantity, int $price, int $vatRate = 0, ?int $productVariantId = null, ?string $productType = null): array
     {
         $cart = $this->getCart();
 
@@ -73,13 +74,17 @@ class CartService
         if ($itemKey !== null) {
             $cart[$itemKey]['quantity'] += $quantity;
         } else {
-            $cart[] = [
+            $newItem = [
                 'product_id' => $productId,
                 'product_variant_id' => $productVariantId,
                 'quantity' => $quantity,
                 'price' => $price,
                 'vat_rate' => $vatRate,
             ];
+            if ($productType !== null && $productType !== '') {
+                $newItem['product_type'] = $productType;
+            }
+            $cart[] = $newItem;
         }
 
         $this->saveCart($cart);
@@ -215,6 +220,27 @@ class CartService
         }
 
         return $count;
+    }
+
+    /**
+     * Whether the cart contains only virtual products (no physical shipping needed).
+     * Items without product_type are treated as requiring shipping (backward compatibility).
+     *
+     * @return bool
+     */
+    public function cartHasOnlyVirtualItems(): bool
+    {
+        $cart = $this->getCart();
+        if (empty($cart)) {
+            return false;
+        }
+        foreach ($cart as $item) {
+            $type = $item['product_type'] ?? null;
+            if ($type !== 'virtual') {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

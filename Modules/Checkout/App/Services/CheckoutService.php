@@ -60,6 +60,7 @@ class CheckoutService
             'subtotal' => $this->cartService->getSubtotal(),
             'total_vat' => $this->cartService->getTotalVat(),
             'total' => $this->cartService->getTotal(),
+            'requires_shipping' => !$this->cartService->cartHasOnlyVirtualItems(),
         ];
     }
 

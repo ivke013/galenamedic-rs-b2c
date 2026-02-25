@@ -298,6 +298,8 @@ return [
     'add_items_below' => 'Add items to cart from the table below.',
     'grouped_select_items' => 'Select quantity and add to cart.',
     'virtual_product' => 'Virtual Product',
+    'virtual_badge' => 'Service / Virtual product – no delivery',
+    'what_you_get' => 'What you get',
     'bundle_product' => 'Bundle Product',
     'downloadable_product' => 'Downloadable Product',
     'price' => 'Price',

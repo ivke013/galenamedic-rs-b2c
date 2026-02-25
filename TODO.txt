@@ -2,9 +2,7 @@
     scraper da generise sku po referenci
 
     b2c
-2. 
+2. Customizable Options izbaciti iz Virtual product accordion
   
 
-   Implementirati Virtual product type: 
-   proizvod ima sve osnovne stvari kao i simple samo sto: 
-   Virtual = usluga / nematerijalno, znači: nema weight i unit of measuring. 
+   

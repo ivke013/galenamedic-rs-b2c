@@ -457,7 +457,7 @@ class ProductController extends Controller
         }
 
         $this->validateSpecialPrice($request);
-        $this->validateWeightWithUnit($request);
+        $this->validateWeightWithUnit($request, $type);
         $request->validate([
             'sku' => 'nullable|string|max:64|unique:products,sku',
         ], [], ['sku' => 'SKU']);
@@ -472,6 +472,12 @@ class ProductController extends Controller
             
             // Process form data
             $data = $this->processFormData($data);
+
+            if (($data['type'] ?? $type ?? '') === Product::TYPE_VIRTUAL) {
+                $data['weight'] = null;
+                $data['unit_of_measure_id'] = null;
+                $data['country_of_manufacture'] = null;
+            }
 
             $categoryIds = $data['category_ids'] ?? [];
             if (!is_array($categoryIds) || count($categoryIds) < 1) {
@@ -623,7 +629,7 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         $this->validateSpecialPrice($request);
-        $this->validateWeightWithUnit($request);
+        $this->validateWeightWithUnit($request, $product->type ?? 'simple');
         $request->validate([
             'sku' => 'required|string|max:64|unique:products,sku,' . $product->id,
         ], [], ['sku' => 'SKU']);
@@ -648,6 +654,12 @@ class ProductController extends Controller
             
             $productVideos = $data['product_videos'] ?? [];
             unset($data['product_videos']);
+
+            if (($product->type ?? '') === Product::TYPE_VIRTUAL) {
+                $data['weight'] = null;
+                $data['unit_of_measure_id'] = null;
+                $data['country_of_manufacture'] = null;
+            }
             
             $createRedirect = $request->boolean('create_redirect', true);
             $data['create_redirect'] = $createRedirect;
@@ -1572,10 +1584,13 @@ class ProductController extends Controller
     }
 
     /**
-     * Validate that unit is selected when weight is entered
+     * Validate that unit is selected when weight is entered (skipped for virtual products)
      */
-    protected function validateWeightWithUnit(Request $request): void
+    protected function validateWeightWithUnit(Request $request, string $type = 'simple'): void
     {
+        if ($type === Product::TYPE_VIRTUAL) {
+            return;
+        }
         $request->validate([
             'unit_of_measure_id' => [
                 'nullable',

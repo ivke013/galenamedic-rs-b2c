@@ -298,6 +298,8 @@ return [
     'add_items_below' => 'Dodajte proizvode u korpu iz tabele ispod.',
     'grouped_select_items' => 'Unesite količinu i dodajte u korpu.',
     'virtual_product' => 'Virtuelni proizvod',
+    'virtual_badge' => 'Usluga / Virtualni proizvod – bez isporuke',
+    'what_you_get' => 'Šta dobijate',
     'bundle_product' => 'Paket proizvoda',
     'downloadable_product' => 'Preuzimanje proizvoda',
     'price' => 'Cena',

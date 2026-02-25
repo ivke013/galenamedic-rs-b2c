@@ -32,6 +32,9 @@
         <testsuite name="Catalog">
             <directory>Modules/Catalog/Tests</directory>
         </testsuite>
+        <testsuite name="Cart">
+            <directory>Modules/Cart/Tests</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

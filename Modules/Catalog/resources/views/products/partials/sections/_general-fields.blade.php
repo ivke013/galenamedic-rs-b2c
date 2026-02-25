@@ -91,7 +91,7 @@
     </div>
     @endif
 
-    @if(in_array($type, ['simple', 'configurable', 'virtual', 'bundle', 'downloadable'], true))
+    @if(in_array($type, ['simple', 'configurable', 'bundle', 'downloadable'], true))
     <div class="row">
         <div class="col-12">
             <div class="form-group row">
@@ -176,6 +176,7 @@
         </div>
     </div>
 
+    @if($type !== 'virtual')
     <div class="row">
         <div class="col-12">
             <div class="form-group row">
@@ -212,4 +213,5 @@
             </div>
         </div>
     </div>
+    @endif
 </fieldset>

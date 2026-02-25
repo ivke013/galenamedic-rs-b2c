@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Modules\Cart\App\Services\CartService;
 use App\Services\Core\MoneyService;
+use Modules\Catalog\App\Models\Product;
 
 /**
  * CartController - Cart operations
@@ -73,12 +74,23 @@ class CartController extends Controller
 
         $priceInSmallestUnit = $this->moneyService->toSmallestUnit((float) $request->price);
 
+        $productType = null;
+        $product = Product::find((int) $request->product_id);
+        if ($product) {
+            if ($request->product_variant_id) {
+                $productType = 'simple';
+            } else {
+                $productType = $product->type ?? 'simple';
+            }
+        }
+
         $this->cartService->addItem(
             (int) $request->product_id,
             $request->quantity,
             $priceInSmallestUnit,
             $request->vat_rate ?? 0,
-            $request->product_variant_id ? (int) $request->product_variant_id : null
+            $request->product_variant_id ? (int) $request->product_variant_id : null,
+            $productType
         );
 
         return redirect()->back()->with('success', 'Item added to cart');

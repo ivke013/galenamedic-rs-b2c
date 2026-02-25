@@ -495,6 +495,7 @@
                                 @if($product->getImageUrl())
                                     @php $hasDiscount = $product->special_price && $product->special_price < $product->price; @endphp
                                     @if($hasDiscount)<span class="cat-sale-badge">{{ __('catalog::catalog.sale', [], 'Sale') }}</span>@endif
+                                    @if($product->isVirtual())<span class="cat-sale-badge" style="background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); top: auto; bottom: 0.75rem;">{{ __('catalog::catalog.virtual_product', [], 'Virtual') }}</span>@endif
                                     @if($product->brand && $product->brand->getFirstMediaUrl('logo'))
                                         <div class="cat-brand-badge" title="{{ $product->brand->getName() }}">
                                             <img src="{{ $product->brand->getFirstMediaUrl('logo') }}" alt="{{ $product->brand->getName() }}">
@@ -558,6 +559,7 @@
                                         @if($product->getImageUrl())
                                             @php $hasDiscount = $product->special_price && $product->special_price < $product->price; @endphp
                                             @if($hasDiscount)<span class="cat-sale-badge">{{ __('catalog::catalog.sale', [], 'Sale') }}</span>@endif
+                                            @if($product->isVirtual())<span class="cat-sale-badge" style="background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%); top: auto; bottom: 0.75rem;">{{ __('catalog::catalog.virtual_product', [], 'Virtual') }}</span>@endif
                                             @if($product->brand && $product->brand->getFirstMediaUrl('logo'))
                                                 <div class="cat-brand-badge" title="{{ $product->brand->getName() }}">
                                                     <img src="{{ $product->brand->getFirstMediaUrl('logo') }}" alt="{{ $product->brand->getName() }}">
