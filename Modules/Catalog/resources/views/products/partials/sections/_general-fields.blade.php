@@ -108,6 +108,21 @@
     </div>
     @endif
 
+    <div class="row">
+        <div class="col-12">
+            <div class="form-group row">
+                <label for="availability" class="col-3">Availability</label>
+                <div class="col-2">
+                    <select class="form-control" id="availability" name="availability">
+                        <option value="available" {{ old('availability', $product?->availability ?? 'available') === 'available' ? 'selected' : '' }}>Available</option>
+                        <option value="on_request" {{ old('availability', $product?->availability ?? '') === 'on_request' ? 'selected' : '' }}>On request</option>
+                        <option value="unavailable" {{ old('availability', $product?->availability ?? '') === 'unavailable' ? 'selected' : '' }}>Out of stock</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @if(!in_array($type, ['virtual', 'bundle', 'downloadable'], true))
     <div class="row">
         <div class="col-12">

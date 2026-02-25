@@ -43,6 +43,11 @@ class Product extends Model implements HasMedia
     const TYPE_BUNDLE = 'bundle';
     const TYPE_DOWNLOADABLE = 'downloadable';
 
+    /** Availability: in stock / on request / out of stock */
+    const AVAILABILITY_AVAILABLE = 'available';
+    const AVAILABILITY_ON_REQUEST = 'on_request';
+    const AVAILABILITY_UNAVAILABLE = 'unavailable';
+
     /**
      * The attributes that are mass assignable.
      * 
@@ -82,6 +87,7 @@ class Product extends Model implements HasMedia
         'download_limit',
         'download_expires_in_days',
         'download_requires_login',
+        'availability',
     ];
 
     /**

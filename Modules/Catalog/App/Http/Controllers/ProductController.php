@@ -17,6 +17,7 @@ use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Supplier;
 use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\AttributeValue;
+use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Catalog\App\Services\ProductService;
 use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
@@ -153,12 +154,89 @@ class ProductController extends Controller
             $query->where('visibility', $visibility);
         }
 
+        // Availability filter
+        $availability = $request->input('availability', '');
+        if (in_array($availability, [Product::AVAILABILITY_AVAILABLE, Product::AVAILABILITY_ON_REQUEST, Product::AVAILABILITY_UNAVAILABLE], true)) {
+            $query->where('availability', $availability);
+        }
+
+        // SEO status filter (meta only; duplicate_slug/missing_slug would need subquery)
+        $seoStatus = $request->input('seo_status', '');
+        if ($seoStatus === 'missing_title') {
+            $query->where(function ($q) {
+                $q->whereNull('meta_title')->orWhereRaw("TRIM(COALESCE(meta_title, '')) = ''");
+            });
+        } elseif ($seoStatus === 'missing_description') {
+            $query->where(function ($q) {
+                $q->whereNull('meta_description')->orWhereRaw("TRIM(COALESCE(meta_description, '')) = ''");
+            });
+        } elseif ($seoStatus === 'ok') {
+            $query->whereNotNull('meta_title')->whereRaw("TRIM(COALESCE(meta_title, '')) != ''")
+                ->whereNotNull('meta_description')->whereRaw("TRIM(COALESCE(meta_description, '')) != ''");
+        }
+
         // Sort
         $sortBy = $request->input('sort_by', 'id');
         $sortDir = $request->input('sort_dir', 'desc');
         $query->orderBy($sortBy, $sortDir);
 
         return $query;
+    }
+
+    /**
+     * Compute SEO status and issues for a collection of products (batch, no N+1).
+     * Sets on each product: seo_status (ok|missing_title|missing_description|duplicate_slug|missing_slug), issues (array of no_image|price_zero|no_category).
+     */
+    protected function appendSeoStatusAndIssues($products): void
+    {
+        $ids = $products->pluck('id')->toArray();
+        if (empty($ids)) {
+            return;
+        }
+
+        $rewrites = UrlRewrite::where('entity_type', UrlRewrite::ENTITY_PRODUCT)
+            ->whereIn('entity_id', $ids)
+            ->where('redirect_type', UrlRewrite::REDIRECT_NONE)
+            ->get(['entity_id', 'store_id', 'request_path']);
+
+        $productPaths = $rewrites->groupBy('entity_id')->map(fn ($rows) => $rows->keyBy(fn ($r) => $r->store_id . '#' . $r->request_path));
+        $duplicatePaths = $rewrites->groupBy(fn ($r) => $r->store_id . '#' . $r->request_path)
+            ->filter(fn ($rows) => $rows->pluck('entity_id')->unique()->count() > 1)
+            ->keys()->flip()->toArray();
+
+        foreach ($products as $product) {
+            $metaTitle = trim((string) ($product->meta_title ?? ''));
+            $metaDesc = trim((string) ($product->meta_description ?? ''));
+            $paths = $productPaths->get($product->id, collect());
+            $hasSlug = $paths->isNotEmpty() && $paths->first()->request_path !== '';
+            $isDuplicate = $paths->contains(fn ($_, $key) => isset($duplicatePaths[$key]));
+
+            if ($metaTitle === '') {
+                $product->seo_status = 'missing_title';
+            } elseif ($metaDesc === '') {
+                $product->seo_status = 'missing_description';
+            } elseif ($isDuplicate) {
+                $product->seo_status = 'duplicate_slug';
+            } elseif (!$hasSlug) {
+                $product->seo_status = 'missing_slug';
+            } else {
+                $product->seo_status = 'ok';
+            }
+
+            $issues = [];
+            $primaryImage = $product->getMedia('images')->where('custom_properties.is_primary', true)->first()
+                ?? $product->getMedia('images')->first();
+            if (!$primaryImage) {
+                $issues[] = 'no_image';
+            }
+            if (isset($product->price) && (float) $product->price <= 0) {
+                $issues[] = 'price_zero';
+            }
+            if ($product->categories->isEmpty()) {
+                $issues[] = 'no_category';
+            }
+            $product->issues = $issues;
+        }
     }
 
     /**
@@ -175,6 +253,8 @@ class ProductController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
+        $this->appendSeoStatusAndIssues($products);
+
         $brands = Brand::query()
             ->when(
                 \Illuminate\Support\Facades\Schema::hasColumn((new Brand)->getTable(), 'status'),
@@ -188,22 +268,25 @@ class ProductController extends Controller
         $stores = Store::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
 
-        // Define all available columns for the products grid
+        // Define all available columns for the products grid (order: checkbox, thumbnail, name, type, sku, brand, categories, availability, price, seo_status, visibility, enabled, source, websites, action)
         $availableColumns = [
-            ['key' => 'id', 'label' => 'ID', 'visible' => true],
             ['key' => 'thumbnail', 'label' => 'Thumbnail', 'visible' => true],
             ['key' => 'name', 'label' => 'Name', 'visible' => true],
             ['key' => 'type', 'label' => 'Type', 'visible' => true],
             ['key' => 'sku', 'label' => 'SKU', 'visible' => true],
             ['key' => 'brand', 'label' => 'Brand', 'visible' => true],
             ['key' => 'categories', 'label' => 'Categories', 'visible' => true],
+            ['key' => 'availability', 'label' => 'Availability', 'visible' => true],
             ['key' => 'price', 'label' => 'Price', 'visible' => true],
-            ['key' => 'quantity', 'label' => 'Quantity', 'visible' => true],
+            ['key' => 'seo_status', 'label' => 'SEO Status', 'visible' => true],
+            ['key' => 'issues', 'label' => 'Issues', 'visible' => true],
             ['key' => 'visibility', 'label' => 'Visibility', 'visible' => true],
             ['key' => 'status', 'label' => 'Enabled', 'visible' => true],
             ['key' => 'source', 'label' => 'Source', 'visible' => true],
             ['key' => 'websites', 'label' => 'Websites', 'visible' => true],
             ['key' => 'action', 'label' => 'Action', 'visible' => true],
+            ['key' => 'id', 'label' => 'ID', 'visible' => false],
+            ['key' => 'quantity', 'label' => 'Quantity', 'visible' => false],
             ['key' => 'short_description', 'label' => 'Short Description', 'visible' => false],
             ['key' => 'special_price', 'label' => 'Special Price', 'visible' => false],
             ['key' => 'special_price_from_date', 'label' => 'Special Price From Date', 'visible' => false],
@@ -256,6 +339,8 @@ class ProductController extends Controller
                 'source' => $request->input('source', ''),
                 'supplier_id' => $request->input('supplier_id', ''),
                 'visibility' => $request->input('visibility', ''),
+                'availability' => $request->input('availability', ''),
+                'seo_status' => $request->input('seo_status', ''),
                 'sort_by' => $request->input('sort_by', 'id'),
                 'sort_dir' => $request->input('sort_dir', 'desc'),
                 'per_page' => $perPage,

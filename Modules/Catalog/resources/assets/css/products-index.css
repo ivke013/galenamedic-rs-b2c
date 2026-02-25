@@ -678,3 +678,18 @@ button.btn-secondary:hover {
     box-sizing: border-box !important;
 }
 #advanced-filters-form .admin__form-field { min-width: 0; }
+
+/* --- Grid badges (SEO status, availability) --- */
+.admin__data-grid-table .badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+.admin__data-grid-table .badge.bg-success { background: #198754; color: #fff; }
+.admin__data-grid-table .badge.bg-warning { background: #ffc107; color: #212529; }
+.admin__data-grid-table .badge.bg-danger { background: #dc3545; color: #fff; }
+.admin__data-grid-table .badge.bg-info { background: #0dcaf0; color: #000; }
+.admin__data-grid-table .badge.bg-secondary { background: #6c757d; color: #fff; }
+.product-name-clamp { line-height: 1.3; }

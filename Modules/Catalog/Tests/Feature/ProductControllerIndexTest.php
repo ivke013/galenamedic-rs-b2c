@@ -46,6 +46,7 @@ class ProductControllerIndexTest extends TestCase
             'vat_rate' => 20,
             'enabled' => true,
             'stock_status' => 'in_stock',
+            'availability' => Product::AVAILABILITY_AVAILABLE,
             'visibility' => 'catalog_search',
         ];
 
@@ -107,6 +108,34 @@ class ProductControllerIndexTest extends TestCase
         $this->assertArrayHasKey('sort_by', $filters);
         $this->assertArrayHasKey('sort_dir', $filters);
         $this->assertArrayHasKey('per_page', $filters);
+        $this->assertArrayHasKey('availability', $filters);
+        $this->assertArrayHasKey('seo_status', $filters);
+    }
+
+    public function test_index_filter_by_availability(): void
+    {
+        $this->createProduct(['name' => 'Available Product', 'availability' => Product::AVAILABILITY_AVAILABLE]);
+        $this->createProduct(['name' => 'On Request Product', 'availability' => Product::AVAILABILITY_ON_REQUEST]);
+        $this->createProduct(['name' => 'Out Of Stock Product', 'availability' => Product::AVAILABILITY_UNAVAILABLE]);
+
+        $response = $this->actingAs($this->admin)->get(route('catalog.products.index', ['availability' => Product::AVAILABILITY_ON_REQUEST]));
+
+        $response->assertOk();
+        $response->assertSee('On Request Product', false);
+        $response->assertDontSee('Available Product', false);
+        $response->assertDontSee('Out Of Stock Product', false);
+    }
+
+    public function test_index_grid_shows_availability_and_seo_status_columns(): void
+    {
+        $this->createProduct(['name' => 'Any Product']);
+
+        $response = $this->actingAs($this->admin)->get(route('catalog.products.index'));
+
+        $response->assertOk();
+        $response->assertSee('Availability', false);
+        $response->assertSee('SEO Status', false);
+        $response->assertSee('Issues', false);
     }
 
     public function test_index_filter_by_search_name(): void
