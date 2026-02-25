@@ -1,0 +1,4 @@
+{"sessionId":"2e2d14","location":"ProductController::getVariants","message":"API first variant attributes","data":{"variantId":714,"attributes":{"Nijansa":"015-040"},"keys":["Nijansa"]},"timestamp":1771987950473,"hypothesisId":"H2"}
+{"sessionId":"2e2d14","location":"ProductController::getVariants","message":"API first variant attributes","data":{"variantId":714,"attributes":[],"keys":[]},"timestamp":1771987964741,"hypothesisId":"H2"}
+{"sessionId":"2e2d14","location":"ProductController::getVariants","message":"API first variant attributes","data":{"variantId":714,"attributes":[],"keys":[]},"timestamp":1771988164911,"hypothesisId":"H2"}
+{"sessionId":"2e2d14","location":"ProductController::getVariants","message":"API first variant attributes","data":{"variantId":714,"attributes":[],"keys":[]},"timestamp":1771988174535,"hypothesisId":"H2"}

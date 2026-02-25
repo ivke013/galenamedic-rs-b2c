@@ -1395,11 +1395,14 @@ class ProductController extends Controller
                     'unit_of_measure_id' => $unitOfMeasureId ?: null,
                 ]);
 
-                $variant->attributes()->detach();
-                foreach ($attributes as $attrName => $attrValue) {
-                    $attr = $configurableAttrs->first(fn ($a) => $a->getName() === $attrName);
-                    if ($attr) {
-                        $variant->attributes()->attach($attr->id, ['value' => $attrValue]);
+                // Only sync attributes when request sends a non-empty set; otherwise preserve existing (fixes lost header title after inline save)
+                if (!empty($attributes) && is_array($attributes)) {
+                    $variant->attributes()->detach();
+                    foreach ($attributes as $attrName => $attrValue) {
+                        $attr = $configurableAttrs->first(fn ($a) => $a->getName() === $attrName);
+                        if ($attr) {
+                            $variant->attributes()->attach($attr->id, ['value' => $attrValue]);
+                        }
                     }
                 }
                 if ($mediaId) {
