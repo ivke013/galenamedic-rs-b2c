@@ -465,9 +465,15 @@
                     </div>
                 </form>
 
-                @if($product->getShortDescription())
-                    <div class="prose-product prose prose-sm max-w-none text-gray-600 text-sm leading-relaxed">{!! $product->getShortDescription() !!}</div>
-                @endif
+                <div id="product-short-description-wrap" class="{{ !$product->getShortDescription() ? 'hidden' : '' }}" data-parent-short-description="{{ $product->getShortDescription() ? base64_encode($product->getShortDescription()) : '' }}">
+                    <div id="product-short-description" class="prose-product prose prose-sm max-w-none text-gray-600 text-sm leading-relaxed">{!! $product->getShortDescription() ?? '' !!}</div>
+                </div>
+                @php
+                    $unitSymbol = $product->unitOfMeasure?->symbol ?? 'kg';
+                @endphp
+                <div id="product-weight-wrap" class="text-sm text-gray-500 mt-2 {{ ($product->weight ?? null) === null ? 'hidden' : '' }}" data-parent-weight="{{ $product->weight ?? '' }}" data-weight-unit="{{ $unitSymbol }}">
+                    {{ __('catalog::catalog.weight', [], 'Weight') }}: <span id="product-weight-value">{{ $product->weight !== null ? number_format((float) $product->weight, 2) : '' }}</span> <span id="product-weight-unit">{{ $unitSymbol }}</span>
+                </div>
             </div>
         </div>
 
@@ -498,6 +504,8 @@
                                         $attrsMap = $variant->attributes->keyBy('id');
                                         $vPrice = $variant->special_price && $variant->special_price < $variant->price ? $variant->special_price : $variant->price;
                                         $vImage = method_exists($variant, 'getImageUrl') ? $variant->getImageUrl() : null;
+                                        $vWeight = $variant->weight ?? null;
+                                        $vShortDesc = method_exists($variant, 'getShortDescription') ? $variant->getShortDescription() : ($variant->short_description ?? null);
                                         $attrValues = [];
                                         foreach ($variantAttrs as $attr) {
                                             $attrName = $attr->getName() ?? 'attr_' . $attr->id;
@@ -505,7 +513,7 @@
                                             $attrValues[$attrName] = $av ? trim($av->pivot->value ?? '') : '-';
                                         }
                                     @endphp
-                                    <tr class="variant-row" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}" data-variant-sku="{{ $variant->sku }}" data-variant-image="{{ $vImage ?? '' }}" data-variant-attrs="{{ json_encode($attrValues) }}">
+                                    <tr class="variant-row" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}" data-variant-sku="{{ $variant->sku }}" data-variant-image="{{ $vImage ?? '' }}" data-variant-weight="{{ $vWeight !== null ? (float) $vWeight : '' }}" data-variant-short-description="{{ $vShortDesc ? base64_encode($vShortDesc) : '' }}" data-variant-attrs="{{ json_encode($attrValues) }}">
                                         <td class="px-6 py-4">
                                             @if($vImage)
                                                 <img src="{{ $vImage }}" alt="" class="w-14 h-14 object-cover rounded-lg">
@@ -658,7 +666,11 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
     }
 
     const formProductVariantId = document.getElementById('form-product-variant-id');
-    function selectVariant(variantId, price, sku, variantImage) {
+    const shortDescWrap = document.getElementById('product-short-description-wrap');
+    const shortDescEl = document.getElementById('product-short-description');
+    const weightWrap = document.getElementById('product-weight-wrap');
+    const weightValueEl = document.getElementById('product-weight-value');
+    function selectVariant(variantId, price, sku, variantImage, variantWeight, variantShortDesc) {
         if (formProductVariantId) formProductVariantId.value = variantId;
         if (formPrice) formPrice.value = price;
         const mainImg = document.getElementById('product-main-image');
@@ -666,6 +678,31 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         if (priceSpan) priceSpan.textContent = parseFloat(price).toFixed(2) + ' ' + (priceSpan.textContent.split(' ').pop() || '');
         if (addBtn) { addBtn.disabled = false; const txt = document.getElementById('add-to-cart-btn-text'); if (txt) txt.textContent = addBtn.dataset.addText || 'Add to cart'; }
         if (skuEl) { skuEl.style.display = sku ? 'block' : 'none'; skuEl.textContent = (skuEl.dataset.label || 'SKU') + ': ' + (sku || ''); }
+        if (shortDescWrap && shortDescEl) {
+            var content = '';
+            if (variantShortDesc) {
+                try { content = atob(variantShortDesc); } catch (e) { content = variantShortDesc; }
+            } else if (shortDescWrap.dataset.parentShortDescription) {
+                try { content = atob(shortDescWrap.dataset.parentShortDescription); } catch (e) { content = shortDescWrap.dataset.parentShortDescription || ''; }
+            }
+            shortDescEl.innerHTML = content || '';
+            shortDescWrap.classList.toggle('hidden', !content || content.trim() === '');
+        }
+        if (weightWrap && weightValueEl) {
+            var w = variantWeight !== undefined && variantWeight !== '' && variantWeight !== null ? parseFloat(variantWeight) : (weightWrap.dataset.parentWeight ? parseFloat(weightWrap.dataset.parentWeight) : null);
+            if (w !== null && !isNaN(w)) {
+                weightValueEl.textContent = w.toFixed(2);
+                weightWrap.classList.remove('hidden');
+            } else {
+                var parentW = weightWrap.dataset.parentWeight ? parseFloat(weightWrap.dataset.parentWeight) : null;
+                if (parentW !== null && !isNaN(parentW)) {
+                    weightValueEl.textContent = parentW.toFixed(2);
+                    weightWrap.classList.remove('hidden');
+                } else {
+                    weightWrap.classList.add('hidden');
+                }
+            }
+        }
         variantRows.forEach(r => r.classList.remove('bg-teal-50'));
         const matched = document.querySelector('[data-variant-id="' + variantId + '"]');
         if (matched) matched.classList.add('bg-teal-50');
@@ -679,6 +716,23 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         if (priceSpan && formPrice.dataset.originalPrice) priceSpan.textContent = parseFloat(formPrice.dataset.originalPrice).toFixed(2) + ' ' + (priceSpan.textContent.split(' ').pop() || '');
         if (addBtn && variantRows.length) { addBtn.disabled = true; const txt = document.getElementById('add-to-cart-btn-text'); if (txt) txt.textContent = addBtn.dataset.selectText || 'Select options'; }
         if (skuEl) skuEl.style.display = 'none';
+        if (shortDescWrap && shortDescEl) {
+            var content = '';
+            if (shortDescWrap.dataset.parentShortDescription) {
+                try { content = atob(shortDescWrap.dataset.parentShortDescription); } catch (e) { content = shortDescWrap.dataset.parentShortDescription || ''; }
+            }
+            shortDescEl.innerHTML = content || '';
+            shortDescWrap.classList.toggle('hidden', !content || content.trim() === '');
+        }
+        if (weightWrap && weightValueEl) {
+            var parentW = weightWrap.dataset.parentWeight ? parseFloat(weightWrap.dataset.parentWeight) : null;
+            if (parentW !== null && !isNaN(parentW)) {
+                weightValueEl.textContent = parentW.toFixed(2);
+                weightWrap.classList.remove('hidden');
+            } else {
+                weightWrap.classList.add('hidden');
+            }
+        }
         variantRows.forEach(r => r.classList.remove('bg-teal-50'));
     }
 
@@ -689,7 +743,7 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
 
     selects.forEach(s => s.addEventListener('change', function() {
         const row = findMatchingVariant();
-        if (row) { selectVariant(row.dataset.variantId, row.dataset.variantPrice, row.dataset.variantSku, row.dataset.variantImage || ''); selects.forEach(sel => { sel.value = JSON.parse(row.dataset.variantAttrs || '{}')[sel.dataset.attrName] || ''; }); }
+        if (row) { selectVariant(row.dataset.variantId, row.dataset.variantPrice, row.dataset.variantSku, row.dataset.variantImage || '', row.dataset.variantWeight, row.dataset.variantShortDescription); selects.forEach(sel => { sel.value = JSON.parse(row.dataset.variantAttrs || '{}')[sel.dataset.attrName] || ''; }); }
         else { const anyEmpty = Array.from(selects).some(sel => !sel.value.trim()); if (anyEmpty) clearVariant(); }
     }));
 
@@ -699,7 +753,9 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         const price = row ? row.dataset.variantPrice : this.dataset.variantPrice;
         const sku = row ? row.dataset.variantSku : '';
         const variantImage = row ? (row.dataset.variantImage || '') : '';
-        selectVariant(variantId, price, sku, variantImage);
+        const variantWeight = row ? (row.dataset.variantWeight || '') : '';
+        const variantShortDesc = row ? (row.dataset.variantShortDescription || '') : '';
+        selectVariant(variantId, price, sku, variantImage, variantWeight, variantShortDesc);
         const attrs = row ? JSON.parse(row.dataset.variantAttrs || '{}') : {};
         selects.forEach(sel => { sel.value = attrs[sel.dataset.attrName] || ''; });
     }));

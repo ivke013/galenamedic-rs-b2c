@@ -1,5 +1,6 @@
 @php
     $product = $product ?? null;
+    $unitsOfMeasure = $unitsOfMeasure ?? collect();
     $i18n = [
         'selectAndSaveFirst' => __('catalog::catalog.select_and_save_attributes_first'),
         'errorCreatingAttribute' => __('catalog::catalog.error_creating_attribute'),
@@ -19,6 +20,8 @@
         'errorDeletingVariant' => __('catalog::catalog.error_deleting_variant'),
         'errorSavingVariant' => __('catalog::catalog.error_saving_variant'),
         'selectImage' => __('catalog::catalog.select_image'),
+        'uploadImage' => __('catalog::catalog.upload_image', [], 'Upload'),
+        'uploadError' => __('media::media.upload_error'),
         'variantImage' => __('catalog::catalog.variant_image'),
         'saveVariant' => __('catalog::catalog.save_variant'),
         'active' => __('catalog::catalog.active'),
@@ -35,11 +38,18 @@
         'bulkUpdateSuccess' => __('catalog::catalog.bulk_update_success', [], ':count variant(s) updated'),
         'bulkUpdateError' => __('catalog::catalog.bulk_update_error', [], 'Error updating variants'),
         'loadingVariantsTimeout' => __('catalog::catalog.loading_variants_timeout', [], 'Loading variants timed out. Please try again.'),
+        'short_description' => __('catalog::catalog.short_description'),
+        'short_description_optional' => __('catalog::catalog.short_description_optional'),
+        'weight' => __('catalog::catalog.weight'),
+        'unit_of_measure' => __('catalog::catalog.unit_of_measure'),
+        'select_value' => __('catalog::catalog.select_value'),
     ];
 @endphp
 @if($product && $product->id)
 <script>
 window.CATALOG_ATTRIBUTES_I18N = @json($i18n);
+window.CATALOG_VARIANT_UPLOAD_URL = @json(route('media.upload'));
+window.CATALOG_VARIANT_UNITS = @json($unitsOfMeasure->map(fn($u) => ['id' => $u->id, 'name' => $u->name, 'symbol' => $u->symbol])->values());
 document.addEventListener('DOMContentLoaded', function() {
     var productId = {{ $product->id }};
     var selectedAttributes = [];
@@ -575,11 +585,18 @@ document.addEventListener('DOMContentLoaded', function() {
         var imgUrl = v.image_thumb_url || v.image_url || '';
         var imgContent = imgUrl ? '<img src="' + imgUrl + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">' : '<div style="width:100%;height:100%;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#999;">—</div>';
         var priceVal = v.price != null ? parseFloat(v.price).toFixed(2) : '0.00';
+        var weightVal = v.weight != null ? parseFloat(v.weight).toFixed(2) : '';
+        var shortDescVal = (v.short_description || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        var units = window.CATALOG_VARIANT_UNITS || [];
+        var selectValTxt = window.CATALOG_ATTRIBUTES_I18N.select_value || window.CATALOG_ATTRIBUTES_I18N.select_attribute || '— Select —';
+        var unitOpts = '<option value="">' + selectValTxt + '</option>' + units.map(function(u) {
+            var sel = v.unit_of_measure_id && String(u.id) === String(v.unit_of_measure_id) ? ' selected' : '';
+            return '<option value="' + u.id + '"' + sel + '>' + (u.symbol || u.name) + (u.name && u.symbol ? ' (' + u.name + ')' : '') + '</option>';
+        }).join('');
         var activeTxt = window.CATALOG_ATTRIBUTES_I18N.active || 'Active';
         var inactiveTxt = window.CATALOG_ATTRIBUTES_I18N.inactive || 'Inactive';
         var draftTxt = window.CATALOG_ATTRIBUTES_I18N.draft || 'Draft';
         var saveVariantTxt = window.CATALOG_ATTRIBUTES_I18N.saveVariant || 'Save Variant';
-        var selectImg = window.CATALOG_ATTRIBUTES_I18N.selectImage || 'Select Image';
 
         var attrsHtml = '';
         var attrsToShow = getVariationAttributes();
@@ -608,14 +625,20 @@ document.addEventListener('DOMContentLoaded', function() {
             '<div class="row g-3">' +
             '<div class="col-md-2"><label class="form-label">' + (window.CATALOG_ATTRIBUTES_I18N.variantImage || 'Image') + '</label>' +
             '<div class="variant-image-preview border rounded d-flex align-items-center justify-content-center bg-white overflow-hidden" data-variant-id="' + v.id + '" style="width:80px;height:80px;">' + imgContent + '</div>' +
-            '<button type="button" class="btn btn-sm btn-outline-primary mt-1 variant-select-image-btn" data-variant-id="' + v.id + '">' + selectImg + '</button>' +
+            '<input type="file" class="d-none variant-image-input" data-variant-id="' + v.id + '" accept="image/*">' +
+            '<button type="button" class="btn btn-sm btn-outline-primary mt-1 variant-upload-image-btn" data-variant-id="' + v.id + '">' + (window.CATALOG_ATTRIBUTES_I18N.uploadImage || 'Upload') + '</button>' +
             '<input type="hidden" class="variant-media-id" data-variant-id="' + v.id + '" value="">' +
             '</div>' +
             '<div class="col-md-10">' +
             '<div class="row g-2">' +
-            '<div class="col-md-4"><label class="form-label">SKU *</label><input type="text" class="form-control form-control-sm variant-sku" data-variant-id="' + v.id + '" value="' + (v.sku || '') + '"></div>' +
+            '<div class="col-md-4"><label class="form-label">SKU *</label><input type="text" class="form-control form-control-sm variant-sku" data-variant-id="' + v.id + '" value="' + (v.sku || '').replace(/"/g, '&quot;') + '"></div>' +
             '<div class="col-md-4"><label class="form-label">' + (window.CATALOG_ATTRIBUTES_I18N.price || 'Price') + ' *</label><input type="number" class="form-control form-control-sm variant-price" data-variant-id="' + v.id + '" step="0.01" value="' + priceVal + '"></div>' +
             '<div class="col-md-4"><label class="form-label">' + (window.CATALOG_ATTRIBUTES_I18N.status || 'Status') + '</label><select class="form-select form-select-sm variant-status" data-variant-id="' + v.id + '"><option value="active"' + (v.status === 'active' ? ' selected' : '') + '>' + activeTxt + '</option><option value="inactive"' + (v.status === 'inactive' ? ' selected' : '') + '>' + inactiveTxt + '</option><option value="draft"' + (v.status === 'draft' ? ' selected' : '') + '>' + draftTxt + '</option></select></div>' +
+            '</div>' +
+            '<div class="row g-2 mt-2">' +
+            '<div class="col-12"><label class="form-label">' + (window.CATALOG_ATTRIBUTES_I18N.short_description || 'Short description') + '</label><textarea class="form-control form-control-sm variant-short-description" data-variant-id="' + v.id + '" rows="2" placeholder="' + (window.CATALOG_ATTRIBUTES_I18N.short_description_optional || 'Optional') + '">' + shortDescVal + '</textarea></div>' +
+            '<div class="col-md-4"><label class="form-label">' + (window.CATALOG_ATTRIBUTES_I18N.weight || 'Weight') + '</label><input type="number" class="form-control form-control-sm variant-weight" data-variant-id="' + v.id + '" step="0.01" min="0" placeholder="0" value="' + weightVal + '"></div>' +
+            '<div class="col-md-4"><label class="form-label">' + (window.CATALOG_ATTRIBUTES_I18N.unit_of_measure || 'Unit of measure') + '</label><select class="form-select form-select-sm variant-unit-of-measure" data-variant-id="' + v.id + '">' + unitOpts + '</select></div>' +
             '</div>' + attrsHtml +
             '</div></div>' +
             '<div class="mt-3"><button type="button" class="btn config-attr-btn-save btn-sm variant-save-inline-btn" data-variant-id="' + v.id + '">' + saveVariantTxt + '</button></div>' +
@@ -691,18 +714,38 @@ document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('.variant-save-inline-btn').forEach(function(btn) {
             btn.onclick = function() { saveVariantInline(btn.dataset.variantId); };
         });
-        document.querySelectorAll('.variant-select-image-btn').forEach(function(btn) {
-            btn.onclick = function() {
-                var vid = btn.dataset.variantId;
-                if (typeof MediaPicker === 'undefined') return;
-                MediaPicker.open({ multiple: false, onSelect: function(s) {
-                    if (s && s.id) {
+        document.querySelectorAll('.variant-upload-image-btn').forEach(function(btn) {
+            var vid = btn.dataset.variantId;
+            var inp = document.querySelector('.variant-image-input[data-variant-id="' + vid + '"]');
+            if (!inp) return;
+            btn.onclick = function() { inp.click(); };
+            inp.onchange = function() {
+                var f = inp.files && inp.files[0];
+                if (!f || !f.type.match(/^image\//)) { inp.value = ''; return; }
+                var fd = new FormData();
+                fd.append('file', f);
+                fd.append('_token', document.querySelector('meta[name="csrf-token"]')?.content || '');
+                btn.disabled = true;
+                btn.textContent = '...';
+                fetch(window.CATALOG_VARIANT_UPLOAD_URL, {
+                    method: 'POST',
+                    body: fd,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.success && res.media) {
+                        var imgSrc = (res.media.url || res.media.thumb_url || '');
                         var el = document.querySelector('.variant-media-id[data-variant-id="' + vid + '"]');
-                        if (el) el.value = s.id;
+                        if (el) el.value = res.media.id;
                         var prev = document.querySelector('.variant-image-preview[data-variant-id="' + vid + '"]');
-                        if (prev) prev.innerHTML = '<img src="' + (s.url || '') + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">';
+                        if (prev) prev.innerHTML = '<img src="' + imgSrc + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">';
+                    } else {
+                        alert(res.message || (window.CATALOG_ATTRIBUTES_I18N.uploadError || 'Upload failed'));
                     }
-                }});
+                })
+                .catch(function() { alert(window.CATALOG_ATTRIBUTES_I18N.uploadError || 'Upload failed'); })
+                .finally(function() { btn.disabled = false; btn.textContent = (window.CATALOG_ATTRIBUTES_I18N.uploadImage || 'Upload'); inp.value = ''; });
             };
         });
         var expandAll = document.getElementById('expand-all-variants');
@@ -752,6 +795,9 @@ document.addEventListener('DOMContentLoaded', function() {
         var priceEl = itemEl.querySelector('.variant-price');
         var statusEl = itemEl.querySelector('.variant-status');
         var mediaEl = itemEl.querySelector('.variant-media-id');
+        var shortDescEl = itemEl.querySelector('.variant-short-description');
+        var weightEl = itemEl.querySelector('.variant-weight');
+        var unitEl = itemEl.querySelector('.variant-unit-of-measure');
         var saveBtn = itemEl.querySelector('.variant-save-inline-btn');
         if (!skuEl || !priceEl || !statusEl) return;
 
@@ -767,12 +813,17 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         var isNew = typeof variantId === 'string' && String(variantId).indexOf('new-') === 0;
+        var weightRaw = weightEl && weightEl.value ? weightEl.value.trim() : '';
+        var weightVal = weightRaw !== '' ? parseFloat(weightRaw.replace(',', '.')) : null;
         var data = {
             sku: skuEl.value.trim(),
             price: Math.round(parseFloat(priceEl.value || 0) * 100),
             status: statusEl.value,
             attributes: attrs,
-            media_id: mediaEl && mediaEl.value ? parseInt(mediaEl.value, 10) : null
+            media_id: mediaEl && mediaEl.value ? parseInt(mediaEl.value, 10) : null,
+            short_description: shortDescEl ? shortDescEl.value.trim() : null,
+            weight: weightVal,
+            unit_of_measure_id: unitEl && unitEl.value ? parseInt(unitEl.value, 10) : null
         };
         if (!isNew) data.variant_id = parseInt(variantId, 10);
 
@@ -878,7 +929,10 @@ document.addEventListener('DOMContentLoaded', function() {
             status: 'draft',
             attributes: {},
             image_url: '',
-            image_thumb_url: ''
+            image_thumb_url: '',
+            short_description: '',
+            weight: null,
+            unit_of_measure_id: null
         };
         variants.push(v);
         var containerEl = document.getElementById('variants-accordion-container');
@@ -910,17 +964,44 @@ document.addEventListener('DOMContentLoaded', function() {
         bootstrap.Modal.getOrCreateInstance(document.getElementById('variant-edit-modal')).show();
     }
 
-    var variantSelectBtn = document.getElementById('variant-select-image-btn');
-    if (variantSelectBtn) variantSelectBtn.addEventListener('click', function() {
-        if (typeof MediaPicker === 'undefined') return;
-        MediaPicker.open({ multiple: false, onSelect: function(s) {
-            if (s && s.id) {
-                document.getElementById('variant-media-id').value = s.id;
-                var prev = document.getElementById('variant-image-preview');
-                if (prev) prev.innerHTML = '<img src="' + (s.url || '') + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">';
-            }
-        }});
-    });
+    var variantUploadBtn = document.getElementById('variant-upload-image-btn');
+    var variantImageInput = document.getElementById('variant-image-input');
+    if (variantUploadBtn && variantImageInput) {
+        variantUploadBtn.addEventListener('click', function() { variantImageInput.click(); });
+        variantImageInput.addEventListener('change', function() {
+            var f = variantImageInput.files && variantImageInput.files[0];
+            if (!f || !f.type.match(/^image\//)) { variantImageInput.value = ''; return; }
+            var fd = new FormData();
+            fd.append('file', f);
+            fd.append('_token', document.querySelector('meta[name="csrf-token"]')?.content || '');
+            variantUploadBtn.disabled = true;
+            variantUploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + (window.CATALOG_ATTRIBUTES_I18N.uploadImage || 'Upload');
+            fetch(window.CATALOG_VARIANT_UPLOAD_URL, {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.success && res.media) {
+                    var imgSrc = (res.media.url || res.media.thumb_url || '');
+                    document.getElementById('variant-media-id').value = res.media.id;
+                    var prev = document.getElementById('variant-image-preview');
+                    if (prev) prev.innerHTML = '<img src="' + imgSrc + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">';
+                    var rmBtn = document.getElementById('variant-remove-image-btn');
+                    if (rmBtn) rmBtn.classList.remove('d-none');
+                } else {
+                    alert(res.message || (window.CATALOG_ATTRIBUTES_I18N.uploadError || 'Upload failed'));
+                }
+            })
+            .catch(function() { alert(window.CATALOG_ATTRIBUTES_I18N.uploadError || 'Upload failed'); })
+            .finally(function() {
+                variantUploadBtn.disabled = false;
+                variantUploadBtn.innerHTML = '<i class="ki-duotone ki-picture fs-5"></i> ' + (window.CATALOG_ATTRIBUTES_I18N.uploadImage || 'Upload');
+                variantImageInput.value = '';
+            });
+        });
+    }
     var variantRemoveBtn = document.getElementById('variant-remove-image-btn');
     if (variantRemoveBtn) variantRemoveBtn.addEventListener('click', function() {
         document.getElementById('variant-media-id').value = '';

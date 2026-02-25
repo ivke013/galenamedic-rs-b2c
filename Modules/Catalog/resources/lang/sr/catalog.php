@@ -419,6 +419,7 @@ return [
     'edit_variant' => 'Izmeni varijantu',
     'variant_image' => 'Slika varijante',
     'select_image' => 'Izaberi sliku',
+    'upload_image' => 'Otpremi',
     'active' => 'Aktivan',
     'inactive' => 'Neaktivan',
     'draft' => 'Nacrt',
@@ -480,4 +481,25 @@ return [
     'manufacturer_code_hint' => 'Šifra proizvoda kod proizvođača',
     'manufacturer_product_name' => 'Naziv proizvoda kod proizvođača',
     'manufacturer_product_name_hint' => 'Naziv kako ga daje proizvođač',
+
+    // Attribute value dependencies
+    'attribute_value_dependencies' => 'Zavisnosti vrednosti',
+    'attribute_value_dependencies_help' => 'Definišite koje vrednosti child atributa su dozvoljene kada parent atribut ima datu vrednost. Koristi se kod configurable proizvoda (npr. Pakovanje=Tuba → Boje=[Crvena, Plava]).',
+    'back_to_attributes' => 'Nazad na atribute',
+    'add_dependency' => 'Dodaj zavisnost',
+    'parent_attribute' => 'Parent atribut',
+    'parent_value' => 'Parent vrednost',
+    'child_attribute' => 'Child atribut',
+    'child_value' => 'Child vrednost',
+    'select_attribute' => 'Izaberi atribut',
+    'select_value' => 'Izaberi vrednost',
+    'add' => 'Dodaj',
+    'current_dependencies' => 'Trenutne zavisnosti',
+    'no_dependencies' => 'Nema definisanih zavisnosti. Dodajte parove parent vrednost → child vrednost iznad.',
+
+    // Variant fields
+    'short_description' => 'Kratak opis',
+    'short_description_optional' => 'Opciono',
+    'weight' => 'Težina',
+    'unit_of_measure' => 'Jedinica mere',
 ];

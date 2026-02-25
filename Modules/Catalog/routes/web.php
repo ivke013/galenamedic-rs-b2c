@@ -6,6 +6,7 @@ use Modules\Catalog\App\Http\Controllers\ProductController;
 use Modules\Catalog\App\Http\Controllers\CategoryController;
 use Modules\Catalog\App\Http\Controllers\BrandController;
 use Modules\Catalog\App\Http\Controllers\AttributeController;
+use Modules\Catalog\App\Http\Controllers\AttributeValueDependencyController;
 use Modules\Catalog\App\Http\Controllers\StorefrontBrandController;
 use Modules\Catalog\App\Http\Controllers\StorefrontCategoryController;
 use Modules\Catalog\App\Http\Controllers\UrlRewriteDispatcherController;
@@ -94,6 +95,12 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::put('attributes/{attribute}/values/{value}', [AttributeController::class, 'updateValue'])->name('attributes.update-value');
     Route::put('attributes/{attribute}/values/reorder', [AttributeController::class, 'reorderValues'])->name('attributes.reorder-values');
     Route::delete('attributes/{attribute}/values/{value}', [AttributeController::class, 'deleteValue'])->name('attributes.delete-value');
+
+    // Attribute value dependencies (parent value → child value for configurable variations)
+    Route::get('attribute-value-dependencies', [AttributeValueDependencyController::class, 'index'])->name('attribute-value-dependencies.index');
+    Route::post('attribute-value-dependencies', [AttributeValueDependencyController::class, 'store'])->name('attribute-value-dependencies.store');
+    Route::delete('attribute-value-dependencies/{id}', [AttributeValueDependencyController::class, 'destroy'])->name('attribute-value-dependencies.destroy')->whereNumber('id');
+    Route::get('attribute-value-dependencies/attribute/{attribute}/values', [AttributeValueDependencyController::class, 'valuesByAttribute'])->name('attribute-value-dependencies.values');
 });
 
 // Storefront: brands index page (before catch-all)

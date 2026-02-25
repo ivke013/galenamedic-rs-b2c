@@ -24,6 +24,9 @@
             <a href="{{ route('catalog.attributes.create') }}" class="action-default primary">
                 <span>{{ __('catalog::catalog.add_attribute') }}</span>
             </a>
+            <a href="{{ route('catalog.attribute-value-dependencies.index') }}" class="action-secondary" style="text-decoration: none;">
+                <span>{{ __('catalog::catalog.attribute_value_dependencies') }}</span>
+            </a>
         </div>
     </div>
 </div>

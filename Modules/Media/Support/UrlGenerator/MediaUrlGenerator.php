@@ -20,11 +20,9 @@ class MediaUrlGenerator extends DefaultUrlGenerator
             return parent::getUrl();
         }
 
+        // Use disk URL /storage/... for media/images (works with default public/storage symlink). /media/ symlink may not exist.
         if (str_starts_with($path, 'media/')) {
-            $baseUrl = rtrim(config('app.url'), '/');
-            $url = $baseUrl.'/media/'.ltrim(substr($path, 6), '/');
-
-            return $this->versionUrl($url);
+            return parent::getUrl();
         }
 
         return parent::getUrl();

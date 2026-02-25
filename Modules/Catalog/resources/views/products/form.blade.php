@@ -73,12 +73,10 @@
 @include('catalog::products.partials.add-attribute-modal')
 @include('catalog::products.partials.variant-edit-modal')
 @endif
-@include('media::partials.picker')
-
 @push('scripts')
 @include('catalog::products.partials.product-form-scripts', ['product' => $product, 'isEdit' => $isEdit])
 @if($type === 'configurable' && $isEdit && $product)
 <script src="{{ asset('modules/catalog/js/sortable.min.js') }}"></script>
-@include('catalog::products.partials.edit-configurable-scripts', ['product' => $product])
+@include('catalog::products.partials.edit-configurable-scripts', ['product' => $product, 'unitsOfMeasure' => $unitsOfMeasure ?? collect()])
 @endif
 @endpush

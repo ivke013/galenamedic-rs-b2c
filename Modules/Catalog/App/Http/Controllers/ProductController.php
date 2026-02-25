@@ -1166,7 +1166,7 @@ class ProductController extends Controller
         }
 
         $variants = $product->productVariants()
-            ->with(['attributes', 'media'])
+            ->with(['attributes', 'media', 'unitOfMeasure'])
             ->get()
             ->map(function ($variant) {
                 $attributes = [];
@@ -1178,6 +1178,7 @@ class ProductController extends Controller
                 }
 
                 $imgUrl = $variant->getImageUrl();
+                $unit = $variant->unitOfMeasure;
                 return [
                     'id' => $variant->id,
                     'sku' => $variant->sku,
@@ -1187,6 +1188,10 @@ class ProductController extends Controller
                     'attributes' => $attributes,
                     'image_url' => $imgUrl,
                     'image_thumb_url' => $imgUrl,
+                    'short_description' => $variant->short_description,
+                    'weight' => $variant->weight,
+                    'unit_of_measure_id' => $variant->unit_of_measure_id,
+                    'unit_symbol' => $unit ? $unit->symbol : null,
                 ];
             });
 
@@ -1254,6 +1259,8 @@ class ProductController extends Controller
                     'price' => $product->price,
                     'vat_rate' => $product->vat_rate ?? 20,
                     'enabled' => false,
+                    'weight' => $product->weight,
+                    'unit_of_measure_id' => $product->unit_of_measure_id,
                 ]);
 
                 foreach ($valueStrings as $attrId => $val) {
@@ -1354,6 +1361,11 @@ class ProductController extends Controller
         $status = $request->input('status', 'draft');
         $attributes = $request->input('attributes', []);
         $mediaId = $request->input('media_id') ? (int) $request->input('media_id') : null;
+        $shortDescription = $request->input('short_description');
+        $weight = $request->has('weight') && $request->input('weight') !== '' && $request->input('weight') !== null
+            ? (float) str_replace(',', '.', (string) $request->input('weight'))
+            : null;
+        $unitOfMeasureId = $request->input('unit_of_measure_id') ? (int) $request->input('unit_of_measure_id') : null;
 
         $priceDecimal = is_numeric($price) ? round((float) $price / 100, 2) : 0;
 
@@ -1370,6 +1382,9 @@ class ProductController extends Controller
                     'sku' => $sku,
                     'price' => $priceDecimal,
                     'enabled' => $status === 'active',
+                    'short_description' => $shortDescription,
+                    'weight' => $weight,
+                    'unit_of_measure_id' => $unitOfMeasureId ?: null,
                 ]);
 
                 $variant->attributes()->detach();
@@ -1390,6 +1405,9 @@ class ProductController extends Controller
                     'price' => $priceDecimal,
                     'vat_rate' => $product->vat_rate ?? 20,
                     'enabled' => $status === 'active',
+                    'short_description' => $shortDescription,
+                    'weight' => $weight,
+                    'unit_of_measure_id' => $unitOfMeasureId ?: null,
                 ]);
 
                 foreach ($attributes as $attrName => $attrValue) {

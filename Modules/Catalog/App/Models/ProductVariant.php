@@ -28,6 +28,8 @@ class ProductVariant extends Model implements HasMedia
         'stock_status',
         'enabled',
         'weight',
+        'unit_of_measure_id',
+        'short_description',
         'position',
     ];
 
@@ -42,6 +44,11 @@ class ProductVariant extends Model implements HasMedia
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function unitOfMeasure()
+    {
+        return $this->belongsTo(\Modules\Core\App\Entities\UnitOfMeasure::class, 'unit_of_measure_id');
     }
 
     public function registerMediaCollections(): void

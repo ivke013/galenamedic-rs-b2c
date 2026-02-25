@@ -419,6 +419,7 @@ return [
     'edit_variant' => 'Edit Variant',
     'variant_image' => 'Variant Image',
     'select_image' => 'Select Image',
+    'upload_image' => 'Upload',
     'active' => 'Active',
     'inactive' => 'Inactive',
     'draft' => 'Draft',
@@ -480,4 +481,25 @@ return [
     'manufacturer_code_hint' => 'Manufacturer product code',
     'manufacturer_product_name' => 'Manufacturer product name',
     'manufacturer_product_name_hint' => 'Product name as given by manufacturer',
+
+    // Attribute value dependencies (for configurable variations)
+    'attribute_value_dependencies' => 'Value dependencies',
+    'attribute_value_dependencies_help' => 'Define which child attribute values are allowed when a parent attribute has a given value. Used in configurable product variations (e.g. Pakovanje=Tuba → Boje=[Crvena, Plava]).',
+    'back_to_attributes' => 'Back to Attributes',
+    'add_dependency' => 'Add dependency',
+    'parent_attribute' => 'Parent attribute',
+    'parent_value' => 'Parent value',
+    'child_attribute' => 'Child attribute',
+    'child_value' => 'Child value',
+    'select_attribute' => 'Select attribute',
+    'select_value' => 'Select value',
+    'add' => 'Add',
+    'current_dependencies' => 'Current dependencies',
+    'no_dependencies' => 'No dependencies defined. Add parent value → child value pairs above.',
+
+    // Variant fields
+    'short_description' => 'Short description',
+    'short_description_optional' => 'Optional',
+    'weight' => 'Weight',
+    'unit_of_measure' => 'Unit of measure',
 ];

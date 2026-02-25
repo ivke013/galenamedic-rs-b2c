@@ -15,8 +15,9 @@
                         <div class="d-flex align-items-center gap-2">
                             <div id="variant-image-preview" class="border rounded p-1" style="width:60px;height:60px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;color:#999;font-size:0.9rem;">—</div>
                             <div>
-                                <button type="button" class="btn btn-sm btn-outline-primary" id="variant-select-image-btn">
-                                    <i class="ki-duotone ki-picture fs-5"></i> {{ __('catalog::catalog.select_image', [], 'Select Image') }}
+                                <input type="file" id="variant-image-input" accept="image/*" class="d-none">
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="variant-upload-image-btn">
+                                    <i class="ki-duotone ki-picture fs-5"></i> {{ __('catalog::catalog.upload_image', [], 'Upload') }}
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="variant-remove-image-btn">{{ __('catalog::catalog.remove', [], 'Remove') }}</button>
                             </div>
