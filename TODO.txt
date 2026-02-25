@@ -1,8 +1,11 @@
 1.  scraper da preuzima vecu sliku iz varijacija.
     scraper da generise sku po referenci
 
-    b2c
-2. Customizable Options izbaciti iz Virtual product accordion
+
+
+b2c
+ 
+ 1.
   
 
    

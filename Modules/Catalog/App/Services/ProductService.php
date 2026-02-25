@@ -543,7 +543,7 @@ class ProductService
         $locale = app()->getLocale() ?: 'en';
         foreach ($bundleOptionsData as $pos => $opt) {
             $title = $opt['title'] ?? '';
-            $type = isset($opt['type']) && $opt['type'] === 'checkbox' ? 'checkbox' : 'select';
+            $type = isset($opt['type']) && in_array($opt['type'], ['checkbox', 'multi'], true) ? 'checkbox' : (isset($opt['type']) && $opt['type'] === 'radio' ? 'radio' : 'select');
             $option = ProductBundleOption::create([
                 'product_id' => $product->id,
                 'title' => [$locale => $title],

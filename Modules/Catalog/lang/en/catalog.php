@@ -55,5 +55,9 @@ return [
     'scope_edit_hint' => 'Editing store-specific data (slug, meta). Changes apply to selected scope only.',
     'scope_help' => 'Choose which store view to edit. Changes apply to the selected scope.',
     'bundle_customize_hint' => 'Choose your options below. Required options are marked with *',
+    'bundle_section_title' => 'Build your set',
+    'bundle_section_subtitle' => 'Choose set items',
+    'bundle_add_to_cart' => 'Add set to cart',
+    'bundle_price_on_selection' => 'Price is calculated based on your selection',
     'required' => 'Required',
 ];

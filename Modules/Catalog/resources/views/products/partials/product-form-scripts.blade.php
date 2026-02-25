@@ -26,7 +26,7 @@
                 }
                 $bundleOptionsForJs[] = [
                     'title' => $name,
-                    'type' => in_array($opt->type, ['checkbox', 'multi'], true) ? 'checkbox' : 'select',
+                    'type' => in_array($opt->type, ['checkbox', 'multi'], true) ? 'checkbox' : (in_array($opt->type, ['radio'], true) ? 'radio' : 'select'),
                     'required' => (bool) $opt->required,
                     'min_selections' => $opt->min_selections,
                     'max_selections' => $opt->max_selections,

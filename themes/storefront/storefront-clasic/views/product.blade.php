@@ -477,10 +477,14 @@
                 @endif
 
                 @if(!$product->isGrouped() || $product->isBundle())
-                <div class="flex items-baseline gap-3 mb-4" id="price-block" data-display-price="{{ $displayPrice }}" data-price="{{ $product->price }}" data-special-price="{{ $product->special_price ?? '' }}" data-bundle-pricing-mode="{{ $product->isBundle() ? $bundlePricingMode : '' }}">
-                    <span class="text-3xl font-bold text-teal-600" id="price-display">{{ number_format((float) $displayPrice, 2) }} {{ $currency }}</span>
+                @php
+                    $isBundleDynamic = $product->isBundle() && $bundlePricingMode === 'dynamic';
+                    $bundlePricePlaceholder = $isBundleDynamic ? __('catalog::catalog.bundle_price_on_selection', [], 'Price is calculated based on your selection') : null;
+                @endphp
+                <div class="flex items-baseline gap-3 mb-4 flex-wrap" id="price-block" data-display-price="{{ $displayPrice }}" data-price="{{ $product->price }}" data-special-price="{{ $product->special_price ?? '' }}" data-bundle-pricing-mode="{{ $product->isBundle() ? $bundlePricingMode : '' }}" data-bundle-price-placeholder="{{ $bundlePricePlaceholder ?? '' }}" data-currency="{{ $currency }}">
+                    <span class="text-3xl font-bold text-teal-600" id="price-display">@if($isBundleDynamic){{ $bundlePricePlaceholder }}@else{{ number_format((float) $displayPrice, 2) }} {{ $currency }}@endif</span>
                     @if($product->isBundle() && $bundlePricingMode === 'dynamic')
-                        <span class="text-sm text-gray-500 ml-1">{{ __('catalog::catalog.bundle_dynamic_price_label', [], ' (updates with selection)') }}</span>
+                        <span class="text-sm text-gray-500 ml-1" id="price-display-hint">{{ __('catalog::catalog.bundle_dynamic_price_label', [], ' (updates with selection)') }}</span>
                     @endif
                     @if($hasDiscount && !$product->isBundle())
                         <span class="text-lg text-gray-400 line-through">{{ number_format((float) $product->price, 2) }} {{ $currency }}</span>
@@ -536,8 +540,8 @@
             <div class="w-full mt-6 lg:mt-8" id="bundle-options-section">
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                     <div class="px-6 py-5 border-b border-gray-100 bg-gray-50/80">
-                        <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.bundle_options', [], 'Bundle options') }}</h2>
-                        <p class="text-sm text-gray-500 mt-1">{{ __('catalog::catalog.bundle_customize_hint', [], 'Choose your options below. Required options are marked with *') }}</p>
+                        <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.bundle_section_title', [], 'Sastavite set') }}</h2>
+                        <p class="text-sm text-gray-500 mt-1">{{ __('catalog::catalog.bundle_section_subtitle', [], 'Izaberite stavke seta') }}</p>
                     </div>
                     <form action="{{ route('cart.store') }}" method="post" id="bundle-add-to-cart-form" class="p-6">
                         @csrf
@@ -550,20 +554,49 @@
                             @foreach($bundleOptions as $opt)
                                 @php
                                     $optTitle = is_array($opt->title) ? ($opt->title[app()->getLocale()] ?? reset($opt->title) ?? '') : (string) $opt->title;
-                                    $isMulti = in_array($opt->type, ['checkbox', 'multi'], true);
-                                    $minSel = $opt->min_selections ?? 0;
-                                    $maxSel = $opt->max_selections ?? null;
+                                    $minSel = (int) ($opt->min_selections ?? 0);
+                                    $maxSel = $opt->max_selections !== null ? (int) $opt->max_selections : null;
+                                    $isSingleByMinMax = ($minSel === 1 && $maxSel === 1);
+                                    $isMulti = !$isSingleByMinMax && in_array($opt->type, ['checkbox', 'multi'], true);
+                                    $selectionCount = $opt->selections->count();
+                                    $useSelectDropdown = !$isMulti && $selectionCount > 3;
                                 @endphp
                                 <fieldset class="border border-gray-200 rounded-xl overflow-hidden" data-option-id="{{ $opt->id }}" data-required="{{ $opt->required ? '1' : '0' }}" data-min="{{ $minSel }}" data-max="{{ $maxSel ?? '' }}" data-type="{{ $isMulti ? 'multiple' : 'single' }}">
                                     <legend class="px-4 py-3 bg-gray-50 border-b border-gray-200 text-base font-semibold text-gray-900 flex items-center gap-2 flex-wrap">
                                         <span>{{ $optTitle }}</span>
                                         @if($opt->required)
-                                            <span class="text-xs font-medium text-red-600 bg-red-50 px-2 py-0.5 rounded">{{ __('catalog::catalog.required', [], 'Required') }}</span>
+                                            <span class="text-xs font-medium text-red-600 bg-red-50 px-2 py-0.5 rounded">{{ __('catalog::catalog.required', [], 'Obavezno') }}</span>
                                         @endif
-                                        @if($minSel || $maxSel)
+                                        @if(($minSel || $maxSel) && !$isSingleByMinMax)
                                             <span class="text-xs text-gray-500 font-normal">— {{ $minSel }}{{ $maxSel !== null ? '–' . $maxSel : '+' }} {{ __('catalog::catalog.bundle_selections', [], 'selections') }}</span>
                                         @endif
                                     </legend>
+                                    @if($useSelectDropdown)
+                                        @php
+                                            $defaultSel = $opt->selections->firstWhere('is_default', true) ?? $opt->selections->first();
+                                            $selectSelections = [];
+                                            foreach ($opt->selections as $sel) {
+                                                $childPrice = $sel->product ? ($sel->product->special_price && $sel->product->special_price < $sel->product->price ? $sel->product->special_price : $sel->product->price) : 0;
+                                                $selectSelections[$sel->product_id] = ['price' => $childPrice, 'priceDelta' => (float) ($sel->price_delta ?? 0), 'qty' => (int) $sel->qty];
+                                            }
+                                        @endphp
+                                        <div class="px-4 py-4 flex flex-wrap items-center gap-4">
+                                            <select class="bundle-selection-select w-full max-w-md border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500" name="bundle_option_{{ $opt->id }}" data-option-id="{{ $opt->id }}" data-selections="{{ json_encode($selectSelections) }}">
+                                                <option value="">{{ __('catalog::catalog.please_select', [], 'Please select') }}</option>
+                                                @foreach($opt->selections as $sel)
+                                                    @php
+                                                        $childPrice = $sel->product ? ($sel->product->special_price && $sel->product->special_price < $sel->product->price ? $sel->product->special_price : $sel->product->price) : 0;
+                                                        $linePrice = (float) $childPrice + (float) ($sel->price_delta ?? 0);
+                                                    @endphp
+                                                    <option value="{{ $sel->product_id }}" {{ $defaultSel && $defaultSel->product_id == $sel->product_id ? 'selected' : '' }}>{{ $sel->product ? $sel->product->getName() : '—' }} — {{ number_format($linePrice, 2) }} {{ $currency }}</option>
+                                                @endforeach
+                                            </select>
+                                            <span class="flex items-center gap-1.5 text-sm text-gray-600">
+                                                <span class="text-gray-500">{{ __('catalog::catalog.quantity') }}:</span>
+                                                <input type="number" class="bundle-selection-qty-select w-20 border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500" min="1" max="99" value="{{ $defaultSel ? $defaultSel->qty : 1 }}" data-option-id="{{ $opt->id }}">
+                                            </span>
+                                        </div>
+                                    @else
                                     <div class="divide-y divide-gray-100">
                                         @foreach($opt->selections as $sel)
                                             @php
@@ -595,6 +628,7 @@
                                             </label>
                                         @endforeach
                                     </div>
+                                    @endif
                                 </fieldset>
                             @endforeach
                         </div>
@@ -605,7 +639,7 @@
                             </div>
                             <button type="submit" id="bundle-add-to-cart-btn" class="add-to-cart-btn inline-flex items-center justify-center px-8 py-3 bg-teal-500 text-white font-semibold rounded-xl hover:bg-teal-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm hover:shadow" disabled>
                                 <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                                <span id="bundle-add-to-cart-btn-text">{{ __('catalog::catalog.select_options', [], 'Select options') }}</span>
+                                <span id="bundle-add-to-cart-btn-text">{{ __('catalog::catalog.select_options', [], 'Izaberite opcije') }}</span>
                             </button>
                         </div>
                     </form>
@@ -972,7 +1006,10 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
     const submitBtnText = document.getElementById('bundle-add-to-cart-btn-text');
     const bundlePricingMode = priceBlock ? (priceBlock.dataset.bundlePricingMode || 'fixed') : 'fixed';
     const fixedDisplayPrice = priceBlock ? parseFloat(priceBlock.dataset.displayPrice || 0) : 0;
-    const currency = priceDisplay ? (priceDisplay.textContent.split(' ').pop() || '') : '';
+    const currency = priceBlock ? (priceBlock.dataset.currency || '') : (priceDisplay ? (priceDisplay.textContent.split(' ').pop() || '') : '');
+    const pricePlaceholder = priceBlock ? (priceBlock.dataset.bundlePricePlaceholder || '') : '';
+    const bundleAddToCartText = {!! json_encode(__('catalog::catalog.bundle_add_to_cart', [], 'Dodaj set u korpu')) !!};
+    const selectOptionsText = {!! json_encode(__('catalog::catalog.select_options', [], 'Izaberite opcije')) !!};
 
     function getSelectedSelections() {
         const out = [];
@@ -982,6 +1019,20 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
             if (!productId) return;
             let qty = parseInt(optEl.dataset.qty, 10) || 1;
             const qtyInput = form.querySelector('.bundle-selection-qty[data-option-id="' + optionId + '"][data-product-id="' + productId + '"]');
+            if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+            out.push({ option_id: optionId, product_id: productId, qty: qty });
+        });
+        form.querySelectorAll('.bundle-selection-select').forEach(function(selEl) {
+            const optionId = parseInt(selEl.dataset.optionId, 10);
+            const productId = parseInt(selEl.value, 10);
+            if (!productId) return;
+            let qty = 1;
+            try {
+                const map = JSON.parse(selEl.dataset.selections || '{}');
+                const data = map[String(productId)];
+                if (data && data.qty) qty = Math.max(1, parseInt(data.qty, 10) || 1);
+            } catch (e) {}
+            const qtyInput = form.querySelector('.bundle-selection-qty-select[data-option-id="' + optionId + '"]');
             if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
             out.push({ option_id: optionId, product_id: productId, qty: qty });
         });
@@ -998,6 +1049,8 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
             optionBox.querySelectorAll('.bundle-selection-cb:checked').forEach(function() { count++; });
         } else {
             if (optionBox.querySelector('.bundle-selection-radio:checked')) count = 1;
+            const selectEl = optionBox.querySelector('.bundle-selection-select');
+            if (selectEl && selectEl.value) count = 1;
         }
         if (required && count < 1) return false;
         if (min > 0 && count < min) return false;
@@ -1015,27 +1068,64 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
 
     function updateBundleTotal() {
         const selections = getSelectedSelections();
-        if (bundlePricingMode !== 'dynamic' || !priceDisplay) return;
-        let total = 0;
-        form.querySelectorAll('.bundle-selection-cb:checked, .bundle-selection-radio:checked').forEach(function(el) {
-            const price = parseFloat(el.dataset.price || 0);
-            const delta = parseFloat(el.dataset.priceDelta || 0);
-            let qty = 1;
-            const qtyInput = form.querySelector('.bundle-selection-qty[data-option-id="' + el.dataset.optionId + '"][data-product-id="' + el.dataset.productId + '"]');
-            if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
-            total += (price + delta) * qty;
+        if (!priceDisplay) return;
+        if (bundlePricingMode === 'dynamic') {
+            let total = 0;
+            form.querySelectorAll('.bundle-selection-cb:checked, .bundle-selection-radio:checked').forEach(function(el) {
+                const price = parseFloat(el.dataset.price || 0);
+                const delta = parseFloat(el.dataset.priceDelta || 0);
+                let qty = 1;
+                const qtyInput = form.querySelector('.bundle-selection-qty[data-option-id="' + el.dataset.optionId + '"][data-product-id="' + el.dataset.productId + '"]');
+                if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+                total += (price + delta) * qty;
+            });
+            form.querySelectorAll('.bundle-selection-select').forEach(function(selEl) {
+                if (!selEl.value) return;
+                let price = 0, delta = 0, qty = 1;
+                try {
+                    const map = JSON.parse(selEl.dataset.selections || '{}');
+                    const data = map[String(selEl.value)];
+                    if (data) {
+                        price = parseFloat(data.price || 0);
+                        delta = parseFloat(data.priceDelta || 0);
+                        qty = Math.max(1, parseInt(data.qty, 10) || 1);
+                    }
+                } catch (e) {}
+                const qtyInput = form.querySelector('.bundle-selection-qty-select[data-option-id="' + selEl.dataset.optionId + '"]');
+                if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+                total += (price + delta) * qty;
+            });
+            if (selections.length === 0) {
+                priceDisplay.textContent = pricePlaceholder || '';
+                if (formPriceInput) formPriceInput.value = '0';
+            } else {
+                priceDisplay.textContent = total.toFixed(2) + ' ' + currency;
+                if (formPriceInput) formPriceInput.value = total.toFixed(2);
+            }
+        }
+    }
+
+    function enforceMaxCheckboxes() {
+        form.querySelectorAll('fieldset[data-type="multiple"]').forEach(function(box) {
+            const max = box.dataset.max !== '' && box.dataset.max != null ? parseInt(box.dataset.max, 10) : null;
+            if (max === null) return;
+            const checkboxes = box.querySelectorAll('.bundle-selection-cb');
+            let count = 0;
+            checkboxes.forEach(function(cb) { if (cb.checked) count++; });
+            checkboxes.forEach(function(cb) {
+                cb.disabled = !cb.checked && count >= max;
+            });
         });
-        priceDisplay.textContent = total.toFixed(2) + ' ' + currency;
-        if (formPriceInput) formPriceInput.value = total.toFixed(2);
     }
 
     function syncSelectionsAndButton() {
         const selections = getSelectedSelections();
         if (selectionsInput) selectionsInput.value = JSON.stringify(selections);
+        enforceMaxCheckboxes();
         const valid = allOptionsValid();
         if (submitBtn) {
             submitBtn.disabled = !valid;
-            if (submitBtnText) submitBtnText.textContent = valid ? {!! json_encode(__('catalog::catalog.add_to_cart', [], 'Add to cart')) !!} : {!! json_encode(__('catalog::catalog.select_options', [], 'Select options')) !!};
+            if (submitBtnText) submitBtnText.textContent = valid ? bundleAddToCartText : selectOptionsText;
         }
         updateBundleTotal();
     }
@@ -1050,7 +1140,10 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
     form.querySelectorAll('.bundle-selection-cb, .bundle-selection-radio').forEach(function(el) {
         el.addEventListener('change', syncSelectionsAndButton);
     });
-    form.querySelectorAll('.bundle-selection-qty').forEach(function(el) {
+    form.querySelectorAll('.bundle-selection-select').forEach(function(el) {
+        el.addEventListener('change', syncSelectionsAndButton);
+    });
+    form.querySelectorAll('.bundle-selection-qty, .bundle-selection-qty-select').forEach(function(el) {
         el.addEventListener('input', function() { syncSelectionsAndButton(); });
     });
     syncSelectionsAndButton();

@@ -1325,7 +1325,24 @@
                 if (isNaN(oidx) || !bundleOptions[oidx]) return;
                 if (t.classList.contains('bundle-option-title')) { bundleOptions[oidx].title = t.value; }
                 else if (t.classList.contains('bundle-option-required')) { bundleOptions[oidx].required = t.checked; }
-                else if (t.classList.contains('bundle-option-type')) { bundleOptions[oidx].type = t.value; }
+                else if (t.classList.contains('bundle-option-type')) {
+                    bundleOptions[oidx].type = t.value;
+                    if (t.value === 'select' || t.value === 'radio') {
+                        bundleOptions[oidx].min_selections = 1;
+                        bundleOptions[oidx].max_selections = 1;
+                        var card = t.closest('.bundle-option-card');
+                        if (card) {
+                            card.querySelectorAll('.bundle-min-max-wrap').forEach(function(w) { w.style.display = 'none'; });
+                            var minIn = card.querySelector('.bundle-option-min');
+                            var maxIn = card.querySelector('.bundle-option-max');
+                            if (minIn) minIn.value = '1';
+                            if (maxIn) maxIn.value = '1';
+                        }
+                    } else {
+                        var card = t.closest('.bundle-option-card');
+                        if (card) card.querySelectorAll('.bundle-min-max-wrap').forEach(function(w) { w.style.display = ''; });
+                    }
+                }
                 else if (t.classList.contains('bundle-option-min')) { bundleOptions[oidx].min_selections = t.value === '' ? null : parseInt(t.value, 10); }
                 else if (t.classList.contains('bundle-option-max')) { bundleOptions[oidx].max_selections = t.value === '' ? null : parseInt(t.value, 10); }
                 else if (t.classList.contains('bundle-selection-qty')) {
@@ -1348,9 +1365,6 @@
 
     function renderBundleOptions() {
         var container = document.getElementById('bundle-options-container');
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/a0a04519-be5d-4f2b-a2c6-65edaa3df7ed',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'4fe015'},body:JSON.stringify({sessionId:'4fe015',location:'product-form.js:renderBundleOptions',message:'Render bundle options',data:{containerExists:!!container,bundleOptionsLength:(bundleOptions||[]).length},timestamp:Date.now(),hypothesisId:'H3'})}).catch(function(){});
-        // #endregion
         if (!container) return;
         var html = '';
         bundleOptions.forEach(function(opt, idx) {
@@ -1360,10 +1374,14 @@
             html += '<div class="border rounded p-3 mb-3 bg-white bundle-option-card" data-option-index="' + idx + '">';
             html += '<div class="row g-2 mb-2">';
             html += '<div class="col-md-4"><label class="form-label small">Option name</label><input type="text" class="form-control form-control-sm bundle-option-title" data-option-index="' + idx + '" value="' + title + '" placeholder="Option name"></div>';
-            html += '<div class="col-md-2"><label class="form-label small">Type</label><select class="form-select form-select-sm bundle-option-type" data-option-index="' + idx + '"><option value="select"' + (opt.type === 'select' ? ' selected' : '') + '>Single (select)</option><option value="checkbox"' + (opt.type === 'checkbox' ? ' selected' : '') + '>Multiple (checkbox)</option></select></div>';
+            var isSingleType = (opt.type === 'select' || opt.type === 'radio');
+            var isOneOne = (minVal === 1 || minVal === '1') && (maxVal === 1 || maxVal === '1');
+            if (isOneOne && opt.type === 'checkbox') { bundleOptions[idx].type = 'select'; isSingleType = true; }
+            if (isSingleType) { minVal = 1; maxVal = 1; }
+            html += '<div class="col-md-2"><label class="form-label small">Type</label><select class="form-select form-select-sm bundle-option-type" data-option-index="' + idx + '"><option value="select"' + (opt.type === 'select' ? ' selected' : '') + '>Single (select)</option><option value="radio"' + (opt.type === 'radio' ? ' selected' : '') + '>Single (radio)</option><option value="checkbox"' + (opt.type === 'checkbox' ? ' selected' : '') + '>Multiple (checkbox)</option></select></div>';
             html += '<div class="col-auto d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input bundle-option-required" data-option-index="' + idx + '" id="bundle_opt_req_' + idx + '" ' + (opt.required ? 'checked' : '') + '><label class="form-check-label small" for="bundle_opt_req_' + idx + '">Required</label></div></div>';
-            html += '<div class="col-md-1"><label class="form-label small">Min</label><input type="number" class="form-control form-control-sm bundle-option-min" data-option-index="' + idx + '" value="' + minVal + '" min="0" placeholder="-"></div>';
-            html += '<div class="col-md-1"><label class="form-label small">Max</label><input type="number" class="form-control form-control-sm bundle-option-max" data-option-index="' + idx + '" value="' + maxVal + '" min="0" placeholder="-"></div>';
+            html += '<div class="col-md-1 bundle-min-max-wrap" style="' + (isSingleType ? 'display:none;' : '') + '"><label class="form-label small">Min</label><input type="number" class="form-control form-control-sm bundle-option-min" data-option-index="' + idx + '" value="' + minVal + '" min="0" placeholder="-"></div>';
+            html += '<div class="col-md-1 bundle-min-max-wrap" style="' + (isSingleType ? 'display:none;' : '') + '"><label class="form-label small">Max</label><input type="number" class="form-control form-control-sm bundle-option-max" data-option-index="' + idx + '" value="' + maxVal + '" min="0" placeholder="-"></div>';
             html += '<div class="col d-flex align-items-end justify-content-end"><button type="button" class="btn btn-sm btn-danger bundle-remove-option-btn" data-option-index="' + idx + '">Remove option</button></div>';
             html += '</div>';
             html += '<div class="small text-muted mb-2">Products in this option</div>';
@@ -1386,6 +1404,7 @@
         });
         if (html === '') html = '<p class="text-muted small mb-0">No options yet. Click "Add option" to add a bundle option, then add products to each option.</p>';
         container.innerHTML = html;
+        updateBundleOptionsInput();
     }
 
     function updateBundleOptionsInput() {
