@@ -22,9 +22,12 @@
     var cfg = getConfig();
     var isEdit = !!cfg.isEdit;
     var routes = cfg.routes || {};
+    var productType = cfg.type || 'simple';
     var selectedProducts = cfg.selectedProducts || { related: [], upsell: [], crosssell: [], grouped: [] };
     var categoryIds = cfg.categoryIds || [];
     var productId = cfg.productId || null;
+    var bundleOptions = Array.isArray(cfg.bundleOptions) ? JSON.parse(JSON.stringify(cfg.bundleOptions)) : [];
+    var currentBundleOptionIndex = null;
 
     var currentProductSelectionType = null;
     var selectedCategoryIds = categoryIds;
@@ -70,6 +73,11 @@
         initializeSkuCheck();
         initializeAJAXForm();
         initializeBrandSelect2();
+        // #region agent log
+        var bundleContainer = document.getElementById('bundle-options-container');
+        fetch('http://127.0.0.1:7242/ingest/a0a04519-be5d-4f2b-a2c6-65edaa3df7ed',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'4fe015'},body:JSON.stringify({sessionId:'4fe015',location:'product-form.js:init',message:'Bundle init check',data:{productType:productType,cfgType:cfg.type,containerExists:!!bundleContainer,willCallBundleInit:productType==='bundle'||!!bundleContainer},timestamp:Date.now(),hypothesisId:'H1'})}).catch(function(){});
+        // #endregion
+        if (productType === 'bundle' || bundleContainer) initializeBundleConfiguration();
         if (isEdit) loadExistingProductData();
     }
 
@@ -1189,6 +1197,22 @@
             var selected = Array.from(checked).map(function(cb) {
                 return { id: parseInt(cb.value, 10), name: cb.dataset.name, sku: cb.dataset.sku };
             });
+            if (currentProductSelectionType === 'bundle' && typeof currentBundleOptionIndex === 'number') {
+                var opt = bundleOptions[currentBundleOptionIndex];
+                if (opt && opt.selections) {
+                    selected.forEach(function(p) {
+                        if (!opt.selections.find(function(s) { return s.product_id === p.id; })) {
+                            opt.selections.push({ product_id: p.id, product_name: p.name || '', product_sku: p.sku || '', qty: 1, price_delta: 0, is_default: false, position: opt.selections.length });
+                        }
+                    });
+                    updateBundleOptionsInput();
+                    renderBundleOptions();
+                }
+                currentBundleOptionIndex = null;
+                var modal = document.getElementById('productSelectionModal');
+                if (bootstrap && bootstrap.Modal) bootstrap.Modal.getInstance(modal).hide();
+                return;
+            }
             if (currentProductSelectionType) {
                 var arr = selectedProducts[currentProductSelectionType] || [];
                 var toAdd = selected.filter(function(p) { return !arr.find(function(sp) { return sp.id === p.id; }); });
@@ -1256,6 +1280,132 @@
         selectedProducts[type] = (selectedProducts[type] || []).filter(function(p) { return p.id != productId; });
         updateProductList(type);
         updateHiddenInputs();
+    }
+
+    /* --- Bundle configuration (product type = bundle) --- */
+    function initializeBundleConfiguration() {
+        // #region agent log
+        var container = document.getElementById('bundle-options-container');
+        var addBtn = document.getElementById('bundle-add-option-btn');
+        fetch('http://127.0.0.1:7242/ingest/a0a04519-be5d-4f2b-a2c6-65edaa3df7ed',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'4fe015'},body:JSON.stringify({sessionId:'4fe015',location:'product-form.js:initializeBundleConfiguration',message:'Bundle config entered',data:{containerExists:!!container,addBtnExists:!!addBtn,bundleOptionsLength:(bundleOptions||[]).length},timestamp:Date.now(),hypothesisId:'H2'})}).catch(function(){});
+        // #endregion
+        var pricingEl = document.getElementById('bundle_pricing_mode');
+        if (pricingEl && (cfg.bundlePricingMode === 'fixed' || cfg.bundlePricingMode === 'dynamic')) pricingEl.value = cfg.bundlePricingMode;
+        renderBundleOptions();
+        container = document.getElementById('bundle-options-container');
+        if (container) {
+            container.addEventListener('click', function(e) {
+                var btn = e.target.closest('.bundle-add-product-btn');
+                if (btn) {
+                    var idx = parseInt(btn.getAttribute('data-option-index'), 10);
+                    if (!isNaN(idx)) {
+                        currentProductSelectionType = 'bundle';
+                        currentBundleOptionIndex = idx;
+                        openProductSelectionModal('Bundle option: Add product');
+                    }
+                    return;
+                }
+                btn = e.target.closest('.bundle-remove-option-btn');
+                if (btn) {
+                    var idx = parseInt(btn.getAttribute('data-option-index'), 10);
+                    if (!isNaN(idx)) removeBundleOption(idx);
+                }
+                btn = e.target.closest('.bundle-remove-selection-btn');
+                if (btn) {
+                    var oidx = parseInt(btn.getAttribute('data-option-index'), 10);
+                    var pid = parseInt(btn.getAttribute('data-product-id'), 10);
+                    if (!isNaN(oidx) && !isNaN(pid)) removeBundleSelection(oidx, pid);
+                }
+            });
+            container.addEventListener('change', function(e) {
+                var t = e.target;
+                var oidx = t.getAttribute('data-option-index');
+                if (oidx === null) return;
+                oidx = parseInt(oidx, 10);
+                if (isNaN(oidx) || !bundleOptions[oidx]) return;
+                if (t.classList.contains('bundle-option-title')) { bundleOptions[oidx].title = t.value; }
+                else if (t.classList.contains('bundle-option-required')) { bundleOptions[oidx].required = t.checked; }
+                else if (t.classList.contains('bundle-option-type')) { bundleOptions[oidx].type = t.value; }
+                else if (t.classList.contains('bundle-option-min')) { bundleOptions[oidx].min_selections = t.value === '' ? null : parseInt(t.value, 10); }
+                else if (t.classList.contains('bundle-option-max')) { bundleOptions[oidx].max_selections = t.value === '' ? null : parseInt(t.value, 10); }
+                else if (t.classList.contains('bundle-selection-qty')) {
+                    var pid = parseInt(t.getAttribute('data-product-id'), 10);
+                    var sel = (bundleOptions[oidx].selections || []).find(function(s) { return s.product_id === pid; });
+                    if (sel) sel.qty = Math.max(1, parseInt(t.value, 10) || 1);
+                } else if (t.classList.contains('bundle-selection-price-delta')) {
+                    var pid = parseInt(t.getAttribute('data-product-id'), 10);
+                    var sel = (bundleOptions[oidx].selections || []).find(function(s) { return s.product_id === pid; });
+                    if (sel) sel.price_delta = parseFloat(t.value) || 0;
+                } else if (t.classList.contains('bundle-selection-default')) {
+                    var pid = parseInt(t.getAttribute('data-product-id'), 10);
+                    var sel = (bundleOptions[oidx].selections || []).find(function(s) { return s.product_id === pid; });
+                    if (sel) sel.is_default = t.checked;
+                }
+                updateBundleOptionsInput();
+            });
+        }
+    }
+
+    function renderBundleOptions() {
+        var container = document.getElementById('bundle-options-container');
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/a0a04519-be5d-4f2b-a2c6-65edaa3df7ed',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'4fe015'},body:JSON.stringify({sessionId:'4fe015',location:'product-form.js:renderBundleOptions',message:'Render bundle options',data:{containerExists:!!container,bundleOptionsLength:(bundleOptions||[]).length},timestamp:Date.now(),hypothesisId:'H3'})}).catch(function(){});
+        // #endregion
+        if (!container) return;
+        var html = '';
+        bundleOptions.forEach(function(opt, idx) {
+            var title = (opt.title || '').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+            var minVal = opt.min_selections !== null && opt.min_selections !== '' ? opt.min_selections : '';
+            var maxVal = opt.max_selections !== null && opt.max_selections !== '' ? opt.max_selections : '';
+            html += '<div class="border rounded p-3 mb-3 bg-white bundle-option-card" data-option-index="' + idx + '">';
+            html += '<div class="row g-2 mb-2">';
+            html += '<div class="col-md-4"><label class="form-label small">Option name</label><input type="text" class="form-control form-control-sm bundle-option-title" data-option-index="' + idx + '" value="' + title + '" placeholder="Option name"></div>';
+            html += '<div class="col-md-2"><label class="form-label small">Type</label><select class="form-select form-select-sm bundle-option-type" data-option-index="' + idx + '"><option value="select"' + (opt.type === 'select' ? ' selected' : '') + '>Single (select)</option><option value="checkbox"' + (opt.type === 'checkbox' ? ' selected' : '') + '>Multiple (checkbox)</option></select></div>';
+            html += '<div class="col-auto d-flex align-items-end"><div class="form-check"><input type="checkbox" class="form-check-input bundle-option-required" data-option-index="' + idx + '" id="bundle_opt_req_' + idx + '" ' + (opt.required ? 'checked' : '') + '><label class="form-check-label small" for="bundle_opt_req_' + idx + '">Required</label></div></div>';
+            html += '<div class="col-md-1"><label class="form-label small">Min</label><input type="number" class="form-control form-control-sm bundle-option-min" data-option-index="' + idx + '" value="' + minVal + '" min="0" placeholder="-"></div>';
+            html += '<div class="col-md-1"><label class="form-label small">Max</label><input type="number" class="form-control form-control-sm bundle-option-max" data-option-index="' + idx + '" value="' + maxVal + '" min="0" placeholder="-"></div>';
+            html += '<div class="col d-flex align-items-end justify-content-end"><button type="button" class="btn btn-sm btn-danger bundle-remove-option-btn" data-option-index="' + idx + '">Remove option</button></div>';
+            html += '</div>';
+            html += '<div class="small text-muted mb-2">Products in this option</div>';
+            html += '<div class="bundle-selections-list mb-2">';
+            (opt.selections || []).forEach(function(s) {
+                var name = (s.product_name || '').replace(/</g, '&lt;');
+                var qty = Math.max(1, parseInt(s.qty, 10) || 1);
+                var delta = parseFloat(s.price_delta) || 0;
+                html += '<div class="d-flex align-items-center gap-2 p-2 border-bottom bundle-selection-row">';
+                html += '<span class="flex-grow-1">' + name + ' (' + (s.product_sku || '') + ')</span>';
+                html += '<label class="mb-0 small">Qty</label><input type="number" class="form-control form-control-sm bundle-selection-qty" style="width:60px;" min="1" data-option-index="' + idx + '" data-product-id="' + s.product_id + '" value="' + qty + '">';
+                html += '<label class="mb-0 small">Price delta</label><input type="number" class="form-control form-control-sm bundle-selection-price-delta" style="width:70px;" step="0.01" data-option-index="' + idx + '" data-product-id="' + s.product_id + '" value="' + delta + '">';
+                html += '<div class="form-check mb-0"><input type="checkbox" class="form-check-input bundle-selection-default" data-option-index="' + idx + '" data-product-id="' + s.product_id + '" ' + (s.is_default ? 'checked' : '') + '><label class="form-check-label small">Default</label></div>';
+                html += '<button type="button" class="btn btn-sm btn-outline-danger bundle-remove-selection-btn" data-option-index="' + idx + '" data-product-id="' + s.product_id + '">Remove</button>';
+                html += '</div>';
+            });
+            html += '</div>';
+            html += '<button type="button" class="btn btn-secondary btn-sm bundle-add-product-btn" data-option-index="' + idx + '">Add product</button>';
+            html += '</div>';
+        });
+        if (html === '') html = '<p class="text-muted small mb-0">No options yet. Click "Add option" to add a bundle option, then add products to each option.</p>';
+        container.innerHTML = html;
+    }
+
+    function updateBundleOptionsInput() {
+        var el = document.getElementById('bundle_options');
+        if (el) el.value = JSON.stringify(bundleOptions);
+    }
+
+    function removeBundleOption(optionIndex) {
+        bundleOptions.splice(optionIndex, 1);
+        bundleOptions.forEach(function(o, i) { o.position = i; });
+        updateBundleOptionsInput();
+        renderBundleOptions();
+    }
+
+    function removeBundleSelection(optionIndex, productId) {
+        var opt = bundleOptions[optionIndex];
+        if (!opt || !opt.selections) return;
+        opt.selections = opt.selections.filter(function(s) { return s.product_id !== productId; });
+        updateBundleOptionsInput();
+        renderBundleOptions();
     }
 
     /** Sync selected products to hidden form inputs. */
@@ -1660,12 +1810,31 @@
         if (!e.target.closest('.actions-split')) document.querySelectorAll('.actions-split').forEach(function(el) { el.classList.remove('show'); });
     });
 
+    function addBundleOption() {
+        var container = document.getElementById('bundle-options-container');
+        if (!container) return;
+        bundleOptions.push({
+            title: '',
+            type: 'select',
+            required: false,
+            min_selections: null,
+            max_selections: null,
+            position: bundleOptions.length,
+            selections: []
+        });
+        updateBundleOptionsInput();
+        renderBundleOptions();
+    }
+
     window.ProductForm = {
         removeImagePreview: removeImagePreview,
         setPrimaryImagePreview: setPrimaryImagePreview,
         deleteImage: deleteImage,
         setPrimaryImage: setPrimaryImage,
         removeProduct: removeProduct,
+        removeBundleOption: removeBundleOption,
+        removeBundleSelection: removeBundleSelection,
+        addBundleOption: addBundleOption,
         saveAndStay: function() { document.getElementById('save_action').value = 'save_and_stay'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
         saveToIndex: function() { document.getElementById('save_action').value = 'save'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
         saveAndNew: function() { document.getElementById('save_action').value = 'save_and_new'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },

@@ -3,6 +3,8 @@
 namespace Modules\Catalog\App\Services;
 
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductBundleOption;
+use Modules\Catalog\App\Models\ProductBundleSelection;
 use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Store\App\Models\Store;
 use App\Services\Core\MoneyService;
@@ -103,12 +105,13 @@ class ProductService
         $upsellProductIds = $data['upsell_product_ids'] ?? [];
         $crosssellProductIds = $data['crosssell_product_ids'] ?? [];
         $groupedProductItems = $data['grouped_product_ids'] ?? [];
+        $bundleOptionsData = $data['bundle_options'] ?? [];
         $slug = isset($data['slug']) ? trim((string) $data['slug']) : null;
         // Remove relationship data and slug from product data (slug lives in url_rewrite)
         unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'],
-              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['grouped_product_ids'], $data['slug']);
+              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['grouped_product_ids'], $data['bundle_options'], $data['slug']);
 
-        $product = DB::transaction(function () use ($data, $storeIds, $categoryIds, $relatedProductIds, $upsellProductIds, $crosssellProductIds, $groupedProductItems, $slug) {
+        $product = DB::transaction(function () use ($data, $storeIds, $categoryIds, $relatedProductIds, $upsellProductIds, $crosssellProductIds, $groupedProductItems, $bundleOptionsData, $slug) {
             // Auto-assign SKU if empty (unique sequence PR-00001, PR-00002, ...)
             $sku = isset($data['sku']) ? trim((string) $data['sku']) : '';
             if ($sku === '') {
@@ -138,6 +141,9 @@ class ProductService
             }
             if (!empty($groupedProductItems) && ($data['type'] ?? '') === Product::TYPE_GROUPED) {
                 $this->syncGroupedProducts($product, $groupedProductItems);
+            }
+            if (($data['type'] ?? '') === Product::TYPE_BUNDLE && is_array($bundleOptionsData)) {
+                $this->syncBundleOptions($product, $bundleOptionsData);
             }
 
             event(new ProductCreated($product->id));
@@ -174,11 +180,12 @@ class ProductService
         $upsellProductIds = $data['upsell_product_ids'] ?? null;
         $crosssellProductIds = $data['crosssell_product_ids'] ?? null;
         $groupedProductItems = $data['grouped_product_ids'] ?? null;
+        $bundleOptionsData = $data['bundle_options'] ?? null;
         $slug = isset($data['slug']) ? trim((string) $data['slug']) : null;
         $createRedirect = (bool) ($data['create_redirect'] ?? true);
         // Remove relationship data, slug and create_redirect from product data (slug lives in url_rewrite)
         unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'],
-              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['grouped_product_ids'], $data['slug'], $data['create_redirect']);
+              $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['grouped_product_ids'], $data['bundle_options'], $data['slug'], $data['create_redirect']);
 
         $product->update($data);
 
@@ -205,6 +212,9 @@ class ProductService
         }
         if ($groupedProductItems !== null && ($product->type ?? '') === Product::TYPE_GROUPED) {
             $this->syncGroupedProducts($product, $groupedProductItems);
+        }
+        if ($bundleOptionsData !== null && ($product->type ?? '') === Product::TYPE_BUNDLE) {
+            $this->syncBundleOptions($product, $bundleOptionsData);
         }
 
         event(new ProductUpdated($product->id));
@@ -517,5 +527,48 @@ class ProductService
             }
         }
         $product->groupedProducts()->sync($syncData);
+    }
+
+    /**
+     * Sync bundle options and selections for a bundle product.
+     * Replaces all existing options (and their selections) with the given array.
+     *
+     * @param Product $product Bundle product
+     * @param array<int, array{title?: string, type?: string, required?: bool, min_selections?: int|null, max_selections?: int|null, position?: int, selections?: array}> $bundleOptionsData
+     */
+    public function syncBundleOptions(Product $product, array $bundleOptionsData): void
+    {
+        $product->bundleOptions()->delete();
+
+        $locale = app()->getLocale() ?: 'en';
+        foreach ($bundleOptionsData as $pos => $opt) {
+            $title = $opt['title'] ?? '';
+            $type = isset($opt['type']) && $opt['type'] === 'checkbox' ? 'checkbox' : 'select';
+            $option = ProductBundleOption::create([
+                'product_id' => $product->id,
+                'title' => [$locale => $title],
+                'type' => $type,
+                'required' => (bool) ($opt['required'] ?? false),
+                'min_selections' => isset($opt['min_selections']) && $opt['min_selections'] !== '' ? (int) $opt['min_selections'] : null,
+                'max_selections' => isset($opt['max_selections']) && $opt['max_selections'] !== '' ? (int) $opt['max_selections'] : null,
+                'position' => (int) ($opt['position'] ?? $pos),
+            ]);
+
+            $selections = $opt['selections'] ?? [];
+            foreach ($selections as $spos => $sel) {
+                $childProductId = (int) ($sel['product_id'] ?? 0);
+                if ($childProductId <= 0 || $childProductId === $product->id) {
+                    continue;
+                }
+                ProductBundleSelection::create([
+                    'bundle_option_id' => $option->id,
+                    'product_id' => $childProductId,
+                    'qty' => max(1, (int) ($sel['qty'] ?? 1)),
+                    'price_delta' => (float) ($sel['price_delta'] ?? 0),
+                    'is_default' => (bool) ($sel['is_default'] ?? false),
+                    'position' => (int) ($sel['position'] ?? $spos),
+                ]);
+            }
+        }
     }
 }

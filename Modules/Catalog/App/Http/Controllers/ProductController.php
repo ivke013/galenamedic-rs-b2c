@@ -655,7 +655,7 @@ class ProductController extends Controller
             $productVideos = $data['product_videos'] ?? [];
             unset($data['product_videos']);
 
-            if (($product->type ?? '') === Product::TYPE_VIRTUAL) {
+            if (in_array($product->type ?? '', [Product::TYPE_VIRTUAL, Product::TYPE_BUNDLE], true)) {
                 $data['weight'] = null;
                 $data['unit_of_measure_id'] = null;
                 $data['country_of_manufacture'] = null;
@@ -1644,6 +1644,14 @@ class ProductController extends Controller
         // Handle grouped product IDs (array of {id, qty})
         if (isset($data['grouped_product_ids']) && is_string($data['grouped_product_ids'])) {
             $data['grouped_product_ids'] = json_decode($data['grouped_product_ids'], true) ?? [];
+        }
+
+        // Handle bundle options (JSON array)
+        if (isset($data['bundle_options']) && is_string($data['bundle_options'])) {
+            $data['bundle_options'] = json_decode($data['bundle_options'], true) ?? [];
+        }
+        if (isset($data['bundle_pricing_mode']) && !in_array($data['bundle_pricing_mode'], ['fixed', 'dynamic'], true)) {
+            $data['bundle_pricing_mode'] = 'fixed';
         }
 
         // SKU: if empty, ProductService::create() will auto-assign PR-00001, PR-00002, ...

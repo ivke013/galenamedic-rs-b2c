@@ -55,6 +55,9 @@
                 @if($type === 'grouped' && $isEdit && $product)
                     @include('catalog::products.partials.sections._grouped-products-section', ['product' => $product, 'isEdit' => $isEdit])
                 @endif
+                @if($type === 'bundle')
+                    @include('catalog::products.partials.sections._bundle-configuration-section', ['product' => $product, 'isEdit' => $isEdit])
+                @endif
                 @include('catalog::products.partials.sections._seo-section', ['product' => $product])
                 @include('catalog::products.partials.sections._related-section', ['product' => $product, 'isEdit' => $isEdit])
                 @include('catalog::products.partials.sections._supplier-manufacturer-section', ['product' => $product, 'suppliers' => $suppliers ?? []])
@@ -77,7 +80,7 @@
 @include('catalog::products.partials.variant-edit-modal')
 @endif
 @push('scripts')
-@include('catalog::products.partials.product-form-scripts', ['product' => $product, 'isEdit' => $isEdit])
+@include('catalog::products.partials.product-form-scripts', ['product' => $product, 'isEdit' => $isEdit, 'type' => $type ?? 'simple'])
 @if($type === 'configurable' && $isEdit && $product)
 <script src="{{ asset('modules/catalog/js/sortable.min.js') }}"></script>
 @include('catalog::products.partials.edit-configurable-scripts', ['product' => $product, 'unitsOfMeasure' => $unitsOfMeasure ?? collect()])

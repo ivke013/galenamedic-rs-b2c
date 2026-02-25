@@ -54,4 +54,6 @@ return [
     'no_stores' => 'Nema prodavnica',
     'scope_edit_hint' => 'Uređivanje podataka specifičnih za prodavnicu (slug, meta). Izmene se primenjuju samo na izabrani obuhvat.',
     'scope_help' => 'Izaberite prodavnicu koju želite da uređujete. Izmene se primenjuju na izabrani obuhvat.',
+    'bundle_customize_hint' => 'Izaberite opcije ispod. Obavezne su označene sa *',
+    'required' => 'Obavezno',
 ];

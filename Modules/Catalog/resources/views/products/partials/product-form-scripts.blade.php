@@ -1,6 +1,41 @@
 @php
     $isEdit = $isEdit ?? false;
     $product = $product ?? null;
+    $type = $type ?? 'simple';
+    $bundleOptionsForJs = [];
+    $bundlePricingModeForJs = 'fixed';
+    if ($type === 'bundle' && $product) {
+        $bundlePricingModeForJs = $product->bundle_pricing_mode ?? 'fixed';
+        if ($isEdit && $product->isBundle()) {
+            $product->loadMissing(['bundleOptions.selections.product']);
+            foreach ($product->bundleOptions as $opt) {
+                $title = $opt->title;
+                $name = is_array($title) ? (reset($title) ?: '') : (string) $title;
+                $selections = [];
+                foreach ($opt->selections as $sel) {
+                    $p = $sel->product;
+                    $selections[] = [
+                        'product_id' => $sel->product_id,
+                        'product_name' => $p ? $p->getName() : '',
+                        'product_sku' => $p ? $p->sku : '',
+                        'qty' => (int) $sel->qty,
+                        'price_delta' => (float) ($sel->price_delta ?? 0),
+                        'is_default' => (bool) $sel->is_default,
+                        'position' => (int) $sel->position,
+                    ];
+                }
+                $bundleOptionsForJs[] = [
+                    'title' => $name,
+                    'type' => in_array($opt->type, ['checkbox', 'multi'], true) ? 'checkbox' : 'select',
+                    'required' => (bool) $opt->required,
+                    'min_selections' => $opt->min_selections,
+                    'max_selections' => $opt->max_selections,
+                    'position' => (int) $opt->position,
+                    'selections' => $selections,
+                ];
+            }
+        }
+    }
 @endphp
 @push('vendor-styles')
 <link href="{{ asset('admin-default/assets/plugins/custom/summernote/summernote-lite.min.css') }}" rel="stylesheet" type="text/css" />
@@ -63,6 +98,13 @@
         'redirectCreated' => __('catalog::catalog.redirect_created'),
         'savedNoRedirect' => __('catalog::catalog.saved_no_redirect'),
     ],
+    'type' => $type,
+    'bundleOptions' => $bundleOptionsForJs,
+    'bundlePricingMode' => $bundlePricingModeForJs,
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES) !!}
 </script>
-<script src="{{ asset('modules/catalog/js/product-form.js') }}"></script>
+@php
+    $productFormJsPath = function_exists('module_path') ? module_path('Catalog', 'resources/assets/js/product-form.js') : base_path('Modules/Catalog/resources/assets/js/product-form.js');
+    $productFormJsVersion = file_exists($productFormJsPath) ? filemtime($productFormJsPath) : '';
+@endphp
+<script src="{{ asset('modules/catalog/js/product-form.js') }}{{ $productFormJsVersion ? '?v=' . $productFormJsVersion : '' }}"></script>

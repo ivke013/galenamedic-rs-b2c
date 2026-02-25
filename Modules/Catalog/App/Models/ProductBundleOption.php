@@ -22,12 +22,16 @@ class ProductBundleOption extends Model
         'title',
         'type',
         'required',
+        'min_selections',
+        'max_selections',
         'position',
     ];
 
     protected $casts = [
         'title' => 'array',
         'required' => 'boolean',
+        'min_selections' => 'integer',
+        'max_selections' => 'integer',
         'position' => 'integer',
         'product_id' => 'integer',
     ];

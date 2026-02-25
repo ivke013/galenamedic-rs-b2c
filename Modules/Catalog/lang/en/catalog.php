@@ -54,4 +54,6 @@ return [
     'no_stores' => 'No stores',
     'scope_edit_hint' => 'Editing store-specific data (slug, meta). Changes apply to selected scope only.',
     'scope_help' => 'Choose which store view to edit. Changes apply to the selected scope.',
+    'bundle_customize_hint' => 'Choose your options below. Required options are marked with *',
+    'required' => 'Required',
 ];

@@ -60,6 +60,10 @@ class StorefrontProductController extends Controller
             $product->setRelation('groupedProductsList', $grouped);
         }
 
+        if ($product->isBundle()) {
+            $product->load(['bundleOptions.selections.product']);
+        }
+
         $relatedProducts = $product->relatedProducts()
             ->where('products.enabled', true)
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))

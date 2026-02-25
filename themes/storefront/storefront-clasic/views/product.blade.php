@@ -21,6 +21,8 @@
         ? $product->configurableAttributes
         : ($variants->first()?->attributes ?? collect())->sortBy('id')->values();
     $groupedProducts = $product->isGrouped() ? ($product->groupedProductsList ?? $product->groupedProducts ?? collect()) : collect();
+    $bundleOptions = $product->isBundle() ? ($product->bundleOptions ?? collect()) : collect();
+    $bundlePricingMode = $product->isBundle() ? ($product->bundle_pricing_mode ?? 'fixed') : 'fixed';
     $hasDescription = $product->getDescription() || $product->getShortDescription();
 @endphp
 
@@ -474,17 +476,20 @@
                     <input type="hidden" name="selected_variant_id" id="selected-variant-id" value="">
                 @endif
 
-                @if(!$product->isGrouped())
-                <div class="flex items-baseline gap-3 mb-4" id="price-block" data-display-price="{{ $displayPrice }}" data-price="{{ $product->price }}" data-special-price="{{ $product->special_price ?? '' }}">
-                    <span class="text-3xl font-bold text-teal-600">{{ number_format((float) $displayPrice, 2) }} {{ $currency }}</span>
-                    @if($hasDiscount)
+                @if(!$product->isGrouped() || $product->isBundle())
+                <div class="flex items-baseline gap-3 mb-4" id="price-block" data-display-price="{{ $displayPrice }}" data-price="{{ $product->price }}" data-special-price="{{ $product->special_price ?? '' }}" data-bundle-pricing-mode="{{ $product->isBundle() ? $bundlePricingMode : '' }}">
+                    <span class="text-3xl font-bold text-teal-600" id="price-display">{{ number_format((float) $displayPrice, 2) }} {{ $currency }}</span>
+                    @if($product->isBundle() && $bundlePricingMode === 'dynamic')
+                        <span class="text-sm text-gray-500 ml-1">{{ __('catalog::catalog.bundle_dynamic_price_label', [], ' (updates with selection)') }}</span>
+                    @endif
+                    @if($hasDiscount && !$product->isBundle())
                         <span class="text-lg text-gray-400 line-through">{{ number_format((float) $product->price, 2) }} {{ $currency }}</span>
                         <span class="bg-red-100 text-red-700 text-xs font-semibold px-2.5 py-1 rounded-full">{{ __('catalog::catalog.sale', [], 'Sale') }}</span>
                     @endif
                 </div>
                 @endif
 
-                <form action="{{ route('cart.store') }}" method="post" class="mb-6 {{ $product->isGrouped() && $groupedProducts->isNotEmpty() ? 'hidden' : '' }}" id="add-to-cart-form">
+                <form action="{{ route('cart.store') }}" method="post" class="mb-6 {{ ($product->isGrouped() && $groupedProducts->isNotEmpty()) || ($product->isBundle() && $bundleOptions->isNotEmpty()) ? 'hidden' : '' }}" id="add-to-cart-form">
                     @csrf
                     <input type="hidden" name="product_id" id="form-product-id" value="{{ $product->id }}">
                     <input type="hidden" name="product_variant_id" id="form-product-variant-id" value="">
@@ -526,18 +531,100 @@
             </div>
         </div>
 
-        {{-- Variants table (configurable) --}}
+        {{-- Bundle options: full width below grid --}}
+        @if($product->isBundle() && $bundleOptions->isNotEmpty())
+            <div class="w-full mt-6 lg:mt-8" id="bundle-options-section">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-gray-100 bg-gray-50/80">
+                        <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.bundle_options', [], 'Bundle options') }}</h2>
+                        <p class="text-sm text-gray-500 mt-1">{{ __('catalog::catalog.bundle_customize_hint', [], 'Choose your options below. Required options are marked with *') }}</p>
+                    </div>
+                    <form action="{{ route('cart.store') }}" method="post" id="bundle-add-to-cart-form" class="p-6">
+                        @csrf
+                        <input type="hidden" name="product_id" value="{{ $product->id }}">
+                        <input type="hidden" name="quantity" id="bundle-qty" value="1">
+                        <input type="hidden" name="price" id="bundle-form-price" value="{{ $displayPrice }}">
+                        <input type="hidden" name="vat_rate" value="{{ $product->vat_rate ?? 0 }}">
+                        <input type="hidden" name="bundle_selections" id="bundle-selections-input" value="[]">
+                        <div class="space-y-8">
+                            @foreach($bundleOptions as $opt)
+                                @php
+                                    $optTitle = is_array($opt->title) ? ($opt->title[app()->getLocale()] ?? reset($opt->title) ?? '') : (string) $opt->title;
+                                    $isMulti = in_array($opt->type, ['checkbox', 'multi'], true);
+                                    $minSel = $opt->min_selections ?? 0;
+                                    $maxSel = $opt->max_selections ?? null;
+                                @endphp
+                                <fieldset class="border border-gray-200 rounded-xl overflow-hidden" data-option-id="{{ $opt->id }}" data-required="{{ $opt->required ? '1' : '0' }}" data-min="{{ $minSel }}" data-max="{{ $maxSel ?? '' }}" data-type="{{ $isMulti ? 'multiple' : 'single' }}">
+                                    <legend class="px-4 py-3 bg-gray-50 border-b border-gray-200 text-base font-semibold text-gray-900 flex items-center gap-2 flex-wrap">
+                                        <span>{{ $optTitle }}</span>
+                                        @if($opt->required)
+                                            <span class="text-xs font-medium text-red-600 bg-red-50 px-2 py-0.5 rounded">{{ __('catalog::catalog.required', [], 'Required') }}</span>
+                                        @endif
+                                        @if($minSel || $maxSel)
+                                            <span class="text-xs text-gray-500 font-normal">— {{ $minSel }}{{ $maxSel !== null ? '–' . $maxSel : '+' }} {{ __('catalog::catalog.bundle_selections', [], 'selections') }}</span>
+                                        @endif
+                                    </legend>
+                                    <div class="divide-y divide-gray-100">
+                                        @foreach($opt->selections as $sel)
+                                            @php
+                                                $childPrice = $sel->product ? ($sel->product->special_price && $sel->product->special_price < $sel->product->price ? $sel->product->special_price : $sel->product->price) : 0;
+                                                $linePrice = (float) $childPrice + (float) ($sel->price_delta ?? 0);
+                                                $childUrl = $sel->product ? route('storefront.url', ['path' => 'product/' . ($sel->product->getSlug() ?: $sel->product->id)]) : '#';
+                                            @endphp
+                                            <label class="bundle-option-row flex flex-wrap items-center gap-4 px-4 py-4 hover:bg-gray-50/70 transition-colors cursor-pointer group {{ $sel->is_default ? 'bg-teal-50/50' : '' }}">
+                                                <span class="flex items-center gap-3 flex-1 min-w-0">
+                                                    @if($isMulti)
+                                                        <input type="checkbox" name="bundle_option_{{ $opt->id }}[]" value="{{ $sel->product_id }}" class="bundle-selection-cb mt-0.5 h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500 flex-shrink-0" data-option-id="{{ $opt->id }}" data-product-id="{{ $sel->product_id }}" data-qty="{{ $sel->qty }}" data-price="{{ $childPrice }}" data-price-delta="{{ (float) ($sel->price_delta ?? 0) }}" {{ $sel->is_default ? 'checked' : '' }}>
+                                                    @else
+                                                        <input type="radio" name="bundle_option_{{ $opt->id }}" value="{{ $sel->product_id }}" class="bundle-selection-radio mt-0.5 h-4 w-4 border-gray-300 text-teal-600 focus:ring-teal-500 flex-shrink-0" data-option-id="{{ $opt->id }}" data-product-id="{{ $sel->product_id }}" data-qty="{{ $sel->qty }}" data-price="{{ $childPrice }}" data-price-delta="{{ (float) ($sel->price_delta ?? 0) }}" {{ $sel->is_default ? 'checked' : '' }}>
+                                                    @endif
+                                                    @if($sel->product && $sel->product->getImageUrl())
+                                                        <a href="{{ $childUrl }}" class="flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 group-hover:border-teal-200" onclick="event.preventDefault()"><img src="{{ $sel->product->getImageUrl() }}" alt="" class="w-full h-full object-cover"></a>
+                                                    @else
+                                                        <span class="flex-shrink-0 w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg></span>
+                                                    @endif
+                                                    <span class="font-medium text-gray-900 group-hover:text-teal-700">{{ $sel->product ? $sel->product->getName() : '—' }}</span>
+                                                </span>
+                                                <span class="flex items-center gap-4 flex-shrink-0">
+                                                    <span class="text-base font-semibold text-teal-600 tabular-nums w-24 text-right">{{ number_format($linePrice, 2) }} {{ $currency }}</span>
+                                                    <span class="flex items-center gap-1.5 text-sm text-gray-600">
+                                                        <span class="text-gray-500">{{ __('catalog::catalog.quantity') }}:</span>
+                                                        <input type="number" class="bundle-selection-qty w-16 border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500" min="1" max="99" value="{{ $sel->qty }}" data-option-id="{{ $opt->id }}" data-product-id="{{ $sel->product_id }}" onclick="event.stopPropagation()">
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
+                            @endforeach
+                        </div>
+                        <div class="mt-8 pt-6 border-t border-gray-200 flex flex-wrap items-center gap-4">
+                            <div class="flex items-center gap-2">
+                                <label for="bundle-qty-display" class="text-sm font-semibold text-gray-700">{{ __('catalog::catalog.quantity') }}:</label>
+                                <input type="number" id="bundle-qty-display" value="1" min="1" max="99" class="w-20 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                            </div>
+                            <button type="submit" id="bundle-add-to-cart-btn" class="add-to-cart-btn inline-flex items-center justify-center px-8 py-3 bg-teal-500 text-white font-semibold rounded-xl hover:bg-teal-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm hover:shadow" disabled>
+                                <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                <span id="bundle-add-to-cart-btn-text">{{ __('catalog::catalog.select_options', [], 'Select options') }}</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
+        {{-- Variants table (configurable, Magento-style) --}}
         @if($product->isConfigurable() && $variants->isNotEmpty())
             <div class="mb-12">
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-gray-100">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-gray-100 bg-gray-50/80">
                         <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.variants', [], 'Variants') }}</h2>
-                        <p class="text-sm text-gray-500 mt-0.5">{{ __('catalog::catalog.select_variant_from_table', [], 'Select a variant from the table below') }}</p>
+                        <p class="text-sm text-gray-500 mt-1">{{ __('catalog::catalog.select_variant_from_table', [], 'Select a variant from the table below') }}</p>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-100">
-                            <thead class="bg-gray-50/80">
-                                <tr>
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200 bg-gray-50/60">
                                     <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-20"></th>
                                     @foreach($variantAttrs as $attr)
                                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ $attr->getName() ?? 'Attribute' }}</th>
@@ -547,7 +634,7 @@
                                     <th class="px-6 py-4"></th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-50">
+                            <tbody class="divide-y divide-gray-100">
                                 @foreach($variants as $variant)
                                     @php
                                         $attrsMap = $variant->attributes->keyBy('id');
@@ -562,12 +649,12 @@
                                             $attrValues[$attrName] = $av ? trim($av->pivot->value ?? '') : '-';
                                         }
                                     @endphp
-                                    <tr class="variant-row" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}" data-variant-sku="{{ $variant->sku }}" data-variant-image="{{ $vImage ?? '' }}" data-variant-weight="{{ $vWeight !== null ? (float) $vWeight : '' }}" data-variant-short-description="{{ $vShortDesc ? base64_encode($vShortDesc) : '' }}" data-variant-attrs="{{ json_encode($attrValues) }}">
+                                    <tr class="variant-row hover:bg-gray-50/50 transition-colors" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}" data-variant-sku="{{ $variant->sku }}" data-variant-image="{{ $vImage ?? '' }}" data-variant-weight="{{ $vWeight !== null ? (float) $vWeight : '' }}" data-variant-short-description="{{ $vShortDesc ? base64_encode($vShortDesc) : '' }}" data-variant-attrs="{{ json_encode($attrValues) }}">
                                         <td class="px-6 py-4">
                                             @if($vImage)
-                                                <img src="{{ $vImage }}" alt="" class="w-14 h-14 object-cover rounded-lg">
+                                                <img src="{{ $vImage }}" alt="" class="w-14 h-14 object-cover rounded-xl border border-gray-200">
                                             @else
-                                                <div class="w-14 h-14 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400 text-sm">—</div>
+                                                <div class="w-14 h-14 bg-gray-100 rounded-xl border border-gray-200 flex items-center justify-center text-gray-400"><svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg></div>
                                             @endif
                                         </td>
                                         @foreach($variantAttrs as $attr)
@@ -577,7 +664,7 @@
                                         <td class="px-6 py-4 text-sm text-gray-500 font-mono">{{ $variant->sku }}</td>
                                         <td class="px-6 py-4 text-sm font-bold text-teal-600">{{ number_format((float) $vPrice, 2) }} {{ $currency }}</td>
                                         <td class="px-6 py-4">
-                                            <button type="button" class="select-variant-btn text-sm font-semibold text-teal-600 hover:text-teal-700 px-3 py-1.5 rounded-lg hover:bg-teal-50 transition-colors" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}">
+                                            <button type="button" class="select-variant-btn inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-teal-500 rounded-lg hover:bg-teal-600 transition-colors shadow-sm" data-variant-id="{{ $variant->id }}" data-variant-price="{{ $vPrice }}">
                                                 {{ __('catalog::catalog.select', [], 'Select') }}
                                             </button>
                                         </td>
@@ -590,54 +677,55 @@
             </div>
         @endif
 
-        {{-- Grouped products table --}}
+        {{-- Grouped products (Magento-style) --}}
         @if($product->isGrouped() && $groupedProducts->isNotEmpty())
             <div class="mb-12">
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-gray-100">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-gray-100 bg-gray-50/80">
                         <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.grouped_products', [], 'Products in this group') }}</h2>
-                        <p class="text-sm text-gray-500 mt-0.5">{{ __('catalog::catalog.grouped_select_items', [], 'Select quantity and add to cart.') }}</p>
+                        <p class="text-sm text-gray-500 mt-1">{{ __('catalog::catalog.grouped_select_items', [], 'Select quantity for each item and add to cart.') }}</p>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-100">
-                            <thead class="bg-gray-50/80">
-                                <tr>
-                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-20"></th>
+                        <table class="min-w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200 bg-gray-50/60">
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-24"></th>
                                     <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.product', [], 'Product') }}</th>
-                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.sku') }}</th>
-                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.price') }}</th>
-                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">{{ __('catalog::catalog.quantity') }}</th>
-                                    <th class="px-6 py-4"></th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider hidden sm:table-cell">{{ __('catalog::catalog.sku') }}</th>
+                                    <th class="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider w-28">{{ __('catalog::catalog.price') }}</th>
+                                    <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider w-40">{{ __('catalog::catalog.quantity') }} / {{ __('catalog::catalog.add_to_cart', [], 'Add to cart') }}</th>
                                 </tr>
                             </thead>
-                            <tbody class="bg-white divide-y divide-gray-50">
+                            <tbody class="divide-y divide-gray-100">
                                 @foreach($groupedProducts as $child)
                                     @php
                                         $childPrice = $child->special_price && $child->special_price < $child->price ? $child->special_price : $child->price;
                                         $defaultQty = $child->pivot->qty ?? 1;
                                         $childUrl = route('storefront.url', ['path' => 'product/' . ($child->getSlug() ?: $child->id)]);
                                     @endphp
-                                    <tr class="grouped-row">
+                                    <tr class="grouped-row hover:bg-gray-50/50 transition-colors">
                                         <td class="px-6 py-4">
                                             @if($child->getImageUrl())
-                                                <a href="{{ $childUrl }}"><img src="{{ $child->getImageUrl() }}" alt="" class="w-14 h-14 object-cover rounded-lg"></a>
+                                                <a href="{{ $childUrl }}" class="block w-16 h-16 rounded-xl overflow-hidden border border-gray-200 bg-gray-50"><img src="{{ $child->getImageUrl() }}" alt="" class="w-full h-full object-cover"></a>
                                             @else
-                                                <div class="w-14 h-14 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400 text-sm">—</div>
+                                                <div class="w-16 h-16 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg></div>
                                             @endif
                                         </td>
                                         <td class="px-6 py-4">
-                                            <a href="{{ $childUrl }}" class="text-sm font-medium text-gray-900 hover:text-teal-600">{{ $child->getName() }}</a>
+                                            <a href="{{ $childUrl }}" class="font-medium text-gray-900 hover:text-teal-600 transition-colors">{{ $child->getName() }}</a>
                                         </td>
-                                        <td class="px-6 py-4 text-sm text-gray-500 font-mono">{{ $child->sku }}</td>
-                                        <td class="px-6 py-4 text-sm font-bold text-teal-600">{{ number_format((float) $childPrice, 2) }} {{ $currency }}</td>
+                                        <td class="px-6 py-4 text-sm text-gray-500 font-mono hidden sm:table-cell">{{ $child->sku }}</td>
+                                        <td class="px-6 py-4 text-right">
+                                            <span class="font-semibold text-teal-600 tabular-nums">{{ number_format((float) $childPrice, 2) }} {{ $currency }}</span>
+                                        </td>
                                         <td class="px-6 py-4">
-                                            <form action="{{ route('cart.store') }}" method="post" class="grouped-add-form inline-flex items-center gap-2">
+                                            <form action="{{ route('cart.store') }}" method="post" class="grouped-add-form flex items-center justify-center gap-2">
                                                 @csrf
                                                 <input type="hidden" name="product_id" value="{{ $child->id }}">
                                                 <input type="hidden" name="price" value="{{ $childPrice }}">
                                                 <input type="hidden" name="vat_rate" value="{{ $child->vat_rate ?? 0 }}">
-                                                <input type="number" name="quantity" value="{{ $defaultQty }}" min="1" max="99" class="w-16 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 grouped-qty-input">
-                                                <button type="submit" class="grouped-add-btn text-sm font-semibold text-teal-600 hover:text-teal-700 px-3 py-1.5 rounded-lg hover:bg-teal-50 transition-colors">
+                                                <input type="number" name="quantity" value="{{ $defaultQty }}" min="1" max="99" class="w-20 border border-gray-200 rounded-lg px-3 py-2 text-sm text-center focus:ring-2 focus:ring-teal-500 focus:border-teal-500 grouped-qty-input">
+                                                <button type="submit" class="grouped-add-btn inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-teal-500 rounded-lg hover:bg-teal-600 transition-colors shadow-sm">
                                                     {{ __('catalog::catalog.add_to_cart', [], 'Add to cart') }}
                                                 </button>
                                             </form>
@@ -869,6 +957,103 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         const attrs = row ? JSON.parse(row.dataset.variantAttrs || '{}') : {};
         selects.forEach(sel => { sel.value = attrs[sel.dataset.attrName] || ''; });
     }));
+})();
+
+(function bundleProductInit() {
+    const form = document.getElementById('bundle-add-to-cart-form');
+    if (!form) return;
+    const priceBlock = document.getElementById('price-block');
+    const priceDisplay = document.getElementById('price-display');
+    const formPriceInput = document.getElementById('bundle-form-price');
+    const selectionsInput = document.getElementById('bundle-selections-input');
+    const bundleQtyDisplay = document.getElementById('bundle-qty-display');
+    const bundleQtyHidden = document.getElementById('bundle-qty');
+    const submitBtn = document.getElementById('bundle-add-to-cart-btn');
+    const submitBtnText = document.getElementById('bundle-add-to-cart-btn-text');
+    const bundlePricingMode = priceBlock ? (priceBlock.dataset.bundlePricingMode || 'fixed') : 'fixed';
+    const fixedDisplayPrice = priceBlock ? parseFloat(priceBlock.dataset.displayPrice || 0) : 0;
+    const currency = priceDisplay ? (priceDisplay.textContent.split(' ').pop() || '') : '';
+
+    function getSelectedSelections() {
+        const out = [];
+        form.querySelectorAll('.bundle-selection-cb:checked, .bundle-selection-radio:checked').forEach(function(optEl) {
+            const optionId = parseInt(optEl.dataset.optionId, 10);
+            const productId = parseInt(optEl.dataset.productId, 10);
+            if (!productId) return;
+            let qty = parseInt(optEl.dataset.qty, 10) || 1;
+            const qtyInput = form.querySelector('.bundle-selection-qty[data-option-id="' + optionId + '"][data-product-id="' + productId + '"]');
+            if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+            out.push({ option_id: optionId, product_id: productId, qty: qty });
+        });
+        return out;
+    }
+
+    function isOptionValid(optionBox) {
+        const required = optionBox.dataset.required === '1';
+        const min = parseInt(optionBox.dataset.min, 10) || 0;
+        const max = optionBox.dataset.max !== '' && optionBox.dataset.max != null ? parseInt(optionBox.dataset.max, 10) : null;
+        const isMulti = optionBox.dataset.type === 'multiple';
+        let count = 0;
+        if (isMulti) {
+            optionBox.querySelectorAll('.bundle-selection-cb:checked').forEach(function() { count++; });
+        } else {
+            if (optionBox.querySelector('.bundle-selection-radio:checked')) count = 1;
+        }
+        if (required && count < 1) return false;
+        if (min > 0 && count < min) return false;
+        if (max !== null && count > max) return false;
+        return true;
+    }
+
+    function allOptionsValid() {
+        const boxes = form.querySelectorAll('#bundle-options-section [data-required]');
+        for (let i = 0; i < boxes.length; i++) {
+            if (!isOptionValid(boxes[i])) return false;
+        }
+        return true;
+    }
+
+    function updateBundleTotal() {
+        const selections = getSelectedSelections();
+        if (bundlePricingMode !== 'dynamic' || !priceDisplay) return;
+        let total = 0;
+        form.querySelectorAll('.bundle-selection-cb:checked, .bundle-selection-radio:checked').forEach(function(el) {
+            const price = parseFloat(el.dataset.price || 0);
+            const delta = parseFloat(el.dataset.priceDelta || 0);
+            let qty = 1;
+            const qtyInput = form.querySelector('.bundle-selection-qty[data-option-id="' + el.dataset.optionId + '"][data-product-id="' + el.dataset.productId + '"]');
+            if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+            total += (price + delta) * qty;
+        });
+        priceDisplay.textContent = total.toFixed(2) + ' ' + currency;
+        if (formPriceInput) formPriceInput.value = total.toFixed(2);
+    }
+
+    function syncSelectionsAndButton() {
+        const selections = getSelectedSelections();
+        if (selectionsInput) selectionsInput.value = JSON.stringify(selections);
+        const valid = allOptionsValid();
+        if (submitBtn) {
+            submitBtn.disabled = !valid;
+            if (submitBtnText) submitBtnText.textContent = valid ? {!! json_encode(__('catalog::catalog.add_to_cart', [], 'Add to cart')) !!} : {!! json_encode(__('catalog::catalog.select_options', [], 'Select options')) !!};
+        }
+        updateBundleTotal();
+    }
+
+    if (bundleQtyDisplay && bundleQtyHidden) {
+        bundleQtyDisplay.addEventListener('change', function() {
+            const v = Math.max(1, Math.min(99, parseInt(this.value, 10) || 1));
+            this.value = v;
+            bundleQtyHidden.value = v;
+        });
+    }
+    form.querySelectorAll('.bundle-selection-cb, .bundle-selection-radio').forEach(function(el) {
+        el.addEventListener('change', syncSelectionsAndButton);
+    });
+    form.querySelectorAll('.bundle-selection-qty').forEach(function(el) {
+        el.addEventListener('input', function() { syncSelectionsAndButton(); });
+    });
+    syncSelectionsAndButton();
 })();
 @if($canEdit)
 (function() {

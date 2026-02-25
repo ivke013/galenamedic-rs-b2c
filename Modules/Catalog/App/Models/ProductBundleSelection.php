@@ -21,12 +21,14 @@ class ProductBundleSelection extends Model
         'bundle_option_id',
         'product_id',
         'qty',
+        'price_delta',
         'is_default',
         'position',
     ];
 
     protected $casts = [
         'qty' => 'integer',
+        'price_delta' => 'decimal:4',
         'is_default' => 'boolean',
         'position' => 'integer',
         'bundle_option_id' => 'integer',

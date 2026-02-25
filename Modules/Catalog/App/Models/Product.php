@@ -51,6 +51,7 @@ class Product extends Model implements HasMedia
     protected $fillable = [
         'sku',
         'type',
+        'bundle_pricing_mode',
         'parent_id',
         'price',
         'vat_rate',
