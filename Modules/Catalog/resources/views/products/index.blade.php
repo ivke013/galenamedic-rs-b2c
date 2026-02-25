@@ -110,6 +110,9 @@
 
         {{-- Actions (Right) --}}
         <div class="page-actions-buttons">
+            <button type="button" class="action-default" id="duplicates-modal-btn" style="background: #f5f5f5; border: 1px solid #adadad; padding: 0.5rem 1rem; font-size: 1.1rem; color: #514943; border-radius: 0.3rem; cursor: pointer;">
+                <span>Provera duplikata</span>
+            </button>
             <div id="add_new_product" title="Add Product" class="actions-split">
                 <a href="{{ route('catalog.products.create') }}" id="add_new_product-button" title="Add Product" class="action-default primary add">
                     <span>Add Product</span>
@@ -826,10 +829,15 @@
     </div>
 </div>
 
+@include('catalog::products.partials.duplicates-modal')
+
 @push('scripts')
 <script>
 window.__PRODUCTS_INDEX_CONFIG__ = {
     url: '{{ route("catalog.products.index") }}',
+    duplicatesUrl: '{{ route("catalog.products.duplicates") }}',
+    duplicatesIgnoreUrl: '{{ route("catalog.products.duplicates.ignore") }}',
+    duplicatesExportUrl: '{{ route("catalog.products.duplicates.export") }}',
     success: {!! json_encode(session('success')) !!},
     error: {!! json_encode(session('error')) !!}
 };

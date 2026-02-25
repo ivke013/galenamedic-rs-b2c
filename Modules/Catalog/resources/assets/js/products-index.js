@@ -343,5 +343,140 @@
             if (columnsDropdown && !columnsDropdown.contains(event.target)) columnsDropdown.classList.remove('show');
         });
         loadColumnOrder(false);
+
+        // Duplicates modal: on button click open modal, show loading, fetch, then fill or show empty/error
+        function escapeHtml(s) {
+            if (s == null) return '';
+            var div = document.createElement('div');
+            div.textContent = s;
+            return div.innerHTML;
+        }
+        const duplicatesModalEl = document.getElementById('duplicates-modal');
+        const duplicatesBtn = document.getElementById('duplicates-modal-btn');
+        const duplicatesUrl = cfg.duplicatesUrl || '';
+        const duplicatesIgnoreUrl = cfg.duplicatesIgnoreUrl || '';
+        const duplicatesExportUrl = cfg.duplicatesExportUrl || '';
+        var duplicatesState = { page: 1, perPage: 20, sort: 'count_desc', differentSuppliers: false };
+
+        function duplicatesFetch() {
+            var loading = document.getElementById('duplicates-loading');
+            var empty = document.getElementById('duplicates-empty');
+            var wrap = document.getElementById('duplicates-table-wrap');
+            var tbody = document.getElementById('duplicates-tbody');
+            var toolbar = document.getElementById('duplicates-toolbar');
+            var pagination = document.getElementById('duplicates-pagination');
+            if (!loading || !empty || !wrap || !tbody || !duplicatesUrl) return;
+            loading.classList.remove('d-none');
+            empty.classList.add('d-none');
+            wrap.classList.add('d-none');
+            tbody.innerHTML = '';
+            var params = new URLSearchParams({ page: duplicatesState.page, per_page: duplicatesState.perPage, sort: duplicatesState.sort });
+            if (duplicatesState.differentSuppliers) params.set('different_suppliers', '1');
+            var url = duplicatesUrl + (duplicatesUrl.indexOf('?') >= 0 ? '&' : '?') + params.toString();
+            return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, credentials: 'same-origin' })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    var ct = r.headers.get('content-type') || '';
+                    if (!ct.includes('application/json')) throw new Error('Not JSON');
+                    return r.json();
+                })
+                .then(function(data) {
+                    loading.classList.add('d-none');
+                    var groups = (data && data.groups) ? data.groups : [];
+                    var meta = (data && data.meta) ? data.meta : {};
+                    if (groups.length === 0 && meta.total === 0) {
+                        empty.textContent = 'Nema grupa sa istim nazivom.';
+                        empty.classList.remove('d-none');
+                        return;
+                    }
+                    if (groups.length === 0) {
+                        empty.textContent = 'Nema grupa za ovu stranicu.';
+                        empty.classList.remove('d-none');
+                        return;
+                    }
+                    toolbar.classList.remove('d-none');
+                    wrap.classList.remove('d-none');
+                    pagination.classList.remove('d-none');
+                    var startIdx = (meta.page - 1) * meta.per_page;
+                    groups.forEach(function(grp, idx) {
+                        var productRows = (grp.products || []).map(function(p) {
+                            var priceStr = (p.price != null && p.price !== '') ? Number(p.price).toFixed(2) : '–';
+                            var suppPriceStr = (p.supplier_price != null && p.supplier_price !== '') ? Number(p.supplier_price).toFixed(2) : '–';
+                            var editUrl = escapeHtml(p.edit_url || '#');
+                            var name = escapeHtml(p.name || '');
+                            var img = p.image_url ? '<img src="' + escapeHtml(p.image_url) + '" alt="" class="duplicate-thumb me-2" style="width:40px;height:40px;object-fit:cover;">' : '';
+                            return '<tr>' +
+                                '<td>' + img + '<span>' + name + '</span></td>' +
+                                '<td class="text-nowrap text-end">' + priceStr + '</td>' +
+                                '<td class="text-nowrap text-end">' + suppPriceStr + '</td>' +
+                                '<td>' + escapeHtml(p.supplier_name || '') + '</td>' +
+                                '<td><span class="badge bg-secondary">' + escapeHtml(p.source || '') + '</span></td>' +
+                                '<td class="small text-muted">' + escapeHtml(p.brand_name || '') + '</td>' +
+                                '<td class="small">' + escapeHtml(p.categories || '') + '</td>' +
+                                '<td class="small text-muted">' + escapeHtml(p.created_at || '') + '</td>' +
+                                '<td class="text-nowrap">' +
+                                (p.supplier_product_url && p.supplier_product_url.trim() ? '<a href="' + escapeHtml(p.supplier_product_url) + '" class="btn btn-sm btn-outline-secondary me-1" target="_blank" rel="noopener">URL</a>' : '') +
+                                '<a href="' + editUrl + '" class="btn btn-sm btn-outline-primary">Edit</a></td>' +
+                                '</tr>';
+                        }).join('');
+                        var innerTable = '<table class="table table-sm table-hover table-bordered mb-0 duplicates-products-table">' +
+                            '<thead><tr><th>Naziv</th><th class="text-end">Cena</th><th class="text-end">Supplier cena</th><th>Dobavljač</th><th>Source</th><th>Brand</th><th>Kategorije</th><th>Kreirano</th><th>Akcija</th></tr></thead><tbody>' + productRows + '</tbody></table>';
+                        var ignoreBtn = duplicatesIgnoreUrl && grp.normalized_name_hash ? '<button type="button" class="btn btn-sm btn-outline-warning duplicate-ignore-btn" data-hash="' + escapeHtml(grp.normalized_name_hash) + '" data-name="' + escapeHtml(grp.normalized_name || '') + '">Ignoriši</button>' : '';
+                        var row = document.createElement('tr');
+                        row.innerHTML =
+                            '<td class="align-top">' + (startIdx + idx + 1) + '</td>' +
+                            '<td class="align-top"><code class="small">' + escapeHtml(grp.normalized_name || '') + '</code></td>' +
+                            '<td class="align-top text-center">' + (grp.count || 0) + '</td>' +
+                            '<td class="align-top text-center"><span class="badge bg-info">' + (grp.similarity || 0) + '%</span></td>' +
+                            '<td class="p-0 align-top">' + innerTable + '</td>' +
+                            '<td class="align-top">' + ignoreBtn + '</td>';
+                        tbody.appendChild(row);
+                    });
+                    document.getElementById('duplicates-meta').textContent = 'Ukupno: ' + (meta.total || 0) + ' grupa';
+                    var pageInfo = document.getElementById('duplicates-page-info');
+                    pageInfo.textContent = 'Strana ' + (meta.page || 1) + ' od ' + (meta.total_pages || 1);
+                    document.getElementById('duplicates-prev').disabled = (meta.page || 1) <= 1;
+                    document.getElementById('duplicates-next').disabled = (meta.page || 1) >= (meta.total_pages || 1);
+                })
+                .catch(function(err) {
+                    loading.classList.add('d-none');
+                    empty.textContent = 'Greška pri učitavanju. Proverite da ste ulogovani.';
+                    empty.classList.remove('d-none');
+                });
+        }
+
+        if (duplicatesBtn && duplicatesModalEl && duplicatesUrl) {
+            duplicatesBtn.addEventListener('click', function() {
+                duplicatesState.page = 1;
+                var bootstrap = typeof window !== 'undefined' ? window.bootstrap : null;
+                var modalInstance = bootstrap && bootstrap.Modal ? bootstrap.Modal.getOrCreateInstance(duplicatesModalEl) : null;
+                if (modalInstance) modalInstance.show();
+                duplicatesFetch();
+            });
+            var filterEl = document.getElementById('duplicates-filter-suppliers');
+            if (filterEl) filterEl.addEventListener('change', function() { duplicatesState.differentSuppliers = filterEl.checked; duplicatesState.page = 1; duplicatesFetch(); });
+            var sortEl = document.getElementById('duplicates-sort');
+            if (sortEl) sortEl.addEventListener('change', function() { duplicatesState.sort = sortEl.value; duplicatesState.page = 1; duplicatesFetch(); });
+            if (duplicatesExportUrl) {
+                var exportBtn = document.getElementById('duplicates-export-btn');
+                if (exportBtn) exportBtn.addEventListener('click', function(e) { e.preventDefault(); window.location.href = duplicatesExportUrl; });
+            }
+            document.getElementById('duplicates-prev')?.addEventListener('click', function() { if (!this.disabled) { duplicatesState.page--; duplicatesFetch(); } });
+            document.getElementById('duplicates-next')?.addEventListener('click', function() { if (!this.disabled) { duplicatesState.page++; duplicatesFetch(); } });
+            document.getElementById('duplicates-modal')?.addEventListener('click', function(e) {
+                var btn = e.target.closest('.duplicate-ignore-btn');
+                if (!btn || !duplicatesIgnoreUrl) return;
+                var hash = btn.getAttribute('data-hash');
+                var name = btn.getAttribute('data-name') || '';
+                if (!hash || !confirm('Ignorisati ovu grupu kao duplikat?')) return;
+                btn.disabled = true;
+                fetch(duplicatesIgnoreUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ normalized_name_hash: hash, normalized_name: name })
+                }).then(function(r) { return r.json(); }).then(function() { duplicatesFetch(); }).catch(function() { btn.disabled = false; });
+            });
+        }
     });
 })();

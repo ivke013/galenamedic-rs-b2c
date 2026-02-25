@@ -39,6 +39,9 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('products/search', [ProductController::class, 'search'])->name('products.search');
     Route::get('products/next-sku', [ProductController::class, 'nextSku'])->name('products.next-sku');
     Route::get('products/video-oembed', [ProductController::class, 'videoOembed'])->name('products.video-oembed');
+    Route::get('products/duplicates', [ProductController::class, 'duplicateCandidates'])->name('products.duplicates');
+    Route::post('products/duplicates/ignore', [ProductController::class, 'ignoreDuplicateGroup'])->name('products.duplicates.ignore');
+    Route::get('products/duplicates/export', [ProductController::class, 'exportDuplicates'])->name('products.duplicates.export');
 
     // Configurable product attributes and variants
     Route::get('products/{product}/configurable-attributes', [ProductController::class, 'getConfigurableAttributes'])->name('products.configurable-attributes');

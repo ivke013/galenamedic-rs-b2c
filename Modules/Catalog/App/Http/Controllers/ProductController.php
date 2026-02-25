@@ -18,11 +18,13 @@ use Modules\Catalog\App\Models\Supplier;
 use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\AttributeValue;
 use Modules\Catalog\App\Models\UrlRewrite;
+use Modules\Catalog\App\Models\IgnoredDuplicateGroup;
 use Modules\Catalog\App\Services\ProductService;
 use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
 use Modules\Core\App\Entities\Country;
 use Modules\Core\App\Entities\UnitOfMeasure;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -418,6 +420,270 @@ class ProductController extends Controller
         }
 
         return view('catalog::products.index', $viewData);
+    }
+
+    private const DUPLICATES_MIN_NAME_LENGTH = 5;
+    private const DUPLICATES_FUZZY_SIMILARITY_THRESHOLD = 85;
+    private const DUPLICATES_CACHE_TTL_SECONDS = 300;
+    private const DUPLICATES_MAX_ITERATIONS = 500000;
+
+    /**
+     * Find duplicate product candidates with fuzzy/substring matching.
+     * - Min name length, only different suppliers, ignored groups excluded.
+     * - Cached for 5 min, optional cache bust.
+     */
+    public function duplicateCandidates(Request $request): JsonResponse
+    {
+        $cacheKey = 'duplicate_candidates_v1';
+        if ($request->boolean('nocache')) {
+            Cache::forget($cacheKey);
+        }
+        $groups = Cache::remember($cacheKey, self::DUPLICATES_CACHE_TTL_SECONDS, function () {
+            return $this->computeDuplicateGroups();
+        });
+
+        $sort = (string) $request->query('sort', 'count_desc');
+        $onlyDifferentSuppliers = $request->boolean('different_suppliers', false);
+
+        $filtered = $groups;
+        if ($onlyDifferentSuppliers) {
+            $filtered = array_filter($groups, function (array $g) {
+                $supplierIds = array_unique(array_column(array_map(function ($p) {
+                    return ['supplier_id' => $p['supplier_id'] ?? null];
+                }, $g['products']), 'supplier_id'));
+                return count($supplierIds) >= 2 || (count($supplierIds) === 1 && reset($supplierIds) === null);
+            });
+        }
+
+        $filtered = array_values($filtered);
+
+        usort($filtered, function ($a, $b) use ($sort) {
+            if ($sort === 'name') {
+                return strcmp($a['normalized_name'], $b['normalized_name']);
+            }
+            return ($b['count'] ?? 0) <=> ($a['count'] ?? 0);
+        });
+
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = max(5, min(50, (int) $request->query('per_page', 20)));
+        $total = count($filtered);
+        $paginated = array_slice($filtered, ($page - 1) * $perPage, $perPage);
+
+        return response()->json([
+            'groups' => $paginated,
+            'meta' => [
+                'total' => $total,
+                'page' => $page,
+                'per_page' => $perPage,
+                'total_pages' => (int) ceil($total / $perPage),
+            ],
+        ]);
+    }
+
+    private function computeDuplicateGroups(): array
+    {
+        try {
+            return $this->computeDuplicateGroupsInternal();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('duplicateCandidates: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return [];
+        }
+    }
+
+    private function computeDuplicateGroupsInternal(): array
+    {
+        $products = Product::query()
+            ->whereNull('parent_id')
+            ->with(['supplier', 'brand', 'categories'])
+            ->get(['id', 'name', 'sku', 'supplier_id', 'source', 'price', 'supplier_price', 'supplier_product_url', 'brand_id', 'created_at', 'updated_at']);
+
+        $ignoredHashes = IgnoredDuplicateGroup::pluck('normalized_name_hash')->flip()->all();
+
+        $normById = [];
+        $productById = [];
+        foreach ($products as $product) {
+            $key = $this->normalizeProductNameForDuplicateCheck((string) $product->name);
+            if (mb_strlen($key) < self::DUPLICATES_MIN_NAME_LENGTH) {
+                continue;
+            }
+            $normById[$product->id] = $key;
+            $categories = $product->categories->pluck('name')->take(3)->implode(', ') ?: '-';
+            $productById[$product->id] = [
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'supplier_id' => $product->supplier_id,
+                'price' => $product->price !== null ? (float) $product->price : null,
+                'supplier_price' => $product->supplier_price !== null ? (float) $product->supplier_price : null,
+                'supplier_name' => $product->supplier ? $product->supplier->name . ($product->supplier->code ? ' (' . $product->supplier->code . ')' : '') : '-',
+                'source' => $product->source ?? '-',
+                'supplier_product_url' => $product->supplier_product_url ? (string) $product->supplier_product_url : null,
+                'edit_url' => route('catalog.products.edit', $product),
+                'image_url' => $product->getImageUrl(),
+                'brand_name' => $product->brand ? $product->brand->name : '-',
+                'categories' => $categories,
+                'created_at' => $product->created_at?->format('Y-m-d H:i'),
+                'updated_at' => $product->updated_at?->format('Y-m-d H:i'),
+            ];
+        }
+
+        $ids = array_keys($normById);
+        $parent = [];
+        $find = function (int $id) use (&$parent, &$find): int {
+            if (!isset($parent[$id])) {
+                $parent[$id] = $id;
+            }
+            if ($parent[$id] !== $id) {
+                $parent[$id] = $find($parent[$id]);
+            }
+            return $parent[$id];
+        };
+        $union = function (int $a, int $b) use (&$parent, &$find): void {
+            $pa = $find($a);
+            $pb = $find($b);
+            if ($pa !== $pb) {
+                $parent[$pa] = $pb;
+            }
+        };
+
+        $iterations = 0;
+        $n = count($ids);
+        for ($i = 0; $i < $n; $i++) {
+            for ($j = $i + 1; $j < $n; $j++) {
+                if (++$iterations > self::DUPLICATES_MAX_ITERATIONS) {
+                    break 2;
+                }
+                $id1 = $ids[$i];
+                $id2 = $ids[$j];
+                $n1 = $normById[$id1];
+                $n2 = $normById[$id2];
+                $supplier1 = $productById[$id1]['supplier_id'] ?? null;
+                $supplier2 = $productById[$id2]['supplier_id'] ?? null;
+                $sameSupplier = $supplier1 !== null && $supplier2 !== null && $supplier1 === $supplier2;
+
+                $matched = false;
+                if (str_contains($n2, $n1) || str_contains($n1, $n2)) {
+                    $matched = true;
+                } elseif (!$sameSupplier) {
+                    similar_text($n1, $n2, $percent);
+                    if ($percent >= self::DUPLICATES_FUZZY_SIMILARITY_THRESHOLD) {
+                        $matched = true;
+                    }
+                }
+                if ($matched) {
+                    $union($id1, $id2);
+                }
+            }
+        }
+
+        $components = [];
+        foreach ($ids as $id) {
+            $root = $find($id);
+            $components[$root][] = $id;
+        }
+
+        $groups = [];
+        foreach ($components as $root => $memberIds) {
+            if (count($memberIds) < 2) {
+                continue;
+            }
+            $uniqueSuppliers = array_unique(array_map(fn ($id) => $productById[$id]['supplier_id'] ?? null, $memberIds));
+            $uniqueSuppliers = array_filter($uniqueSuppliers, fn ($v) => $v !== null);
+            if (count($uniqueSuppliers) < 2) {
+                continue;
+            }
+            $items = [];
+            $shortestNorm = null;
+            $maxSimilarity = 0;
+            foreach ($memberIds as $id) {
+                $items[] = $productById[$id];
+                $norm = $normById[$id];
+                if ($shortestNorm === null || mb_strlen($norm) < mb_strlen($shortestNorm)) {
+                    $shortestNorm = $norm;
+                }
+            }
+            $hash = hash('sha256', $shortestNorm);
+            if (isset($ignoredHashes[$hash])) {
+                continue;
+            }
+            foreach ($memberIds as $i1) {
+                foreach ($memberIds as $i2) {
+                    if ($i1 >= $i2) {
+                        continue;
+                    }
+                    similar_text($normById[$i1], $normById[$i2], $p);
+                    $maxSimilarity = max($maxSimilarity, (int) round($p));
+                }
+            }
+            $groups[] = [
+                'normalized_name' => $shortestNorm,
+                'normalized_name_hash' => $hash,
+                'count' => count($items),
+                'similarity' => $maxSimilarity,
+                'products' => $items,
+            ];
+        }
+
+        return array_values($groups);
+    }
+
+    public function ignoreDuplicateGroup(Request $request): JsonResponse
+    {
+        $valid = $request->validate([
+            'normalized_name_hash' => 'required|string|max:64',
+            'normalized_name' => 'nullable|string|max:500',
+        ]);
+        IgnoredDuplicateGroup::updateOrCreate(
+            ['normalized_name_hash' => $valid['normalized_name_hash']],
+            [
+                'normalized_name' => $valid['normalized_name'] ?? null,
+                'ignored_by' => $request->user()?->id,
+            ]
+        );
+        Cache::forget('duplicate_candidates_v1');
+        return response()->json(['success' => true]);
+    }
+
+    public function exportDuplicates(Request $request): StreamedResponse
+    {
+        $groups = Cache::remember('duplicate_candidates_v1', self::DUPLICATES_CACHE_TTL_SECONDS, fn () => $this->computeDuplicateGroups());
+
+        $filename = 'duplicates_' . date('Y-m-d_H-i') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        return new StreamedResponse(function () use ($groups) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Grupa #', 'Normalizovan naziv', 'Broj proizvoda', 'Proizvod ID', 'Naziv', 'SKU', 'Cena', 'Supplier cena', 'Dobavljač', 'Source', 'Edit URL']);
+            foreach ($groups as $idx => $g) {
+                foreach ($g['products'] ?? [] as $p) {
+                    fputcsv($out, [
+                        $idx + 1,
+                        $g['normalized_name'] ?? '',
+                        $g['count'] ?? 0,
+                        $p['id'] ?? '',
+                        $p['name'] ?? '',
+                        $p['sku'] ?? '',
+                        $p['price'] ?? '',
+                        $p['supplier_price'] ?? '',
+                        $p['supplier_name'] ?? '',
+                        $p['source'] ?? '',
+                        $p['edit_url'] ?? '',
+                    ]);
+                }
+            }
+            fclose($out);
+        }, 200, $headers);
+    }
+
+    private function normalizeProductNameForDuplicateCheck(string $name): string
+    {
+        $s = trim($name);
+        $s = mb_strtolower($s, 'UTF-8');
+        $s = (string) preg_replace('/\s+/u', ' ', $s);
+        return $s;
     }
 
     /**
