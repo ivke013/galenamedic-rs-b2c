@@ -326,6 +326,8 @@ return [
     'bundle_section_subtitle' => 'Choose set items',
     'bundle_add_to_cart' => 'Add set to cart',
     'bundle_price_on_selection' => 'Price is calculated based on your selection',
+    'bundle_total_label' => 'Total',
+    'bundle_options_required_hint' => 'Please select all required options before adding to cart.',
     'required' => 'Required',
     'downloadable_product' => 'Downloadable Product',
     'price' => 'Price',

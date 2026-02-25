@@ -62,14 +62,15 @@ class CartService
      * @param int $price Price in smallest unit
      * @param int $vatRate VAT rate in percentage
      * @param int|null $productVariantId Product variant ID (for configurable)
-     * @param string|null $productType Product type (e.g. 'simple', 'virtual') for shipping logic
+     * @param string|null $productType Product type (e.g. 'simple', 'virtual', 'bundle') for shipping logic
+     * @param array|null $bundleSelections For bundle: [['option_id'=>n,'product_id'=>n,'qty'=>n],...]
      * @return array Updated cart
      */
-    public function addItem(int $productId, int $quantity, int $price, int $vatRate = 0, ?int $productVariantId = null, ?string $productType = null): array
+    public function addItem(int $productId, int $quantity, int $price, int $vatRate = 0, ?int $productVariantId = null, ?string $productType = null, ?array $bundleSelections = null): array
     {
         $cart = $this->getCart();
 
-        $itemKey = $this->findItemKey($cart, $productId, $productVariantId);
+        $itemKey = $this->findItemKey($cart, $productId, $productVariantId, $bundleSelections);
 
         if ($itemKey !== null) {
             $cart[$itemKey]['quantity'] += $quantity;
@@ -83,6 +84,9 @@ class CartService
             ];
             if ($productType !== null && $productType !== '') {
                 $newItem['product_type'] = $productType;
+            }
+            if ($bundleSelections !== null && $bundleSelections !== []) {
+                $newItem['bundle_selections'] = $bundleSelections;
             }
             $cart[] = $newItem;
         }
@@ -102,10 +106,10 @@ class CartService
      * @param int|null $productVariantId Product variant ID
      * @return array Updated cart
      */
-    public function removeItem(int $productId, ?int $productVariantId = null): array
+    public function removeItem(int $productId, ?int $productVariantId = null, ?array $bundleSelections = null): array
     {
         $cart = $this->getCart();
-        $itemKey = $this->findItemKey($cart, $productId, $productVariantId);
+        $itemKey = $this->findItemKey($cart, $productId, $productVariantId, $bundleSelections);
 
         if ($itemKey !== null) {
             unset($cart[$itemKey]);
@@ -127,14 +131,14 @@ class CartService
      * @param int|null $productVariantId Product variant ID
      * @return array Updated cart
      */
-    public function updateQuantity(int $productId, int $quantity, ?int $productVariantId = null): array
+    public function updateQuantity(int $productId, int $quantity, ?int $productVariantId = null, ?array $bundleSelections = null): array
     {
         $cart = $this->getCart();
-        $itemKey = $this->findItemKey($cart, $productId, $productVariantId);
+        $itemKey = $this->findItemKey($cart, $productId, $productVariantId, $bundleSelections);
 
         if ($itemKey !== null) {
             if ($quantity <= 0) {
-                return $this->removeItem($productId, $productVariantId);
+                return $this->removeItem($productId, $productVariantId, $bundleSelections);
             }
 
             $cart[$itemKey]['quantity'] = $quantity;
@@ -249,14 +253,19 @@ class CartService
      * @param array $cart Cart array
      * @param int $productId Product ID
      * @param int|null $productVariantId Product variant ID
+     * @param array|null $bundleSelections Bundle selections (for bundle products)
      * @return int|null Item key or null if not found
      */
-    protected function findItemKey(array $cart, int $productId, ?int $productVariantId = null): ?int
+    protected function findItemKey(array $cart, int $productId, ?int $productVariantId = null, ?array $bundleSelections = null): ?int
     {
+        $bundleJson = $bundleSelections !== null ? json_encode($bundleSelections) : null;
         foreach ($cart as $key => $item) {
             $matchProduct = (int) ($item['product_id'] ?? 0) === $productId;
             $matchVariant = ($item['product_variant_id'] ?? null) == $productVariantId;
-            if ($matchProduct && $matchVariant) {
+            $itemBundle = $item['bundle_selections'] ?? null;
+            $itemBundleJson = $itemBundle !== null ? json_encode($itemBundle) : null;
+            $matchBundle = $itemBundleJson === $bundleJson;
+            if ($matchProduct && $matchVariant && $matchBundle) {
                 return $key;
             }
         }

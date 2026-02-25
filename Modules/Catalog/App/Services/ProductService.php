@@ -543,14 +543,25 @@ class ProductService
         $locale = app()->getLocale() ?: 'en';
         foreach ($bundleOptionsData as $pos => $opt) {
             $title = $opt['title'] ?? '';
+            $description = $opt['description'] ?? '';
             $type = isset($opt['type']) && in_array($opt['type'], ['checkbox', 'multi'], true) ? 'checkbox' : (isset($opt['type']) && $opt['type'] === 'radio' ? 'radio' : 'select');
+            $minSel = isset($opt['min_selections']) && $opt['min_selections'] !== '' ? (int) $opt['min_selections'] : null;
+            $maxSel = isset($opt['max_selections']) && $opt['max_selections'] !== '' ? (int) $opt['max_selections'] : null;
+            $selectionCount = isset($opt['selections']) ? count($opt['selections']) : 0;
+            if ($minSel !== null && $maxSel !== null && $minSel > $maxSel) {
+                $maxSel = $minSel;
+            }
+            if ($maxSel !== null && $selectionCount > 0 && $maxSel > $selectionCount) {
+                $maxSel = $selectionCount;
+            }
             $option = ProductBundleOption::create([
                 'product_id' => $product->id,
                 'title' => [$locale => $title],
+                'description' => is_string($description) && $description !== '' ? [$locale => $description] : null,
                 'type' => $type,
                 'required' => (bool) ($opt['required'] ?? false),
-                'min_selections' => isset($opt['min_selections']) && $opt['min_selections'] !== '' ? (int) $opt['min_selections'] : null,
-                'max_selections' => isset($opt['max_selections']) && $opt['max_selections'] !== '' ? (int) $opt['max_selections'] : null,
+                'min_selections' => $minSel,
+                'max_selections' => $maxSel,
                 'position' => (int) ($opt['position'] ?? $pos),
             ]);
 

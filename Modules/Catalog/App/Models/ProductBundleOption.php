@@ -20,6 +20,7 @@ class ProductBundleOption extends Model
     protected $fillable = [
         'product_id',
         'title',
+        'description',
         'type',
         'required',
         'min_selections',
@@ -29,6 +30,7 @@ class ProductBundleOption extends Model
 
     protected $casts = [
         'title' => 'array',
+        'description' => 'array',
         'required' => 'boolean',
         'min_selections' => 'integer',
         'max_selections' => 'integer',

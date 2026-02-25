@@ -1317,6 +1317,17 @@
                     if (!isNaN(oidx) && !isNaN(pid)) removeBundleSelection(oidx, pid);
                 }
             });
+            container.addEventListener('input', function(e) {
+                var t = e.target;
+                if (!t.classList.contains('bundle-option-title') && !t.classList.contains('bundle-option-description')) return;
+                var oidx = t.getAttribute('data-option-index');
+                if (oidx === null) return;
+                oidx = parseInt(oidx, 10);
+                if (isNaN(oidx) || !bundleOptions[oidx]) return;
+                if (t.classList.contains('bundle-option-title')) { bundleOptions[oidx].title = t.value; }
+                else if (t.classList.contains('bundle-option-description')) { bundleOptions[oidx].description = t.value; }
+                updateBundleOptionsInput();
+            });
             container.addEventListener('change', function(e) {
                 var t = e.target;
                 var oidx = t.getAttribute('data-option-index');
@@ -1324,6 +1335,7 @@
                 oidx = parseInt(oidx, 10);
                 if (isNaN(oidx) || !bundleOptions[oidx]) return;
                 if (t.classList.contains('bundle-option-title')) { bundleOptions[oidx].title = t.value; }
+                else if (t.classList.contains('bundle-option-description')) { bundleOptions[oidx].description = t.value; }
                 else if (t.classList.contains('bundle-option-required')) { bundleOptions[oidx].required = t.checked; }
                 else if (t.classList.contains('bundle-option-type')) {
                     bundleOptions[oidx].type = t.value;
@@ -1369,11 +1381,13 @@
         var html = '';
         bundleOptions.forEach(function(opt, idx) {
             var title = (opt.title || '').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+            var desc = (opt.description || '').replace(/</g, '&lt;').replace(/"/g, '&quot;');
             var minVal = opt.min_selections !== null && opt.min_selections !== '' ? opt.min_selections : '';
             var maxVal = opt.max_selections !== null && opt.max_selections !== '' ? opt.max_selections : '';
             html += '<div class="border rounded p-3 mb-3 bg-white bundle-option-card" data-option-index="' + idx + '">';
             html += '<div class="row g-2 mb-2">';
             html += '<div class="col-md-4"><label class="form-label small">Option name</label><input type="text" class="form-control form-control-sm bundle-option-title" data-option-index="' + idx + '" value="' + title + '" placeholder="Option name"></div>';
+            html += '<div class="col-md-4"><label class="form-label small">Description (storefront)</label><input type="text" class="form-control form-control-sm bundle-option-description" data-option-index="' + idx + '" value="' + desc + '" placeholder="Short description below title"></div>';
             var isSingleType = (opt.type === 'select' || opt.type === 'radio');
             var isOneOne = (minVal === 1 || minVal === '1') && (maxVal === 1 || maxVal === '1');
             if (isOneOne && opt.type === 'checkbox') { bundleOptions[idx].type = 'select'; isSingleType = true; }
@@ -1404,6 +1418,7 @@
         });
         if (html === '') html = '<p class="text-muted small mb-0">No options yet. Click "Add option" to add a bundle option, then add products to each option.</p>';
         container.innerHTML = html;
+        updateBundleOptionsInput();
     }
 
     function updateBundleOptionsInput() {
@@ -1833,6 +1848,7 @@
         if (!container) return;
         bundleOptions.push({
             title: '',
+            description: '',
             type: 'select',
             required: false,
             min_selections: null,

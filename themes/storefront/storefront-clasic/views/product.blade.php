@@ -482,6 +482,9 @@
                     $bundlePricePlaceholder = $isBundleDynamic ? __('catalog::catalog.bundle_price_on_selection', [], 'Price is calculated based on your selection') : null;
                 @endphp
                 <div class="flex items-baseline gap-3 mb-4 flex-wrap" id="price-block" data-display-price="{{ $displayPrice }}" data-price="{{ $product->price }}" data-special-price="{{ $product->special_price ?? '' }}" data-bundle-pricing-mode="{{ $product->isBundle() ? $bundlePricingMode : '' }}" data-bundle-price-placeholder="{{ $bundlePricePlaceholder ?? '' }}" data-currency="{{ $currency }}">
+                    @if($product->isBundle() && $bundlePricingMode === 'dynamic')
+                        <span class="text-sm font-semibold text-gray-600 mr-2">{{ __('catalog::catalog.bundle_total_label', [], 'Ukupno') }}:</span>
+                    @endif
                     <span class="text-3xl font-bold text-teal-600" id="price-display">@if($isBundleDynamic){{ $bundlePricePlaceholder }}@else{{ number_format((float) $displayPrice, 2) }} {{ $currency }}@endif</span>
                     @if($product->isBundle() && $bundlePricingMode === 'dynamic')
                         <span class="text-sm text-gray-500 ml-1" id="price-display-hint">{{ __('catalog::catalog.bundle_dynamic_price_label', [], ' (updates with selection)') }}</span>
@@ -543,6 +546,9 @@
                         <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.bundle_section_title', [], 'Sastavite set') }}</h2>
                         <p class="text-sm text-gray-500 mt-1">{{ __('catalog::catalog.bundle_section_subtitle', [], 'Izaberite stavke seta') }}</p>
                     </div>
+                    <div id="bundle-validation-message" class="hidden mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm" role="alert">
+                            {{ __('catalog::catalog.bundle_options_required_hint', [], 'Izaberite sve obavezne opcije pre dodavanja u korpu.') }}
+                        </div>
                     <form action="{{ route('cart.store') }}" method="post" id="bundle-add-to-cart-form" class="p-6">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
@@ -554,12 +560,16 @@
                             @foreach($bundleOptions as $opt)
                                 @php
                                     $optTitle = is_array($opt->title) ? ($opt->title[app()->getLocale()] ?? reset($opt->title) ?? '') : (string) $opt->title;
+                                    $optDescText = '';
+                                    if ($opt->description) {
+                                        $optDescText = is_array($opt->description) ? ($opt->description[app()->getLocale()] ?? reset($opt->description) ?? '') : (string) $opt->description;
+                                    }
                                     $minSel = (int) ($opt->min_selections ?? 0);
                                     $maxSel = $opt->max_selections !== null ? (int) $opt->max_selections : null;
                                     $isSingleByMinMax = ($minSel === 1 && $maxSel === 1);
                                     $isMulti = !$isSingleByMinMax && in_array($opt->type, ['checkbox', 'multi'], true);
                                     $selectionCount = $opt->selections->count();
-                                    $useSelectDropdown = !$isMulti && $selectionCount > 3;
+                                    $useSelectDropdown = !$isMulti && $selectionCount > 2;
                                 @endphp
                                 <fieldset class="border border-gray-200 rounded-xl overflow-hidden" data-option-id="{{ $opt->id }}" data-required="{{ $opt->required ? '1' : '0' }}" data-min="{{ $minSel }}" data-max="{{ $maxSel ?? '' }}" data-type="{{ $isMulti ? 'multiple' : 'single' }}">
                                     <legend class="px-4 py-3 bg-gray-50 border-b border-gray-200 text-base font-semibold text-gray-900 flex items-center gap-2 flex-wrap">
@@ -571,6 +581,9 @@
                                             <span class="text-xs text-gray-500 font-normal">— {{ $minSel }}{{ $maxSel !== null ? '–' . $maxSel : '+' }} {{ __('catalog::catalog.bundle_selections', [], 'selections') }}</span>
                                         @endif
                                     </legend>
+                                    @if($optDescText !== '')
+                                        <p class="px-4 py-2 text-sm text-gray-600">{{ $optDescText }}</p>
+                                    @endif
                                     @if($useSelectDropdown)
                                         @php
                                             $defaultSel = $opt->selections->firstWhere('is_default', true) ?? $opt->selections->first();
@@ -1123,6 +1136,8 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         if (selectionsInput) selectionsInput.value = JSON.stringify(selections);
         enforceMaxCheckboxes();
         const valid = allOptionsValid();
+        const msgEl = document.getElementById('bundle-validation-message');
+        if (msgEl) msgEl.classList.toggle('hidden', valid);
         if (submitBtn) {
             submitBtn.disabled = !valid;
             if (submitBtnText) submitBtnText.textContent = valid ? bundleAddToCartText : selectOptionsText;
@@ -1145,6 +1160,13 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
     });
     form.querySelectorAll('.bundle-selection-qty, .bundle-selection-qty-select').forEach(function(el) {
         el.addEventListener('input', function() { syncSelectionsAndButton(); });
+    });
+    form.addEventListener('submit', function(e) {
+        if (!allOptionsValid()) {
+            e.preventDefault();
+            var msgEl = document.getElementById('bundle-validation-message');
+            if (msgEl) { msgEl.classList.remove('hidden'); msgEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+        }
     });
     syncSelectionsAndButton();
 })();

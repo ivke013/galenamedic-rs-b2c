@@ -20,8 +20,11 @@
                     'position' => (int) $sel->position,
                 ];
             }
+            $desc = $opt->description;
+            $descStr = is_array($desc) ? ($desc[app()->getLocale()] ?? reset($desc) ?? '') : (string) ($desc ?? '');
             $bundleOptionsData[] = [
                 'title' => $name,
+                'description' => $descStr,
                 'type' => in_array($opt->type, ['checkbox', 'multi'], true) ? 'checkbox' : (in_array($opt->type, ['radio'], true) ? 'radio' : 'select'),
                 'required' => (bool) $opt->required,
                 'min_selections' => $opt->min_selections,

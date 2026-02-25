@@ -59,5 +59,7 @@ return [
     'bundle_section_subtitle' => 'Izaberite stavke seta',
     'bundle_add_to_cart' => 'Dodaj set u korpu',
     'bundle_price_on_selection' => 'Cena se formira na osnovu izbora',
+    'bundle_total_label' => 'Ukupno',
+    'bundle_options_required_hint' => 'Izaberite sve obavezne opcije pre dodavanja u korpu.',
     'required' => 'Obavezno',
 ];
