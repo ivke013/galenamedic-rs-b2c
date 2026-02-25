@@ -55,16 +55,27 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!saveAttrBtn) return;
 
     var variantsLoaded = false;
+    var variantsLoadStarted = false;
     loadAttributes().then(function() {
         renderVariationHeaderSelects();
         var variantsSection = document.getElementById('productVariantsSection');
         if (variantsSection) {
-            variantsSection.addEventListener('shown.bs.collapse', function onShown() {
-                if (!variantsLoaded) {
-                    variantsLoaded = true;
+            function tryLoadVariants() {
+                if (!variantsLoadStarted) {
+                    variantsLoadStarted = true;
                     loadVariants();
                 }
+            }
+            tryLoadVariants();
+            variantsSection.addEventListener('shown.bs.collapse', function onShown() {
+                tryLoadVariants();
                 variantsSection.removeEventListener('shown.bs.collapse', onShown);
+            });
+            variantsSection.addEventListener('shown.bs.collapse', function() {
+                if (selectedAttributes.length >= 1) {
+                    if (genVariantsBtn) genVariantsBtn.style.display = 'inline-block';
+                    if (addManualBtn) addManualBtn.style.display = 'inline-block';
+                }
             });
         }
     });
@@ -80,8 +91,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (genVariantsBtn) genVariantsBtn.addEventListener('click', function() {
         var ids = getOrderedVariationAttributeIds();
-        if (!ids || ids.length < 2) {
-            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select and save at least 2 attributes first.');
+        if (!ids || ids.length < 1) {
+            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select and save at least 1 attribute first.');
             return;
         }
         generateVariants(ids);
@@ -89,8 +100,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (addManualBtn) addManualBtn.addEventListener('click', function() {
         var ids = getOrderedVariationAttributeIds();
-        if (!ids || ids.length < 2) {
-            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select and save at least 2 attributes first.');
+        if (!ids || ids.length < 1) {
+            alert(window.CATALOG_ATTRIBUTES_I18N.selectAndSaveFirst || 'Select and save at least 1 attribute first.');
             return;
         }
         addManualVariant();
@@ -98,7 +109,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function getOrderedVariationAttributeIds() {
         var ids = getOrderedAttributeIds();
-        if (!ids || ids.length < 2) return null;
+        if (!ids || ids.length < 1) return null;
         var result = [];
         var added = {};
         var maxIter = ids.length * ids.length;
@@ -131,8 +142,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function renderVariationHeaderSelects() {
-        if (genVariantsBtn) genVariantsBtn.style.display = selectedAttributes.length >= 2 ? 'inline-block' : 'none';
-        if (addManualBtn) addManualBtn.style.display = selectedAttributes.length >= 2 ? 'inline-block' : 'none';
+        var show = selectedAttributes.length >= 1;
+        if (genVariantsBtn) genVariantsBtn.style.display = show ? 'inline-block' : 'none';
+        if (addManualBtn) addManualBtn.style.display = show ? 'inline-block' : 'none';
     }
 
     function getOrderedAttributeIds() {
@@ -503,18 +515,43 @@ document.addEventListener('DOMContentLoaded', function() {
         if (containerEl) containerEl.style.display = 'none';
         if (emptyEl) emptyEl.style.display = 'none';
 
-        var attrsPromise = selectedAttributes.length > 0 ? loadAttributeValues(selectedAttributes.map(function(a) { return a.id; })) : Promise.resolve();
-
         function fetchWithTimeout(url, opts, ms) {
             var timeout = new Promise(function(_, reject) { setTimeout(function() { reject(new Error('Request timeout')); }, ms || 15000); });
             return Promise.race([fetch(url, opts), timeout]);
         }
+        function promiseWithTimeout(p, ms) {
+            var timeout = new Promise(function(r) { setTimeout(r, ms); });
+            return Promise.race([p, timeout]);
+        }
 
-        variantsPromise = fetchWithTimeout('/admin/catalog/products/' + productId + '/variants')
-            .then(function(r) { return r.json(); })
+        var attrsPromise = selectedAttributes.length > 0
+            ? promiseWithTimeout(loadAttributeValues(selectedAttributes.map(function(a) { return a.id; })), 10000)
+            : Promise.resolve();
+
+        variantsPromise = fetchWithTimeout('/admin/catalog/products/' + productId + '/variants', null, 15000)
+            .then(function(r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
             .then(function(data) { variants = data.variants || []; return variants; });
 
+        var hideLoading = function() {
+            variantsLoaded = true;
+            variantsLoadStarted = true;
+            var loadingElAgain = document.getElementById('variants-loading');
+            var containerElAgain = document.getElementById('variants-accordion-container');
+            var emptyElAgain = document.getElementById('variants-empty');
+            if (loadingElAgain) loadingElAgain.style.display = 'none';
+            if (variants.length > 0 && containerElAgain) containerElAgain.style.display = 'block';
+            else if (emptyElAgain) emptyElAgain.style.display = 'block';
+            var headerBadge = document.getElementById('config-var-header-badge');
+            if (headerBadge) headerBadge.textContent = variants.length;
+        };
+
+        var safetyTimeout = setTimeout(function() { hideLoading(); }, 20000);
+
         Promise.all([variantsPromise, attrsPromise]).then(function() {
+            clearTimeout(safetyTimeout);
             renderVariantsAccordion();
             if (variantIdToExpand) {
                 var collapseEl = document.getElementById('variant-collapse-' + variantIdToExpand);
@@ -524,16 +561,13 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }).catch(function(e) {
             console.error(e);
+            variants = [];
             if (e && e.message === 'Request timeout') {
                 alert(window.CATALOG_ATTRIBUTES_I18N.loadingVariantsTimeout || 'Loading variants timed out. Please try again.');
             }
         }).finally(function() {
-            variantsLoaded = true;
-            if (loadingEl) loadingEl.style.display = 'none';
-            if (variants.length > 0 && containerEl) containerEl.style.display = 'block';
-            else if (emptyEl) emptyEl.style.display = 'block';
-            var headerBadge = document.getElementById('config-var-header-badge');
-            if (headerBadge) headerBadge.textContent = variants.length;
+            clearTimeout(safetyTimeout);
+            hideLoading();
         });
     }
 
@@ -824,7 +858,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function generateVariants(attributeIds) {
         var ids = attributeIds || getOrderedVariationAttributeIds();
-        if (!ids || ids.length < 2) return;
+        if (!ids || ids.length < 1) return;
         if (!confirm(window.CATALOG_ATTRIBUTES_I18N.generateAllCombinations)) return;
         fetch('/admin/catalog/products/' + productId + '/generate-variants', {
             method: 'POST',

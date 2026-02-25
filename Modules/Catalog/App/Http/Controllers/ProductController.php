@@ -1166,7 +1166,7 @@ class ProductController extends Controller
         }
 
         $variants = $product->productVariants()
-            ->with('attributes')
+            ->with(['attributes', 'media'])
             ->get()
             ->map(function ($variant) {
                 $attributes = [];
