@@ -9,6 +9,7 @@ use Modules\Catalog\App\Http\Controllers\AttributeController;
 use Modules\Catalog\App\Http\Controllers\AttributeValueDependencyController;
 use Modules\Catalog\App\Http\Controllers\StorefrontBrandController;
 use Modules\Catalog\App\Http\Controllers\StorefrontCategoryController;
+use Modules\Catalog\App\Http\Controllers\StorefrontSearchController;
 use Modules\Catalog\App\Http\Controllers\UrlRewriteDispatcherController;
 
 /*
@@ -105,6 +106,10 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
 
 // Storefront: brands index page (before catch-all)
 Route::get('/brendovi', [StorefrontBrandController::class, 'index'])->name('storefront.brands.index');
+
+// Storefront: product search page
+Route::get('/pretraga', [StorefrontSearchController::class, 'index'])->name('storefront.search.index');
+Route::get('/search', [StorefrontSearchController::class, 'index'])->name('storefront.search.index.en');
 
 // Storefront: Magento-style URL rewrite - catch-all (MUST be last)
 // Resolves /{path} for categories, products, pages, blog, etc.

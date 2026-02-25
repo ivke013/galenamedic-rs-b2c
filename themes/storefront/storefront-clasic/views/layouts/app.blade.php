@@ -135,6 +135,10 @@
     </script>
     @endif
     
+    <style>
+    .navbar-search-wrap.open .navbar-search-form { width: 14rem; }
+    @media (min-width: 1024px) { .navbar-search-wrap.open .navbar-search-form { width: 18rem; } }
+    </style>
     @stack('head')
 </head>
 <body class="font-sans antialiased">
@@ -149,7 +153,18 @@
                         </a>
                         @include('partials.menu')
                     </div>
-                    <div class="flex items-center">
+                    <div class="flex items-center gap-4">
+                        <div class="navbar-search-wrap flex items-center" id="navbar-search-wrap">
+                            <form action="{{ route('storefront.search.index') }}" method="get" class="navbar-search-form flex flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-out w-0 rounded-lg border border-gray-200 focus-within:ring-2 focus-within:ring-teal-500 focus-within:border-teal-500 bg-white" id="navbar-search-form">
+                                <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('catalog::catalog.search_products_placeholder', [], 'Search...') }}" class="navbar-search-input flex-1 min-w-0 px-3 py-2 text-sm border-0 focus:ring-0 rounded-l-lg" id="navbar-search-input">
+                                <button type="submit" class="bg-gray-100 hover:bg-gray-200 px-3 py-2 text-gray-600 flex-shrink-0" aria-label="{{ __('catalog::catalog.search', [], 'Search') }}">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                </button>
+                            </form>
+                            <button type="button" class="navbar-search-toggle p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors" id="navbar-search-toggle" aria-label="{{ __('catalog::catalog.search', [], 'Search') }}" aria-expanded="false">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            </button>
+                        </div>
                         <a href="{{ route('login') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
                             Login
                         </a>
@@ -179,6 +194,34 @@
     @if(!empty($storefrontCustomJs ?? ''))
     <script>{!! $storefrontCustomJs !!}</script>
     @endif
+    <script>
+    (function() {
+        var wrap = document.getElementById('navbar-search-wrap');
+        var form = document.getElementById('navbar-search-form');
+        var input = document.getElementById('navbar-search-input');
+        var toggle = document.getElementById('navbar-search-toggle');
+        if (!wrap || !form || !input || !toggle) return;
+        function open() {
+            wrap.classList.add('open');
+            toggle.setAttribute('aria-expanded', 'true');
+            input.focus();
+        }
+        function close() {
+            wrap.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+        }
+        toggle.addEventListener('click', function() {
+            if (wrap.classList.contains('open')) close();
+            else open();
+        });
+        document.addEventListener('click', function(e) {
+            if (wrap.classList.contains('open') && !wrap.contains(e.target)) close();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && wrap.classList.contains('open')) close();
+        });
+    })();
+    </script>
     @stack('scripts')
 </body>
 </html>
