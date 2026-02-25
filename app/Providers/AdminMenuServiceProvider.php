@@ -40,6 +40,7 @@ class AdminMenuServiceProvider extends ServiceProvider
         $menu->addGroup(__('admin.catalog'), [
             ['label' => __('admin.products'), 'url' => route('catalog.products.index'), 'permission' => null],
             ['label' => __('admin.brands'), 'url' => route('catalog.brands.index'), 'permission' => null],
+            ['label' => __('admin.suppliers'), 'url' => route('catalog.suppliers.index'), 'permission' => null],
             ['label' => __('admin.categories'), 'url' => route('catalog.categories.index'), 'permission' => null],
             ['label' => __('admin.attributes'), 'url' => route('catalog.attributes.index'), 'permission' => null],
         ], null, 'bi-box', 15);

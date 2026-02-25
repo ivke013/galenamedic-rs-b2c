@@ -1,7 +1,7 @@
 @php
     $product = $product ?? null;
     $suppliers = $suppliers ?? collect();
-    $supplierId = old('supplier_id', $product?->supplier_id ?? '');
+    $supplierId = old('supplier_id', $product?->supplier_id ?? request()->query('supplier_id', ''));
     $supplierSku = old('supplier_sku', $product?->supplier_sku ?? '');
     $supplierProductUrl = old('supplier_product_url', $product?->supplier_product_url ?? '');
     $supplierPrice = old('supplier_price', $product?->supplier_price !== null ? (string) $product->supplier_price : '');

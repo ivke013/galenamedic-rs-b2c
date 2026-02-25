@@ -5,6 +5,7 @@ return [
     'products' => 'Products',
     'catalog' => 'Catalog',
     'brands' => 'Brands',
+    'suppliers' => 'Suppliers',
     'categories' => 'Categories',
     'attributes' => 'Attributes',
     'media' => 'Media',

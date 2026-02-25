@@ -2,7 +2,12 @@
 
 return [
     'dashboard' => 'Dashboard',
+    'catalog' => 'Catalog',
     'products' => 'Products',
+    'brands' => 'Brands',
+    'suppliers' => 'Suppliers',
+    'categories' => 'Categories',
+    'attributes' => 'Attributes',
     'orders' => 'Orders',
     'customers' => 'Customers',
     'settings' => 'Settings',
@@ -12,4 +17,6 @@ return [
     'activity_logs' => 'Activity Logs',
     'search_placeholder' => 'Search…',
     'search_no_results' => 'No results.',
+    'back' => 'Back',
+    'add' => 'Add',
 ];

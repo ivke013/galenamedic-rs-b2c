@@ -5,6 +5,7 @@ use Modules\Catalog\App\Http\Controllers\CatalogController;
 use Modules\Catalog\App\Http\Controllers\ProductController;
 use Modules\Catalog\App\Http\Controllers\CategoryController;
 use Modules\Catalog\App\Http\Controllers\BrandController;
+use Modules\Catalog\App\Http\Controllers\SupplierController;
 use Modules\Catalog\App\Http\Controllers\AttributeController;
 use Modules\Catalog\App\Http\Controllers\AttributeValueDependencyController;
 use Modules\Catalog\App\Http\Controllers\StorefrontBrandController;
@@ -66,6 +67,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('brands/check-slug', [BrandController::class, 'checkSlug'])->name('brands.check-slug');
     Route::get('brands/export', [BrandController::class, 'export'])->name('brands.export');
     Route::resource('brands', BrandController::class)->names('brands');
+    Route::resource('suppliers', SupplierController::class)->names('suppliers');
     Route::get('categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
     Route::get('categories/suggest-slug', [CategoryController::class, 'suggestSlug'])->name('categories.suggest-slug');
     Route::get('categories/check-slug', [CategoryController::class, 'checkSlug'])->name('categories.check-slug');

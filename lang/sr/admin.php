@@ -2,7 +2,12 @@
 
 return [
     'dashboard' => 'Kontrolna tabla',
+    'catalog' => 'Katalog',
     'products' => 'Proizvodi',
+    'brands' => 'Brendovi',
+    'suppliers' => 'Dobavljači',
+    'categories' => 'Kategorije',
+    'attributes' => 'Atributi',
     'orders' => 'Porudžbine',
     'customers' => 'Kupci',
     'settings' => 'Podešavanja',
@@ -12,4 +17,6 @@ return [
     'activity_logs' => 'Dnevnik aktivnosti',
     'search_placeholder' => 'Pretraži…',
     'search_no_results' => 'Nema rezultata.',
+    'back' => 'Nazad',
+    'add' => 'Dodaj',
 ];

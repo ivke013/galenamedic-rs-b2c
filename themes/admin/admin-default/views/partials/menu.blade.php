@@ -60,6 +60,12 @@
 				</a>
 			</div>
 			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/catalog/suppliers*') ? 'active' : '' }}" href="{{ route('catalog.suppliers.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.suppliers') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
 				<a class="menu-link {{ request()->is('admin/catalog/categories*') ? 'active' : '' }}" href="{{ route('catalog.categories.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('admin.categories') }}</span>

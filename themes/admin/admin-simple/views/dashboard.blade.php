@@ -217,5 +217,13 @@
             <li><a href="{{ route('catalog.brands.create') }}"><i class="bi bi-plus-circle"></i> {{ __('catalog::catalog.add_brand') }}</a></li>
         </ul>
     </div>
+
+    <div class="action-card">
+        <h3>{{ __('catalog::catalog.suppliers') }}</h3>
+        <ul>
+            <li><a href="{{ route('catalog.suppliers.index') }}"><i class="bi bi-truck"></i> {{ __('catalog::catalog.suppliers') }}</a></li>
+            <li><a href="{{ route('catalog.suppliers.create') }}"><i class="bi bi-plus-circle"></i> {{ __('catalog::catalog.add_supplier') }}</a></li>
+        </ul>
+    </div>
 </div>
 @endsection

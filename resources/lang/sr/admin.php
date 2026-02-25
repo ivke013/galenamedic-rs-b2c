@@ -5,6 +5,7 @@ return [
     'products' => 'Proizvodi',
     'catalog' => 'Katalog',
     'brands' => 'Brendovi',
+    'suppliers' => 'Dobavljači',
     'categories' => 'Kategorije',
     'attributes' => 'Atributi',
     'media' => 'Media',
