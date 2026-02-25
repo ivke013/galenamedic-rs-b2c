@@ -546,7 +546,7 @@
                         <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.bundle_section_title', [], 'Sastavite set') }}</h2>
                         <p class="text-sm text-gray-500 mt-1">{{ __('catalog::catalog.bundle_section_subtitle', [], 'Izaberite stavke seta') }}</p>
                     </div>
-                    <div id="bundle-validation-message" class="hidden mb-4 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm" role="alert">
+                    <div id="bundle-validation-message" class="hidden mb-6 px-5 py-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm m-[10px]" role="alert">
                             {{ __('catalog::catalog.bundle_options_required_hint', [], 'Izaberite sve obavezne opcije pre dodavanja u korpu.') }}
                         </div>
                     <form action="{{ route('cart.store') }}" method="post" id="bundle-add-to-cart-form" class="p-6">
@@ -613,7 +613,12 @@
                                     <div class="divide-y divide-gray-100">
                                         @foreach($opt->selections as $sel)
                                             @php
+                                                $childVariants = $sel->product && $sel->product->relationLoaded('bundleChildVariants') ? $sel->product->bundleChildVariants : collect();
                                                 $childPrice = $sel->product ? ($sel->product->special_price && $sel->product->special_price < $sel->product->price ? $sel->product->special_price : $sel->product->price) : 0;
+                                                if ($childVariants->isNotEmpty()) {
+                                                    $firstVariant = $childVariants->first();
+                                                    $childPrice = method_exists($firstVariant, 'getDisplayPrice') ? $firstVariant->getDisplayPrice() : (float) ($firstVariant->special_price ?? $firstVariant->price ?? 0);
+                                                }
                                                 $linePrice = (float) $childPrice + (float) ($sel->price_delta ?? 0);
                                                 $childUrl = $sel->product ? route('storefront.url', ['path' => 'product/' . ($sel->product->getSlug() ?: $sel->product->id)]) : '#';
                                             @endphp
@@ -629,10 +634,28 @@
                                                     @else
                                                         <span class="flex-shrink-0 w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg></span>
                                                     @endif
-                                                    <span class="font-medium text-gray-900 group-hover:text-teal-700">{{ $sel->product ? $sel->product->getName() : '—' }}</span>
+                                                    <span class="flex flex-col gap-1.5 min-w-0 flex-1">
+                                                        <span class="font-medium text-gray-900 group-hover:text-teal-700">{{ $sel->product ? $sel->product->getName() : '—' }}</span>
+                                                        @if($childVariants->isNotEmpty())
+                                                            <span class="flex items-center gap-2">
+                                                                <span class="text-xs font-medium text-gray-500 uppercase tracking-wide">{{ __('catalog::catalog.variant', [], 'Varijanta') }}</span>
+                                                                <select class="bundle-selection-variant flex-1 min-w-0 max-w-xs border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white" data-option-id="{{ $opt->id }}" data-product-id="{{ $sel->product_id }}" onclick="event.stopPropagation()">
+                                                                    @foreach($childVariants as $v)
+                                                                        @php
+                                                                            $vPrice = method_exists($v, 'getDisplayPrice') ? $v->getDisplayPrice() : (float)($v->special_price ?? $v->price ?? 0);
+                                                                            $vLabel = $v->attributes->isNotEmpty()
+                                                                                ? $v->attributes->map(fn($a) => ($a->name ?? $a->getName()) . ': ' . ($a->pivot->value ?? ''))->implode(', ')
+                                                                                : __('catalog::catalog.option', [], 'Opcija') . ' ' . $loop->iteration;
+                                                                        @endphp
+                                                                        <option value="{{ $v->id }}" data-price="{{ $vPrice }}" {{ $childVariants->first()->id == $v->id ? 'selected' : '' }}>{{ $vLabel }}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                            </span>
+                                                        @endif
+                                                    </span>
                                                 </span>
                                                 <span class="flex items-center gap-4 flex-shrink-0">
-                                                    <span class="text-base font-semibold text-teal-600 tabular-nums w-24 text-right">{{ number_format($linePrice, 2) }} {{ $currency }}</span>
+                                                    <span class="bundle-row-price text-base font-semibold text-teal-600 tabular-nums w-24 text-right">{{ number_format($linePrice, 2) }} {{ $currency }}</span>
                                                     <span class="flex items-center gap-1.5 text-sm text-gray-600">
                                                         <span class="text-gray-500">{{ __('catalog::catalog.quantity') }}:</span>
                                                         <input type="number" class="bundle-selection-qty w-16 border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500" min="1" max="99" value="{{ $sel->qty }}" data-option-id="{{ $opt->id }}" data-product-id="{{ $sel->product_id }}" onclick="event.stopPropagation()">
@@ -788,11 +811,11 @@
 
         {{-- Full description tab (short is above, below price) --}}
         @if($product->getDescription())
-            <div class="product-detail-tabs bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-12">
+            <div class="product-detail-tabs bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mt-6 mb-12">
                 <div class="px-6 py-4 border-b border-gray-100">
                     <h2 class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.description') }}</h2>
                 </div>
-                <div class="p-6 lg:p-8 prose-product prose max-w-none text-gray-600">{!! $product->getDescription() !!}</div>
+                <div class="px-6 py-6 lg:px-8 lg:py-8 prose-product prose max-w-none text-gray-600">{!! $product->getDescription() !!}</div>
             </div>
         @endif
 
@@ -1033,7 +1056,12 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
             let qty = parseInt(optEl.dataset.qty, 10) || 1;
             const qtyInput = form.querySelector('.bundle-selection-qty[data-option-id="' + optionId + '"][data-product-id="' + productId + '"]');
             if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
-            out.push({ option_id: optionId, product_id: productId, qty: qty });
+            const variantSel = form.querySelector('.bundle-selection-variant[data-option-id="' + optionId + '"][data-product-id="' + productId + '"]');
+            const payload = { option_id: optionId, product_id: productId, qty: qty };
+            if (variantSel && variantSel.value) {
+                payload.product_variant_id = parseInt(variantSel.value, 10);
+            }
+            out.push(payload);
         });
         form.querySelectorAll('.bundle-selection-select').forEach(function(selEl) {
             const optionId = parseInt(selEl.dataset.optionId, 10);
@@ -1047,7 +1075,8 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
             } catch (e) {}
             const qtyInput = form.querySelector('.bundle-selection-qty-select[data-option-id="' + optionId + '"]');
             if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
-            out.push({ option_id: optionId, product_id: productId, qty: qty });
+            const payload = { option_id: optionId, product_id: productId, qty: qty };
+            out.push(payload);
         });
         return out;
     }
@@ -1085,8 +1114,12 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         if (bundlePricingMode === 'dynamic') {
             let total = 0;
             form.querySelectorAll('.bundle-selection-cb:checked, .bundle-selection-radio:checked').forEach(function(el) {
-                const price = parseFloat(el.dataset.price || 0);
+                let price = parseFloat(el.dataset.price || 0);
                 const delta = parseFloat(el.dataset.priceDelta || 0);
+                const variantSel = form.querySelector('.bundle-selection-variant[data-option-id="' + el.dataset.optionId + '"][data-product-id="' + el.dataset.productId + '"]');
+                if (variantSel && variantSel.value && variantSel.options[variantSel.selectedIndex]) {
+                    price = parseFloat(variantSel.options[variantSel.selectedIndex].dataset.price || 0);
+                }
                 let qty = 1;
                 const qtyInput = form.querySelector('.bundle-selection-qty[data-option-id="' + el.dataset.optionId + '"][data-product-id="' + el.dataset.productId + '"]');
                 if (qtyInput) qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
@@ -1154,6 +1187,20 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
     }
     form.querySelectorAll('.bundle-selection-cb, .bundle-selection-radio').forEach(function(el) {
         el.addEventListener('change', syncSelectionsAndButton);
+    });
+    form.querySelectorAll('.bundle-selection-variant').forEach(function(sel) {
+        sel.addEventListener('change', function() {
+            const row = this.closest('.bundle-option-row');
+            const opt = row ? row.querySelector('.bundle-selection-cb, .bundle-selection-radio') : null;
+            const priceSpan = row ? row.querySelector('.bundle-row-price') : null;
+            if (this.options[this.selectedIndex] && opt) {
+                const vPrice = parseFloat(this.options[this.selectedIndex].dataset.price || 0);
+                const delta = parseFloat(opt.dataset.priceDelta || 0);
+                opt.dataset.price = String(vPrice);
+                if (priceSpan) priceSpan.textContent = (vPrice + delta).toFixed(2) + ' ' + currency;
+            }
+            syncSelectionsAndButton();
+        });
     });
     form.querySelectorAll('.bundle-selection-select').forEach(function(el) {
         el.addEventListener('change', syncSelectionsAndButton);

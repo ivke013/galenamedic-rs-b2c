@@ -381,6 +381,7 @@ return [
     'service_support_desc' => 'U susretljiva podrška sprema da vam pomogne.',
     'service_trusted_desc' => 'Samo provereni brendovi na koje možete da se oslonite.',
     'variants' => 'Varijante',
+    'variant' => 'Varijanta',
     'select' => 'Izaberi',
     'quantity' => 'Količina',
     'salable_quantity' => 'Prodajna količina',

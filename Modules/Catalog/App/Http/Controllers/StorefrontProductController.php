@@ -62,6 +62,19 @@ class StorefrontProductController extends Controller
 
         if ($product->isBundle()) {
             $product->load(['bundleOptions.selections.product']);
+            foreach ($product->bundleOptions as $option) {
+                foreach ($option->selections as $selection) {
+                    $p = $selection->product;
+                    if ($p && $p->isConfigurable()) {
+                        $variants = $p->productVariants()
+                            ->where('enabled', true)
+                            ->with('attributes')
+                            ->orderBy('position')
+                            ->get();
+                        $p->setRelation('bundleChildVariants', $variants);
+                    }
+                }
+            }
         }
 
         $relatedProducts = $product->relatedProducts()

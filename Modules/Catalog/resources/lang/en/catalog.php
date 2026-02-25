@@ -381,6 +381,7 @@ return [
     'service_support_desc' => 'Friendly customer service ready to help you.',
     'service_trusted_desc' => 'Only verified brands you can rely on.',
     'variants' => 'Variants',
+    'variant' => 'Variant',
     'select' => 'Select',
     'quantity' => 'Quantity',
     'salable_quantity' => 'Salable Quantity',

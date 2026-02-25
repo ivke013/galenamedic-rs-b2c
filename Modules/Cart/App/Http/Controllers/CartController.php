@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Modules\Cart\App\Services\CartService;
 use App\Services\Core\MoneyService;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductVariant;
 
 /**
  * CartController - Cart operations
@@ -85,9 +86,16 @@ class CartController extends Controller
                 $children = [];
                 foreach ($selections as $sel) {
                     $childId = (int) ($sel['product_id'] ?? 0);
+                    $variantId = isset($sel['product_variant_id']) ? (int) $sel['product_variant_id'] : null;
                     $qty = (int) ($sel['qty'] ?? 1);
                     $childProduct = $childId ? Product::find($childId) : null;
-                    $children[] = ['name' => $childProduct ? $childProduct->getName() : ('#' . $childId), 'qty' => $qty];
+                    $baseName = $childProduct ? $childProduct->getName() : ('#' . $childId);
+                    if ($variantId && $childProduct) {
+                        $variant = ProductVariant::find($variantId);
+                        $children[] = ['name' => $variant ? ($baseName . ' — ' . $variant->sku) : $baseName, 'qty' => $qty];
+                    } else {
+                        $children[] = ['name' => $baseName, 'qty' => $qty];
+                    }
                 }
                 $row['bundle_children'] = $children;
             } else {
