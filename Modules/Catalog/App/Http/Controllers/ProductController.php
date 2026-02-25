@@ -160,7 +160,7 @@ class ProductController extends Controller
             $query->where('availability', $availability);
         }
 
-        // SEO status filter (meta only; duplicate_slug/missing_slug would need subquery)
+        // SEO status filter (meta length and presence; duplicate_* require computed status)
         $seoStatus = $request->input('seo_status', '');
         if ($seoStatus === 'missing_title') {
             $query->where(function ($q) {
@@ -170,9 +170,23 @@ class ProductController extends Controller
             $query->where(function ($q) {
                 $q->whereNull('meta_description')->orWhereRaw("TRIM(COALESCE(meta_description, '')) = ''");
             });
+        } elseif ($seoStatus === 'title_too_short') {
+            $query->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_title, ""))) > 0')
+                ->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_title, ""))) < ?', [self::SEO_TITLE_MIN]);
+        } elseif ($seoStatus === 'title_too_long') {
+            $query->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_title, ""))) > ?', [self::SEO_TITLE_MAX]);
+        } elseif ($seoStatus === 'description_too_short') {
+            $query->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_description, ""))) > 0')
+                ->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_description, ""))) < ?', [self::SEO_DESCRIPTION_MIN]);
+        } elseif ($seoStatus === 'description_too_long') {
+            $query->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_description, ""))) > ?', [self::SEO_DESCRIPTION_MAX]);
         } elseif ($seoStatus === 'ok') {
             $query->whereNotNull('meta_title')->whereRaw("TRIM(COALESCE(meta_title, '')) != ''")
-                ->whereNotNull('meta_description')->whereRaw("TRIM(COALESCE(meta_description, '')) != ''");
+                ->whereNotNull('meta_description')->whereRaw("TRIM(COALESCE(meta_description, '')) != ''")
+                ->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_title, ""))) >= ?', [self::SEO_TITLE_MIN])
+                ->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_title, ""))) <= ?', [self::SEO_TITLE_MAX])
+                ->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_description, ""))) >= ?', [self::SEO_DESCRIPTION_MIN])
+                ->whereRaw('CHAR_LENGTH(TRIM(COALESCE(meta_description, ""))) <= ?', [self::SEO_DESCRIPTION_MAX]);
         }
 
         // Sort
@@ -183,9 +197,16 @@ class ProductController extends Controller
         return $query;
     }
 
+    /** SEO length limits (characters) for grid health. */
+    private const SEO_TITLE_MIN = 25;
+    private const SEO_TITLE_MAX = 60;
+    private const SEO_DESCRIPTION_MIN = 70;
+    private const SEO_DESCRIPTION_MAX = 160;
+
     /**
      * Compute SEO status and issues for a collection of products (batch, no N+1).
-     * Sets on each product: seo_status (ok|missing_title|missing_description|duplicate_slug|missing_slug), issues (array of no_image|price_zero|no_category).
+     * SEO status: missing_title|missing_description|title_too_short|title_too_long|description_too_short|description_too_long|duplicate_title|duplicate_description|duplicate_slug|missing_slug|ok.
+     * Issues: no_image|price_zero|no_category|no_brand|no_description|no_short_description|no_store.
      */
     protected function appendSeoStatusAndIssues($products): void
     {
@@ -204,18 +225,44 @@ class ProductController extends Controller
             ->filter(fn ($rows) => $rows->pluck('entity_id')->unique()->count() > 1)
             ->keys()->flip()->toArray();
 
+        $duplicateTitles = $products->map(fn ($p) => trim((string) ($p->meta_title ?? '')))
+            ->filter(fn ($t) => $t !== '')
+            ->countBy()
+            ->filter(fn ($c) => $c > 1)
+            ->keys()->flip()->toArray();
+        $duplicateDescriptions = $products->map(fn ($p) => trim((string) ($p->meta_description ?? '')))
+            ->filter(fn ($d) => $d !== '')
+            ->countBy()
+            ->filter(fn ($c) => $c > 1)
+            ->keys()->flip()->toArray();
+
         foreach ($products as $product) {
             $metaTitle = trim((string) ($product->meta_title ?? ''));
             $metaDesc = trim((string) ($product->meta_description ?? ''));
             $paths = $productPaths->get($product->id, collect());
             $hasSlug = $paths->isNotEmpty() && $paths->first()->request_path !== '';
-            $isDuplicate = $paths->contains(fn ($_, $key) => isset($duplicatePaths[$key]));
+            $isDuplicateSlug = $paths->contains(fn ($_, $key) => isset($duplicatePaths[$key]));
+
+            $titleLen = mb_strlen($metaTitle);
+            $descLen = mb_strlen($metaDesc);
 
             if ($metaTitle === '') {
                 $product->seo_status = 'missing_title';
             } elseif ($metaDesc === '') {
                 $product->seo_status = 'missing_description';
-            } elseif ($isDuplicate) {
+            } elseif ($titleLen > 0 && $titleLen < self::SEO_TITLE_MIN) {
+                $product->seo_status = 'title_too_short';
+            } elseif ($titleLen > self::SEO_TITLE_MAX) {
+                $product->seo_status = 'title_too_long';
+            } elseif ($descLen > 0 && $descLen < self::SEO_DESCRIPTION_MIN) {
+                $product->seo_status = 'description_too_short';
+            } elseif ($descLen > self::SEO_DESCRIPTION_MAX) {
+                $product->seo_status = 'description_too_long';
+            } elseif (isset($duplicateTitles[$metaTitle])) {
+                $product->seo_status = 'duplicate_title';
+            } elseif (isset($duplicateDescriptions[$metaDesc])) {
+                $product->seo_status = 'duplicate_description';
+            } elseif ($isDuplicateSlug) {
                 $product->seo_status = 'duplicate_slug';
             } elseif (!$hasSlug) {
                 $product->seo_status = 'missing_slug';
@@ -234,6 +281,18 @@ class ProductController extends Controller
             }
             if ($product->categories->isEmpty()) {
                 $issues[] = 'no_category';
+            }
+            if (!$product->brand_id) {
+                $issues[] = 'no_brand';
+            }
+            if (trim((string) ($product->description ?? '')) === '') {
+                $issues[] = 'no_description';
+            }
+            if (trim((string) ($product->short_description ?? '')) === '') {
+                $issues[] = 'no_short_description';
+            }
+            if ($product->stores->isEmpty()) {
+                $issues[] = 'no_store';
             }
             $product->issues = $issues;
         }
@@ -275,6 +334,7 @@ class ProductController extends Controller
             ['key' => 'type', 'label' => 'Type', 'visible' => true],
             ['key' => 'sku', 'label' => 'SKU', 'visible' => true],
             ['key' => 'brand', 'label' => 'Brand', 'visible' => true],
+            ['key' => 'supplier', 'label' => 'Supplier', 'visible' => true],
             ['key' => 'categories', 'label' => 'Categories', 'visible' => true],
             ['key' => 'availability', 'label' => 'Availability', 'visible' => true],
             ['key' => 'price', 'label' => 'Price', 'visible' => true],

@@ -48,7 +48,15 @@
                     $activeFilters[] = ['label' => 'Availability', 'value' => $avLabels[$filters['availability']] ?? $filters['availability'], 'key' => 'availability'];
                 }
                 if (!empty($filters['seo_status'])) {
-                    $seoLabels = ['missing_title' => 'Missing title', 'missing_description' => 'Missing description', 'ok' => 'SEO OK'];
+                    $seoLabels = [
+                        'ok' => 'SEO OK',
+                        'missing_title' => 'Missing title',
+                        'missing_description' => 'Missing description',
+                        'title_too_short' => 'Title too short',
+                        'title_too_long' => 'Title too long',
+                        'description_too_short' => 'Description too short',
+                        'description_too_long' => 'Description too long',
+                    ];
                     $activeFilters[] = ['label' => 'SEO Status', 'value' => $seoLabels[$filters['seo_status']] ?? $filters['seo_status'], 'key' => 'seo_status'];
                 }
                 if (!empty($filters['visibility'])) {
@@ -408,6 +416,10 @@
                                         <option value="ok" {{ ($filters['seo_status'] ?? '') === 'ok' ? 'selected' : '' }}>OK</option>
                                         <option value="missing_title" {{ ($filters['seo_status'] ?? '') === 'missing_title' ? 'selected' : '' }}>Missing title</option>
                                         <option value="missing_description" {{ ($filters['seo_status'] ?? '') === 'missing_description' ? 'selected' : '' }}>Missing description</option>
+                                        <option value="title_too_short" {{ ($filters['seo_status'] ?? '') === 'title_too_short' ? 'selected' : '' }}>Title too short</option>
+                                        <option value="title_too_long" {{ ($filters['seo_status'] ?? '') === 'title_too_long' ? 'selected' : '' }}>Title too long</option>
+                                        <option value="description_too_short" {{ ($filters['seo_status'] ?? '') === 'description_too_short' ? 'selected' : '' }}>Description too short</option>
+                                        <option value="description_too_long" {{ ($filters['seo_status'] ?? '') === 'description_too_long' ? 'selected' : '' }}>Description too long</option>
                                     </select>
                                 </div>
                             </div>
@@ -600,12 +612,12 @@
                     <th class="data-grid-th _draggable" data-column="thumbnail">
                         <span class="data-grid-cell-content">Thumbnail</span>
                     </th>
-                    <th class="data-grid-th _sortable {{ $getSortClass('name') }}" data-column="name">
+                    <th class="data-grid-th _sortable {{ $getSortClass('name') }} product-name-cell" data-column="name">
                         <a href="{{ $getSortUrl('name') }}">
                             <span class="data-grid-cell-content">Name</span>
                         </a>
                     </th>
-                    <th class="data-grid-th _sortable {{ $getSortClass('type') }}" data-column="type">
+                    <th class="data-grid-th _sortable {{ $getSortClass('type') }} data-grid-cell-center" data-column="type">
                         <a href="{{ $getSortUrl('type') }}">
                             <span class="data-grid-cell-content">Type</span>
                         </a>
@@ -617,6 +629,9 @@
                     </th>
                     <th class="data-grid-th _draggable" data-column="brand">
                         <span class="data-grid-cell-content">Brand</span>
+                    </th>
+                    <th class="data-grid-th _draggable" data-column="supplier">
+                        <span class="data-grid-cell-content">{{ __('catalog::catalog.supplier') }}</span>
                     </th>
                     <th class="data-grid-th _draggable" data-column="categories">
                         <span class="data-grid-cell-content">Categories</span>
@@ -674,8 +689,32 @@
                     ];
                     $availabilityLabels = ['available' => 'Available', 'on_request' => 'On request', 'unavailable' => 'Out of stock'];
                     $visibilityLabels = ['catalog' => 'Catalog', 'search' => 'Search', 'catalog_search' => 'Catalog, Search', 'not_visible' => 'Not Visible'];
-                    $seoStatusLabels = ['ok' => 'OK', 'missing_title' => 'Missing title', 'missing_description' => 'Missing description', 'duplicate_slug' => 'Duplicate slug', 'missing_slug' => 'Missing slug'];
-                    $seoStatusClass = ['ok' => 'bg-success', 'missing_title' => 'bg-danger', 'missing_description' => 'bg-warning', 'duplicate_slug' => 'bg-danger', 'missing_slug' => 'bg-secondary'];
+                    $seoStatusLabels = [
+                        'ok' => 'OK',
+                        'missing_title' => 'Missing title',
+                        'missing_description' => 'Missing description',
+                        'title_too_short' => 'Title too short',
+                        'title_too_long' => 'Title too long',
+                        'description_too_short' => 'Description too short',
+                        'description_too_long' => 'Description too long',
+                        'duplicate_title' => 'Duplicate title',
+                        'duplicate_description' => 'Duplicate description',
+                        'duplicate_slug' => 'Duplicate slug',
+                        'missing_slug' => 'Missing slug',
+                    ];
+                    $seoStatusClass = [
+                        'ok' => 'bg-success',
+                        'missing_title' => 'bg-danger',
+                        'missing_description' => 'bg-warning',
+                        'title_too_short' => 'bg-warning',
+                        'title_too_long' => 'bg-warning',
+                        'description_too_short' => 'bg-warning',
+                        'description_too_long' => 'bg-warning',
+                        'duplicate_title' => 'bg-danger',
+                        'duplicate_description' => 'bg-danger',
+                        'duplicate_slug' => 'bg-danger',
+                        'missing_slug' => 'bg-secondary',
+                    ];
                 @endphp
                 @forelse($products as $product)
                 <tr>
@@ -694,15 +733,16 @@
                             <div class="product-thumbnail" style="display: flex; align-items: center; justify-content: center; color: #999; font-size: 0.9rem;">No image</div>
                         @endif
                     </td>
-                    <td data-column="name">
-                        <a href="{{ route('catalog.products.edit', $product) }}" class="product-name-clamp" title="{{ $product->getName() }}" style="color: #303030; text-decoration: none; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 14rem;">{{ $product->getName() }}</a>
+                    <td data-column="name" class="product-name-cell">
+                        <a href="{{ route('catalog.products.edit', $product) }}" class="product-name-clamp" title="{{ $product->getName() }}">{{ $product->getName() }}</a>
                     </td>
-                    <td data-column="type">
+                    <td data-column="type" class="data-grid-cell-center">
                         @php $t = $typeIcons[$product->type ?? 'simple'] ?? ['icon' => '📦', 'label' => 'Simple product']; @endphp
                         <span title="{{ $t['label'] }}" style="cursor: help; font-size: 1.1rem;">{{ $t['icon'] }}</span>
                     </td>
                     <td data-column="sku">{{ $product->sku ?? '-' }}</td>
                     <td data-column="brand">{{ $product->brand?->getName() ?? '-' }}</td>
+                    <td data-column="supplier">{{ $product->supplier ? $product->supplier->name . ($product->supplier->code ? ' (' . $product->supplier->code . ')' : '') : '-' }}</td>
                     <td data-column="categories">
                         @if($product->categories->isNotEmpty())
                             @foreach($product->categories->take(2) as $cat)
@@ -717,12 +757,12 @@
                     </td>
                     <td data-column="availability">
                         @php $av = $product->availability ?? 'available'; @endphp
-                        <span class="badge {{ $av === 'available' ? 'bg-success' : ($av === 'on_request' ? 'bg-info' : 'bg-secondary') }}" style="font-size: 0.8rem;">{{ $availabilityLabels[$av] ?? $av }}</span>
+                        <span class="badge availability-badge availability-{{ $av }}" style="font-size: 0.8rem;">{{ $availabilityLabels[$av] ?? $av }}</span>
                     </td>
                     <td data-column="price">{{ number_format((float) $product->price, 2, ',', '.') }} RSD</td>
                     <td data-column="seo_status">
-                        @php $seo = $product->seo_status ?? 'ok'; @endphp
-                        <a href="{{ route('catalog.products.edit', $product) }}?open=seo#seo" class="badge {{ $seoStatusClass[$seo] ?? 'bg-secondary' }}" style="font-size: 0.8rem; text-decoration: none; color: #fff;" title="Click to open SEO section">{{ $seoStatusLabels[$seo] ?? $seo }}</a>
+                        @php $seo = $product->seo_status ?? 'ok'; $seoLabel = $seoStatusLabels[$seo] ?? $seo; @endphp
+                        <a href="{{ route('catalog.products.edit', $product) }}?open=seo#seo" class="seo-status-icon" title="{{ $seoLabel }} — Click to open SEO section">{{ $product->seo_status === 'ok' ? '✅' : '⚠️' }}</a>
                     </td>
                     <td data-column="issues">
                         @foreach($product->issues ?? [] as $issue)
@@ -732,6 +772,16 @@
                                 <span title="Price is zero" style="cursor: help;">⚠️</span>
                             @elseif($issue === 'no_category')
                                 <span title="No category" style="cursor: help;">⚠️</span>
+                            @elseif($issue === 'no_brand')
+                                <span title="No brand" style="cursor: help;">⚠️</span>
+                            @elseif($issue === 'no_description')
+                                <span title="No description" style="cursor: help;">⚠️</span>
+                            @elseif($issue === 'no_short_description')
+                                <span title="No short description" style="cursor: help;">⚠️</span>
+                            @elseif($issue === 'no_store')
+                                <span title="No store assigned" style="cursor: help;">⚠️</span>
+                            @else
+                                <span title="{{ $issue }}" style="cursor: help;">⚠️</span>
                             @endif
                         @endforeach
                         @if(empty($product->issues))
@@ -740,9 +790,7 @@
                     </td>
                     <td data-column="visibility">{{ $visibilityLabels[$product->visibility ?? 'catalog_search'] ?? $product->visibility }}</td>
                     <td data-column="status">
-                        <span style="padding: 0.3rem 0.8rem; border-radius: 0.3rem; font-size: 0.9rem; background: {{ $product->enabled ? '#d4edda' : '#f8d7da' }}; color: {{ $product->enabled ? '#155724' : '#721c24' }}; display: inline-block;">
-                            {{ $product->enabled ? 'Enabled' : 'Disabled' }}
-                        </span>
+                        <span class="enabled-icon" title="{{ $product->enabled ? 'Enabled' : 'Disabled' }}" style="cursor: help; font-size: 1.1rem;">{{ $product->enabled ? '✓' : '✗' }}</span>
                     </td>
                     <td data-column="source">
                         @php
@@ -768,7 +816,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="15" style="text-align: center; padding: 3rem; color: #666; font-size: 1.1rem;">
+                    <td colspan="17" style="text-align: center; padding: 3rem; color: #666; font-size: 1.1rem;">
                         No products found
                     </td>
                 </tr>

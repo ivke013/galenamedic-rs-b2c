@@ -40,13 +40,22 @@ Refaktorisanje admin grida proizvoda (B2C katalog): novi redosled kolona, “hea
 
 ## 3. SEO Status (computed)
 
-- **OK** (zeleno): ima `meta_title`, `meta_description` i slug (url_rewrite) jedinstven.  
+Prioritet: missing → length → duplicate → slug → ok.
+
+- **OK** (zeleno): meta_title i meta_description u granicama, slug jedinstven, bez duplikata.  
 - **Missing title** (crveno): nema `meta_title`.  
 - **Missing description** (žuto): nema `meta_description`.  
+- **Title too short** (žuto): meta_title &lt; 25 karaktera.  
+- **Title too long** (žuto): meta_title &gt; 60 karaktera.  
+- **Description too short** (žuto): meta_description &lt; 70 karaktera.  
+- **Description too long** (žuto): meta_description &gt; 160 karaktera.  
+- **Duplicate title** (crveno): isti meta_title kao kod drugog proizvoda (na strani).  
+- **Duplicate description** (crveno): ista meta_description kao kod drugog proizvoda (na strani).  
 - **Duplicate slug** (crveno): isti `store_id` + `request_path` za više proizvoda.  
 - **Missing slug** (sivo): nema url_rewrite za proizvod.  
 
-Klik na badge vodi na edit formu sa `?open=seo#seo`.
+Granice: `SEO_TITLE_MIN=25`, `SEO_TITLE_MAX=60`, `SEO_DESCRIPTION_MIN=70`, `SEO_DESCRIPTION_MAX=160` (ProductController).  
+Klik na badge vodi na edit formu sa `?open=seo#seo`. Filter podržava: OK, Missing title/description, Title too short/long, Description too short/long.
 
 ---
 
@@ -55,6 +64,10 @@ Klik na badge vodi na edit formu sa `?open=seo#seo`.
 - ⚠️ no_image  
 - ⚠️ price_zero  
 - ⚠️ no_category  
+- ⚠️ no_brand  
+- ⚠️ no_description  
+- ⚠️ no_short_description  
+- ⚠️ no_store  
 
 Samo ikonice sa tooltip-om.
 
