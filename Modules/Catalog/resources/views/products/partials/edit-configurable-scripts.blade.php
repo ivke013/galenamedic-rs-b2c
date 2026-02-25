@@ -362,10 +362,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 return o;
             });
             var collapseId = 'attr-collapse-' + attr.id;
-            var chipsInlineHtml = valuesArr.length ? valuesArr.map(function(o) {
-                var safe = String(o.value || o).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                return '<span class="config-attr-chip">' + safe + '</span>';
-            }).join('') : '<span class="config-attr-muted small">—</span>';
             var chipsBodyHtml = valuesArr.length ? valuesArr.map(function(o) {
                 var safe = String(o.value || o).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 return '<span class="config-attr-chip config-attr-chip-removable" data-attr-id="' + attr.id + '" data-value-id="' + (o.id || '') + '" title="' + (window.CATALOG_ATTRIBUTES_I18N.remove || 'Remove') + '">' + safe + '<i class="ki-duotone ki-trash fs-7 config-attr-chip-remove"></i></span>';
@@ -373,11 +369,11 @@ document.addEventListener('DOMContentLoaded', function() {
             var item = document.createElement('div');
             item.className = 'list-group-item config-attr-item d-flex align-items-stretch p-0 border rounded mb-2';
             item.dataset.attrId = attr.id;
+            /* Header: only attribute name (no value chips); values stay in accordion body below */
             item.innerHTML = '<div class="config-attr-drag d-flex align-items-center px-2 border-end" style="cursor: grab;"><i class="ki-duotone ki-menu fs-5 config-attr-muted"></i></div>' +
                 '<div class="config-attr-content flex-grow-1 min-w-0">' +
                 '<div class="d-flex align-items-center config-attr-item-header p-2" data-bs-toggle="collapse" data-bs-target="#' + collapseId + '" role="button">' +
                 '<span class="config-attr-title me-2">' + (attr.name || 'Attribute #' + attr.id) + '</span>' +
-                '<div class="config-attr-chips-inline flex-grow-1 d-flex flex-wrap align-items-center gap-1">' + chipsInlineHtml + '</div>' +
                 '<i class="ki-duotone ki-down fs-5 ms-auto config-attr-muted config-attr-chevron"></i>' +
                 '</div>' +
                 '<div id="' + collapseId + '" class="collapse"><div class="config-attr-values-body p-3 border-top">' +
