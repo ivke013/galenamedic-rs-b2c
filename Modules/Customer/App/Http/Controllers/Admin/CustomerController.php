@@ -85,9 +85,6 @@ class CustomerController extends Controller
                 });
             }
         }
-        if ($request->filled('tax_id')) {
-            $query->where('tax_id', 'like', '%' . $request->tax_id . '%');
-        }
         if ($request->filled('gender')) {
             $query->where('gender', $request->gender);
         }
@@ -104,7 +101,7 @@ class CustomerController extends Controller
         $customerGroups = CustomerGroup::query()->orderBy('name')->get();
         $countries = class_exists(Country::class) ? Country::active()->sorted()->get() : collect();
 
-        $filterKeys = ['id_from', 'id_to', 'customer_since_from', 'customer_since_to', 'date_of_birth_from', 'date_of_birth_to', 'name', 'email', 'customer_group_id', 'phone', 'zip', 'country', 'state', 'website', 'tax_id', 'gender', 'store_id', 'status', 'per_page'];
+        $filterKeys = ['id_from', 'id_to', 'customer_since_from', 'customer_since_to', 'date_of_birth_from', 'date_of_birth_to', 'name', 'email', 'customer_group_id', 'phone', 'zip', 'country', 'state', 'website', 'gender', 'store_id', 'status', 'per_page'];
 
         return view('customer::admin.customers.index', [
             'customers' => $customers,

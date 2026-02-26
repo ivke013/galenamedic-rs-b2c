@@ -36,7 +36,6 @@ class StoreCustomerRequest extends FormRequest
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'company' => 'nullable|string|max:255',
-            'tax_id' => 'nullable|string|max:255',
             'billing_address' => 'nullable|array',
             'shipping_address' => 'nullable|array',
             'notes' => 'nullable|string',

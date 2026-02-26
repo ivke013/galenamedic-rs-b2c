@@ -10,7 +10,7 @@
             <div class="form-group row">
                 <label for="store_id" class="col-3">{{ __('reviews::reviews.store') }} / {{ __('customer::customer.account_created_in') }} <span class="text-danger">*</span></label>
                 <div class="col-6">
-                    <select name="store_id" id="store_id" class="form-control" data-control="select2" data-placeholder="{{ __('customer::customer.select_store') }}" required>
+                    <select name="store_id" id="store_id" class="form-control w-100" style="width: 100%;" data-control="select2" data-width="100%" data-placeholder="{{ __('customer::customer.select_store') }}" required>
                         <option value="">{{ __('customer::customer.select_store') }}</option>
                         @foreach($stores ?? [] as $s)
                             <option value="{{ $s->id }}" {{ (string)old('store_id', $customer->store_id ?? '') === (string)$s->id ? 'selected' : '' }}>{{ $s->name }}</option>
@@ -77,19 +77,9 @@
     <div class="row">
         <div class="col-12">
             <div class="form-group row">
-                <label for="tax_id" class="col-3">{{ __('customer::customer.tax_id') }}</label>
-                <div class="col-6">
-                    <input type="text" name="tax_id" id="tax_id" class="form-control" value="{{ old('tax_id', $customer->tax_id ?? '') }}">
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-12">
-            <div class="form-group row">
                 <label for="customer_group_id" class="col-3">{{ __('customer::customer.group') }} <span class="text-danger">*</span></label>
                 <div class="col-6">
-                    <select name="customer_group_id" id="customer_group_id" class="form-control" data-control="select2" data-placeholder="{{ __('customer::customer.select_group') }}" required>
+                    <select name="customer_group_id" id="customer_group_id" class="form-control w-100" style="width: 100%;" data-control="select2" data-width="100%" data-placeholder="{{ __('customer::customer.select_group') }}" required>
                         <option value="">{{ __('customer::customer.select_group') }}</option>
                         @foreach($customerGroups ?? [] as $g)
                             <option value="{{ $g->id }}" {{ (string)old('customer_group_id', $customer->customer_group_id ?? '') === (string)$g->id ? 'selected' : '' }}>{{ $g->name }}</option>
@@ -114,7 +104,7 @@
             <div class="form-group row">
                 <label for="country" class="col-3">{{ __('customer::customer.country') }}</label>
                 <div class="col-6">
-                    <select name="country" id="country" class="form-control" data-control="select2" data-placeholder="{{ __('customer::customer.country') }}" data-allow-clear="true">
+                    <select name="country" id="country" class="form-control w-100" style="width: 100%;" data-control="select2" data-width="100%" data-placeholder="{{ __('customer::customer.country') }}" data-allow-clear="true">
                         <option value=""> </option>
                         @foreach($countries ?? [] as $c)
                             <option value="{{ $c->code }}" {{ (string)old('country', $customer->country ?? '') === (string)$c->code ? 'selected' : '' }}>{{ $c->name }}</option>

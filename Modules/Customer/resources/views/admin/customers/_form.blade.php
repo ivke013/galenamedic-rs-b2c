@@ -37,10 +37,6 @@
     <input type="text" name="company" class="admin__control-text" value="{{ old('company', $customer->company ?? '') }}">
 </div>
 <div class="admin__form-field">
-    <label class="admin__form-field-label">{{ __('customer::customer.tax_id') }}</label>
-    <input type="text" name="tax_id" class="admin__control-text" value="{{ old('tax_id', $customer->tax_id ?? '') }}">
-</div>
-<div class="admin__form-field">
     <label class="admin__form-field-label">{{ __('customer::customer.status') }}</label>
     <select name="status" class="admin__control-select">
         <option value="active" {{ old('status', $customer->status ?? 'active') === 'active' ? 'selected' : '' }}>Active</option>

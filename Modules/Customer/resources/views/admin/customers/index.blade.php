@@ -50,6 +50,9 @@
     color: #514943;
 }
 .action-tertiary:hover { background: #f5f5f5; }
+/* Select2 full width in filters – match text inputs */
+#customers-filters-container .select2-container { width: 100% !important; display: block !important; }
+#customers-filters-container .select2-container .select2-selection { width: 100% !important; box-sizing: border-box !important; }
 </style>
 @endpush
 
@@ -152,7 +155,7 @@
                     </div>
                     <div class="admin__form-field" style="margin: 0;">
                         <label class="admin__form-field-legend">{{ __('customer::customer.group') }}</label>
-                        <select class="admin__control-select form-select" name="customer_group_id" id="filter-customer-group-id" style="width: 100%;" data-control="select2" data-placeholder=" " data-allow-clear="true" data-dropdown-parent="body">
+                        <select class="admin__control-select form-select" name="customer_group_id" id="filter-customer-group-id" style="width: 100%;" data-control="select2" data-width="100%" data-placeholder=" " data-allow-clear="true" data-dropdown-parent="body">
                             <option value=""> </option>
                             @foreach($customerGroups ?? [] as $g)
                                 <option value="{{ $g->id }}" {{ (string)($filters['customer_group_id'] ?? '') === (string)$g->id ? 'selected' : '' }}>{{ $g->name }}</option>
@@ -169,10 +172,10 @@
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
-                    {{-- Row 3: Country, State/Province, Web Site, Tax VAT Number --}}
+                    {{-- Row 3: Country, State/Province, Web Site --}}
                     <div class="admin__form-field" style="margin: 0;">
                         <label class="admin__form-field-legend">{{ __('customer::customer.country') }}</label>
-                        <select class="admin__control-select form-select" name="country" id="filter-country-id" style="width: 100%;" data-control="select2" data-placeholder=" " data-allow-clear="true" data-dropdown-parent="body">
+                        <select class="admin__control-select form-select" name="country" id="filter-country-id" style="width: 100%;" data-control="select2" data-width="100%" data-placeholder=" " data-allow-clear="true" data-dropdown-parent="body">
                             <option value=""> </option>
                             @foreach($countries ?? [] as $c)
                                 <option value="{{ $c->code }}" {{ (string)($filters['country'] ?? '') === (string)$c->code ? 'selected' : '' }}>{{ $c->name }}</option>
@@ -191,10 +194,6 @@
                             <option value="0" {{ ($filters['website'] ?? '') === '0' ? 'selected' : '' }}>No</option>
                         </select>
                     </div>
-                    <div class="admin__form-field" style="margin: 0;">
-                        <label class="admin__form-field-legend">{{ __('customer::customer.tax_vat_number') }}</label>
-                        <input class="admin__control-text" type="text" name="tax_id" value="{{ $filters['tax_id'] ?? '' }}" style="width: 100%;">
-                    </div>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
                     {{-- Row 4: Gender, Store, Status, Per page --}}
@@ -209,7 +208,7 @@
                     </div>
                     <div class="admin__form-field" style="margin: 0;">
                         <label class="admin__form-field-legend">{{ __('customer::customer.account_created_in') }}</label>
-                        <select class="admin__control-select form-select" name="store_id" id="filter-store-id" style="width: 100%;" data-control="select2" data-placeholder=" " data-allow-clear="true" data-dropdown-parent="body">
+                        <select class="admin__control-select form-select" name="store_id" id="filter-store-id" style="width: 100%;" data-control="select2" data-width="100%" data-placeholder=" " data-allow-clear="true" data-dropdown-parent="body">
                             <option value=""> </option>
                             @foreach($stores ?? [] as $s)
                                 <option value="{{ $s->id }}" {{ (string)($filters['store_id'] ?? '') === (string)$s->id ? 'selected' : '' }}>{{ $s->name }}</option>
@@ -355,7 +354,7 @@ function toggleCustomerFilters() {
         if (arrow) arrow.style.transform = 'rotate(180deg)';
     }
 }
-@if(request()->hasAny(['id_from','id_to','customer_since_from','customer_since_to','date_of_birth_from','date_of_birth_to','email','customer_group_id','phone','zip','country','state','website','tax_id','gender']))
+@if(request()->hasAny(['id_from','id_to','customer_since_from','customer_since_to','date_of_birth_from','date_of_birth_to','email','customer_group_id','phone','zip','country','state','website','gender']))
 document.addEventListener('DOMContentLoaded', function() { toggleCustomerFilters(); });
 @endif
 </script>

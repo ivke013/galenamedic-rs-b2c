@@ -17,6 +17,11 @@
 
 fieldset { border: none; padding: 0; margin: 0; }
 
+/* Select2 full width – match text inputs */
+#customer-form .select2-container { width: 100% !important; display: block !important; }
+#customer-form .select2-container .select2-selection { width: 100% !important; box-sizing: border-box !important; }
+#customer-form select[data-control="select2"] { width: 100% !important; }
+
 .form-group { margin-bottom: 1.5rem; }
 .form-group label {
     font-size: 1.1rem;
@@ -94,3 +99,46 @@ fieldset { border: none; padding: 0; margin: 0; }
 .customer-accordion .accordion-body .container { padding: 2rem 1.5rem; }
 </style>
 @endpush
+
+{{-- #region agent log --}}
+@push('scripts')
+<script>
+(function(){
+    function logDebug(payload) {
+        fetch('http://127.0.0.1:7242/ingest/a0a04519-be5d-4f2b-a2c6-65edaa3df7ed', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '952d53' },
+            body: JSON.stringify(Object.assign({ sessionId: '952d53', timestamp: Date.now(), location: 'customer-form-select2-width', message: 'Select2 width debug' }, payload))
+        }).catch(function(){});
+    }
+    function run() {
+        var textInput = document.querySelector('#customer-form #phone, #customer-form #state');
+        var selects = document.querySelectorAll('#customer-form select[data-control="select2"]');
+        var containers = document.querySelectorAll('#customer-form .select2-container');
+        var col6 = document.querySelector('#customer-form .col-6');
+        var data = {
+            hypothesisId: 'H1',
+            textInputWidth: textInput ? textInput.offsetWidth : null,
+            col6Width: col6 ? col6.offsetWidth : null,
+            select2Containers: [],
+            selectOrigWidths: [],
+            selectInlineStyle: []
+        };
+        containers.forEach(function(c, i) {
+            data.select2Containers.push({ idx: i, offsetWidth: c.offsetWidth, style: c.getAttribute('style') || '' });
+        });
+        selects.forEach(function(s, i) {
+            data.selectOrigWidths.push({ idx: i, id: s.id, offsetWidth: s.offsetWidth });
+            data.selectInlineStyle.push({ idx: i, style: s.getAttribute('style') || '' });
+        });
+        logDebug({ data: data, hypothesisId: 'H1-H5' });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { setTimeout(run, 500); });
+    } else {
+        setTimeout(run, 500);
+    }
+})();
+</script>
+@endpush
+{{-- #endregion agent log --}}
