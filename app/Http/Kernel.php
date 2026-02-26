@@ -39,6 +39,7 @@ class Kernel extends HttpKernel
             \Modules\Store\App\Http\Middleware\StoreResolver::class,
             \App\Http\Middleware\SetStorefrontTheme::class,
             \App\Http\Middleware\SetAdminLanguage::class,
+            \App\Http\Middleware\ShareAdminPendingQuestionsCount::class,
             \App\Http\Middleware\TrackUserSession::class,
             \App\Http\Middleware\EnsureUserCanLogin::class,
         ],

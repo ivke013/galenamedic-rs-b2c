@@ -8,14 +8,14 @@ $slug = function ($label) { return \Illuminate\Support\Str::slug($label); };
 @forelse($menuItems as $i => $item)
     @if(!empty($item['children']))
     <li data-ui-id="menu-{{ $slug($item['label']) }}" class="item-{{ $slug($item['label']) }} parent level-0 {{ collect($item['children'])->contains(fn($c) => $isActive($c['url'] ?? '')) ? '_active' : '' }}" id="menu-{{ $slug($item['label']) }}-{{ $i }}" aria-haspopup="true" role="menu-item">
-        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-{{ $i }}" aria-expanded="false" title="{{ $item['label'] }}"><i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i><span class="menu-label">{{ $item['label'] }}</span></a>
+        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-{{ $i }}" aria-expanded="false" title="{{ $item['label'] }}"><i class="bi {{ $item['icon'] ?? 'bi-circle' }}"></i><span class="menu-label">{{ $item['label'] }}</span>@if(collect($item['children'])->contains(fn($c) => ($c['url'] ?? '') === route('catalog.questions.index')) && ($pending_questions_count ?? 0) > 0)<span class="badge bg-danger rounded-pill ms-1">{{ min($pending_questions_count, 99) }}</span>@endif</a>
         <div class="submenu" id="m2-submenu-{{ $i }}" aria-labelledby="menu-{{ $slug($item['label']) }}-{{ $i }}" role="dialog" aria-label="{{ $item['label'] }}">
             <strong class="submenu-title">{{ $item['label'] }}</strong>
             <a href="#" class="action-close _close" data-role="close-submenu" aria-label="{{ __('Close') }}"></a>
             <ul role="menu">
                 @foreach($item['children'] as $child)
                 <li class="level-1" role="menu-item">
-                    <a href="{{ $child['url'] }}" class="{{ $isActive($child['url'] ?? '') ? '_active' : '' }}"><span>{{ $child['label'] }}</span></a>
+                    <a href="{{ $child['url'] }}" class="{{ $isActive($child['url'] ?? '') ? '_active' : '' }}"><span>{{ $child['label'] }}</span>@if(($child['url'] ?? '') === route('catalog.questions.index') && ($pending_questions_count ?? 0) > 0)<span class="badge bg-danger rounded-pill ms-1">{{ min($pending_questions_count, 99) }}</span>@endif</a>
                 </li>
                 @endforeach
             </ul>

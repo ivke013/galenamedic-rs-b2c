@@ -322,6 +322,14 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * Get product Q&A questions (any status; for admin). Use repository for visible-only.
+     */
+    public function questions()
+    {
+        return $this->hasMany(ProductQuestion::class);
+    }
+
+    /**
      * Get up-sell products relationship
      * 
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany

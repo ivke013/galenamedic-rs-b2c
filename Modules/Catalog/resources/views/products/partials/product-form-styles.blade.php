@@ -542,5 +542,20 @@ button.primary:hover { background-color: #d04a02 !important; border-color: #d04a
 .country-item:hover { background-color: #f5f5f5; }
 .country-item.selected { background-color: #e8e8e8; }
 .country-name { user-select: none; }
+
+/* Product History / Revisions */
+.revision-diff {
+    font-size: 0.85em;
+    line-height: 1.4;
+}
+.revision-diff .text-danger { text-decoration: line-through; }
+.revision-diff .text-success { font-weight: 500; }
+
+/* Revision content preview modal */
+.revision-content-preview {
+    word-wrap: break-word;
+    word-break: break-word;
+}
+.revision-content-preview img { max-width: 100%; height: auto; }
 </style>
 @endpush

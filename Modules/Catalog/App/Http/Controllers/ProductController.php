@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\App\Http\Controllers;
 
+use App\Activity\LogNames;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +20,7 @@ use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\AttributeValue;
 use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Catalog\App\Models\IgnoredDuplicateGroup;
+use Modules\Catalog\App\Actions\RevertProductAction;
 use Modules\Catalog\App\Services\ProductService;
 use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
@@ -1141,6 +1143,8 @@ class ProductController extends Controller
                     $json['redirect'] = route('catalog.products.index');
                     return response()->json($json);
                 } else {
+                    $product->load('stores');
+                    $json['store_ids'] = $product->stores->pluck('id')->values()->toArray();
                     return response()->json($json);
                 }
             }
@@ -1155,6 +1159,167 @@ class ProductController extends Controller
             }
             return redirect()->back()->with('error', $e->getMessage())->withInput();
         }
+    }
+
+    public function revisions(Request $request, Product $product): JsonResponse
+    {
+        $this->authorize('update', $product);
+        $perPage = min(50, max(5, (int) $request->query('per_page', 10)));
+        $page = max(1, (int) $request->query('page', 1));
+
+        $query = $product->activities()
+            ->whereIn('description', ['product_created', 'product_updated'])
+            ->with('causer:id,name')
+            ->orderByDesc('created_at');
+
+        $total = $query->count();
+        $activities = $query->skip(($page - 1) * $perPage)->take($perPage)->get()
+            ->map(function ($a) {
+                $desc = $a->description === 'product_created' ? 'Created' : ($a->description === 'product_updated' ? 'Updated' : $a->description);
+                $props = $a->properties?->toArray() ?? [];
+                $oldMain = $props['old']['main'] ?? [];
+                $newMain = $props['attributes']['main'] ?? [];
+                $brandIds = array_filter(array_unique([
+                    $oldMain['brand_id'] ?? null,
+                    $newMain['brand_id'] ?? null,
+                ]));
+                $brandNames = [];
+                if (!empty($brandIds)) {
+                    $brands = Brand::whereIn('id', $brandIds)->pluck('name', 'id');
+                    foreach ($brandIds as $id) {
+                        $brandNames[$id] = $brands[$id] ?? ('ID ' . $id);
+                    }
+                }
+                if (isset($props['old']['main']['brand_id'])) {
+                    $props['old']['main']['brand_name'] = $brandNames[$props['old']['main']['brand_id']] ?? $props['old']['main']['brand_id'];
+                }
+                if (isset($props['attributes']['main']['brand_id'])) {
+                    $props['attributes']['main']['brand_name'] = $brandNames[$props['attributes']['main']['brand_id']] ?? $props['attributes']['main']['brand_id'];
+                }
+                $unitIds = array_filter(array_unique([
+                    $oldMain['unit_of_measure_id'] ?? null,
+                    $newMain['unit_of_measure_id'] ?? null,
+                ]));
+                $unitNames = [];
+                if (!empty($unitIds)) {
+                    $units = UnitOfMeasure::whereIn('id', $unitIds)->get(['id', 'name', 'code']);
+                    foreach ($unitIds as $id) {
+                        $u = $units->firstWhere('id', $id);
+                        $unitNames[$id] = $u ? ($u->name ?: $u->code) : ('ID ' . $id);
+                    }
+                }
+                if (isset($props['old']['main']['unit_of_measure_id'])) {
+                    $props['old']['main']['unit_name'] = $unitNames[$props['old']['main']['unit_of_measure_id']] ?? $props['old']['main']['unit_of_measure_id'];
+                }
+                if (isset($props['attributes']['main']['unit_of_measure_id'])) {
+                    $props['attributes']['main']['unit_name'] = $unitNames[$props['attributes']['main']['unit_of_measure_id']] ?? $props['attributes']['main']['unit_of_measure_id'];
+                }
+                $oldCatIds = array_map(fn ($x) => is_array($x) ? ($x['id'] ?? null) : $x, $props['old']['category_ids'] ?? []);
+                $newCatIds = array_map(fn ($x) => is_array($x) ? ($x['id'] ?? null) : $x, $props['attributes']['category_ids'] ?? []);
+                $allCatIds = array_filter(array_unique(array_merge($oldCatIds, $newCatIds)));
+                $categoryNames = [];
+                if (!empty($allCatIds)) {
+                    $categories = Category::whereIn('id', $allCatIds)->pluck('name', 'id');
+                    foreach ($allCatIds as $id) {
+                        $categoryNames[$id] = $categories[$id] ?? ('ID ' . $id);
+                    }
+                }
+                $props['old']['category_names'] = $categoryNames;
+                $props['attributes']['category_names'] = $categoryNames;
+                $rawOldStore = $props['old']['store_ids'] ?? null;
+                $rawNewStore = $props['attributes']['store_ids'] ?? null;
+                $oldStoreIds = is_array($rawOldStore) ? array_values(array_filter(array_map('intval', $rawOldStore))) : [];
+                $newStoreIds = is_array($rawNewStore) ? array_values(array_filter(array_map('intval', $rawNewStore))) : [];
+                $allStoreIds = array_filter(array_unique(array_merge($oldStoreIds, $newStoreIds)));
+                $storeNames = [];
+                if (!empty($allStoreIds)) {
+                    $stores = Store::whereIn('id', $allStoreIds)->get(['id', 'name', 'code']);
+                    foreach ($allStoreIds as $id) {
+                        $s = $stores->firstWhere('id', $id);
+                        $storeNames[$id] = $s ? ($s->name ?: '') . ($s->code ? ' (' . $s->code . ')' : '') : ('ID ' . $id);
+                    }
+                }
+                $props['old']['store_names'] = $storeNames;
+                $props['attributes']['store_names'] = $storeNames;
+                $relKeys = ['related_product_ids', 'upsell_product_ids', 'crosssell_product_ids'];
+                foreach ($relKeys as $key) {
+                    $oldIds = array_map(fn ($x) => is_array($x) ? ($x['id'] ?? null) : $x, $props['old'][$key] ?? []);
+                    $newIds = array_map(fn ($x) => is_array($x) ? ($x['id'] ?? null) : $x, $props['attributes'][$key] ?? []);
+                    $allIds = array_filter(array_unique(array_merge($oldIds, $newIds)));
+                    $productNames = [];
+                    if (!empty($allIds)) {
+                        $products = Product::whereIn('id', $allIds)->get(['id', 'name', 'sku']);
+                        foreach ($allIds as $id) {
+                            $p = $products->firstWhere('id', $id);
+                            $productNames[$id] = $p ? (($p->getName() ?: $p->name ?: '') . ($p->sku ? ' (' . $p->sku . ')' : '')) : ('ID ' . $id);
+                        }
+                    }
+                    $props['old'][str_replace('_ids', '_names', $key)] = $productNames;
+                    $props['attributes'][str_replace('_ids', '_names', $key)] = $productNames;
+                }
+                $countryCodes = array_filter(array_unique([
+                    $oldMain['country_of_manufacture'] ?? null,
+                    $newMain['country_of_manufacture'] ?? null,
+                ]));
+                $countryNames = [];
+                if (!empty($countryCodes)) {
+                    $countries = Country::whereIn('code', $countryCodes)->pluck('name', 'code');
+                    foreach ($countryCodes as $code) {
+                        $countryNames[$code] = $countries[$code] ?? $code;
+                    }
+                }
+                if (isset($props['old']['main']['country_of_manufacture'])) {
+                    $props['old']['main']['country_name'] = $countryNames[$props['old']['main']['country_of_manufacture']] ?? $props['old']['main']['country_of_manufacture'];
+                }
+                if (isset($props['attributes']['main']['country_of_manufacture'])) {
+                    $props['attributes']['main']['country_name'] = $countryNames[$props['attributes']['main']['country_of_manufacture']] ?? $props['attributes']['main']['country_of_manufacture'];
+                }
+                $supplierIds = array_filter(array_unique([
+                    $oldMain['supplier_id'] ?? null,
+                    $newMain['supplier_id'] ?? null,
+                ]));
+                $supplierNames = [];
+                if (!empty($supplierIds)) {
+                    $suppliers = Supplier::whereIn('id', $supplierIds)->get(['id', 'name', 'code']);
+                    foreach ($supplierIds as $id) {
+                        $s = $suppliers->firstWhere('id', $id);
+                        $supplierNames[$id] = $s ? ($s->name ?: '') . ($s->code ? ' (' . $s->code . ')' : '') : ('ID ' . $id);
+                    }
+                }
+                if (isset($props['old']['main']['supplier_id'])) {
+                    $props['old']['main']['supplier_name'] = $supplierNames[$props['old']['main']['supplier_id']] ?? $props['old']['main']['supplier_id'];
+                }
+                if (isset($props['attributes']['main']['supplier_id'])) {
+                    $props['attributes']['main']['supplier_name'] = $supplierNames[$props['attributes']['main']['supplier_id']] ?? $props['attributes']['main']['supplier_id'];
+                }
+                return [
+                    'id' => $a->id,
+                    'description' => $desc,
+                    'properties' => $props,
+                    'causer_name' => $a->causer?->name ?? 'System',
+                    'created_at' => $a->created_at?->toIso8601String(),
+                ];
+            });
+
+        return response()->json([
+            'revisions' => $activities,
+            'meta' => [
+                'total' => $total,
+                'page' => $page,
+                'per_page' => $perPage,
+                'has_more' => ($page * $perPage) < $total,
+            ],
+        ]);
+    }
+
+    public function revert(Product $product, int $activityId, RevertProductAction $action): JsonResponse
+    {
+        $this->authorize('update', $product);
+        $result = $action->execute($product, $activityId);
+        if (!($result['reverted'] ?? false)) {
+            return response()->json(['reverted' => false, 'message' => $result['message'] ?? 'Cannot revert'], 422);
+        }
+        return response()->json(['reverted' => true]);
     }
 
     /**
@@ -1172,10 +1337,13 @@ class ProductController extends Controller
             return response()->json(['success' => false, 'message' => 'Image not found'], 404);
         }
 
+        $oldSnapshot = $this->productService->captureProductSnapshot($product);
+
         $wasPrimary = $media->getCustomProperty('is_primary');
         $media->delete();
 
         // If deleted image was primary, set first remaining as primary
+        $newPrimary = null;
         if ($wasPrimary) {
             $remaining = $product->getMedia('images');
             if ($remaining->isNotEmpty()) {
@@ -1188,15 +1356,26 @@ class ProductController extends Controller
                         $img->save();
                     }
                 }
-                return response()->json([
-                    'success' => true,
-                    'message' => __('catalog::catalog.image_deleted'),
-                    'new_primary_id' => $newPrimary->id,
-                ]);
             }
         }
 
-        return response()->json(['success' => true, 'message' => __('catalog::catalog.image_deleted')]);
+        $product->refresh();
+        $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
+        $newSnapshot = $this->productService->captureProductSnapshot($product);
+
+        activity()
+            ->performedOn($product)
+            ->causedBy(auth()->user())
+            ->withProperties(['old' => $oldSnapshot, 'attributes' => $newSnapshot])
+            ->useLog(LogNames::CATALOG)
+            ->log('product_updated');
+
+        $response = ['success' => true, 'message' => __('catalog::catalog.image_deleted')];
+        if ($newPrimary) {
+            $response['new_primary_id'] = $newPrimary->id;
+        }
+
+        return response()->json($response);
     }
 
     /**
@@ -1213,6 +1392,8 @@ class ProductController extends Controller
             'images' => 'required|array|min:1|max:20',
             'images.*' => 'required|image|mimes:jpeg,png,webp,gif|max:10240',
         ], [], ['images' => __('catalog::catalog.product_images')]);
+
+        $oldSnapshot = $this->productService->captureProductSnapshot($product);
 
         $hadImages = $product->getMedia('images')->isNotEmpty();
         $uploaded = [];
@@ -1232,6 +1413,17 @@ class ProductController extends Controller
                 $first->save();
             }
         }
+
+        $product->refresh();
+        $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
+        $newSnapshot = $this->productService->captureProductSnapshot($product);
+
+        activity()
+            ->performedOn($product)
+            ->causedBy(auth()->user())
+            ->withProperties(['old' => $oldSnapshot, 'attributes' => $newSnapshot])
+            ->useLog(LogNames::CATALOG)
+            ->log('product_updated');
 
         return response()->json([
             'success' => true,
@@ -1257,10 +1449,23 @@ class ProductController extends Controller
             return response()->json(['success' => false, 'message' => __('catalog::catalog.image_not_found')], 404);
         }
 
+        $oldSnapshot = $this->productService->captureProductSnapshot($product);
+
         foreach ($product->getMedia('images') as $img) {
             $img->setCustomProperty('is_primary', $img->id === $media->id);
             $img->save();
         }
+
+        $product->refresh();
+        $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
+        $newSnapshot = $this->productService->captureProductSnapshot($product);
+
+        activity()
+            ->performedOn($product)
+            ->causedBy(auth()->user())
+            ->withProperties(['old' => $oldSnapshot, 'attributes' => $newSnapshot])
+            ->useLog(LogNames::CATALOG)
+            ->log('product_updated');
 
         return response()->json([
             'success' => true,
@@ -2041,10 +2246,14 @@ class ProductController extends Controller
         }
         
         // Handle store IDs (hidden JSON or checkbox array store_ids[])
-        if (isset($data['store_ids'])) {
-            $data['store_ids'] = is_array($data['store_ids'])
-                ? array_values(array_map('intval', array_filter($data['store_ids'])))
-                : (json_decode((string) $data['store_ids'], true) ?? []);
+        if (array_key_exists('store_ids', $data)) {
+            $raw = $data['store_ids'];
+            if (is_array($raw)) {
+                $data['store_ids'] = array_values(array_filter(array_map('intval', $raw)));
+            } else {
+                $decoded = is_string($raw) ? json_decode($raw, true) : null;
+                $data['store_ids'] = is_array($decoded) ? array_values(array_filter(array_map('intval', $decoded))) : [];
+            }
         }
         
         // Handle related product IDs

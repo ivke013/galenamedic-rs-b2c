@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Events\Payments\PaymentPaid;
 use App\Listeners\GenerateDownloadTokensOnPaymentPaid;
+use Modules\Catalog\App\Events\ProductQuestionSubmitted;
+use Modules\Catalog\App\Listeners\NotifyNewProductQuestion;
 use App\Listeners\LogEmailVerified;
 use App\Listeners\LogFailedLogin;
 use App\Listeners\RemoveUserSessionOnLogout;
@@ -37,6 +39,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         PaymentPaid::class => [
             GenerateDownloadTokensOnPaymentPaid::class,
+        ],
+        ProductQuestionSubmitted::class => [
+            NotifyNewProductQuestion::class,
         ],
     ];
 

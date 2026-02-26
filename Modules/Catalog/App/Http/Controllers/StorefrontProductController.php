@@ -7,10 +7,15 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\Brand;
+use Modules\Catalog\App\Services\ProductQuestionService;
 use Modules\Core\App\Entities\Country;
 
 class StorefrontProductController extends Controller
 {
+    public function __construct(
+        protected ProductQuestionService $questionService
+    ) {}
+
     /**
      * Show product page by ID.
      */
@@ -90,6 +95,10 @@ class StorefrontProductController extends Controller
             'productsSearch' => route('catalog.products.search'),
         ] : [];
 
+        $productQuestions = $this->questionService->getVisibleForProduct($product->id, $store->id, 5, 0);
+        $productQuestionsTotal = $this->questionService->countVisibleForProduct($product->id, $store->id);
+        $productQuestionSchema = $this->questionService->getForSchema($product->id, $store->id, 8);
+
         return view('product', [
             'product' => $product,
             'relatedProducts' => $relatedProducts,
@@ -97,6 +106,9 @@ class StorefrontProductController extends Controller
             'brands' => $brands,
             'countries' => $countries,
             'drawerRoutes' => $drawerRoutes,
+            'productQuestions' => $productQuestions,
+            'productQuestionsTotal' => $productQuestionsTotal,
+            'productQuestionSchema' => $productQuestionSchema,
         ]);
     }
 }

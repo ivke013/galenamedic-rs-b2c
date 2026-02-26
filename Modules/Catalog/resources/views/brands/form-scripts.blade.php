@@ -39,7 +39,8 @@ window.CatalogBrandFormConfig = {
     urls: {
         checkSlug: "{{ route('catalog.brands.check-slug') }}",
         suggestSlug: "{{ route('catalog.brands.suggest-slug') }}",
-        index: "{{ route('catalog.brands.index') }}"
+        index: "{{ route('catalog.brands.index') }}",
+        revisions: @json(isset($brand) && $brand->exists ? route('catalog.brands.revisions', $brand) : '')
     },
     messages: {
         slugAvailable: @json(__('catalog::catalog.slug_available')),
@@ -56,7 +57,9 @@ window.CatalogBrandFormConfig = {
         redirectNo: @json(__('catalog::catalog.redirect_no')),
         confirmRemoveYes: @json(__('catalog::catalog.confirm_remove_yes')),
         confirmRemoveNo: @json(__('catalog::catalog.confirm_remove_no')),
-        selectSupplier: @json(__('catalog::catalog.select_supplier'))
+        selectSupplier: @json(__('catalog::catalog.select_supplier')),
+        noRevisionsYet: @json(__('catalog::catalog.no_revisions_yet')),
+        loading: @json(__('catalog::catalog.loading'))
     }
 };
 </script>

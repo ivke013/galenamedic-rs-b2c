@@ -8,6 +8,7 @@ return [
     'suppliers' => 'Suppliers',
     'categories' => 'Categories',
     'attributes' => 'Attributes',
+    'product_questions' => 'Product Q&A',
     'media' => 'Media',
     'orders' => 'Orders',
     'customers' => 'Customers',

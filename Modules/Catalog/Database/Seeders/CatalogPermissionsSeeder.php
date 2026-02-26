@@ -21,6 +21,8 @@ class CatalogPermissionsSeeder extends Seeder
             'catalog.categories.update',
             'catalog.categories.delete',
             'catalog.categories.restore',
+            'catalog.questions.view',
+            'catalog.questions.answer',
         ];
 
         foreach ($permissions as $name) {

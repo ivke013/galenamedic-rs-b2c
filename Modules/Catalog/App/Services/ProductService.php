@@ -2,9 +2,11 @@
 
 namespace Modules\Catalog\App\Services;
 
+use App\Activity\LogNames;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\ProductBundleOption;
 use Modules\Catalog\App\Models\ProductBundleSelection;
+use Modules\Catalog\App\Models\ProductVariant;
 use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Store\App\Models\Store;
 use App\Services\Core\MoneyService;
@@ -151,6 +153,16 @@ class ProductService
             return $product;
         });
 
+        $product->refresh();
+        $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
+        $snapshot = $this->captureProductSnapshot($product);
+        activity()
+            ->performedOn($product)
+            ->causedBy(auth()->user())
+            ->withProperties(['attributes' => $snapshot])
+            ->useLog(LogNames::CATALOG)
+            ->log('product_created');
+
         return $product;
     }
 
@@ -163,6 +175,8 @@ class ProductService
      */
     public function update(Product $product, array $data): Product
     {
+        $oldSnapshot = $this->captureProductSnapshot($product);
+
         // Store price as decimal (10,2)
         if (isset($data['price'])) {
             $data['price'] = (float) str_replace(',', '.', (string) $data['price']);
@@ -219,7 +233,120 @@ class ProductService
 
         event(new ProductUpdated($product->id));
 
+        $product->refresh();
+        $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
+        $newSnapshot = $this->captureProductSnapshot($product);
+        if (json_encode($oldSnapshot) !== json_encode($newSnapshot)) {
+            activity()
+                ->performedOn($product)
+                ->causedBy(auth()->user())
+                ->withProperties(['old' => $oldSnapshot, 'attributes' => $newSnapshot])
+                ->useLog(LogNames::CATALOG)
+                ->log('product_updated');
+        }
+
         return $product;
+    }
+
+    /**
+     * Capture full product snapshot for history/revert
+     */
+    public function captureProductSnapshot(Product $product): array
+    {
+        $product->loadMissing([
+            'categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts',
+            'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes',
+        ]);
+
+        $main = $product->only($product->getFillable());
+
+        $snapshot = [
+            'main' => $main,
+            'slug' => $product->getSlug(),
+            'category_ids' => $product->categories->mapWithKeys(fn ($c, $i) => [$c->id => ['id' => $c->id, 'position' => (int) ($c->pivot->position ?? $i)]])->values()->toArray(),
+            'store_ids' => $product->stores->pluck('id')->values()->toArray(),
+            'related_product_ids' => $product->relatedProducts->map(fn ($p, $i) => ['id' => $p->id, 'position' => (int) ($p->pivot->position ?? $i)])->values()->toArray(),
+            'upsell_product_ids' => $product->upsellProducts->map(fn ($p, $i) => ['id' => $p->id, 'position' => (int) ($p->pivot->position ?? $i)])->values()->toArray(),
+            'crosssell_product_ids' => $product->crosssellProducts->map(fn ($p, $i) => ['id' => $p->id, 'position' => (int) ($p->pivot->position ?? $i)])->values()->toArray(),
+        ];
+
+        if ($product->type === Product::TYPE_GROUPED) {
+            $snapshot['grouped_product_ids'] = $product->groupedProducts->map(fn ($p) => [
+                'id' => $p->id,
+                'product_id' => $p->id,
+                'qty' => (int) ($p->pivot->qty ?? 1),
+                'position' => (int) ($p->pivot->position ?? 0),
+            ])->values()->toArray();
+        }
+
+        if ($product->type === Product::TYPE_BUNDLE) {
+            $locale = app()->getLocale() ?: 'en';
+            $snapshot['bundle_options'] = [];
+            foreach ($product->bundleOptions as $pos => $opt) {
+                $title = $opt->title;
+                $name = is_array($title) ? (reset($title) ?: '') : (string) $title;
+                $desc = $opt->description ?? null;
+                $descStr = is_array($desc) ? (reset($desc) ?? '') : (string) ($desc ?? '');
+                $selections = [];
+                foreach ($opt->selections as $spos => $sel) {
+                    $selections[] = [
+                        'product_id' => $sel->product_id,
+                        'qty' => (int) $sel->qty,
+                        'price_delta' => (float) ($sel->price_delta ?? 0),
+                        'is_default' => (bool) $sel->is_default,
+                        'position' => (int) ($sel->position ?? $spos),
+                    ];
+                }
+                $snapshot['bundle_options'][] = [
+                    'title' => $name,
+                    'description' => $descStr,
+                    'type' => in_array($opt->type ?? '', ['checkbox', 'multi'], true) ? 'checkbox' : (($opt->type ?? '') === 'radio' ? 'radio' : 'select'),
+                    'required' => (bool) ($opt->required ?? false),
+                    'min_selections' => $opt->min_selections,
+                    'max_selections' => $opt->max_selections,
+                    'position' => (int) ($opt->position ?? $pos),
+                    'selections' => $selections,
+                ];
+            }
+        }
+
+        if ($product->type === Product::TYPE_CONFIGURABLE) {
+            $snapshot['configurable_attribute_ids'] = $product->configurableAttributes->pluck('id')->values()->toArray();
+            $snapshot['variants'] = [];
+            foreach ($product->productVariants as $pos => $v) {
+                $vData = [
+                    'sku' => $v->sku,
+                    'price' => $v->price !== null ? (float) $v->price : null,
+                    'special_price' => $v->special_price !== null ? (float) $v->special_price : null,
+                    'vat_rate' => $v->vat_rate,
+                    'stock_status' => $v->stock_status,
+                    'enabled' => $v->enabled ?? true,
+                    'weight' => $v->weight !== null ? (float) $v->weight : null,
+                    'unit_of_measure_id' => $v->unit_of_measure_id,
+                    'short_description' => $v->short_description,
+                    'position' => (int) ($v->position ?? $pos),
+                    'attributes' => $v->attributes->mapWithKeys(fn ($a) => [$a->id => $a->pivot->value ?? ''])->toArray(),
+                ];
+                $firstMedia = $v->getFirstMedia('images');
+                $vData['image_media_id'] = $firstMedia ? ($firstMedia->getCustomProperty('source_media_id') ?? $firstMedia->id) : null;
+                $snapshot['variants'][] = $vData;
+            }
+        }
+
+        $images = $product->getMedia('images');
+        $imageIds = [];
+        $primaryId = null;
+        foreach ($images as $img) {
+            $srcId = $img->getCustomProperty('source_media_id') ?? $img->id;
+            $imageIds[] = $srcId;
+            if ($img->getCustomProperty('is_primary')) {
+                $primaryId = $srcId;
+            }
+        }
+        $snapshot['image_media_ids'] = $imageIds;
+        $snapshot['primary_image_id'] = $primaryId;
+
+        return $snapshot;
     }
 
     /**

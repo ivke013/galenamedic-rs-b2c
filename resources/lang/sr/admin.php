@@ -8,6 +8,7 @@ return [
     'suppliers' => 'Dobavljači',
     'categories' => 'Kategorije',
     'attributes' => 'Atributi',
+    'product_questions' => 'Pitanja i odgovori',
     'media' => 'Media',
     'orders' => 'Porudžbine',
     'customers' => 'Kupci',

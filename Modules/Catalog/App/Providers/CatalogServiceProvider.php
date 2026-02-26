@@ -6,7 +6,11 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductQuestion;
 use Modules\Catalog\App\Policies\CategoryPolicy;
+use Modules\Catalog\App\Policies\ProductPolicy;
+use Modules\Catalog\App\Policies\ProductQuestionPolicy;
 
 class CatalogServiceProvider extends ServiceProvider
 {
@@ -20,6 +24,8 @@ class CatalogServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Category::class, CategoryPolicy::class);
+        Gate::policy(Product::class, ProductPolicy::class);
+        Gate::policy(ProductQuestion::class, ProductQuestionPolicy::class);
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();

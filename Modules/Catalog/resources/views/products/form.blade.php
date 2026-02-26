@@ -66,10 +66,8 @@
                 @if($type === 'downloadable')
                     @include('catalog::products.partials.sections._downloadable-section', ['product' => $product, 'isEdit' => $isEdit])
                 @endif
-                @if($type === 'simple' && $isEdit)
-                    @include('catalog::products.partials.sections._customizable-section')
-                @endif
                 @include('catalog::products.partials.sections._websites-section', ['product' => $product, 'isEdit' => $isEdit])
+                @include('catalog::products.partials.sections._history-section', ['product' => $product, 'isEdit' => $isEdit])
             </div>
         </div>
     </form>

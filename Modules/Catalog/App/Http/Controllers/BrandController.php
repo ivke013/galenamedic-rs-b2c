@@ -18,6 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BrandController extends Controller
 {
+{
     public function __construct(
         protected BrandService $brandService,
         protected MediaService $mediaService
@@ -245,6 +246,39 @@ class BrandController extends Controller
     {
         $suppliers = Supplier::orderBy('name')->get();
         return view('catalog::brands.edit', ['brand' => $brand, 'suppliers' => $suppliers]);
+    }
+
+    public function revisions(Request $request, Brand $brand): JsonResponse
+    {
+        $perPage = min(50, max(5, (int) $request->query('per_page', 10)));
+        $page = max(1, (int) $request->query('page', 1));
+
+        $query = $brand->activities()
+            ->with('causer:id,name')
+            ->orderByDesc('created_at');
+
+        $total = $query->count();
+        $activities = $query->skip(($page - 1) * $perPage)->take($perPage)->get()
+            ->map(function ($a) {
+                $desc = $a->description === 'created' ? 'Created' : ($a->description === 'updated' ? 'Updated' : $a->description);
+                return [
+                    'id' => $a->id,
+                    'description' => $desc,
+                    'properties' => $a->properties?->toArray(),
+                    'causer_name' => $a->causer?->name ?? 'System',
+                    'created_at' => $a->created_at?->toIso8601String(),
+                ];
+            });
+
+        return response()->json([
+            'revisions' => $activities,
+            'meta' => [
+                'total' => $total,
+                'page' => $page,
+                'per_page' => $perPage,
+                'has_more' => ($page * $perPage) < $total,
+            ],
+        ]);
     }
 
     public function update(Request $request, Brand $brand): JsonResponse|RedirectResponse

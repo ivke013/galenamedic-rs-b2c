@@ -46,6 +46,9 @@
 				</i>
 			</span>
 			<span class="menu-title">{{ __('admin.catalog') }}</span>
+			@if(($pending_questions_count ?? 0) > 0)
+				<span class="badge badge-circle badge-danger ms-2">{{ min($pending_questions_count, 99) }}</span>
+			@endif
 			<span class="menu-arrow"></span>
 		</span>
 		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/catalog*') ? 'show' : '' }}">
@@ -77,6 +80,15 @@
 				<a class="menu-link {{ request()->is('admin/catalog/attributes*') ? 'active' : '' }}" href="{{ route('catalog.attributes.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('admin.attributes') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/catalog/questions*') ? 'active' : '' }}" href="{{ route('catalog.questions.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.product_questions') }}</span>
+					@if(($pending_questions_count ?? 0) > 0)
+						<span class="badge badge-circle badge-danger ms-2">{{ min($pending_questions_count, 99) }}</span>
+					@endif
 				</a>
 			</div>
 		</div>

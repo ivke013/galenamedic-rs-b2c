@@ -1,11 +1,18 @@
 1.  scraper da preuzima vecu sliku iz varijacija.
-    scraper da generise sku po referenci
+    scraper da generise sku po sekvenci
 
 
-
-b2c
  
- 1.
-  
+
+
+  PRODUCT:
+    product revision - zavrsi webisite select i ostale tipov
+    FAQ = ti znaš da će pitati
+    Q&A = oni pitaju
+    Reviews = oni pričaju šta su doživeli
+    omoguci da se ne brisu proizvodi vec da idu u obrisane
+    Selektovati vise prodavnica u product
+    BUG: Ne moze se selektovati vise prodavnica
+
 
    

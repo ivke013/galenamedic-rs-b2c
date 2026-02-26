@@ -268,7 +268,70 @@
             debouncedSlugCheck();
         }
 
+        if (Config.isEdit && Config.brandId) initializeBrandHistory();
         initializeBrandSEOTool();
+    }
+
+    function buildBrandDiffHtml(props) {
+        if (!props || !props.old || !props.attributes) return '';
+        var oldVal = props.old;
+        var newVal = props.attributes || {};
+        var labels = { name: 'Name', slug: 'Slug', status: 'Status', description: 'Description', meta_title: 'Meta title', meta_description: 'Meta description', website_url: 'Website', supplier_id: 'Supplier' };
+        var keys = ['name', 'slug', 'status', 'description', 'meta_title', 'meta_description', 'website_url', 'supplier_id'];
+        var parts = [];
+        function esc(s) { if (s == null) return '\u2014'; var d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
+        function fmt(v) { if (v === null || v === undefined || v === '') return '\u2014'; return typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v); }
+        keys.forEach(function(k) {
+            if (oldVal[k] !== undefined && String(oldVal[k]) !== String(newVal[k])) {
+                var label = labels[k] || k;
+                parts.push('<div class="small mt-1"><strong>' + esc(label) + ':</strong> <span class="text-danger">' + esc(fmt(oldVal[k])) + '</span> \u2192 <span class="text-success">' + esc(fmt(newVal[k])) + '</span></div>');
+            }
+        });
+        return parts.length ? '<div class="mt-1 revision-diff">' + parts.join('') + '</div>' : '';
+    }
+
+    function loadBrandRevisions(page, append) {
+        var listEl = document.getElementById('brand-revisions-list');
+        var revisionsUrl = (Config.urls && Config.urls.revisions) || '';
+        if (!listEl || !revisionsUrl) return;
+        var url = revisionsUrl + (revisionsUrl.indexOf('?') >= 0 ? '&' : '?') + 'page=' + (page || 1) + '&per_page=10';
+        var msgs = Config.messages || {};
+        if (!append) listEl.innerHTML = '<p class="text-muted small mb-0 py-2">' + (msgs.loading || 'Loading...') + '</p>';
+        fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+            .then(function(res) {
+                if (!res.ok) {
+                    if (!append) listEl.innerHTML = '<p class="text-muted small mb-0">' + ((res.data && res.data.message) || 'Error loading history') + '</p>';
+                    return;
+                }
+                var revisions = (res.data && res.data.revisions) || [];
+                var meta = (res.data && res.data.meta) || {};
+                if (!append) listEl.innerHTML = '';
+                if (!append && revisions.length === 0) {
+                    listEl.innerHTML = '<p class="text-muted small mb-0">' + (msgs.noRevisionsYet || 'No changes recorded yet.') + '</p>';
+                } else if (revisions.length > 0) {
+                    revisions.forEach(function(r) {
+                        var div = document.createElement('div');
+                        div.className = 'list-group-item d-flex justify-content-between align-items-start py-2 px-3';
+                        var date = r.created_at ? new Date(r.created_at).toLocaleString() : '';
+                        var diffHtml = buildBrandDiffHtml(r.properties || {});
+                        div.innerHTML = '<div class="flex-grow-1"><small class="fw-semibold">' + (r.description || 'Updated') + '</small><br><span class="text-muted small">' + (r.causer_name || '') + ' · ' + date + '</span>' + diffHtml + '</div>';
+                        listEl.appendChild(div);
+                    });
+                }
+            })
+            .catch(function() {
+                if (!append) listEl.innerHTML = '<p class="text-muted small mb-0">' + (msgs.saveError || 'Error') + '</p>';
+            });
+    }
+
+    function initializeBrandHistory() {
+        var section = document.getElementById('brandHistorySection');
+        var listEl = document.getElementById('brand-revisions-list');
+        if (!section || !listEl) return;
+        section.addEventListener('shown.bs.collapse', function() {
+            loadBrandRevisions(1, false);
+        }, { once: false });
     }
 
     function initializeBrandSEOTool() {

@@ -116,3 +116,21 @@
         </div>
     </div>
 </div>
+
+@if(isset($brand) && $brand->exists)
+<div class="card card-flush mb-5">
+    <div class="card-header">
+        <button class="btn btn-link text-start w-100 d-flex align-items-center justify-content-between p-0 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#brandHistorySection" aria-expanded="false" aria-controls="brandHistorySection">
+            <h3 class="card-title mb-0">{{ __('catalog::catalog.history') }}</h3>
+            <i class="ki-duotone ki-down fs-3"><span class="path1"></span><span class="path2"></span></i>
+        </button>
+    </div>
+    <div id="brandHistorySection" class="collapse">
+        <div class="card-body pt-0">
+            <div id="brand-revisions-list" class="list-group list-group-flush">
+                <p class="text-muted small mb-0">{{ __('catalog::catalog.no_revisions_yet') }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+@endif

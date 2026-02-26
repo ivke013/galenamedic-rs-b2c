@@ -61,6 +61,26 @@
     @endif
 }
 </script>
+@if(!empty($productQuestionSchema) && count($productQuestionSchema) > 0)
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+        @foreach($productQuestionSchema as $item)
+        {
+            "@type": "Question",
+            "name": {!! json_encode($item['question']) !!},
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": {!! json_encode($item['answer']) !!}
+            }
+        }@if(!$loop->last),@endif
+        @endforeach
+    ]
+}
+</script>
+@endif
 @endpush
 @section('title', $product->getMetaTitle() . ' - ' . ($store?->name ?? config('app.name')))
 @section('meta_description', $product->getMetaDescription())
@@ -826,6 +846,91 @@
             </div>
         @endif
 
+        {{-- Product Q&A --}}
+        @php
+            $productQuestions = $productQuestions ?? collect();
+            $productQuestionsTotal = $productQuestionsTotal ?? 0;
+            $qaStore = $store ?? (function_exists('currentStore') ? currentStore() : null);
+        @endphp
+        <section class="product-detail-tabs bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mt-6 mb-12" aria-labelledby="qa-heading">
+            <div class="px-6 py-4 border-b border-gray-100">
+                <h2 id="qa-heading" class="text-lg font-bold text-gray-900">{{ __('catalog::catalog.questions_and_answers') }}</h2>
+            </div>
+            <div class="px-6 py-6 lg:px-8 lg:py-8">
+                <div id="product-qa-list" class="space-y-5">
+                    @foreach($productQuestions as $qa)
+                    <article class="product-qa-card rounded-xl border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md {{ $qa->is_featured ? 'ring-1 ring-amber-200/60' : '' }}">
+                        <div class="flex flex-wrap items-start gap-2 mb-2">
+                            <h3 class="text-base font-semibold text-gray-900 flex-1 min-w-0">{{ $qa->question_text }}</h3>
+                            @if($qa->is_featured)
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/80 shrink-0" aria-label="{{ __('catalog::catalog.qa_featured') }}">
+                                    <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                    {{ __('catalog::catalog.qa_featured') }}
+                                </span>
+                            @endif
+                        </div>
+                        @if($qa->answer_text)
+                            <div class="mt-3 pl-4 border-l-2 border-teal-200 bg-gray-50/80 rounded-r-lg py-2.5 px-4 text-gray-600 text-sm">{!! nl2br(e($qa->answer_text)) !!}</div>
+                        @endif
+                        <p class="mt-3 text-xs text-gray-500">
+                            {{ __('catalog::catalog.qa_asked_on') }} {{ $qa->created_at?->format('d.m.Y') }}
+                            @if($qa->answered_at)
+                                · {{ __('catalog::catalog.qa_answered_on') }} {{ $qa->answered_at->format('d.m.Y') }}
+                            @endif
+                            · {{ $qa->display_name }}
+                        </p>
+                    </article>
+                    @endforeach
+                </div>
+
+                @if($productQuestionsTotal > count($productQuestions))
+                <div class="mt-6">
+                    <button type="button" id="product-qa-load-more" class="px-5 py-2.5 border border-teal-500 text-teal-600 rounded-xl text-sm font-medium hover:bg-teal-50 transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500/30" data-product-id="{{ $product->id }}" data-offset="{{ count($productQuestions) }}" data-total="{{ $productQuestionsTotal }}">
+                        {{ __('catalog::catalog.load_more_questions') }}
+                    </button>
+                </div>
+                @endif
+
+                @if($productQuestionsTotal === 0)
+                <p class="text-gray-500 text-sm">{{ __('catalog::catalog.no_questions_yet') }}</p>
+                @endif
+
+                {{-- Form: ask question --}}
+                <div class="mt-8 pt-8 border-t border-gray-100">
+                    <h3 class="text-base font-semibold text-gray-900 mb-4">{{ __('catalog::catalog.ask_question') }}</h3>
+                    @if(session('product_question_success'))
+                        <p class="text-green-600 text-sm mb-4">{{ session('product_question_success') }}</p>
+                    @endif
+                    <form id="product-qa-form" action="{{ route('storefront.product-questions.store') }}" method="POST" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="product_id" value="{{ $product->id }}">
+                        <input type="hidden" name="store_id" value="{{ $qaStore?->id }}">
+                        <div class="hidden" aria-hidden="true"><label for="website_url">Leave empty</label><input type="text" name="website_url" id="website_url" value="" tabindex="-1" autocomplete="off"></div>
+                        @guest
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="qa_guest_name" class="block text-sm font-medium text-gray-700 mb-1">{{ __('catalog::catalog.your_name') }}</label>
+                                <input type="text" name="guest_name" id="qa_guest_name" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500" value="{{ old('guest_name') }}" required maxlength="255">
+                                @error('guest_name')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label for="qa_guest_email" class="block text-sm font-medium text-gray-700 mb-1">{{ __('catalog::catalog.your_email') }}</label>
+                                <input type="email" name="guest_email" id="qa_guest_email" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500" value="{{ old('guest_email') }}" required>
+                                @error('guest_email')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                        @endguest
+                        <div>
+                            <label for="qa_question_text" class="block text-sm font-medium text-gray-700 mb-1">{{ __('catalog::catalog.your_question') }}</label>
+                            <textarea name="question_text" id="qa_question_text" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500" rows="4" required minlength="10" maxlength="2000">{{ old('question_text') }}</textarea>
+                            @error('question_text')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
+                        </div>
+                        <button type="submit" class="px-5 py-2.5 bg-teal-500 text-white rounded-xl text-sm font-medium hover:bg-teal-600 transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">{{ __('catalog::catalog.ask_question') }}</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
         {{-- Image lightbox modal --}}
         @if($product->getImageUrl())
         <div id="product-image-lightbox" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="{{ __('catalog::catalog.view_larger', [], 'View larger') }}">
@@ -883,6 +988,63 @@
         if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
         lightbox.addEventListener('click', function(e) { if (e.target === lightbox) closeLightbox(); });
         document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) closeLightbox(); });
+    }
+})();
+(function() {
+    const loadMoreBtn = document.getElementById('product-qa-load-more');
+    const listEl = document.getElementById('product-qa-list');
+    if (!loadMoreBtn || !listEl) return;
+    const productId = loadMoreBtn.dataset.productId;
+    const qaIndexUrl = '{{ route("storefront.product-questions.index") }}';
+    let page = 2;
+    let perPage = 5;
+    const qaFeaturedLabel = {{ json_encode(__('catalog::catalog.qa_featured')) }};
+    const qaAskedOn = {{ json_encode(__('catalog::catalog.qa_asked_on')) }};
+    const qaAnsweredOn = {{ json_encode(__('catalog::catalog.qa_answered_on')) }};
+
+    function renderQaCard(item) {
+        const asked = item.created_at ? new Date(item.created_at).toLocaleDateString('sr-RS') : '';
+        const answered = item.answered_at ? new Date(item.answered_at).toLocaleDateString('sr-RS') : '';
+        const featuredBadge = item.is_featured
+            ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/80 shrink-0" aria-label="' + escapeHtml(qaFeaturedLabel) + '"><svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>' + escapeHtml(qaFeaturedLabel) + '</span>'
+            : '';
+        const cardClass = 'product-qa-card rounded-xl border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md' + (item.is_featured ? ' ring-1 ring-amber-200/60' : '');
+        const answerBlock = item.answer_text
+            ? '<div class="mt-3 pl-4 border-l-2 border-teal-200 bg-gray-50/80 rounded-r-lg py-2.5 px-4 text-gray-600 text-sm">' + escapeHtml(item.answer_text).replace(/\n/g, '<br>') + '</div>'
+            : '';
+        const meta = (asked ? qaAskedOn + ' ' + asked : '') + (answered ? ' · ' + qaAnsweredOn + ' ' + answered : '') + ' · ' + escapeHtml(item.display_name);
+        return '<article class="' + cardClass + '">' +
+            '<div class="flex flex-wrap items-start gap-2 mb-2">' +
+            '<h3 class="text-base font-semibold text-gray-900 flex-1 min-w-0">' + escapeHtml(item.question_text) + '</h3>' + featuredBadge +
+            '</div>' + answerBlock +
+            '<p class="mt-3 text-xs text-gray-500">' + meta + '</p>' +
+            '</article>';
+    }
+
+    loadMoreBtn.addEventListener('click', function() {
+        loadMoreBtn.disabled = true;
+        fetch(qaIndexUrl + '?product_id=' + encodeURIComponent(productId) + '&page=' + page + '&per_page=' + perPage)
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.data && res.data.length) {
+                    res.data.forEach(function(item) {
+                        const art = document.createElement('div');
+                        art.innerHTML = renderQaCard(item);
+                        listEl.appendChild(art.firstElementChild);
+                    });
+                    page++;
+                    if (!res.has_more) loadMoreBtn.parentElement.style.display = 'none';
+                }
+                if (!res.has_more) loadMoreBtn.parentElement.style.display = 'none';
+            })
+            .catch(function() { loadMoreBtn.disabled = false; })
+            .finally(function() { loadMoreBtn.disabled = false; });
+    });
+    function escapeHtml(s) {
+        if (!s) return '';
+        var div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
     }
 })();
 document.querySelectorAll('.product-thumb').forEach(thumb => {

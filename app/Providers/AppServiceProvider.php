@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\View;
 use Igaster\LaravelTheme\Facades\Theme;
 use Modules\Theme\App\Services\ThemeManagerService;
@@ -93,6 +94,18 @@ class AppServiceProvider extends ServiceProvider
                     ->exists();
             }
             $view->with('userIsOnline', $userIsOnline);
+        });
+
+        // Admin nav: badge za nova Q&A (pending pitanja) – prikazuje se u meniju pored "Product Q&A"
+        // Composer za layout + svi menu partials; koristimo View::share da broj bude dostupan svim view-ovima u requestu
+        View::composer(['layouts.app', 'theme::layouts.app', 'theme::partials.aside', 'theme::partials.menu', 'theme::partials.menu2', 'partials.aside', 'partials.menu'], function ($view) {
+            if (! request()->is('admin*') && ! request()->is('dashboard*')) {
+                return;
+            }
+            $count = Cache::remember(\Modules\Catalog\App\Services\ProductQuestionService::ADMIN_PENDING_COUNT_CACHE_KEY, 60, function () {
+                return \Modules\Catalog\App\Models\ProductQuestion::where('status', \Modules\Catalog\App\Models\ProductQuestion::STATUS_PENDING)->count();
+            });
+            View::share('pending_questions_count', (int) $count);
         });
 
         // Locale detection (handled by SetLocale middleware)

@@ -13,6 +13,8 @@ use Modules\Catalog\App\Http\Controllers\StorefrontCategoryController;
 use Modules\Catalog\App\Http\Controllers\StorefrontSearchController;
 use Modules\Catalog\App\Http\Controllers\UrlRewriteDispatcherController;
 use Modules\Catalog\App\Http\Controllers\ProductDownloadableLinkController;
+use Modules\Catalog\App\Http\Controllers\ProductQuestionController;
+use Modules\Catalog\App\Http\Controllers\ProductQuestionStorefrontController;
 
 /*
 |--------------------------------------------------------------------------
@@ -61,11 +63,14 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::post('products/{product}/downloadable-links', [ProductDownloadableLinkController::class, 'store'])->name('products.downloadable-links.store');
     Route::put('products/{product}/downloadable-links/{downloadable_link}', [ProductDownloadableLinkController::class, 'update'])->name('products.downloadable-links.update');
     Route::delete('products/{product}/downloadable-links/{downloadable_link}', [ProductDownloadableLinkController::class, 'destroy'])->name('products.downloadable-links.destroy');
+    Route::get('products/{product}/revisions', [ProductController::class, 'revisions'])->name('products.revisions');
+    Route::post('products/{product}/revert/{activityId}', [ProductController::class, 'revert'])->name('products.revert')->whereNumber('activityId');
 
     Route::resource('products', ProductController::class)->names('products');
     Route::get('brands/suggest-slug', [BrandController::class, 'suggestSlug'])->name('brands.suggest-slug');
     Route::get('brands/check-slug', [BrandController::class, 'checkSlug'])->name('brands.check-slug');
     Route::get('brands/export', [BrandController::class, 'export'])->name('brands.export');
+    Route::get('brands/{brand}/revisions', [BrandController::class, 'revisions'])->name('brands.revisions');
     Route::resource('brands', BrandController::class)->names('brands');
     Route::resource('suppliers', SupplierController::class)->names('suppliers');
     Route::get('categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
@@ -112,10 +117,24 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::post('attribute-value-dependencies', [AttributeValueDependencyController::class, 'store'])->name('attribute-value-dependencies.store');
     Route::delete('attribute-value-dependencies/{id}', [AttributeValueDependencyController::class, 'destroy'])->name('attribute-value-dependencies.destroy')->whereNumber('id');
     Route::get('attribute-value-dependencies/attribute/{attribute}/values', [AttributeValueDependencyController::class, 'valuesByAttribute'])->name('attribute-value-dependencies.values');
+
+    // Product Q&A
+    Route::get('questions', [ProductQuestionController::class, 'index'])->name('questions.index');
+    Route::patch('questions/{question}/answer', [ProductQuestionController::class, 'answer'])->name('questions.answer');
+    Route::patch('questions/{question}/hide', [ProductQuestionController::class, 'hide'])->name('questions.hide');
+    Route::patch('questions/{question}/featured', [ProductQuestionController::class, 'featured'])->name('questions.featured');
 });
 
 // Storefront: brands index page (before catch-all)
 Route::get('/brendovi', [StorefrontBrandController::class, 'index'])->name('storefront.brands.index');
+
+// Storefront: Product Q&A (list for lazy load + submit question)
+Route::middleware(['web'])->group(function () {
+    Route::get('/product-questions', [ProductQuestionStorefrontController::class, 'index'])->name('storefront.product-questions.index');
+    Route::post('/product-questions', [ProductQuestionStorefrontController::class, 'store'])
+        ->middleware('throttle:5,10')
+        ->name('storefront.product-questions.store');
+});
 
 // Storefront: product search page
 Route::get('/pretraga', [StorefrontSearchController::class, 'index'])->name('storefront.search.index');

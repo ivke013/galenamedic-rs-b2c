@@ -31,6 +31,9 @@
 			<li class="item-catalog parent level-0 {{ request()->is('admin/catalog*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
 				<a href="#" onclick="return false;" class="admin-menu-parent-link">
 					<span>{{ __('admin.catalog') }}</span>
+					@if(($pending_questions_count ?? 0) > 0)
+						<span class="badge bg-danger rounded-pill ms-1">{{ min($pending_questions_count, 99) }}</span>
+					@endif
 				</a>
 				<div class="submenu" aria-labelledby="menu-catalog">
 					<strong class="submenu-title">{{ __('admin.catalog') }}</strong>
@@ -49,6 +52,14 @@
 						<li class="level-1" role="menu-item">
 							<a href="{{ route('catalog.attributes.index') }}" class="{{ request()->is('admin/catalog/attributes*') ? '_active' : '' }}">
 								<span>{{ __('admin.attributes') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('catalog.questions.index') }}" class="{{ request()->is('admin/catalog/questions*') ? '_active' : '' }}">
+								<span>{{ __('admin.product_questions') }}</span>
+								@if(($pending_questions_count ?? 0) > 0)
+									<span class="badge bg-danger rounded-pill ms-1">{{ min($pending_questions_count, 99) }}</span>
+								@endif
 							</a>
 						</li>
 					</ul>
