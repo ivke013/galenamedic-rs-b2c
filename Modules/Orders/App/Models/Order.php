@@ -55,6 +55,7 @@ class Order extends Model
         'paid_at',
         'delivered_at',
         'shipping_method',
+        'source',
     ];
 
     /**

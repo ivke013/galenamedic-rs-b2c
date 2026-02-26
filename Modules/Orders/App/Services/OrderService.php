@@ -83,6 +83,7 @@ class OrderService
             'paid_at' => null,
             'delivered_at' => null,
             'shipping_method' => $data['shipping_method'] ?? null,
+            'source' => $data['source'] ?? 'web',
         ]);
 
         foreach ($data['items'] as $item) {
@@ -214,6 +215,21 @@ class OrderService
 
         event(new OrderCancelled($order->id, $reason));
 
+        return $order;
+    }
+
+    /**
+     * Mark order as paid (e.g. COD received).
+     */
+    public function markAsPaid(Order $order, ?string $note = null): Order
+    {
+        $order->update([
+            'payment_status' => 'paid',
+            'paid_at' => $order->paid_at ?? now(),
+        ]);
+        if ($note) {
+            $this->addNoteToHistory($order, $note);
+        }
         return $order;
     }
 

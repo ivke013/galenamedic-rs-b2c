@@ -15,6 +15,9 @@ use Modules\Orders\App\Http\Controllers\Front\AccountOrderController;
 
 Route::middleware(['web', 'auth'])->prefix('admin/orders')->name('orders.admin.')->group(function () {
     Route::get('/', [AdminOrderController::class, 'index'])->name('index');
+    Route::post('bulk-cancel', [AdminOrderController::class, 'bulkCancel'])->name('bulk-cancel');
+    Route::post('bulk-mark-paid', [AdminOrderController::class, 'bulkMarkAsPaid'])->name('bulk-mark-paid');
+    Route::post('bulk-export', [AdminOrderController::class, 'bulkExport'])->name('bulk-export');
     Route::get('invoices', [AdminInvoiceController::class, 'index'])->name('invoices.index');
     Route::get('invoices/{invoice}/download', [AdminInvoiceController::class, 'download'])->name('invoices.download');
     Route::get('shipments', [AdminShipmentController::class, 'index'])->name('shipments.index');

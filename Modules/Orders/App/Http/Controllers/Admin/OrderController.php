@@ -102,6 +102,63 @@ class OrderController extends Controller
         return redirect()->back()->with('success', __('orders::orders.note_added'));
     }
 
+    /**
+     * Bulk cancel selected orders.
+     */
+    public function bulkCancel(Request $request): RedirectResponse
+    {
+        $this->authorize('viewAny', Order::class);
+        $ids = $request->input('ids', []);
+        if (empty($ids)) {
+            return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
+        }
+        $ids = array_filter(array_map('intval', (array) $ids));
+        $count = 0;
+        foreach (Order::whereIn('id', $ids)->get() as $order) {
+            if ($order->canBeCancelled()) {
+                $this->orderService->cancel($order, 'Bulk cancel');
+                $count++;
+            }
+        }
+        return redirect()->back()->with('success', __('orders::orders.bulk_cancelled', ['count' => $count]));
+    }
+
+    /**
+     * Bulk mark as paid (COD).
+     */
+    public function bulkMarkAsPaid(Request $request): RedirectResponse
+    {
+        $this->authorize('viewAny', Order::class);
+        $ids = $request->input('ids', []);
+        if (empty($ids)) {
+            return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
+        }
+        $ids = array_filter(array_map('intval', (array) $ids));
+        $count = 0;
+        foreach (Order::whereIn('id', $ids)->get() as $order) {
+            if (($order->payment_status ?? 'pending') !== 'paid') {
+                $this->orderService->markAsPaid($order, 'Bulk mark as paid (COD)');
+                $count++;
+            }
+        }
+        return redirect()->back()->with('success', __('orders::orders.bulk_marked_paid', ['count' => $count]));
+    }
+
+    /**
+     * Bulk export selected orders as CSV.
+     */
+    public function bulkExport(Request $request)
+    {
+        $this->authorize('viewAny', Order::class);
+        $ids = $request->input('ids', []);
+        if (empty($ids)) {
+            return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
+        }
+        $ids = array_filter(array_map('intval', (array) $ids));
+        $orders = Order::with(['store', 'linkedCustomer'])->whereIn('id', $ids)->limit(10000)->get();
+        return $this->exportCsv($orders);
+    }
+
     protected function exportCsv($orders)
     {
         $headers = [
@@ -110,11 +167,12 @@ class OrderController extends Controller
         ];
         $callback = function () use ($orders) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['order_number', 'status', 'placed_at', 'total', 'currency', 'payment_status', 'shipment_status']);
+            fputcsv($out, ['order_number', 'status', 'source', 'placed_at', 'total', 'currency', 'payment_status', 'shipment_status']);
             foreach ($orders as $o) {
                 fputcsv($out, [
                     $o->order_number,
                     $o->status,
+                    $o->source ?? 'web',
                     $o->placed_at?->format('Y-m-d H:i'),
                     $o->total,
                     $o->currency ?? 'RSD',

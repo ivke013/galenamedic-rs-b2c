@@ -12,9 +12,34 @@
 ])
 @endsection
 
+@push('styles')
+<style>
+/* Order status badges */
+.order-badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 0.25rem; font-size: 0.85rem; font-weight: 600; }
+.order-badge--paid, .order-badge--delivered { background: #198754; color: #fff; }
+.order-badge--delivered { background: #0d6e3d; }
+.order-badge--failed, .order-badge--cancelled { background: #dc3545; color: #fff; }
+.order-badge--cancelled { background: #6c757d; }
+.order-badge--processing { background: #0d6efd; color: #fff; }
+.order-badge--shipped { background: #6f42c1; color: #fff; }
+.order-badge--pending { background: #fd7e14; color: #fff; }
+</style>
+@endpush
+
 @section('content')
 @php $filters = $filters ?? []; @endphp
-
+@if(session('error'))
+    <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+        {{ session('error') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
+@if(session('success'))
+    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
 <div class="admin__data-grid-header">
     <div class="admin__data-grid-header-row">
         <form method="GET" action="{{ route('orders.admin.index') }}" class="d-flex flex-wrap gap-2 align-items-end" style="flex: 1;">
@@ -73,13 +98,27 @@
     </div>
 </div>
 
+<form method="POST" id="orders-bulk-form" action="">
+    @csrf
+    <div class="admin__data-grid-header" style="padding: 1rem 1.5rem; background: #f8f8f8; border-bottom: 1px solid #e3e3e3;">
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="admin__control-support-text" style="margin-right: 0.5rem;">{{ __('orders::orders.bulk_actions') }}:</span>
+            <button type="submit" formaction="{{ route('orders.admin.bulk-cancel') }}" class="btn btn-sm btn-danger" onclick="return confirm('{{ __('orders::orders.bulk_cancel_confirm') }}')">{{ __('orders::orders.bulk_cancel') }}</button>
+            <button type="submit" formaction="{{ route('orders.admin.bulk-mark-paid') }}" class="btn btn-sm btn-success">{{ __('orders::orders.bulk_mark_paid') }}</button>
+            <button type="submit" formaction="{{ route('orders.admin.bulk-export') }}" class="btn btn-sm btn-secondary">{{ __('orders::orders.bulk_export') }}</button>
+        </div>
+    </div>
 <div class="admin__data-grid">
     <div class="admin__data-grid-wrapper">
         <table class="admin__data-grid-table">
         <thead>
             <tr>
+                <th class="admin__data-grid-checkbox-cell"><input type="checkbox" id="select-all-orders" title="Select All"></th>
                 <th>{{ __('orders::orders.order_number') }}</th>
+                <th>{{ __('orders::orders.source') }}</th>
                 <th>{{ __('admin.customers') }}</th>
+                <th>{{ __('orders::orders.email') }}</th>
+                <th>{{ __('orders::orders.address') }}</th>
                 <th>{{ __('orders::orders.status') }}</th>
                 <th>{{ __('orders::orders.placed_at') }}</th>
                 <th>{{ __('orders::orders.total') }}</th>
@@ -90,25 +129,41 @@
         </thead>
         <tbody>
             @forelse($orders as $order)
+            @php
+                $addr = $order->shipping_address ?? $order->billing_address ?? [];
+                $addrParts = array_filter([
+                    $addr['street'] ?? $addr['address'] ?? null,
+                    trim(($addr['city'] ?? '') . ' ' . ($addr['postcode'] ?? $addr['zip'] ?? '')),
+                    $addr['country'] ?? null,
+                ]);
+                $addrStr = !empty($addrParts) ? implode(', ', $addrParts) : '—';
+                $email = $order->linkedCustomer?->email ?? (is_array($order->customer) ? ($order->customer['email'] ?? null) : null);
+                $statusBadge = 'order-badge--' . str_replace(' ', '-', strtolower($order->status ?? 'pending'));
+                $payBadge = 'order-badge--' . str_replace(' ', '-', strtolower($order->payment_status ?? 'pending'));
+            @endphp
             <tr>
+                <td class="admin__data-grid-checkbox-cell"><input type="checkbox" class="order-row-checkbox" name="ids[]" value="{{ $order->id }}"></td>
                 <td><a href="{{ route('orders.admin.show', $order) }}">{{ $order->order_number }}</a></td>
+                <td>{{ ucfirst($order->source ?? 'web') }}</td>
                 <td>
                     @if($order->linkedCustomer)
-                        <a href="{{ route('customers.admin.show', $order->linkedCustomer) }}">{{ $order->linkedCustomer->email }}</a>
+                        <a href="{{ route('customers.admin.show', $order->linkedCustomer) }}">{{ $order->linkedCustomer->getFullName() ?: $order->linkedCustomer->email }}</a>
                     @else
-                        {{ is_array($order->customer) ? ($order->customer['email'] ?? '—') : '—' }}
+                        {{ is_array($order->customer) ? ($order->customer['name'] ?? '—') : '—' }}
                     @endif
                 </td>
-                <td>{{ $order->status }}</td>
+                <td>{{ $email ?? '—' }}</td>
+                <td style="max-width: 12rem;" title="{{ $addrStr }}">{{ Str::limit($addrStr, 40) }}</td>
+                <td><span class="order-badge {{ $statusBadge }}">{{ ucfirst($order->status ?? 'Pending') }}</span></td>
                 <td>{{ $order->placed_at?->format('Y-m-d H:i') ?? '-' }}</td>
                 <td>{{ number_format($order->total / 100, 2) }} {{ $order->currency ?? 'RSD' }}</td>
-                <td>{{ $order->payment_status ?? '-' }}</td>
+                <td><span class="order-badge {{ $payBadge }}">{{ ucfirst($order->payment_status ?? 'Pending') }}</span></td>
                 <td>{{ $order->shipment_status ?? '-' }}</td>
                 <td class="admin__data-grid-actions-cell"><a href="{{ route('orders.admin.show', $order) }}" class="btn btn-sm btn-light-primary">View</a></td>
             </tr>
             @empty
             <tr>
-                <td colspan="8" style="text-align: center; padding: 3rem; color: #666;">{{ __('orders::orders.no_orders') }}</td>
+                <td colspan="12" style="text-align: center; padding: 3rem; color: #666;">{{ __('orders::orders.no_orders') }}</td>
             </tr>
             @endforelse
         </tbody>
@@ -136,4 +191,13 @@
     </div>
 </div>
 @endif
+</form>
+
+@push('scripts')
+<script>
+document.getElementById('select-all-orders')?.addEventListener('change', function() {
+    document.querySelectorAll('.order-row-checkbox').forEach(function(cb) { cb.checked = this.checked; }.bind(this));
+});
+</script>
+@endpush
 @endsection
