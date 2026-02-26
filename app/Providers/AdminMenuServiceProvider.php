@@ -37,6 +37,12 @@ class AdminMenuServiceProvider extends ServiceProvider
 
         $menu->add(__('store::store.stores'), route('admin.stores.index'), 'stores.view', 'bi-shop', 20);
 
+        $menu->addGroup(__('admin.sales'), [
+            ['label' => __('admin.orders'), 'url' => route('orders.admin.index'), 'permission' => 'orders.view'],
+            ['label' => __('admin.invoices'), 'url' => route('orders.admin.invoices.index'), 'permission' => 'orders.view'],
+            ['label' => __('admin.shipments'), 'url' => route('orders.admin.shipments.index'), 'permission' => 'orders.view'],
+        ], 'orders.view', 'bi-cart', 18);
+
         $menu->addGroup(__('admin.catalog'), [
             ['label' => __('admin.products'), 'url' => route('catalog.products.index'), 'permission' => null],
             ['label' => __('admin.brands'), 'url' => route('catalog.brands.index'), 'permission' => null],
@@ -45,6 +51,7 @@ class AdminMenuServiceProvider extends ServiceProvider
             ['label' => __('admin.attributes'), 'url' => route('catalog.attributes.index'), 'permission' => null],
             ['label' => __('admin.product_questions'), 'url' => route('catalog.questions.index'), 'permission' => null],
             ['label' => __('admin.reviews'), 'url' => route('reviews.index'), 'permission' => null],
+            ['label' => __('reviews::invitation.invitations'), 'url' => route('reviews.invitations.index'), 'permission' => null],
         ], null, 'bi-box', 15);
 
         $menu->addGroup(__('theme::theme.appearance'), [

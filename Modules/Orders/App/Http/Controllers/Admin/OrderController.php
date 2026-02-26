@@ -1,0 +1,129 @@
+<?php
+
+namespace Modules\Orders\App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Response;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Modules\Orders\App\Models\Order;
+use Modules\Orders\App\Services\OrderService;
+use Modules\Store\App\Models\Store;
+
+class OrderController extends Controller
+{
+    public function __construct(
+        protected OrderService $orderService
+    ) {
+        $this->authorizeResource(Order::class, 'order');
+    }
+
+    /**
+     * @return View|StreamedResponse
+     */
+    public function index(Request $request)
+    {
+        $this->authorize('viewAny', Order::class);
+
+        $query = Order::query()->with(['store', 'items']);
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('store_id')) {
+            $query->where('store_id', $request->store_id);
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('placed_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('placed_at', '<=', $request->date_to);
+        }
+        if ($request->filled('payment_status')) {
+            $query->where('payment_status', $request->payment_status);
+        }
+        if ($request->filled('shipment_status')) {
+            $query->where('shipment_status', $request->shipment_status);
+        }
+        if ($request->filled('order_number')) {
+            $query->where('order_number', 'like', '%' . $request->order_number . '%');
+        }
+
+        $sort = $request->input('sort', 'placed_at');
+        $dir = $request->input('dir', 'desc');
+        if (in_array($sort, ['order_number', 'status', 'placed_at', 'total', 'store_id'], true)) {
+            $query->orderBy($sort, $dir === 'asc' ? 'asc' : 'desc');
+        }
+
+        if ($request->input('export') === 'csv') {
+            return $this->exportCsv($query->limit(10000)->get());
+        }
+
+        $perPage = (int) $request->input('per_page', 15);
+        $perPage = min(max($perPage, 10), 100);
+        $orders = $query->paginate($perPage)->withQueryString();
+
+        $stores = Store::query()->where('is_active', true)->orderBy('name')->get();
+
+        return view('orders::admin.orders.index', [
+            'orders' => $orders,
+            'stores' => $stores,
+            'filters' => $request->only(['status', 'store_id', 'date_from', 'date_to', 'payment_status', 'shipment_status', 'order_number', 'per_page', 'sort', 'dir']),
+        ]);
+    }
+
+    public function show(Order $order): View
+    {
+        $order->load([
+            'store', 'items', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments',
+        ]);
+
+        return view('orders::admin.orders.show', ['order' => $order]);
+    }
+
+    public function updateStatus(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorize('update', $order);
+        $request->validate([
+            'status' => 'required|string|in:pending,processing,shipped,delivered,cancelled',
+            'note' => 'nullable|string|max:1000',
+        ]);
+        $this->orderService->updateStatus($order, $request->status, $request->note);
+        return redirect()->back()->with('success', __('orders::orders.status_updated'));
+    }
+
+    public function addNote(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorize('addNote', $order);
+        $request->validate(['note' => 'required|string|max:1000']);
+        $this->orderService->addNoteToHistory($order, $request->note);
+        return redirect()->back()->with('success', __('orders::orders.note_added'));
+    }
+
+    protected function exportCsv($orders)
+    {
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="orders-' . date('Y-m-d-His') . '.csv"',
+        ];
+        $callback = function () use ($orders) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['order_number', 'status', 'placed_at', 'total', 'currency', 'payment_status', 'shipment_status']);
+            foreach ($orders as $o) {
+                fputcsv($out, [
+                    $o->order_number,
+                    $o->status,
+                    $o->placed_at?->format('Y-m-d H:i'),
+                    $o->total,
+                    $o->currency ?? 'RSD',
+                    $o->payment_status,
+                    $o->shipment_status,
+                ]);
+            }
+            fclose($out);
+        };
+        return Response::stream($callback, 200, $headers);
+    }
+}

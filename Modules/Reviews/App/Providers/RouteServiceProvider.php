@@ -24,6 +24,9 @@ class RouteServiceProvider extends ServiceProvider
         Route::bind('review', function ($value) {
             return \Modules\Reviews\App\Models\ProductReview::findOrFail($value);
         });
+        Route::bind('invitation', function ($value) {
+            return \Modules\Reviews\App\Models\ReviewInvitation::findOrFail($value);
+        });
     }
 
     /**

@@ -27,15 +27,19 @@ class OrderItem extends Model
      */
     protected $fillable = [
         'order_id',
-        'product_id', // Reference to product (parent for configurable)
-        'product_variant_id', // Reference to product variant (when configurable)
-        'product_name', // Snapshot: product name at time of purchase
-        'product_sku', // Snapshot: product SKU at time of purchase
+        'product_id',
+        'product_variant_id',
+        'product_name',
+        'product_sku',
         'quantity',
-        'price', // Integer in smallest unit (snapshot)
-        'vat_rate', // VAT rate in percentage (snapshot)
-        'vat_amount', // Integer in smallest unit (snapshot)
-        'total', // Integer in smallest unit (snapshot)
+        'qty_ordered',
+        'qty_invoiced',
+        'qty_shipped',
+        'qty_refunded',
+        'price',
+        'vat_rate',
+        'vat_amount',
+        'total',
     ];
 
     /**
@@ -45,6 +49,10 @@ class OrderItem extends Model
      */
     protected $casts = [
         'quantity' => 'integer',
+        'qty_ordered' => 'integer',
+        'qty_invoiced' => 'integer',
+        'qty_shipped' => 'integer',
+        'qty_refunded' => 'integer',
         'price' => 'integer',
         'vat_rate' => 'integer',
         'vat_amount' => 'integer',
@@ -72,5 +80,29 @@ class OrderItem extends Model
     public function order()
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * Get effective qty_ordered (uses quantity if qty_ordered not set).
+     */
+    public function getQtyOrderedEffectiveAttribute(): int
+    {
+        return $this->qty_ordered > 0 ? $this->qty_ordered : $this->quantity;
+    }
+
+    /**
+     * Get invoice items for this order item.
+     */
+    public function invoiceItems()
+    {
+        return $this->hasMany(InvoiceItem::class);
+    }
+
+    /**
+     * Get shipment items for this order item.
+     */
+    public function shipmentItems()
+    {
+        return $this->hasMany(ShipmentItem::class);
     }
 }

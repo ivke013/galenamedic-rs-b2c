@@ -2,6 +2,7 @@
 
 namespace Modules\Reviews\App\Providers;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Modules\Reviews\App\Models\ProductReview;
@@ -26,6 +27,15 @@ class ReviewsServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/migrations'));
 
         ProductReview::observe(ProductReviewObserver::class);
+        $this->registerEventListeners();
+    }
+
+    protected function registerEventListeners(): void
+    {
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Events\Orders\OrderStatusChanged::class,
+            \Modules\Reviews\App\Listeners\CreateReviewInvitationsOnOrderDelivered::class
+        );
     }
 
     /**
@@ -41,7 +51,9 @@ class ReviewsServiceProvider extends ServiceProvider
      */
     protected function registerCommands(): void
     {
-        // $this->commands([]);
+        $this->commands([
+            \Modules\Reviews\App\Console\SendDueReviewInvitationsCommand::class,
+        ]);
     }
 
     /**
@@ -49,10 +61,10 @@ class ReviewsServiceProvider extends ServiceProvider
      */
     protected function registerCommandSchedules(): void
     {
-        // $this->app->booted(function () {
-        //     $schedule = $this->app->make(Schedule::class);
-        //     $schedule->command('inspire')->hourly();
-        // });
+        $this->app->booted(function () {
+            $schedule = $this->app->make(Schedule::class);
+            $schedule->command('reviews:send-due-invitations')->daily();
+        });
     }
 
     /**

@@ -36,17 +36,23 @@ class Order extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'store_id',
         'order_number',
         'status',
-        'customer', // JSON snapshot of customer data
-        'billing_address', // JSON snapshot of billing address
-        'shipping_address', // JSON snapshot of shipping address
-        'subtotal', // Integer in smallest unit
-        'total_vat', // Integer in smallest unit
-        'total', // Integer in smallest unit
-        'shipping_cost', // Integer in smallest unit
+        'customer',
+        'billing_address',
+        'shipping_address',
+        'subtotal',
+        'total_vat',
+        'total',
+        'shipping_cost',
+        'currency',
         'payment_method',
         'payment_status',
+        'shipment_status',
+        'placed_at',
+        'paid_at',
+        'delivered_at',
         'shipping_method',
     ];
 
@@ -63,6 +69,9 @@ class Order extends Model
         'total_vat' => 'integer',
         'total' => 'integer',
         'shipping_cost' => 'integer',
+        'placed_at' => 'datetime',
+        'paid_at' => 'datetime',
+        'delivered_at' => 'datetime',
     ];
 
     /**
@@ -79,6 +88,14 @@ class Order extends Model
     }
 
     /**
+     * Get the store that owns the order.
+     */
+    public function store()
+    {
+        return $this->belongsTo(\Modules\Store\App\Models\Store::class);
+    }
+
+    /**
      * Get order items relationship
      * 
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
@@ -86,6 +103,38 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Get order addresses (billing/shipping snapshot).
+     */
+    public function orderAddresses()
+    {
+        return $this->hasMany(OrderAddress::class);
+    }
+
+    /**
+     * Get order status history (audit log).
+     */
+    public function orderStatusHistories()
+    {
+        return $this->hasMany(OrderStatusHistory::class)->orderByDesc('created_at');
+    }
+
+    /**
+     * Get invoices for the order.
+     */
+    public function invoices()
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    /**
+     * Get shipments for the order.
+     */
+    public function shipments()
+    {
+        return $this->hasMany(Shipment::class);
     }
 
     /**

@@ -9,6 +9,7 @@ return [
     'categories' => 'Categories',
     'attributes' => 'Attributes',
     'orders' => 'Orders',
+    'sales' => 'Sales',
     'customers' => 'Customers',
     'settings' => 'Settings',
     'logout' => 'Sign Out',

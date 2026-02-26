@@ -49,6 +49,9 @@
 			@if(($pending_questions_count ?? 0) > 0)
 				<span class="badge badge-circle badge-danger ms-2">{{ min($pending_questions_count, 99) }}</span>
 			@endif
+			@if(($pending_reviews_count ?? 0) > 0)
+				<span class="badge badge-circle badge-danger ms-2">{{ min($pending_reviews_count, 99) }}</span>
+			@endif
 			<span class="menu-arrow"></span>
 		</span>
 		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/catalog*') ? 'show' : '' }}">
@@ -92,9 +95,18 @@
 				</a>
 			</div>
 			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/reviews*') ? 'active' : '' }}" href="{{ route('reviews.index') }}">
+				<a class="menu-link {{ request()->is('admin/reviews*') && !request()->is('admin/reviews/invitations*') ? 'active' : '' }}" href="{{ route('reviews.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('admin.reviews') }}</span>
+					@if(($pending_reviews_count ?? 0) > 0)
+						<span class="badge badge-circle badge-danger ms-2">{{ min($pending_reviews_count, 99) }}</span>
+					@endif
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/reviews/invitations*') ? 'active' : '' }}" href="{{ route('reviews.invitations.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('reviews::invitation.invitations') }}</span>
 				</a>
 			</div>
 		</div>

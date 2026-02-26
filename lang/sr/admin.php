@@ -9,6 +9,7 @@ return [
     'categories' => 'Kategorije',
     'attributes' => 'Atributi',
     'orders' => 'Porudžbine',
+    'sales' => 'Prodaja',
     'customers' => 'Kupci',
     'settings' => 'Podešavanja',
     'logout' => 'Odjavi se',

@@ -2,6 +2,7 @@
 
 namespace Modules\Reviews\App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Modules\Catalog\App\Models\Product;
 use Modules\Reviews\App\Models\ProductReview;
 use Modules\Reviews\App\Models\ProductReviewAggregate;
@@ -18,6 +19,10 @@ class ReviewService
     public function createReview(Store $store, Product $product, ?User $user, array $data): ProductReview
     {
         if ($user && $this->repository->hasExistingReviewForUser($store->id, $product->id, $user->id)) {
+            throw new \InvalidArgumentException(__('reviews::reviews.one_review_per_product', [], 'You have already submitted a review for this product.'));
+        }
+        $guestEmail = $data['guest_email'] ?? null;
+        if (!$user && $guestEmail && $this->repository->hasExistingReviewForGuest($store->id, $product->id, $guestEmail)) {
             throw new \InvalidArgumentException(__('reviews::reviews.one_review_per_product', [], 'You have already submitted a review for this product.'));
         }
 
@@ -37,6 +42,7 @@ class ReviewService
         ];
 
         $review = $this->repository->create($payload);
+        Cache::forget(\App\Http\Middleware\ShareAdminPendingQuestionsCount::PENDING_REVIEWS_CACHE_KEY);
         return $review;
     }
 
@@ -53,6 +59,7 @@ class ReviewService
 
         $this->logReviewAction($review, 'approved', null);
         $this->recalcAggregate($review->store_id, $review->product_id);
+        Cache::forget(\App\Http\Middleware\ShareAdminPendingQuestionsCount::PENDING_REVIEWS_CACHE_KEY);
 
         return $review->fresh();
     }
@@ -69,6 +76,7 @@ class ReviewService
         ]);
 
         $this->logReviewAction($review, 'rejected', $reason);
+        Cache::forget(\App\Http\Middleware\ShareAdminPendingQuestionsCount::PENDING_REVIEWS_CACHE_KEY);
 
         return $review->fresh();
     }

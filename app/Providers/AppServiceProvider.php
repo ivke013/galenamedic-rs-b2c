@@ -103,10 +103,14 @@ class AppServiceProvider extends ServiceProvider
             if (! request()->is('admin*') && ! request()->is('dashboard*')) {
                 return;
             }
-            $count = Cache::remember(\Modules\Catalog\App\Services\ProductQuestionService::ADMIN_PENDING_COUNT_CACHE_KEY, 60, function () {
+            $qCount = Cache::remember(\Modules\Catalog\App\Services\ProductQuestionService::ADMIN_PENDING_COUNT_CACHE_KEY, 60, function () {
                 return \Modules\Catalog\App\Models\ProductQuestion::where('status', \Modules\Catalog\App\Models\ProductQuestion::STATUS_PENDING)->count();
             });
-            View::share('pending_questions_count', (int) $count);
+            View::share('pending_questions_count', (int) $qCount);
+            $rCount = Cache::remember(\App\Http\Middleware\ShareAdminPendingQuestionsCount::PENDING_REVIEWS_CACHE_KEY, 60, function () {
+                return \Modules\Reviews\App\Models\ProductReview::where('status', \Modules\Reviews\App\Models\ProductReview::STATUS_PENDING)->count();
+            });
+            View::share('pending_reviews_count', (int) $rCount);
         });
 
         // Locale detection (handled by SetLocale middleware)

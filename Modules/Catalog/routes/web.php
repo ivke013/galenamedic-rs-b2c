@@ -142,7 +142,7 @@ Route::get('/search', [StorefrontSearchController::class, 'index'])->name('store
 
 // Storefront: Magento-style URL rewrite - catch-all (MUST be last)
 // Resolves /{path} for categories, products, pages, blog, etc.
-// Exclude admin/* so admin routes (settings, catalog, etc.) are matched first.
+// Exclude admin/* and Reviews module paths (review-invitation, product-reviews) so their routes match first.
 Route::get('/{path}', [UrlRewriteDispatcherController::class, 'dispatch'])
-    ->where('path', '(?!admin($|/)).+')
+    ->where('path', '(?!admin($|/)|review-invitation($|/)|product-reviews($|/)).+')
     ->name('storefront.url');

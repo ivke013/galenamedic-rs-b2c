@@ -2,8 +2,10 @@
 
 namespace Modules\Orders\App\Services;
 
+use Illuminate\Support\Facades\Request;
 use Modules\Orders\App\Models\Order;
 use Modules\Orders\App\Models\OrderItem;
+use Modules\Orders\App\Models\OrderStatusHistory;
 use App\Services\Core\MoneyService;
 use App\Events\Orders\OrderPlaced;
 use App\Events\Orders\OrderStatusChanged;
@@ -47,6 +49,7 @@ class OrderService
     public function create(array $data): Order
     {
         $order = Order::create([
+            'store_id' => $data['store_id'] ?? null,
             'order_number' => $this->generateOrderNumber(),
             'status' => Order::STATUS_PENDING,
             'customer' => $data['customer'],
@@ -56,27 +59,36 @@ class OrderService
             'total_vat' => $data['total_vat'],
             'total' => $data['total'],
             'shipping_cost' => $data['shipping_cost'] ?? 0,
+            'currency' => $data['currency'] ?? 'RSD',
             'payment_method' => $data['payment_method'] ?? null,
             'payment_status' => 'pending',
+            'shipment_status' => null,
+            'placed_at' => now(),
+            'paid_at' => null,
+            'delivered_at' => null,
             'shipping_method' => $data['shipping_method'] ?? null,
         ]);
 
-        // Create order items (snapshots)
         foreach ($data['items'] as $item) {
+            $qty = $item['quantity'] ?? 0;
             OrderItem::create([
                 'order_id' => $order->id,
                 'product_id' => $item['product_id'],
                 'product_variant_id' => $item['product_variant_id'] ?? null,
                 'product_name' => $item['product_name'] ?? 'Product',
                 'product_sku' => $item['product_sku'] ?? null,
-                'quantity' => $item['quantity'],
+                'quantity' => $qty,
+                'qty_ordered' => $qty,
+                'qty_invoiced' => 0,
+                'qty_shipped' => 0,
+                'qty_refunded' => 0,
                 'price' => $item['price'],
                 'vat_rate' => $item['vat_rate'] ?? 0,
                 'vat_amount' => $this->moneyService->calculateVat(
-                    $this->moneyService->multiply($item['price'], $item['quantity']),
+                    $this->moneyService->multiply($item['price'], $qty),
                     $item['vat_rate'] ?? 0
                 ),
-                'total' => $this->moneyService->multiply($item['price'], $item['quantity']),
+                'total' => $this->moneyService->multiply($item['price'], $qty),
             ]);
         }
 
@@ -86,19 +98,84 @@ class OrderService
     }
 
     /**
-     * Update order status
-     * 
+     * Add a note to order history (e.g. support comment). Public for use from controller.
+     */
+    public function addNoteToHistory(Order $order, string $note): void
+    {
+        $this->recordStatusHistory($order, 'note', null, null, $note);
+    }
+
+    /**
+     * Record status change in order_status_histories (audit log).
+     */
+    protected function recordStatusHistory(
+        Order $order,
+        string $action,
+        ?string $fromStatus = null,
+        ?string $toStatus = null,
+        ?string $note = null,
+        ?array $meta = null
+    ): void {
+        $user = auth()->user();
+        OrderStatusHistory::create([
+            'order_id' => $order->id,
+            'actor_id' => $user?->getKey(),
+            'actor_type' => $user ? get_class($user) : null,
+            'action' => $action,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'note' => $note,
+            'ip' => Request::ip(),
+            'meta' => $meta,
+        ]);
+    }
+
+    /**
+     * Update order status (with audit log and optional paid_at/delivered_at).
+     *
      * @param Order $order Order instance
      * @param string $newStatus New status
+     * @param string|null $note Optional note for history
      * @return Order
      */
-    public function updateStatus(Order $order, string $newStatus): Order
+    public function updateStatus(Order $order, string $newStatus, ?string $note = null): Order
     {
         $oldStatus = $order->status;
-        $order->update(['status' => $newStatus]);
+        if ($oldStatus === $newStatus) {
+            return $order;
+        }
+
+        $this->recordStatusHistory($order, 'status_change', $oldStatus, $newStatus, $note);
+
+        $update = ['status' => $newStatus];
+        if ($newStatus === Order::STATUS_DELIVERED && !$order->delivered_at) {
+            $update['delivered_at'] = now();
+        }
+        $order->update($update);
 
         event(new OrderStatusChanged($order->id, $oldStatus, $newStatus));
 
+        return $order;
+    }
+
+    /**
+     * Recalculate order totals from items and shipping cost.
+     */
+    public function recalculateTotals(Order $order): Order
+    {
+        $order->load('items');
+        $subtotal = 0;
+        $totalVat = 0;
+        foreach ($order->items as $item) {
+            $subtotal += $item->total;
+            $totalVat += $item->vat_amount;
+        }
+        $shippingCost = $order->shipping_cost ?? 0;
+        $order->update([
+            'subtotal' => $subtotal,
+            'total_vat' => $totalVat,
+            'total' => $subtotal + $shippingCost,
+        ]);
         return $order;
     }
 
@@ -115,6 +192,8 @@ class OrderService
             throw new \Exception('Order cannot be cancelled');
         }
 
+        $oldStatus = $order->status;
+        $this->recordStatusHistory($order, 'cancelled', $oldStatus, Order::STATUS_CANCELLED, $reason);
         $order->update(['status' => Order::STATUS_CANCELLED]);
 
         event(new OrderCancelled($order->id, $reason));

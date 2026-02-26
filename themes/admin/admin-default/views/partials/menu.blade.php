@@ -47,6 +47,9 @@
 			@if(($pending_questions_count ?? 0) > 0)
 				<span class="badge badge-circle badge-danger ms-2">{{ min($pending_questions_count, 99) }}</span>
 			@endif
+			@if(($pending_reviews_count ?? 0) > 0)
+				<span class="badge badge-circle badge-danger ms-2">{{ min($pending_reviews_count, 99) }}</span>
+			@endif
 			<span class="menu-arrow"></span>
 		</span>
 		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/catalog*') ? 'show' : '' }}">
@@ -90,14 +93,61 @@
 				</a>
 			</div>
 			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/reviews*') ? 'active' : '' }}" href="{{ route('reviews.index') }}">
+				<a class="menu-link {{ request()->is('admin/reviews*') && !request()->is('admin/reviews/invitations*') ? 'active' : '' }}" href="{{ route('reviews.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('admin.reviews') }}</span>
+					@if(($pending_reviews_count ?? 0) > 0)
+						<span class="badge badge-circle badge-danger ms-2">{{ min($pending_reviews_count, 99) }}</span>
+					@endif
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/reviews/invitations*') ? 'active' : '' }}" href="{{ route('reviews.invitations.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('reviews::invitation.invitations') }}</span>
 				</a>
 			</div>
 		</div>
 	</div>
 	<!--end:Menu item - Katalog-->
+	@can('orders.view')
+	<!--begin:Menu item - Sales-->
+	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/orders*') ? 'here show' : '' }} menu-accordion">
+		<span class="menu-link">
+			<span class="menu-icon">
+				<i class="ki-duotone ki-basket fs-2">
+					<span class="path1"></span>
+					<span class="path2"></span>
+					<span class="path3"></span>
+					<span class="path4"></span>
+				</i>
+			</span>
+			<span class="menu-title">{{ __('admin.sales') }}</span>
+			<span class="menu-arrow"></span>
+		</span>
+		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/orders*') ? 'show' : '' }}">
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/orders') || request()->is('admin/orders/*') && !request()->is('admin/orders/invoices*') && !request()->is('admin/orders/shipments*') ? 'active' : '' }}" href="{{ route('orders.admin.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.orders') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/orders/invoices*') ? 'active' : '' }}" href="{{ route('orders.admin.invoices.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.invoices') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/orders/shipments*') ? 'active' : '' }}" href="{{ route('orders.admin.shipments.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.shipments') }}</span>
+				</a>
+			</div>
+		</div>
+	</div>
+	<!--end:Menu item - Sales-->
+	@endcan
 	<!--begin:Menu item - Media-->
 	<div class="menu-item">
 		<a class="menu-link {{ request()->is('admin/media*') ? 'active' : '' }}" href="{{ route('media.index') }}">

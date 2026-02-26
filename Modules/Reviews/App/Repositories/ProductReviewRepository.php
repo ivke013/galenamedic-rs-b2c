@@ -126,4 +126,14 @@ class ProductReviewRepository
             ->whereIn('status', [ProductReview::STATUS_PENDING, ProductReview::STATUS_APPROVED])
             ->exists();
     }
+
+    public function hasExistingReviewForGuest(int $storeId, int $productId, string $email): bool
+    {
+        return ProductReview::query()
+            ->forStore($storeId)
+            ->forProduct($productId)
+            ->where('guest_email', $email)
+            ->whereIn('status', [ProductReview::STATUS_PENDING, ProductReview::STATUS_APPROVED])
+            ->exists();
+    }
 }

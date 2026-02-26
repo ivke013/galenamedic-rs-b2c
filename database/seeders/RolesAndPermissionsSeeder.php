@@ -72,18 +72,21 @@ class RolesAndPermissionsSeeder extends Seeder
 
             // Theme
             'themes.manage',
+
+            // Orders (admin / manager / support)
+            'orders.view',
+            'orders.manage',
+            'orders.add_note',
         ];
 
         foreach ($permissions as $name) {
             Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }
 
-        // Ukloni stare dozvole koje više ne postoje (orders, cms, media, plugins, reviews, blog)
-        // catalog.* ostaju – kreira ih CatalogPermissionsSeeder
+        // Ukloni stare dozvole koje više ne postoje (cms, media, plugins, reviews, blog) – orders ostaju
         Permission::where('guard_name', 'web')
             ->where(function ($q) {
-                $q->where('name', 'like', 'orders.%')
-                    ->orWhere('name', 'like', 'cms.%')
+                $q->where('name', 'like', 'cms.%')
                     ->orWhere('name', 'like', 'media.%')
                     ->orWhere('name', 'like', 'plugins.%')
                     ->orWhere('name', 'like', 'reviews.%')
@@ -108,6 +111,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'settings.seo.*', 'settings.notifications.*', 'settings.localization.*', 'settings.redirects.*',
             'themes.manage',
             'catalog.categories.view', 'catalog.categories.create', 'catalog.categories.update', 'catalog.categories.delete', 'catalog.categories.restore',
+            'orders.view', 'orders.manage', 'orders.add_note',
         ];
         // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
         $storePermissions = Permission::where('guard_name', 'web')->where('name', 'like', 'stores.%')->pluck('name')->toArray();

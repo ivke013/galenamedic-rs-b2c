@@ -2,18 +2,38 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Orders\App\Http\Controllers\OrdersController;
+use Modules\Orders\App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use Modules\Orders\App\Http\Controllers\Admin\InvoiceController as AdminInvoiceController;
+use Modules\Orders\App\Http\Controllers\Admin\ShipmentController as AdminShipmentController;
+use Modules\Orders\App\Http\Controllers\Front\AccountOrderController;
 
 /*
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
 */
 
+Route::middleware(['web', 'auth'])->prefix('admin/orders')->name('orders.admin.')->group(function () {
+    Route::get('/', [AdminOrderController::class, 'index'])->name('index');
+    Route::get('invoices', [AdminInvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('invoices/{invoice}/download', [AdminInvoiceController::class, 'download'])->name('invoices.download');
+    Route::get('shipments', [AdminShipmentController::class, 'index'])->name('shipments.index');
+    Route::post('invoices/{invoice}/send', [AdminInvoiceController::class, 'send'])->name('invoices.send');
+    Route::post('shipments/{shipment}/tracking', [AdminShipmentController::class, 'updateTracking'])->name('shipments.tracking');
+    Route::post('shipments/{shipment}/status', [AdminShipmentController::class, 'updateStatus'])->name('shipments.status');
+    Route::get('{order}', [AdminOrderController::class, 'show'])->name('show');
+    Route::post('{order}/status', [AdminOrderController::class, 'updateStatus'])->name('update-status');
+    Route::post('{order}/note', [AdminOrderController::class, 'addNote'])->name('add-note');
+    Route::post('{order}/invoices', [AdminInvoiceController::class, 'store'])->name('invoices.store');
+    Route::post('{order}/shipments', [AdminShipmentController::class, 'store'])->name('shipments.store');
+});
+
+Route::middleware(['web', 'auth'])->prefix('account')->name('account.')->group(function () {
+    Route::get('orders', [AccountOrderController::class, 'index'])->name('orders.index');
+    Route::get('orders/{order_number}/invoices/{invoice}/download', [AccountOrderController::class, 'downloadInvoice'])->name('orders.invoices.download');
+    Route::get('orders/{order_number}', [AccountOrderController::class, 'show'])->name('orders.show');
+});
+
 Route::group([], function () {
-    Route::resource('orders', OrdersController::class)->names('orders');
+    Route::resource('orders', OrdersController::class)->names('orders')->only(['index', 'show']);
 });
