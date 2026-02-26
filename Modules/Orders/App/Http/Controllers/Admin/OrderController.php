@@ -27,7 +27,7 @@ class OrderController extends Controller
     {
         $this->authorize('viewAny', Order::class);
 
-        $query = Order::query()->with(['store', 'items']);
+        $query = Order::query()->with(['store', 'linkedCustomer', 'items']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -77,7 +77,7 @@ class OrderController extends Controller
     public function show(Order $order): View
     {
         $order->load([
-            'store', 'items', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments',
+            'store', 'linkedCustomer', 'items', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments',
         ]);
 
         return view('orders::admin.orders.show', ['order' => $order]);

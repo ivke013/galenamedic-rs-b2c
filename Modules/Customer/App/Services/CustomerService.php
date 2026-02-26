@@ -176,4 +176,38 @@ class CustomerService
     {
         return Customer::where('user_id', $userId)->first();
     }
+
+    /**
+     * Find or create customer from checkout/order customer snapshot data.
+     *
+     * @param array $customerSnapshot Customer data (email, user_id, name, phone, etc.)
+     * @param int|null $storeId Optional store ID
+     * @return Customer
+     */
+    public function findOrCreateFromCheckoutData(array $customerSnapshot, ?int $storeId = null): Customer
+    {
+        if (!empty($customerSnapshot['user_id'])) {
+            $user = User::find($customerSnapshot['user_id']);
+            if ($user) {
+                return $this->findOrCreateFromUser($user);
+            }
+        }
+
+        $email = $customerSnapshot['email'] ?? null;
+        if (!$email) {
+            return $this->createGuest($customerSnapshot);
+        }
+
+        $query = Customer::where('email', $email);
+        if ($storeId !== null) {
+            $query->where('store_id', $storeId);
+        }
+        $customer = $query->first();
+
+        if ($customer) {
+            return $customer;
+        }
+
+        return $this->createGuest(array_merge($customerSnapshot, ['store_id' => $storeId]));
+    }
 }

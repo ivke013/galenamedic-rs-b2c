@@ -18,8 +18,7 @@ class UpdateCustomerRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // TODO: Add permission check
-        return true;
+        return $this->user()?->can('customers.manage') ?? false;
     }
 
     /**
@@ -29,21 +28,27 @@ class UpdateCustomerRequest extends FormRequest
      */
     public function rules(): array
     {
-        $customer = $this->route('customer');
-        $customerId = $customer ? $customer->id : null;
-
         return [
             'user_id' => 'nullable|exists:users,id',
-            'email' => 'required|email|unique:customers,email,' . $customerId,
+            'store_id' => 'required|exists:stores,id',
+            'email' => 'required|email',
             'phone' => 'nullable|string|max:255',
-            'first_name' => 'nullable|array',
-            'last_name' => 'nullable|array',
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
             'company' => 'nullable|string|max:255',
             'tax_id' => 'nullable|string|max:255',
             'billing_address' => 'nullable|array',
             'shipping_address' => 'nullable|array',
             'notes' => 'nullable|string',
             'status' => 'nullable|in:active,inactive,blocked',
+            'customer_group_id' => 'required|exists:customer_groups,id',
+            'zip' => 'nullable|string|max:20',
+            'country' => ['nullable', \Illuminate\Validation\Rule::exists('countries', 'code')],
+            'state' => 'nullable|string|max:100',
+            'website' => 'nullable|string|max:255',
+            'email_verified' => 'nullable|in:0,1',
+            'date_of_birth' => 'nullable|date',
+            'gender' => 'nullable|in:male,female,other',
         ];
     }
 }

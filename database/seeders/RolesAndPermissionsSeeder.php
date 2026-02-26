@@ -77,6 +77,10 @@ class RolesAndPermissionsSeeder extends Seeder
             'orders.view',
             'orders.manage',
             'orders.add_note',
+
+            // Customers
+            'customers.view',
+            'customers.manage',
         ];
 
         foreach ($permissions as $name) {
@@ -112,6 +116,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'themes.manage',
             'catalog.categories.view', 'catalog.categories.create', 'catalog.categories.update', 'catalog.categories.delete', 'catalog.categories.restore',
             'orders.view', 'orders.manage', 'orders.add_note',
+            'customers.view', 'customers.manage',
         ];
         // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
         $storePermissions = Permission::where('guard_name', 'web')->where('name', 'like', 'stores.%')->pluck('name')->toArray();

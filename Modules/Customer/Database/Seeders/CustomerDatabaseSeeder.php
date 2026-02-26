@@ -11,6 +11,6 @@ class CustomerDatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // TODO: Add customer seeder logic
+        $this->call([CustomerGroupSeeder::class]);
     }
 }

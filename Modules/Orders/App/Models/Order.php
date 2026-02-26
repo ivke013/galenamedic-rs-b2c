@@ -37,6 +37,7 @@ class Order extends Model
      */
     protected $fillable = [
         'store_id',
+        'customer_id',
         'order_number',
         'status',
         'customer',
@@ -93,6 +94,15 @@ class Order extends Model
     public function store()
     {
         return $this->belongsTo(\Modules\Store\App\Models\Store::class);
+    }
+
+    /**
+     * Get the customer entity linked to the order (via customer_id FK).
+     * Note: 'customer' attribute is the JSON snapshot; this relation is the linked Customer.
+     */
+    public function linkedCustomer()
+    {
+        return $this->belongsTo(\Modules\Customer\App\Models\Customer::class, 'customer_id');
     }
 
     /**

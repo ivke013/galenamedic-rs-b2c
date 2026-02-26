@@ -26,7 +26,7 @@ class InvoiceController extends Controller
     {
         $this->authorize('viewAny', Invoice::class);
 
-        $query = Invoice::query()->with(['order']);
+        $query = Invoice::query()->with(['order.linkedCustomer']);
 
         if ($request->filled('order_id')) {
             $query->where('order_id', $request->order_id);

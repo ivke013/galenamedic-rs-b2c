@@ -29,17 +29,26 @@ class Customer extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        'user_id', // Nullable - null za guest customers
-        'first_name', // JSON structure for translations (optional)
-        'last_name', // JSON structure for translations (optional)
+        'store_id',
+        'customer_group_id',
+        'user_id',
+        'first_name',
+        'last_name',
         'email',
         'phone',
-        'company', // Optional company name
-        'tax_id', // Optional tax ID
-        'billing_address', // JSON structure for billing address
-        'shipping_address', // JSON structure for shipping address
-        'notes', // Internal notes about customer
-        'status', // active, inactive, blocked
+        'company',
+        'tax_id',
+        'zip',
+        'country',
+        'state',
+        'website',
+        'email_verified_at',
+        'date_of_birth',
+        'gender',
+        'billing_address',
+        'shipping_address',
+        'notes',
+        'status',
     ];
 
     /**
@@ -53,6 +62,9 @@ class Customer extends Model
         'billing_address' => 'array',
         'shipping_address' => 'array',
         'user_id' => 'integer',
+        'customer_group_id' => 'integer',
+        'email_verified_at' => 'datetime',
+        'date_of_birth' => 'date',
     ];
 
     /**
@@ -77,6 +89,38 @@ class Customer extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the store that owns the customer.
+     */
+    public function store()
+    {
+        return $this->belongsTo(\Modules\Store\App\Models\Store::class);
+    }
+
+    /**
+     * Get the customer group.
+     */
+    public function customerGroup()
+    {
+        return $this->belongsTo(CustomerGroup::class, 'customer_group_id');
+    }
+
+    /**
+     * Get the country (customers.country stores country code, references countries.code).
+     */
+    public function countryRelation()
+    {
+        return $this->belongsTo(\Modules\Core\App\Entities\Country::class, 'country', 'code');
+    }
+
+    /**
+     * Get orders for this customer.
+     */
+    public function orders()
+    {
+        return $this->hasMany(\Modules\Orders\App\Models\Order::class, 'customer_id');
     }
 
     /**
@@ -159,12 +203,27 @@ class Customer extends Model
      */
     public static function createGuest(array $data): self
     {
+        $locale = config('app.fallback_locale', 'en');
+        $firstName = $data['first_name'] ?? null;
+        if (is_string($firstName)) {
+            $firstName = $firstName ? [$locale => $firstName] : null;
+        } elseif (!is_array($firstName)) {
+            $firstName = $data['name'] ?? null ? [$locale => $data['name']] : null;
+        }
+        $lastName = $data['last_name'] ?? null;
+        if (is_string($lastName)) {
+            $lastName = $lastName ? [$locale => $lastName] : null;
+        } elseif (!is_array($lastName)) {
+            $lastName = null;
+        }
+
         return self::create([
+            'store_id' => $data['store_id'] ?? null,
             'user_id' => null,
             'email' => $data['email'] ?? null,
             'phone' => $data['phone'] ?? null,
-            'first_name' => $data['first_name'] ?? ['en' => $data['name'] ?? ''],
-            'last_name' => $data['last_name'] ?? ['en' => ''],
+            'first_name' => $firstName,
+            'last_name' => $lastName,
             'billing_address' => $data['billing_address'] ?? null,
             'shipping_address' => $data['shipping_address'] ?? null,
             'status' => 'active',

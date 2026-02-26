@@ -24,7 +24,7 @@ class ShipmentController extends Controller
     {
         $this->authorize('viewAny', Shipment::class);
 
-        $query = Shipment::query()->with(['order']);
+        $query = Shipment::query()->with(['order.linkedCustomer']);
 
         if ($request->filled('order_id')) {
             $query->where('order_id', $request->order_id);

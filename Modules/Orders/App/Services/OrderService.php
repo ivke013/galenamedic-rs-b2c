@@ -7,6 +7,7 @@ use Modules\Orders\App\Models\Order;
 use Modules\Orders\App\Models\OrderItem;
 use Modules\Orders\App\Models\OrderStatusHistory;
 use App\Services\Core\MoneyService;
+use Modules\Customer\App\Services\CustomerService;
 use App\Events\Orders\OrderPlaced;
 use App\Events\Orders\OrderStatusChanged;
 use App\Events\Orders\OrderCancelled;
@@ -30,14 +31,15 @@ class OrderService
      */
     protected MoneyService $moneyService;
 
+    protected ?CustomerService $customerService;
+
     /**
      * OrderService constructor
-     * 
-     * @param MoneyService $moneyService
      */
-    public function __construct(MoneyService $moneyService)
+    public function __construct(MoneyService $moneyService, ?CustomerService $customerService = null)
     {
         $this->moneyService = $moneyService;
+        $this->customerService = $customerService ?? (class_exists(CustomerService::class) ? app(CustomerService::class) : null);
     }
 
     /**
@@ -48,8 +50,22 @@ class OrderService
      */
     public function create(array $data): Order
     {
+        $customerId = null;
+        if ($this->customerService && !empty($data['customer']) && is_array($data['customer'])) {
+            try {
+                $customer = $this->customerService->findOrCreateFromCheckoutData(
+                    $data['customer'],
+                    $data['store_id'] ?? null
+                );
+                $customerId = $customer->id;
+            } catch (\Throwable $e) {
+                // Continue without customer_id if Customer module fails
+            }
+        }
+
         $order = Order::create([
             'store_id' => $data['store_id'] ?? null,
+            'customer_id' => $customerId,
             'order_number' => $this->generateOrderNumber(),
             'status' => Order::STATUS_PENDING,
             'customer' => $data['customer'],

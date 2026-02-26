@@ -77,6 +77,7 @@
                 <tr>
                     <th>ID</th>
                     <th>{{ __('orders::orders.order_number') }}</th>
+                    <th>{{ __('admin.customers') }}</th>
                     <th>Number</th>
                     <th>{{ __('orders::orders.status') }}</th>
                     <th>Issued at</th>
@@ -90,6 +91,13 @@
                     <td>{{ $inv->id }}</td>
                     <td>
                         <a href="{{ route('orders.admin.show', $inv->order) }}">{{ $inv->order->order_number ?? '#' . $inv->order_id }}</a>
+                    </td>
+                    <td>
+                        @if($inv->order->linkedCustomer)
+                            <a href="{{ route('customers.admin.show', $inv->order->linkedCustomer) }}">{{ $inv->order->linkedCustomer->email }}</a>
+                        @else
+                            —
+                        @endif
                     </td>
                     <td>{{ $inv->number ?? '—' }}</td>
                     <td>
@@ -107,7 +115,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 3rem; color: #666;">{{ __('admin.search_no_results') }}</td>
+                    <td colspan="8" style="text-align: center; padding: 3rem; color: #666;">{{ __('admin.search_no_results') }}</td>
                 </tr>
                 @endforelse
             </tbody>

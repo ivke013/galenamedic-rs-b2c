@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
         // ]);
         
         $this->call([
+            \Modules\Customer\Database\Seeders\CustomerDatabaseSeeder::class,
             LocalizationSettingsSeeder::class,
             \Modules\Settings\Database\Seeders\SettingsDefaultsSeeder::class,
             RolesAndPermissionsSeeder::class,

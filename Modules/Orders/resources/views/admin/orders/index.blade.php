@@ -79,6 +79,7 @@
         <thead>
             <tr>
                 <th>{{ __('orders::orders.order_number') }}</th>
+                <th>{{ __('admin.customers') }}</th>
                 <th>{{ __('orders::orders.status') }}</th>
                 <th>{{ __('orders::orders.placed_at') }}</th>
                 <th>{{ __('orders::orders.total') }}</th>
@@ -91,6 +92,13 @@
             @forelse($orders as $order)
             <tr>
                 <td><a href="{{ route('orders.admin.show', $order) }}">{{ $order->order_number }}</a></td>
+                <td>
+                    @if($order->linkedCustomer)
+                        <a href="{{ route('customers.admin.show', $order->linkedCustomer) }}">{{ $order->linkedCustomer->email }}</a>
+                    @else
+                        {{ is_array($order->customer) ? ($order->customer['email'] ?? '—') : '—' }}
+                    @endif
+                </td>
                 <td>{{ $order->status }}</td>
                 <td>{{ $order->placed_at?->format('Y-m-d H:i') ?? '-' }}</td>
                 <td>{{ number_format($order->total / 100, 2) }} {{ $order->currency ?? 'RSD' }}</td>
@@ -100,7 +108,7 @@
             </tr>
             @empty
             <tr>
-                <td colspan="7" style="text-align: center; padding: 3rem; color: #666;">{{ __('orders::orders.no_orders') }}</td>
+                <td colspan="8" style="text-align: center; padding: 3rem; color: #666;">{{ __('orders::orders.no_orders') }}</td>
             </tr>
             @endforelse
         </tbody>

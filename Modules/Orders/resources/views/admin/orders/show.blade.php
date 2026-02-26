@@ -52,9 +52,15 @@
                 <p><strong>{{ __('orders::orders.shipment_status') }}:</strong> {{ $order->shipment_status ?? '-' }}</p>
                 <p><strong>{{ __('orders::orders.total') }}:</strong> {{ number_format($order->total / 100, 2) }} {{ $order->currency ?? 'RSD' }}</p>
                 @if($order->store)<p><strong>Store:</strong> {{ $order->store->name }}</p>@endif
-                @if(is_array($order->customer))
-                    <p><strong>Customer:</strong> {{ $order->customer['email'] ?? '-' }} {{ isset($order->customer['name']) ? ' (' . $order->customer['name'] . ')' : '' }}</p>
-                @endif
+                <p><strong>{{ __('admin.customers') }}:</strong>
+                    @if($order->linkedCustomer)
+                        <a href="{{ route('customers.admin.show', $order->linkedCustomer) }}">{{ $order->linkedCustomer->email }}</a>@if($order->linkedCustomer->getFullName()) ({{ $order->linkedCustomer->getFullName() }})@endif
+                    @elseif(is_array($order->customer))
+                        {{ $order->customer['email'] ?? '-' }} {{ isset($order->customer['name']) ? ' (' . $order->customer['name'] . ')' : '' }}
+                    @else
+                        —
+                    @endif
+                </p>
             </div>
         </div>
         @can('update', $order)

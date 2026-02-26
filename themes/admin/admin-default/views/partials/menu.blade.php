@@ -110,9 +110,9 @@
 		</div>
 	</div>
 	<!--end:Menu item - Katalog-->
-	@can('orders.view')
+	@canany(['orders.view', 'customers.view'])
 	<!--begin:Menu item - Sales-->
-	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/orders*') ? 'here show' : '' }} menu-accordion">
+	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/orders*') || request()->is('admin/customers*') ? 'here show' : '' }} menu-accordion">
 		<span class="menu-link">
 			<span class="menu-icon">
 				<i class="ki-duotone ki-basket fs-2">
@@ -125,9 +125,10 @@
 			<span class="menu-title">{{ __('admin.sales') }}</span>
 			<span class="menu-arrow"></span>
 		</span>
-		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/orders*') ? 'show' : '' }}">
+		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/orders*') || request()->is('admin/customers*') ? 'show' : '' }}">
+			@can('orders.view')
 			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/orders') || request()->is('admin/orders/*') && !request()->is('admin/orders/invoices*') && !request()->is('admin/orders/shipments*') ? 'active' : '' }}" href="{{ route('orders.admin.index') }}">
+				<a class="menu-link {{ request()->is('admin/orders') || (request()->is('admin/orders/*') && !request()->is('admin/orders/invoices*') && !request()->is('admin/orders/shipments*')) ? 'active' : '' }}" href="{{ route('orders.admin.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('admin.orders') }}</span>
 				</a>
@@ -144,10 +145,22 @@
 					<span class="menu-title">{{ __('admin.shipments') }}</span>
 				</a>
 			</div>
+			@endcan
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/customers*') ? 'active' : '' }}" href="{{ route('customers.admin.index') }}">
+					<span class="menu-icon me-2">
+						<i class="ki-duotone ki-user fs-5">
+							<span class="path1"></span>
+							<span class="path2"></span>
+						</i>
+					</span>
+					<span class="menu-title">{{ __('admin.customers') }}</span>
+				</a>
+			</div>
 		</div>
 	</div>
 	<!--end:Menu item - Sales-->
-	@endcan
+	@endcanany
 	<!--begin:Menu item - Media-->
 	<div class="menu-item">
 		<a class="menu-link {{ request()->is('admin/media*') ? 'active' : '' }}" href="{{ route('media.index') }}">

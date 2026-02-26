@@ -18,7 +18,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BrandController extends Controller
 {
-{
     public function __construct(
         protected BrandService $brandService,
         protected MediaService $mediaService
