@@ -4,6 +4,8 @@ namespace Modules\Reviews\App\Providers;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Modules\Reviews\App\Models\ProductReview;
+use Modules\Reviews\App\Observers\ProductReviewObserver;
 
 class ReviewsServiceProvider extends ServiceProvider
 {
@@ -22,6 +24,8 @@ class ReviewsServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/migrations'));
+
+        ProductReview::observe(ProductReviewObserver::class);
     }
 
     /**

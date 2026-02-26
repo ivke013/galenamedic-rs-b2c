@@ -20,6 +20,10 @@ class RouteServiceProvider extends ServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        Route::bind('review', function ($value) {
+            return \Modules\Reviews\App\Models\ProductReview::findOrFail($value);
+        });
     }
 
     /**

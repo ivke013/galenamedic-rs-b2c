@@ -89,6 +89,12 @@
 					@endif
 				</a>
 			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/reviews*') ? 'active' : '' }}" href="{{ route('reviews.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('admin.reviews') }}</span>
+				</a>
+			</div>
 		</div>
 	</div>
 	<!--end:Menu item - Katalog-->

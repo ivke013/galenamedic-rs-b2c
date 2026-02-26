@@ -9,6 +9,7 @@ return [
     'categories' => 'Categories',
     'attributes' => 'Attributes',
     'product_questions' => 'Product Q&A',
+    'reviews' => 'Reviews',
     'media' => 'Media',
     'orders' => 'Orders',
     'customers' => 'Customers',

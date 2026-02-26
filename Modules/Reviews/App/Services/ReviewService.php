@@ -2,118 +2,121 @@
 
 namespace Modules\Reviews\App\Services;
 
-use Modules\Reviews\App\Models\Review;
 use Modules\Catalog\App\Models\Product;
-use App\Events\Reviews\ReviewCreated;
-use App\Events\Reviews\ReviewUpdated;
-use App\Events\Reviews\ReviewApproved;
-use App\Events\Reviews\ReviewRejected;
+use Modules\Reviews\App\Models\ProductReview;
+use Modules\Reviews\App\Models\ProductReviewAggregate;
+use Modules\Reviews\App\Repositories\ProductReviewRepository;
+use Modules\Store\App\Models\Store;
+use Modules\UserManager\App\Models\User;
 
-/**
- * ReviewService - Business logika za reviews
- * 
- * ARHITEKTONSKI PRINCIPI:
- * - Ratings sistem management
- * - Moderacija komentara
- * - Integracija sa Product modelom
- * - Emituje evente: ReviewCreated, ReviewUpdated, ReviewApproved, ReviewRejected
- * 
- * @package Modules\Reviews\App\Services
- */
 class ReviewService
 {
-    /**
-     * Create a new review
-     * 
-     * @param array $data Review data
-     * @return Review
-     */
-    public function create(array $data): Review
+    public function __construct(
+        protected ProductReviewRepository $repository
+    ) {}
+
+    public function createReview(Store $store, Product $product, ?User $user, array $data): ProductReview
     {
-        $review = Review::create([
-            'product_id' => $data['product_id'],
-            'customer_id' => $data['customer_id'] ?? null,
-            'rating' => $data['rating'],
+        if ($user && $this->repository->hasExistingReviewForUser($store->id, $product->id, $user->id)) {
+            throw new \InvalidArgumentException(__('reviews::reviews.one_review_per_product', [], 'You have already submitted a review for this product.'));
+        }
+
+        $payload = [
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'user_id' => $user?->id,
+            'guest_name' => $data['guest_name'] ?? null,
+            'guest_email' => $data['guest_email'] ?? null,
+            'rating' => (int) $data['rating'],
             'title' => $data['title'] ?? null,
-            'comment' => $data['comment'] ?? null,
-            'status' => Review::STATUS_PENDING, // Default to pending for moderation
-            'is_verified_purchase' => $data['is_verified_purchase'] ?? false,
+            'body' => $data['body'] ?? null,
+            'status' => ProductReview::STATUS_PENDING,
+            'is_verified_purchase' => (bool) ($data['is_verified_purchase'] ?? false),
+            'ip_address' => $data['ip_address'] ?? null,
+            'user_agent' => $data['user_agent'] ?? null,
+        ];
+
+        $review = $this->repository->create($payload);
+        return $review;
+    }
+
+    public function approveReview(ProductReview $review, $adminId): ProductReview
+    {
+        $review->update([
+            'status' => ProductReview::STATUS_APPROVED,
+            'approved_at' => now(),
+            'approved_by' => $adminId,
+            'rejected_at' => null,
+            'rejected_by' => null,
+            'reject_reason' => null,
         ]);
 
-        event(new ReviewCreated($review));
+        $this->logReviewAction($review, 'approved', null);
+        $this->recalcAggregate($review->store_id, $review->product_id);
 
-        return $review;
+        return $review->fresh();
     }
 
-    /**
-     * Update review
-     * 
-     * @param Review $review Review instance
-     * @param array $data Review data
-     * @return Review
-     */
-    public function update(Review $review, array $data): Review
+    public function rejectReview(ProductReview $review, $adminId, ?string $reason = null): ProductReview
     {
-        $review->update($data);
+        $review->update([
+            'status' => ProductReview::STATUS_REJECTED,
+            'rejected_at' => now(),
+            'rejected_by' => $adminId,
+            'reject_reason' => $reason,
+            'approved_at' => null,
+            'approved_by' => null,
+        ]);
 
-        event(new ReviewUpdated($review));
+        $this->logReviewAction($review, 'rejected', $reason);
 
-        return $review;
+        return $review->fresh();
     }
 
-    /**
-     * Approve review
-     * 
-     * @param Review $review Review instance
-     * @return Review
-     */
-    public function approve(Review $review): Review
+    public function recalcAggregate(int $storeId, int $productId): ProductReviewAggregate
     {
-        $review->update(['status' => Review::STATUS_APPROVED]);
+        $stats = ProductReview::query()
+            ->forStore($storeId)
+            ->forProduct($productId)
+            ->approved()
+            ->selectRaw('COUNT(*) as reviews_count, AVG(rating) as avg_rating')
+            ->selectRaw('SUM(CASE WHEN rating = 1 THEN 1 ELSE 0 END) as rating_1_count')
+            ->selectRaw('SUM(CASE WHEN rating = 2 THEN 1 ELSE 0 END) as rating_2_count')
+            ->selectRaw('SUM(CASE WHEN rating = 3 THEN 1 ELSE 0 END) as rating_3_count')
+            ->selectRaw('SUM(CASE WHEN rating = 4 THEN 1 ELSE 0 END) as rating_4_count')
+            ->selectRaw('SUM(CASE WHEN rating = 5 THEN 1 ELSE 0 END) as rating_5_count')
+            ->first();
 
-        event(new ReviewApproved($review));
+        $reviewsCount = (int) ($stats->reviews_count ?? 0);
+        $avgRating = $reviewsCount > 0 ? round((float) $stats->avg_rating, 2) : 0;
 
-        return $review;
+        return ProductReviewAggregate::updateOrCreate(
+            [
+                'store_id' => $storeId,
+                'product_id' => $productId,
+            ],
+            [
+                'reviews_count' => $reviewsCount,
+                'avg_rating' => $avgRating,
+                'rating_1_count' => (int) ($stats->rating_1_count ?? 0),
+                'rating_2_count' => (int) ($stats->rating_2_count ?? 0),
+                'rating_3_count' => (int) ($stats->rating_3_count ?? 0),
+                'rating_4_count' => (int) ($stats->rating_4_count ?? 0),
+                'rating_5_count' => (int) ($stats->rating_5_count ?? 0),
+                'last_calculated_at' => now(),
+            ]
+        );
     }
 
-    /**
-     * Reject review
-     * 
-     * @param Review $review Review instance
-     * @return Review
-     */
-    public function reject(Review $review): Review
+    protected function logReviewAction(ProductReview $review, string $action, ?string $note): void
     {
-        $review->update(['status' => Review::STATUS_REJECTED]);
-
-        event(new ReviewRejected($review));
-
-        return $review;
-    }
-
-    /**
-     * Get average rating for product
-     * 
-     * @param Product $product Product instance
-     * @return float
-     */
-    public function getAverageRating(Product $product): float
-    {
-        return Review::where('product_id', $product->id)
-            ->where('status', Review::STATUS_APPROVED)
-            ->avg('rating') ?? 0.0;
-    }
-
-    /**
-     * Get review count for product
-     * 
-     * @param Product $product Product instance
-     * @return int
-     */
-    public function getReviewCount(Product $product): int
-    {
-        return Review::where('product_id', $product->id)
-            ->where('status', Review::STATUS_APPROVED)
-            ->count();
+        if (!function_exists('activity')) {
+            return;
+        }
+        activity()
+            ->causedBy(auth()->user())
+            ->performedOn($review)
+            ->withProperties(['action' => $action, 'note' => $note])
+            ->log("review_{$action}");
     }
 }

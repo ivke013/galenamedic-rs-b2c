@@ -16,6 +16,21 @@ class StorefrontProductController extends Controller
         protected ProductQuestionService $questionService
     ) {}
 
+    private function getReviewData(int $storeId, int $productId, string $sort = 'newest'): array
+    {
+        if (!class_exists(\Modules\Reviews\App\Repositories\ProductReviewRepository::class)) {
+            return ['aggregate' => null, 'reviews' => null, 'schema' => [], 'sort' => $sort];
+        }
+        $repo = app(\Modules\Reviews\App\Repositories\ProductReviewRepository::class);
+        $aggregate = $repo->getAggregate($storeId, $productId);
+        $validSort = in_array($sort, ['newest', 'highest', 'lowest', 'most_helpful'], true) ? $sort : 'newest';
+        $reviews = $repo->getApprovedForProduct($storeId, $productId, 10, 1, $validSort);
+        $schemaMax = (int) config('reviews.schema_reviews_max', 5);
+        $schema = $repo->getForSchema($storeId, $productId, $schemaMax);
+
+        return ['aggregate' => $aggregate, 'reviews' => $reviews, 'schema' => $schema, 'sort' => $validSort];
+    }
+
     /**
      * Show product page by ID.
      */
@@ -99,6 +114,9 @@ class StorefrontProductController extends Controller
         $productQuestionsTotal = $this->questionService->countVisibleForProduct($product->id, $store->id);
         $productQuestionSchema = $this->questionService->getForSchema($product->id, $store->id, 8);
 
+        $reviewSort = $request->input('sort', 'newest');
+        $reviewData = $this->getReviewData($store->id, $product->id, $reviewSort);
+
         return view('product', [
             'product' => $product,
             'relatedProducts' => $relatedProducts,
@@ -109,6 +127,10 @@ class StorefrontProductController extends Controller
             'productQuestions' => $productQuestions,
             'productQuestionsTotal' => $productQuestionsTotal,
             'productQuestionSchema' => $productQuestionSchema,
+            'productReviewAggregate' => $reviewData['aggregate'],
+            'productReviews' => $reviewData['reviews'],
+            'productReviewSchema' => $reviewData['schema'],
+            'productReviewsSort' => $reviewData['sort'],
         ]);
     }
 }

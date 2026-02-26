@@ -59,6 +59,28 @@
         "unitCode": "{{ $product->unitOfMeasure?->symbol ?? 'KGM' }}"
     }
     @endif
+    @if(!empty($productReviewAggregate) && $productReviewAggregate->reviews_count > 0)
+    ,"aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": {{ json_encode((float) $productReviewAggregate->avg_rating) }},
+        "reviewCount": {{ (int) $productReviewAggregate->reviews_count }},
+        "bestRating": 5
+    }
+    @if(!empty($productReviewSchema) && count($productReviewSchema) > 0)
+    ,"review": [
+        @foreach($productReviewSchema as $item)
+        {
+            "@type": "Review",
+            "author": { "@type": "Person", "name": {!! json_encode($item['author'] ?? 'Anonymous') !!} },
+            "datePublished": {!! json_encode($item['datePublished'] ?? '') !!},
+            "reviewBody": {!! json_encode($item['reviewBody'] ?? '') !!},
+            "name": {!! json_encode($item['name'] ?? '') !!},
+            "reviewRating": { "@type": "Rating", "ratingValue": {{ (int) ($item['reviewRating'] ?? 0) }}, "bestRating": 5 }
+        }@if(!$loop->last),@endif
+        @endforeach
+    ]
+    @endif
+    @endif
 }
 </script>
 @if(!empty($productQuestionSchema) && count($productQuestionSchema) > 0)
@@ -359,7 +381,7 @@
 #sf-admin-drawer .sf-accordion-dropdown .sf-accordion-panel { overflow: visible; }
 .sf-drawer-tab[data-active="true"] { color: rgb(20, 184, 166); border-bottom-color: rgb(20, 184, 166); }
 </style>
-<div class="product-page bg-gray-50/50 min-h-screen" id="product-page" data-product-id="{{ $product->id }}" data-quick-update-url="{{ route('catalog.products.quick-update', $product) }}" data-set-primary-url="{{ route('catalog.products.set-primary-image', $product) }}" data-currency="{{ $currency }}">
+<div class="product-page bg-gray-50/50 min-h-screen" id="product-page" data-product-id="{{ $product->id }}" data-quick-update-url="{{ e(route('catalog.products.quick-update', $product)) }}" data-set-primary-url="{{ e(route('catalog.products.set-primary-image', $product)) }}" data-currency="{{ $currency }}">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10">
 
         {{-- Breadcrumb + Admin modal trigger --}}
@@ -897,6 +919,7 @@
 
                 {{-- Form: ask question --}}
                 <div class="mt-8 pt-8 border-t border-gray-100">
+                    <p class="text-sm text-gray-600 mb-3">{{ __('catalog::catalog.qa_helps_customers') }}</p>
                     <h3 class="text-base font-semibold text-gray-900 mb-4">{{ __('catalog::catalog.ask_question') }}</h3>
                     @if(session('product_question_success'))
                         <p class="text-green-600 text-sm mb-4">{{ session('product_question_success') }}</p>
@@ -928,6 +951,20 @@
                         <button type="submit" class="px-5 py-2.5 bg-teal-500 text-white rounded-xl text-sm font-medium hover:bg-teal-600 transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">{{ __('catalog::catalog.ask_question') }}</button>
                     </form>
                 </div>
+            </div>
+        </section>
+
+        {{-- Reviews --}}
+        <section id="product-reviews-section" class="product-detail-tabs bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mt-6 mb-12" aria-labelledby="reviews-heading">
+            <div class="px-6 py-4 border-b border-gray-100">
+                <h2 id="reviews-heading" class="text-lg font-bold text-gray-900">{{ __('reviews::reviews.reviews') }}</h2>
+            </div>
+            <div class="px-6 py-6 lg:px-8 lg:py-8">
+                @include('reviews::front.reviews._summary')
+                <div class="mt-4">
+                    @include('reviews::front.reviews._list', ['reviews' => $productReviews ?? collect(), 'productId' => $product->id, 'storeId' => $store?->id ?? 0, 'sort' => $productReviewsSort ?? 'newest'])
+                </div>
+                @include('reviews::front.reviews._form')
             </div>
         </section>
 
@@ -991,11 +1028,23 @@
     }
 })();
 (function() {
+    var summaryLink = document.getElementById('reviews-summary-link');
+    if (summaryLink) {
+        summaryLink.addEventListener('click', function(e) {
+            var target = document.getElementById('product-reviews-section');
+            if (target) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    }
+})();
+(function() {
     const loadMoreBtn = document.getElementById('product-qa-load-more');
     const listEl = document.getElementById('product-qa-list');
     if (!loadMoreBtn || !listEl) return;
     const productId = loadMoreBtn.dataset.productId;
-    const qaIndexUrl = '{{ route("storefront.product-questions.index") }}';
+    const qaIndexUrl = {!! json_encode(route('storefront.product-questions.index')) !!};
     let page = 2;
     let perPage = 5;
     const qaFeaturedLabel = {{ json_encode(__('catalog::catalog.qa_featured')) }};
@@ -1023,7 +1072,11 @@
 
     loadMoreBtn.addEventListener('click', function() {
         loadMoreBtn.disabled = true;
-        fetch(qaIndexUrl + '?product_id=' + encodeURIComponent(productId) + '&page=' + page + '&per_page=' + perPage)
+        var qaUrl = new URL(qaIndexUrl, window.location.origin);
+        qaUrl.searchParams.set('product_id', productId);
+        qaUrl.searchParams.set('page', page);
+        qaUrl.searchParams.set('per_page', perPage);
+        fetch(qaUrl.toString())
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 if (res.data && res.data.length) {
@@ -1391,8 +1444,8 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
     const page = document.getElementById('product-page');
     if (!page) return;
     const productId = page.dataset.productId;
-    const quickUpdateUrl = page.dataset.quickUpdateUrl;
-    const setPrimaryUrl = page.dataset.setPrimaryUrl;
+    const quickUpdateUrl = {!! json_encode(route('catalog.products.quick-update', $product)) !!};
+    const setPrimaryUrl = {!! json_encode(route('catalog.products.set-primary-image', $product)) !!};
     const currency = page.dataset.currency || 'RSD';
     const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
@@ -1495,6 +1548,8 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         }
     }
     var drawerRoutes = {!! json_encode($drawerRoutes ?? []) !!};
+    var mediaUploadUrl = {!! json_encode(route('media.upload')) !!};
+    var mediaPickerUrl = {!! json_encode(route('media.picker')) !!};
     var sfSelectedRelated = {!! json_encode($product->relatedProducts->map(fn($p) => ['id' => $p->id, 'name' => $p->getName(), 'sku' => $p->sku])->toArray()) !!};
 
     function showTab(tabId) {
@@ -1532,7 +1587,7 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
             fd.append('file', files[0]);
             fd.append('_token', token);
             fd.append('collection', 'gallery');
-            fetch('{{ route("media.upload") }}', { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, credentials: 'same-origin' })
+            fetch(mediaUploadUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, credentials: 'same-origin' })
                 .then(function(r){ return r.json(); })
                 .then(function(res){
                     if (res.success && res.media && res.media.url) $(targetId).summernote('insertImage', res.media.url);
@@ -1719,7 +1774,12 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         function doSearch() {
             var q = searchInput?.value || '';
             if (!drawerRoutes.productsSearch) return;
-            fetch(drawerRoutes.productsSearch + '?search=' + encodeURIComponent(q) + '&exclude_id=' + productId).then(function(r) { return r.json(); }).then(function(products) {
+            (function() {
+                var u = new URL(drawerRoutes.productsSearch, window.location.origin);
+                u.searchParams.set('search', q);
+                u.searchParams.set('exclude_id', productId);
+                return fetch(u.toString());
+            })().then(function(r) { return r.json(); }).then(function(products) {
                 resultsEl.innerHTML = (products || []).map(function(p) {
                     if (sfSelectedRelated.some(function(x) { return x.id == p.id; })) return '';
                     return '<div class="sf-product-result flex justify-between items-center py-2 px-3 rounded hover:bg-gray-50 cursor-pointer" data-id="' + p.id + '" data-name="' + (p.name || '').replace(/"/g, '&quot;') + '" data-sku="' + (p.sku || '').replace(/"/g, '&quot;') + '"><span class="text-sm">' + (p.name || '').replace(/</g, '&lt;') + ' (' + (p.sku || '') + ')</span><span class="text-xs text-teal-600">+</span></div>';
@@ -1787,7 +1847,11 @@ document.querySelectorAll('.product-thumb').forEach(thumb => {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         grid.innerHTML = '<div class="col-span-full text-center py-8 text-gray-500">Loading...</div>';
-        fetch('{{ route("media.picker") }}?page=1&per_page=24&type=image', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+        var pickerUrl = new URL(mediaPickerUrl, window.location.origin);
+        pickerUrl.searchParams.set('page', 1);
+        pickerUrl.searchParams.set('per_page', 24);
+        pickerUrl.searchParams.set('type', 'image');
+        fetch(pickerUrl.toString(), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
             .then(r => r.json())
             .then(res => {
                 grid.innerHTML = '';

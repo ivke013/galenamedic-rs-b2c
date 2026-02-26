@@ -13,6 +13,7 @@
     omoguci da se ne brisu proizvodi vec da idu u obrisane
     Selektovati vise prodavnica u product
     BUG: Ne moze se selektovati vise prodavnica
+    Prebaci QA u poseban modul
 
 
    

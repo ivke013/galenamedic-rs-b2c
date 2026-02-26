@@ -44,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
             'Modules\Catalog\App\Models\ProductBundleSelection' => \Modules\Catalog\App\Models\ProductBundleSelection::class,
             'Modules\Catalog\App\Models\ProductDownloadableLink' => \Modules\Catalog\App\Models\ProductDownloadableLink::class,
             'Modules\Media\App\Models\MediaItem' => \Modules\Media\App\Models\MediaItem::class,
+            'Modules\Reviews\App\Models\ProductReview' => \Modules\Reviews\App\Models\ProductReview::class,
             'media' => \Spatie\MediaLibrary\MediaCollections\Models\Media::class,
         ]);
 

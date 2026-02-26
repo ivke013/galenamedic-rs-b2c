@@ -1,43 +1,68 @@
 # Reviews Module
 
-## Arhitektonski principi
+Product reviews (ratings 1–5 and text) with multi-store support, moderation, aggregates, and SEO JSON-LD.
 
-### Odgovornosti
-- Ratings sistem (1-5 stars)
-- Moderacija komentara (pending, approved, rejected)
-- Integracija sa Product modelom
-- ActivityLog integracija
+## Features
 
-### Struktura
-- `App/Models/Review.php` - Review model (ratings, moderation, ActivityLog ready)
-- `App/Http/Controllers/ReviewController.php` - Review management (CRUD, moderation)
-- `App/Services/ReviewService.php` - Business logika za reviews
-- `App/Providers/ReviewsServiceProvider.php` - Service provider
+- **Multi-store**: All data is scoped by `store_id`. Front shows only reviews for the current store.
+- **Moderation**: New reviews are `pending`; admin can approve or reject. Only approved reviews appear on the product page and in aggregates.
+- **Aggregates**: Table `product_review_aggregates` stores per-store, per-product counts and average rating. Recalculated automatically on approve/reject/delete/restore.
+- **Guest and registered users**: Guests submit with name and email; registered users are linked by `user_id`. One review per user per product per store (enforced in validation).
+- **Verified purchase**: Optional badge when the reviewer has purchased the product (flag set at submit or by integration with Orders).
+- **Helpful votes**: Users can mark reviews as helpful or not helpful (one vote per user or IP per review).
+- **SEO**: Product page JSON-LD includes `aggregateRating` and `review` when there are approved reviews.
 
-### Arhitektonski principi
-- **Ratings sistem**: 1-5 stars rating
-- **Moderacija**: Svi reviews su pending po defaultu, zahtevaju odobrenje
-- **Integracija sa Product**: Review je vezan za Product model
-- **Verified Purchase**: Mogućnost označavanja da je kupac kupio proizvod
+## Structure
 
-### Review Statuses
-- `pending` - Review čeka na moderaciju
-- `approved` - Review je odobren i prikazuje se
-- `rejected` - Review je odbačen
+- **Database**: `product_reviews`, `product_review_photos`, `product_review_votes`, `product_review_reports`, `product_review_aggregates`
+- **Models**: `ProductReview`, `ProductReviewAggregate`, `ProductReviewPhoto`, `ProductReviewVote`, `ProductReviewReport`
+- **Services**: `ReviewService` (create, approve, reject, recalcAggregate)
+- **Repository**: `ProductReviewRepository` (list for product, aggregate, schema, admin filters)
+- **Observer**: `ProductReviewObserver` triggers aggregate recalc on status change, soft delete, restore
 
-### Eventi
-Modul emituje sledeće evente:
-- `ReviewCreated` - kada se review kreira
-- `ReviewUpdated` - kada se review ažurira
-- `ReviewApproved` - kada se review odobri
-- `ReviewRejected` - kada se review odbije
+## Configuration
 
-### Integracije
-- **Catalog Module**: Review je vezan za Product model
-- **ActivityLog**: Sve izmene se loguju automatski
-- **Customer Module**: Review može biti vezan za Customer (opciono za guest reviews)
+In `config/reviews.php` (or `.env`):
 
-### Extension Points
-- Pluginovi mogu slušati evente za dodatne akcije (npr. email notifikacije)
-- ReviewService može biti proširen kroz dependency injection
-- Rating calculation može biti proširen za dodatne metrike
+- **submit_rate_limit**: Rate limit for submitting a review (e.g. `5,10` = 5 attempts per 10 minutes per IP). Set via `REVIEWS_SUBMIT_RATE_LIMIT`.
+- **body_min_length** / **body_max_length**: Validation limits for review body.
+- **schema_reviews_max**: Max number of reviews included in JSON-LD on the product page.
+
+## Usage
+
+### Front (product page)
+
+- Section “Recenzije” appears after Q&A: summary (stars, count, histogram), paginated list, and submit form.
+- Submit: `POST /product-reviews` with `product_id`, `store_id`, `rating`, `body`, and for guests `guest_name`, `guest_email`. Honeypot field `website_url` must be empty.
+- Vote: `POST /product-reviews/{id}/vote` with `vote=helpful` or `vote=not_helpful`.
+
+### Admin
+
+- **Recenzije** in Catalog menu: list with filters (store, product, status, rating, verified, date). Actions: Show, Approve, Reject. Bulk approve/reject supported.
+- Approve/reject actions are logged (activity log when available).
+
+## Aggregate recalc
+
+- **When**: After approve or reject (in `ReviewService`), and on review `updated` (status change), `deleted` (soft), or `restored` (in `ProductReviewObserver`).
+- **What**: For the given `store_id` and `product_id`, counts approved reviews (excluding soft-deleted), computes average rating and rating_1_count … rating_5_count, and updates `product_review_aggregates`.
+- **Manual**: Call `ReviewService::recalcAggregate($storeId, $productId)` if needed (e.g. after data fix).
+
+## Tables
+
+| Table | Purpose |
+|-------|---------|
+| product_reviews | Main review row (store, product, user/guest, rating, title, body, status, verified, moderation fields, ip/user_agent) |
+| product_review_photos | Optional photos per review |
+| product_review_votes | Helpful / not helpful votes (one per user or IP per review) |
+| product_review_reports | User reports (spam, offensive, etc.) |
+| product_review_aggregates | Cached counts and average rating per store+product |
+
+## Tests
+
+Run Feature tests:
+
+```bash
+php artisan test Modules/Reviews/Tests/Feature/ReviewSubmitAndModerationTest
+```
+
+Tests cover: guest submit (pending), approve and aggregate update, store scoping, and rate limit (429 when exceeded).

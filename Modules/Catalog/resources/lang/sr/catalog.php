@@ -598,6 +598,7 @@ return [
     'product_questions' => 'Pitanja i odgovori',
     'questions_and_answers' => 'Pitanja i odgovori o ovom proizvodu',
     'ask_question' => 'Postavite pitanje',
+    'qa_helps_customers' => 'Pitanja pomažu drugim kupcima da lakše odluče.',
     'your_question' => 'Vaše pitanje',
     'your_name' => 'Vaše ime',
     'your_email' => 'Vaš email',

@@ -73,7 +73,7 @@
     <!-- Theme Color -->
     <meta name="theme-color" content="#ffffff">
     <meta name="msapplication-TileColor" content="#ffffff">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="{{ $siteName }}">
 
@@ -192,7 +192,14 @@
     <script src="{{ theme_url('js/mega-menu.js') }}"></script>
     @endif
     @if(!empty($storefrontCustomJs ?? ''))
-    <script>{!! $storefrontCustomJs !!}</script>
+    <script>
+    (function(){
+        var __customJs = {!! json_encode($storefrontCustomJs ?? '') !!};
+        var el = document.createElement('script');
+        el.textContent = __customJs;
+        document.currentScript.parentNode.appendChild(el);
+    })();
+    </script>
     @endif
     <script>
     (function() {

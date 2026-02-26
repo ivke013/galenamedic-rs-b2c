@@ -599,6 +599,7 @@ return [
     'product_questions' => 'Product Q&A',
     'questions_and_answers' => 'Questions and answers about this product',
     'ask_question' => 'Ask a question',
+    'qa_helps_customers' => 'Questions help other customers decide more easily.',
     'your_question' => 'Your question',
     'your_name' => 'Your name',
     'your_email' => 'Your email',
