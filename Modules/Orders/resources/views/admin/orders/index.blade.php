@@ -86,6 +86,12 @@
             <input type="hidden" name="sort" value="{{ $filters['sort'] ?? 'placed_at' }}">
             <input type="hidden" name="dir" value="{{ $filters['dir'] ?? 'desc' }}">
             <div class="admin__form-field" style="margin: 0;">
+                <label class="d-flex align-items-center gap-1" style="cursor: pointer;">
+                    <input type="checkbox" name="archived" value="1" {{ ($filters['archived'] ?? '') ? 'checked' : '' }}>
+                    <span>{{ __('orders::orders.show_archived') }}</span>
+                </label>
+            </div>
+            <div class="admin__form-field" style="margin: 0;">
                 <button type="submit" class="action-secondary">{{ __('orders::orders.filter') }}</button>
             </div>
             <div class="admin__form-field" style="margin: 0;">
@@ -103,9 +109,27 @@
     <div class="admin__data-grid-header" style="padding: 1rem 1.5rem; background: #f8f8f8; border-bottom: 1px solid #e3e3e3;">
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <span class="admin__control-support-text" style="margin-right: 0.5rem;">{{ __('orders::orders.bulk_actions') }}:</span>
-            <button type="submit" formaction="{{ route('orders.admin.bulk-cancel') }}" class="btn btn-sm btn-danger" onclick="return confirm('{{ __('orders::orders.bulk_cancel_confirm') }}')">{{ __('orders::orders.bulk_cancel') }}</button>
-            <button type="submit" formaction="{{ route('orders.admin.bulk-mark-paid') }}" class="btn btn-sm btn-success">{{ __('orders::orders.bulk_mark_paid') }}</button>
-            <button type="submit" formaction="{{ route('orders.admin.bulk-export') }}" class="btn btn-sm btn-secondary">{{ __('orders::orders.bulk_export') }}</button>
+            <div class="dropdown">
+                <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" id="bulkActionsDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    {{ __('orders::orders.bulk_actions') }}
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="bulkActionsDropdown">
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-cancel') }}" class="dropdown-item text-danger" onclick="return confirm('{{ __('orders::orders.bulk_cancel_confirm') }}')">{{ __('orders::orders.bulk_cancel') }}</button></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-hold') }}" class="dropdown-item">{{ __('orders::orders.hold') }}</button></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-unhold') }}" class="dropdown-item">{{ __('orders::orders.unhold') }}</button></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-print', 'invoices') }}" formtarget="_blank" class="dropdown-item">{{ __('orders::orders.print_invoices') }}</button></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-print', 'packing_slips') }}" formtarget="_blank" class="dropdown-item">{{ __('orders::orders.print_packing_slips') }}</button></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-print', 'credit_memos') }}" formtarget="_blank" class="dropdown-item">{{ __('orders::orders.print_credit_memos') }}</button></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-print', 'all') }}" formtarget="_blank" class="dropdown-item">{{ __('orders::orders.print_all') }}</button></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-print', 'shipping_labels') }}" formtarget="_blank" class="dropdown-item">{{ __('orders::orders.print_shipping_labels') }}</button></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-move-archive') }}" class="dropdown-item">{{ __('orders::orders.move_to_archive') }}</button></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-mark-paid') }}" class="dropdown-item">{{ __('orders::orders.bulk_mark_paid') }}</button></li>
+                    <li><button type="submit" formaction="{{ route('orders.admin.bulk-export') }}" class="dropdown-item">{{ __('orders::orders.bulk_export') }}</button></li>
+                </ul>
+            </div>
         </div>
     </div>
 <div class="admin__data-grid">

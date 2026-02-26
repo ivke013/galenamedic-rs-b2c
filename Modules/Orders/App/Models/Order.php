@@ -56,6 +56,8 @@ class Order extends Model
         'delivered_at',
         'shipping_method',
         'source',
+        'on_hold',
+        'archived_at',
     ];
 
     /**
@@ -74,6 +76,8 @@ class Order extends Model
         'placed_at' => 'datetime',
         'paid_at' => 'datetime',
         'delivered_at' => 'datetime',
+        'archived_at' => 'datetime',
+        'on_hold' => 'boolean',
     ];
 
     /**
@@ -166,6 +170,22 @@ class Order extends Model
     public function latestPayment()
     {
         return $this->hasOne(\Modules\Payments\App\Models\Payment::class)->latestOfMany();
+    }
+
+    /**
+     * Scope: exclude archived orders.
+     */
+    public function scopeNotArchived($query)
+    {
+        return $query->whereNull('archived_at');
+    }
+
+    /**
+     * Scope: only archived orders.
+     */
+    public function scopeArchived($query)
+    {
+        return $query->whereNotNull('archived_at');
     }
 
     /**

@@ -234,6 +234,51 @@ class OrderService
     }
 
     /**
+     * Put order on hold.
+     */
+    public function hold(Order $order, ?string $note = null): Order
+    {
+        $order->update(['on_hold' => true]);
+        if ($note) {
+            $this->addNoteToHistory($order, $note);
+        }
+        return $order;
+    }
+
+    /**
+     * Release order from hold.
+     */
+    public function unhold(Order $order, ?string $note = null): Order
+    {
+        $order->update(['on_hold' => false]);
+        if ($note) {
+            $this->addNoteToHistory($order, $note);
+        }
+        return $order;
+    }
+
+    /**
+     * Move order to archive.
+     */
+    public function moveToArchive(Order $order, ?string $note = null): Order
+    {
+        $order->update(['archived_at' => now()]);
+        if ($note) {
+            $this->addNoteToHistory($order, $note);
+        }
+        return $order;
+    }
+
+    /**
+     * Restore order from archive.
+     */
+    public function restoreFromArchive(Order $order): Order
+    {
+        $order->update(['archived_at' => null]);
+        return $order;
+    }
+
+    /**
      * Generate unique order number
      * 
      * @return string

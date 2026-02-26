@@ -29,6 +29,12 @@ class OrderController extends Controller
 
         $query = Order::query()->with(['store', 'linkedCustomer', 'items']);
 
+        if ($request->input('archived') === '1') {
+            $query->archived();
+        } else {
+            $query->notArchived();
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -70,7 +76,7 @@ class OrderController extends Controller
         return view('orders::admin.orders.index', [
             'orders' => $orders,
             'stores' => $stores,
-            'filters' => $request->only(['status', 'store_id', 'date_from', 'date_to', 'payment_status', 'shipment_status', 'order_number', 'per_page', 'sort', 'dir']),
+            'filters' => $request->only(['status', 'store_id', 'date_from', 'date_to', 'payment_status', 'shipment_status', 'order_number', 'per_page', 'sort', 'dir', 'archived']),
         ]);
     }
 
@@ -103,16 +109,108 @@ class OrderController extends Controller
     }
 
     /**
+     * Bulk hold selected orders.
+     */
+    public function bulkHold(Request $request): RedirectResponse
+    {
+        $this->authorize('viewAny', Order::class);
+        $ids = $this->getBulkIds($request);
+        if ($ids === null) {
+            return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
+        }
+        $count = 0;
+        foreach (Order::whereIn('id', $ids)->get() as $order) {
+            if (!$order->on_hold && !in_array($order->status, [Order::STATUS_CANCELLED])) {
+                $this->orderService->hold($order, 'Bulk hold');
+                $count++;
+            }
+        }
+        return redirect()->back()->with('success', __('orders::orders.bulk_held', ['count' => $count]));
+    }
+
+    /**
+     * Bulk unhold selected orders.
+     */
+    public function bulkUnhold(Request $request): RedirectResponse
+    {
+        $this->authorize('viewAny', Order::class);
+        $ids = $this->getBulkIds($request);
+        if ($ids === null) {
+            return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
+        }
+        $count = 0;
+        foreach (Order::whereIn('id', $ids)->get() as $order) {
+            if ($order->on_hold) {
+                $this->orderService->unhold($order, 'Bulk unhold');
+                $count++;
+            }
+        }
+        return redirect()->back()->with('success', __('orders::orders.bulk_unheld', ['count' => $count]));
+    }
+
+    /**
+     * Bulk move to archive.
+     */
+    public function bulkMoveToArchive(Request $request): RedirectResponse
+    {
+        $this->authorize('viewAny', Order::class);
+        $ids = $this->getBulkIds($request);
+        if ($ids === null) {
+            return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
+        }
+        $count = 0;
+        foreach (Order::whereIn('id', $ids)->get() as $order) {
+            if (!$order->archived_at) {
+                $this->orderService->moveToArchive($order, 'Bulk move to archive');
+                $count++;
+            }
+        }
+        return redirect()->back()->with('success', __('orders::orders.bulk_archived', ['count' => $count]));
+    }
+
+    /**
+     * Bulk print - open print view (invoices, packing slips, etc.).
+     */
+    public function bulkPrint(Request $request, string $type): View|RedirectResponse
+    {
+        $this->authorize('viewAny', Order::class);
+        $ids = $this->getBulkIds($request);
+        if ($ids === null) {
+            return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
+        }
+        $orders = Order::with(['store', 'linkedCustomer', 'items', 'invoices.items', 'shipments.items'])
+            ->whereIn('id', $ids)
+            ->orderBy('order_number')
+            ->get();
+        $validTypes = ['invoices', 'packing_slips', 'credit_memos', 'all', 'shipping_labels'];
+        if (!in_array($type, $validTypes)) {
+            return redirect()->back()->with('error', 'Invalid print type');
+        }
+        return view('orders::admin.orders.bulk-print', [
+            'orders' => $orders,
+            'printType' => $type,
+        ]);
+    }
+
+    protected function getBulkIds(Request $request): ?array
+    {
+        $ids = $request->input('ids', []);
+        if (empty($ids)) {
+            return null;
+        }
+        return array_values(array_filter(array_map('intval', (array) $ids)));
+    }
+
+    /**
      * Bulk cancel selected orders.
      */
     public function bulkCancel(Request $request): RedirectResponse
     {
         $this->authorize('viewAny', Order::class);
-        $ids = $request->input('ids', []);
-        if (empty($ids)) {
+        $ids = $this->getBulkIds($request);
+        if ($ids === null) {
             return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
         }
-        $ids = array_filter(array_map('intval', (array) $ids));
         $count = 0;
         foreach (Order::whereIn('id', $ids)->get() as $order) {
             if ($order->canBeCancelled()) {
@@ -129,11 +227,10 @@ class OrderController extends Controller
     public function bulkMarkAsPaid(Request $request): RedirectResponse
     {
         $this->authorize('viewAny', Order::class);
-        $ids = $request->input('ids', []);
-        if (empty($ids)) {
+        $ids = $this->getBulkIds($request);
+        if ($ids === null) {
             return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
         }
-        $ids = array_filter(array_map('intval', (array) $ids));
         $count = 0;
         foreach (Order::whereIn('id', $ids)->get() as $order) {
             if (($order->payment_status ?? 'pending') !== 'paid') {
@@ -150,11 +247,10 @@ class OrderController extends Controller
     public function bulkExport(Request $request)
     {
         $this->authorize('viewAny', Order::class);
-        $ids = $request->input('ids', []);
-        if (empty($ids)) {
+        $ids = $this->getBulkIds($request);
+        if ($ids === null) {
             return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
         }
-        $ids = array_filter(array_map('intval', (array) $ids));
         $orders = Order::with(['store', 'linkedCustomer'])->whereIn('id', $ids)->limit(10000)->get();
         return $this->exportCsv($orders);
     }

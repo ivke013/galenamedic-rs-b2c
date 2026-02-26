@@ -16,8 +16,12 @@ use Modules\Orders\App\Http\Controllers\Front\AccountOrderController;
 Route::middleware(['web', 'auth'])->prefix('admin/orders')->name('orders.admin.')->group(function () {
     Route::get('/', [AdminOrderController::class, 'index'])->name('index');
     Route::post('bulk-cancel', [AdminOrderController::class, 'bulkCancel'])->name('bulk-cancel');
+    Route::post('bulk-hold', [AdminOrderController::class, 'bulkHold'])->name('bulk-hold');
+    Route::post('bulk-unhold', [AdminOrderController::class, 'bulkUnhold'])->name('bulk-unhold');
     Route::post('bulk-mark-paid', [AdminOrderController::class, 'bulkMarkAsPaid'])->name('bulk-mark-paid');
     Route::post('bulk-export', [AdminOrderController::class, 'bulkExport'])->name('bulk-export');
+    Route::post('bulk-move-archive', [AdminOrderController::class, 'bulkMoveToArchive'])->name('bulk-move-archive');
+    Route::post('bulk-print/{type}', [AdminOrderController::class, 'bulkPrint'])->name('bulk-print');
     Route::get('invoices', [AdminInvoiceController::class, 'index'])->name('invoices.index');
     Route::get('invoices/{invoice}/download', [AdminInvoiceController::class, 'download'])->name('invoices.download');
     Route::get('shipments', [AdminShipmentController::class, 'index'])->name('shipments.index');
