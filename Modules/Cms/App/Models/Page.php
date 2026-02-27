@@ -3,84 +3,72 @@
 namespace Modules\Cms\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Page Model - CMS stranice (translatable, ActivityLog ready)
- * 
- * ARHITEKTONSKI PRINCIPI:
- * - Translatable content (JSON strukture po jeziku)
- * - ActivityLog ready (spatie/laravel-activitylog)
- * - SEO podrška po jeziku (slug, meta tags)
- * 
- * @package Modules\Cms\App\Models
+ * Page Model - CMS pages with store fallback, SEO, revisions
  */
 class Page extends Model
 {
-    use LogsActivity;
+    use SoftDeletes;
 
-    /**
-     * The attributes that are mass assignable.
-     * 
-     * @var array<int, string>
-     */
+    public const STATUS_DRAFT = 'draft';
+    public const STATUS_PUBLISHED = 'published';
+
+    protected $table = 'cms_pages';
+
     protected $fillable = [
-        'title', // JSON structure for translations
-        'content', // JSON structure for translations
-        'slug', // JSON structure for translations (slug per language)
-        'status', // published, draft
-        'meta_title', // JSON structure for translations
-        'meta_description', // JSON structure for translations
+        'store_id',
+        'title',
+        'slug',
+        'status',
+        'content',
+        'template_key',
+        'publish_at',
+        'unpublish_at',
+        'meta_title',
+        'meta_description',
+        'meta_robots',
+        'canonical_url',
+        'og_title',
+        'og_description',
+        'og_image_id',
     ];
 
-    /**
-     * The attributes that should be cast.
-     * 
-     * @var array<string, string>
-     */
     protected $casts = [
-        'title' => 'array',
-        'content' => 'array',
-        'slug' => 'array',
-        'meta_title' => 'array',
-        'meta_description' => 'array',
+        'publish_at' => 'datetime',
+        'unpublish_at' => 'datetime',
     ];
 
-    /**
-     * Configure activity log
-     * 
-     * @return LogOptions
-     */
-    public function getActivitylogOptions(): LogOptions
+    public function store(): BelongsTo
     {
-        return LogOptions::defaults()
-            ->logOnly(['title', 'slug', 'status'])
-            ->logOnlyDirty()
-            ->dontSubmitEmptyLogs();
+        return $this->belongsTo(\Modules\Store\App\Models\Store::class, 'store_id');
     }
 
-    /**
-     * Get translatable title for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getTitle(?string $locale = null): ?string
+    public function ogImage(): BelongsTo
     {
-        $locale = $locale ?? app()->getLocale();
-        return $this->title[$locale] ?? $this->title[config('app.fallback_locale', 'en')] ?? null;
+        return $this->belongsTo(Media::class, 'og_image_id');
     }
 
-    /**
-     * Get translatable slug for current locale
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string|null
-     */
-    public function getSlug(?string $locale = null): ?string
+    public function revisions(): HasMany
     {
-        $locale = $locale ?? app()->getLocale();
-        return $this->slug[$locale] ?? $this->slug[config('app.fallback_locale', 'en')] ?? null;
+        return $this->hasMany(PageRevision::class, 'cms_page_id')->orderByDesc('created_at');
+    }
+
+    public function isPublished(): bool
+    {
+        if ($this->status !== self::STATUS_PUBLISHED) {
+            return false;
+        }
+        $now = now();
+        if ($this->publish_at && $this->publish_at->isAfter($now)) {
+            return false;
+        }
+        if ($this->unpublish_at && $this->unpublish_at->isBefore($now)) {
+            return false;
+        }
+        return true;
     }
 }

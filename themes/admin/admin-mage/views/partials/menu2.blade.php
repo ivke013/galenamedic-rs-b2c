@@ -9,7 +9,8 @@
 <style>
 .admin__menu .admin-menu-item-icon { display: block; margin-bottom: .3rem; font-size: 1.8rem; line-height: 1; }
 .admin__menu .admin-menu-item-icon i { color: inherit; }
-.admin__menu .item-themes > a:before { content: none !important; }
+.admin__menu .item-themes > a:before,
+.admin__menu .item-cms > a:before { content: none !important; }
 </style>
 @endpush
 <div class="menu-wrapper admin-menu-wrapper" data-menu="sidebar">
@@ -60,6 +61,50 @@
 								@if(($pending_questions_count ?? 0) > 0)
 									<span class="badge bg-danger rounded-pill ms-1">{{ min($pending_questions_count, 99) }}</span>
 								@endif
+							</a>
+						</li>
+					</ul>
+				</div>
+			</li>
+
+			{{-- CMS (hardcoded) --}}
+			<li class="item-cms parent level-0 {{ request()->is('admin/cms*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
+				<a href="#" onclick="return false;" class="admin-menu-parent-link">
+					<span class="admin-menu-item-icon"><i class="bi bi-file-earmark-text"></i></span>
+					<span>{{ __('cms::cms.content') }}</span>
+				</a>
+				<div class="submenu" aria-labelledby="menu-cms">
+					<strong class="submenu-title">{{ __('cms::cms.content') }}</strong>
+					<a href="#" class="action-close _close" data-role="close-submenu" aria-label="Close"></a>
+					<ul role="menu">
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('cms.admin.pages.index') }}" class="{{ request()->is('admin/cms/pages*') ? '_active' : '' }}">
+								<span><i class="bi bi-file-text me-1"></i>{{ __('cms::cms.pages') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('cms.admin.blocks.index') }}" class="{{ request()->is('admin/cms/blocks*') ? '_active' : '' }}">
+								<span><i class="bi bi-grid-3x3-gap me-1"></i>{{ __('cms::cms.blocks') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('cms.admin.media.index') }}" class="{{ request()->is('admin/cms/media*') ? '_active' : '' }}">
+								<span><i class="bi bi-images me-1"></i>{{ __('cms::cms.media') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('cms.admin.menus.index') }}" class="{{ request()->is('admin/cms/menus*') ? '_active' : '' }}">
+								<span><i class="bi bi-menu-button-wide me-1"></i>{{ __('cms::cms.menus') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('cms.admin.redirects.index') }}" class="{{ request()->is('admin/cms/redirects*') ? '_active' : '' }}">
+								<span><i class="bi bi-arrow-left-right me-1"></i>{{ __('cms::cms.redirects') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('cms.admin.sitemap.index') }}" class="{{ request()->is('admin/cms/sitemap*') ? '_active' : '' }}">
+								<span><i class="bi bi-diagram-3 me-1"></i>{{ __('cms::cms.sitemap') }}</span>
 							</a>
 						</li>
 					</ul>

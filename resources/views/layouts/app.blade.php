@@ -13,6 +13,7 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @stack('vendor-styles')
     </head>
     <body class="font-sans antialiased">
         <div class="min-h-screen bg-gray-100">
@@ -36,5 +37,7 @@
                 @endif
             </main>
         </div>
+        @stack('styles')
+        @stack('vendor-scripts')
     </body>
 </html>

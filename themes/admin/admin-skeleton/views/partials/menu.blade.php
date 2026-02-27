@@ -112,6 +112,58 @@
 		</div>
 	</div>
 	<!--end:Menu item - Katalog-->
+	<!--begin:Menu item - CMS (hardcoded)-->
+	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/cms*') ? 'here show' : '' }} menu-accordion">
+		<span class="menu-link">
+			<span class="menu-icon">
+				<i class="ki-duotone ki-document fs-2">
+					<span class="path1"></span>
+					<span class="path2"></span>
+				</i>
+			</span>
+			<span class="menu-title">{{ __('cms::cms.content') }}</span>
+			<span class="menu-arrow"></span>
+		</span>
+		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/cms*') ? 'show' : '' }}">
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/cms/pages*') ? 'active' : '' }}" href="{{ route('cms.admin.pages.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::cms.pages') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/cms/blocks*') ? 'active' : '' }}" href="{{ route('cms.admin.blocks.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::cms.blocks') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/cms/media*') ? 'active' : '' }}" href="{{ route('cms.admin.media.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::cms.media') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/cms/menus*') ? 'active' : '' }}" href="{{ route('cms.admin.menus.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::cms.menus') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/cms/redirects*') ? 'active' : '' }}" href="{{ route('cms.admin.redirects.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::cms.redirects') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/cms/sitemap*') ? 'active' : '' }}" href="{{ route('cms.admin.sitemap.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::cms.sitemap') }}</span>
+				</a>
+			</div>
+		</div>
+	</div>
+	<!--end:Menu item - CMS-->
 	@canany(['orders.view', 'customers.view'])
 	<!--begin:Menu item - Sales-->
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/orders*') || request()->is('admin/customers*') ? 'here show' : '' }} menu-accordion">

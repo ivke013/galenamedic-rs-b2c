@@ -83,7 +83,7 @@ class UrlRewriteDispatcherController extends Controller
             UrlRewrite::ENTITY_CATEGORY => $this->showCategory($request, (int) $rewrite->entity_id),
             UrlRewrite::ENTITY_BRAND => $this->showBrand($request, (int) $rewrite->entity_id),
             UrlRewrite::ENTITY_PRODUCT => app(StorefrontProductController::class)->showById($request, (int) $rewrite->entity_id),
-            UrlRewrite::ENTITY_CMS_PAGE => abort(404), // TODO: CmsPageController when implemented
+            UrlRewrite::ENTITY_CMS_PAGE => app(\Modules\Cms\App\Http\Controllers\PageController::class)->show($request, (int) $rewrite->entity_id),
             UrlRewrite::ENTITY_BLOG_POST => abort(404), // TODO: BlogController when implemented
             default => abort(404),
         };

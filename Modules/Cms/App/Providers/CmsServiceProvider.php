@@ -3,7 +3,14 @@
 namespace Modules\Cms\App\Providers;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Modules\Cms\App\Models\Block;
+use Modules\Cms\App\Models\Menu;
+use Modules\Cms\App\Models\Page;
+use Modules\Cms\App\Policies\BlockPolicy;
+use Modules\Cms\App\Policies\MenuPolicy;
+use Modules\Cms\App\Policies\PagePolicy;
 
 class CmsServiceProvider extends ServiceProvider
 {
@@ -16,12 +23,23 @@ class CmsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Page::class, PagePolicy::class);
+        Gate::policy(Block::class, BlockPolicy::class);
+        Gate::policy(Menu::class, MenuPolicy::class);
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/migrations'));
+        $this->publishAssets();
+    }
+
+    protected function publishAssets(): void
+    {
+        $this->publishes([
+            module_path($this->moduleName, 'resources/assets') => public_path('modules/' . $this->moduleNameLower),
+        ], 'cms-assets');
     }
 
     /**

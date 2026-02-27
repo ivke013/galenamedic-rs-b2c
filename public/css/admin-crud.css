@@ -11,8 +11,9 @@ header {
 }
 
 .page-main-actions {
-    background: #fff;
+    background: #f8f8f8;
     border-bottom: 1px solid #e3e3e3;
+    border-top: 1px solid #e3e3e3;
     padding: 1rem 1.5rem;
     margin: 0 0 1rem 0;
     transition: all 0.3s ease;
@@ -450,4 +451,149 @@ button.secondary:hover {
 .action-next:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+/* Form group row layout (Products, CMS Pages, etc.) - global */
+fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+.form-group {
+    margin-bottom: 1.5rem;
+}
+.form-group label {
+    font-size: 1.1rem;
+    font-weight: 700 !important;
+    line-height: 3.2rem;
+    padding: 0;
+    white-space: nowrap;
+    color: #000;
+    margin: 0;
+    text-align: right;
+    cursor: pointer;
+}
+.form-group label .required,
+.form-group label span.required { color: red; }
+.form-group label .required::after,
+.form-group label span.required::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* Admin form accordion (Products, CMS Pages) - global */
+.product-accordion,
+.admin-form-accordion,
+.cms-page-accordion {
+    width: 100%;
+    background: #fff;
+    border: 1px solid #e3e3e3;
+    border-radius: 0.3rem;
+    overflow: hidden;
+}
+.product-accordion .accordion,
+.admin-form-accordion .accordion,
+.cms-page-accordion .accordion {
+    border: none;
+}
+.product-accordion .accordion-item,
+.admin-form-accordion .accordion-item,
+.cms-page-accordion .accordion-item {
+    border: none;
+    border-bottom: 1px solid #e3e3e3;
+    background: #fff;
+}
+.product-accordion .accordion-item:last-child,
+.admin-form-accordion .accordion-item:last-child,
+.cms-page-accordion .accordion-item:last-child {
+    border-bottom: none;
+}
+.product-accordion .accordion-header,
+.admin-form-accordion .accordion-header,
+.cms-page-accordion .accordion-header {
+    margin: 0;
+}
+.product-accordion .accordion-button::after,
+.admin-form-accordion .accordion-button::after,
+.cms-page-accordion .accordion-button::after {
+    display: none;
+}
+.product-accordion .accordion-button,
+.admin-form-accordion .accordion-button,
+.cms-page-accordion .accordion-button {
+    background: #fff;
+    border: none;
+    padding: 1rem 1.5rem;
+    font-size: 1.4rem;
+    font-weight: 400;
+    color: #303030;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+    position: relative;
+}
+.product-accordion .accordion-button:hover,
+.admin-form-accordion .accordion-button:hover,
+.cms-page-accordion .accordion-button:hover {
+    background: #f8f8f8;
+}
+.product-accordion .accordion-button:not(.collapsed),
+.admin-form-accordion .accordion-button:not(.collapsed),
+.cms-page-accordion .accordion-button:not(.collapsed) {
+    background: #fff;
+    color: #303030;
+    box-shadow: none;
+}
+.product-accordion .accordion-button:focus,
+.admin-form-accordion .accordion-button:focus,
+.cms-page-accordion .accordion-button:focus {
+    box-shadow: none;
+    border: none;
+    outline: none;
+}
+.product-accordion .accordion-title,
+.admin-form-accordion .accordion-title,
+.cms-page-accordion .accordion-title {
+    flex: 1;
+    font-size: 1.4rem;
+    font-weight: 400;
+    color: #303030;
+}
+.product-accordion .accordion-icon,
+.admin-form-accordion .accordion-icon,
+.cms-page-accordion .accordion-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+}
+.product-accordion .accordion-button:not(.collapsed) .accordion-icon,
+.admin-form-accordion .accordion-button:not(.collapsed) .accordion-icon,
+.cms-page-accordion .accordion-button:not(.collapsed) .accordion-icon {
+    transform: rotate(180deg);
+}
+.product-accordion .accordion-icon i,
+.admin-form-accordion .accordion-icon i,
+.cms-page-accordion .accordion-icon i {
+    color: #303030;
+    font-size: 1.2rem;
+}
+.product-accordion .accordion-collapse,
+.admin-form-accordion .accordion-collapse,
+.cms-page-accordion .accordion-collapse {
+    border: none;
+}
+.product-accordion .accordion-body,
+.admin-form-accordion .accordion-body,
+.cms-page-accordion .accordion-body {
+    padding: 2rem 1.5rem;
+    background: #fff;
 }

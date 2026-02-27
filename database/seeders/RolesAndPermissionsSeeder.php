@@ -35,6 +35,11 @@ class RolesAndPermissionsSeeder extends Seeder
             $this->call(\Modules\Catalog\Database\Seeders\CatalogPermissionsSeeder::class);
         }
 
+        // CMS modul – permisije
+        if (class_exists(\Modules\Cms\Database\Seeders\CmsPermissionsSeeder::class)) {
+            $this->call(\Modules\Cms\Database\Seeders\CmsPermissionsSeeder::class);
+        }
+
         $permissions = [
             // Users (UserManager)
             'users.view',
@@ -87,12 +92,10 @@ class RolesAndPermissionsSeeder extends Seeder
             Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }
 
-        // Ukloni stare dozvole koje više ne postoje (cms, media, plugins, reviews, blog) – orders ostaju
+        // Ukloni stare dozvole koje više ne postoje (plugins, reviews, blog) – cms, media, orders ostaju
         Permission::where('guard_name', 'web')
             ->where(function ($q) {
-                $q->where('name', 'like', 'cms.%')
-                    ->orWhere('name', 'like', 'media.%')
-                    ->orWhere('name', 'like', 'plugins.%')
+                $q->where('name', 'like', 'plugins.%')
                     ->orWhere('name', 'like', 'reviews.%')
                     ->orWhere('name', 'like', 'blog.%');
             })
@@ -106,7 +109,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // Super Admin: sve dozvole
         $superAdmin->syncPermissions(Permission::where('guard_name', 'web')->pluck('name'));
 
-        // Admin: users, roles, permissions, settings, catalog; NEMA admin/super_admin dozvole po defaultu (Super Admin ih dodeljuje ručno)
+        // Admin: users, roles, permissions, settings, catalog, cms; NEMA admin/super_admin dozvole po defaultu
         $adminBasePermissions = [
             'users.view', 'users.create', 'users.update', 'users.delete',
             'roles.view', 'roles.create', 'roles.update', 'roles.delete',
@@ -117,6 +120,12 @@ class RolesAndPermissionsSeeder extends Seeder
             'catalog.categories.view', 'catalog.categories.create', 'catalog.categories.update', 'catalog.categories.delete', 'catalog.categories.restore',
             'orders.view', 'orders.manage', 'orders.add_note',
             'customers.view', 'customers.manage',
+            'cms.pages.view', 'cms.pages.create', 'cms.pages.update', 'cms.pages.delete',
+            'cms.blocks.view', 'cms.blocks.create', 'cms.blocks.update', 'cms.blocks.delete',
+            'cms.media.view', 'cms.media.upload', 'cms.media.delete',
+            'cms.menus.view', 'cms.menus.create', 'cms.menus.update', 'cms.menus.delete',
+            'seo.redirects.view', 'seo.redirects.create', 'seo.redirects.update', 'seo.redirects.delete',
+            'seo.sitemap.view', 'seo.sitemap.regenerate',
         ];
         // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
         $storePermissions = Permission::where('guard_name', 'web')->where('name', 'like', 'stores.%')->pluck('name')->toArray();

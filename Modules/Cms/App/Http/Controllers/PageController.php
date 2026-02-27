@@ -4,112 +4,30 @@ namespace Modules\Cms\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Modules\Cms\App\Models\Page;
-use Modules\Cms\App\Services\PageService;
+use Illuminate\View\View;
+use Modules\Cms\App\Services\CmsService;
 
-/**
- * PageController - Page management
- * 
- * @package Modules\Cms\App\Http\Controllers
- */
 class PageController extends Controller
 {
-    /**
-     * PageService instance
-     * 
-     * @var PageService
-     */
-    protected PageService $pageService;
+    public function __construct(
+        protected CmsService $cmsService
+    ) {}
 
-    /**
-     * PageController constructor
-     * 
-     * @param PageService $pageService
-     */
-    public function __construct(PageService $pageService)
+    public function show(Request $request, int $id): View
     {
-        $this->pageService = $pageService;
-    }
+        $page = $this->cmsService->findPageById($id);
+        if (!$page || !$page->isPublished()) {
+            abort(404);
+        }
 
-    /**
-     * Display a listing of pages
-     * 
-     * @return \Illuminate\View\View
-     */
-    public function index()
-    {
-        $pages = Page::paginate(20);
-        return view('cms::pages.index', compact('pages'));
-    }
+        $page->load(['ogImage']);
+        $storeId = function_exists('currentStore') ? (currentStore()?->id ?? null) : null;
+        $content = $this->cmsService->renderContent($page->content ?? '', $storeId);
 
-    /**
-     * Show the form for creating a new page
-     * 
-     * @return \Illuminate\View\View
-     */
-    public function create()
-    {
-        return view('cms::pages.create');
-    }
-
-    /**
-     * Store a newly created page
-     * 
-     * @param Request $request
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function store(Request $request)
-    {
-        // TODO: Add form request validation
-        $page = $this->pageService->create($request->all());
-        return redirect()->route('cms.pages.index');
-    }
-
-    /**
-     * Display the specified page
-     * 
-     * @param Page $page Page instance
-     * @return \Illuminate\View\View
-     */
-    public function show(Page $page)
-    {
-        return view('cms::pages.show', compact('page'));
-    }
-
-    /**
-     * Show the form for editing the specified page
-     * 
-     * @param Page $page Page instance
-     * @return \Illuminate\View\View
-     */
-    public function edit(Page $page)
-    {
-        return view('cms::pages.edit', compact('page'));
-    }
-
-    /**
-     * Update the specified page
-     * 
-     * @param Request $request
-     * @param Page $page Page instance
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function update(Request $request, Page $page)
-    {
-        // TODO: Add form request validation
-        $this->pageService->update($page, $request->all());
-        return redirect()->route('cms.pages.index');
-    }
-
-    /**
-     * Remove the specified page
-     * 
-     * @param Page $page Page instance
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function destroy(Page $page)
-    {
-        $this->pageService->delete($page);
-        return redirect()->route('cms.pages.index');
+        return view('cms::front.page', [
+            'page' => $page,
+            'renderedContent' => $content,
+            'isPreview' => false,
+        ]);
     }
 }
