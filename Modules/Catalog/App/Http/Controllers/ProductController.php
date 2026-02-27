@@ -2152,9 +2152,9 @@ class ProductController extends Controller
         $search = $request->input('search', '');
         $excludeId = $request->input('exclude_id');
         $excludeIds = $request->input('exclude_ids');
-        
+
         $query = Product::query();
-        
+
         if ($search) {
             $like = "%{$search}%";
             $query->where(function ($q) use ($like) {
@@ -2162,7 +2162,7 @@ class ProductController extends Controller
                   ->orWhere('name', 'like', $like);
             });
         }
-        
+
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
         }
@@ -2172,16 +2172,20 @@ class ProductController extends Controller
                 $query->whereNotIn('id', $ids);
             }
         }
-        
-        $products = $query->limit(50)->get()->map(function ($product) {
+
+        $products = $query->with('media')->limit(50)->get()->map(function ($product) {
             return [
                 'id' => $product->id,
                 'name' => $product->getName(),
                 'sku' => $product->sku,
                 'price' => (float) $product->price,
+                'image_url' => $product->getImageUrl(),
+                'type' => $product->type ?? null,
+                'availability' => $product->availability ?? null,
+                'enabled' => (bool) $product->enabled,
             ];
         });
-        
+
         return response()->json($products);
     }
 

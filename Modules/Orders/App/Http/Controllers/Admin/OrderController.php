@@ -3,6 +3,7 @@
 namespace Modules\Orders\App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Core\MoneyService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Response;
@@ -11,11 +12,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Modules\Orders\App\Models\Order;
 use Modules\Orders\App\Services\OrderService;
 use Modules\Store\App\Models\Store;
+use Modules\Customer\App\Models\Customer;
+use Modules\Catalog\App\Models\Product;
+use Modules\Core\App\Entities\Country;
 
 class OrderController extends Controller
 {
     public function __construct(
-        protected OrderService $orderService
+        protected OrderService $orderService,
+        protected MoneyService $moneyService
     ) {
         $this->authorizeResource(Order::class, 'order');
     }
@@ -80,10 +85,156 @@ class OrderController extends Controller
         ]);
     }
 
+    /**
+     * Show form to create new order (admin).
+     */
+    public function create(Request $request): View
+    {
+        $this->authorize('create', Order::class);
+        $stores = Store::query()->where('is_active', true)->orderBy('name')->get();
+        $customers = Customer::query()->with('customerGroup')->orderBy('email')->limit(500)->get();
+        $customer = $request->has('customer_id') ? Customer::find($request->customer_id) : null;
+        $countries = class_exists(Country::class) ? Country::active()->sorted()->get() : collect();
+        return view('orders::admin.orders.create', [
+            'stores' => $stores,
+            'customers' => $customers,
+            'customer' => $customer,
+            'countries' => $countries,
+        ]);
+    }
+
+    /**
+     * Store new order created from admin.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $this->authorize('create', Order::class);
+
+        $validated = $request->validate([
+            'store_id' => 'required|exists:stores,id',
+            'customer_id' => 'nullable|exists:customers,id',
+            'customer_email' => 'required_without:customer_id|nullable|email',
+            'customer_name' => 'nullable|string|max:255',
+            'payment_method' => 'nullable|string|max:100',
+            'shipping_method' => 'nullable|string|max:100',
+            'order_comment' => 'nullable|string|max:2000',
+            'items' => 'required|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.price' => 'required|numeric|min:0',
+            'shipping_cost' => 'nullable|numeric|min:0',
+            'same_as_billing' => 'nullable|boolean',
+        ]);
+
+        $customerSnapshot = [];
+        $billingAddress = $this->parseAddress($request->only(['billing_first_name', 'billing_last_name', 'billing_company', 'billing_street', 'billing_city', 'billing_zip', 'billing_country', 'billing_phone']), 'billing_');
+        $shippingAddress = $request->boolean('same_as_billing')
+            ? $billingAddress
+            : $this->parseAddress($request->only(['shipping_first_name', 'shipping_last_name', 'shipping_company', 'shipping_street', 'shipping_city', 'shipping_zip', 'shipping_country', 'shipping_phone']), 'shipping_');
+
+        if (!empty($validated['customer_id'])) {
+            $customer = Customer::findOrFail($validated['customer_id']);
+            $locale = config('app.fallback_locale', 'en');
+            $customerSnapshot = [
+                'email' => $customer->email,
+                'name' => $customer->getFullName() ?: $customer->email,
+                'first_name' => is_array($customer->first_name) ? ($customer->first_name[$locale] ?? $customer->first_name['en'] ?? '') : (string) $customer->first_name,
+                'last_name' => is_array($customer->last_name) ? ($customer->last_name[$locale] ?? $customer->last_name['en'] ?? '') : (string) $customer->last_name,
+                'phone' => $customer->phone,
+            ];
+            if (empty($billingAddress['street']) && $customer->billing_address) {
+                $billingAddress = is_array($customer->billing_address) ? $customer->billing_address : [];
+            }
+            if (empty($shippingAddress['street']) && $customer->shipping_address) {
+                $shippingAddress = is_array($customer->shipping_address) ? $customer->shipping_address : [];
+            }
+        } else {
+            $customerSnapshot = [
+                'email' => $request->customer_email ?? '',
+                'name' => $request->customer_name ?: ($request->customer_email ?? 'Guest'),
+                'first_name' => $billingAddress['first_name'] ?? '',
+                'last_name' => $billingAddress['last_name'] ?? '',
+                'phone' => $billingAddress['phone'] ?? '',
+            ];
+        }
+
+        $items = [];
+        $subtotal = 0;
+        $totalVat = 0;
+        foreach ($validated['items'] as $row) {
+            $product = Product::findOrFail($row['product_id']);
+            $qty = (int) $row['quantity'];
+            $priceDecimal = (float) $row['price'];
+            $priceMinor = $this->moneyService->toSmallestUnit($priceDecimal);
+            $vatRate = (int) ($product->vat_rate ?? 0);
+            $lineTotal = $this->moneyService->multiply($priceMinor, $qty);
+            $vatAmount = $this->moneyService->calculateVat($lineTotal, $vatRate);
+            $items[] = [
+                'product_id' => $product->id,
+                'product_variant_id' => null,
+                'product_name' => $product->getName() ?? $product->name ?? 'Product',
+                'product_sku' => $product->sku,
+                'quantity' => $qty,
+                'price' => $priceMinor,
+                'vat_rate' => $vatRate,
+            ];
+            $subtotal += $lineTotal;
+            $totalVat += $vatAmount;
+        }
+
+        $shippingCost = $this->moneyService->toSmallestUnit((float) ($request->shipping_cost ?? 0));
+        $store = Store::findOrFail($validated['store_id']);
+
+        $order = $this->orderService->create([
+            'store_id' => $store->id,
+            'customer' => $customerSnapshot,
+            'billing_address' => $billingAddress,
+            'shipping_address' => $shippingAddress,
+            'items' => $items,
+            'subtotal' => $subtotal,
+            'total_vat' => $totalVat,
+            'total' => $subtotal + $shippingCost,
+            'shipping_cost' => $shippingCost,
+            'currency' => $store->currency ?? 'RSD',
+            'payment_method' => $request->payment_method,
+            'shipping_method' => $request->shipping_method,
+            'source' => 'admin',
+        ]);
+
+        if ($request->order_comment) {
+            $this->orderService->addNoteToHistory($order, 'Order comment: ' . $request->order_comment);
+        }
+
+        return redirect()->route('orders.admin.show', $order)->with('success', __('orders::orders.order_created', ['number' => $order->order_number]));
+    }
+
+    protected function parseAddress(array $input, string $prefix): array
+    {
+        $street = trim((string) ($input[$prefix . 'street'] ?? $input['street'] ?? ''));
+        return [
+            'name_prefix' => (string) ($input[$prefix . 'name_prefix'] ?? $input['name_prefix'] ?? ''),
+            'first_name' => (string) ($input[$prefix . 'first_name'] ?? $input['first_name'] ?? ''),
+            'middle_name' => (string) ($input[$prefix . 'middle_name'] ?? $input['middle_name'] ?? ''),
+            'last_name' => (string) ($input[$prefix . 'last_name'] ?? $input['last_name'] ?? ''),
+            'name_suffix' => (string) ($input[$prefix . 'name_suffix'] ?? $input['name_suffix'] ?? ''),
+            'company' => (string) ($input[$prefix . 'company'] ?? $input['company'] ?? ''),
+            'street' => $street,
+            'address' => $street,
+            'city' => (string) ($input[$prefix . 'city'] ?? $input['city'] ?? ''),
+            'postcode' => (string) ($input[$prefix . 'zip'] ?? $input['zip'] ?? ''),
+            'zip' => (string) ($input[$prefix . 'zip'] ?? $input['zip'] ?? ''),
+            'country' => (string) ($input[$prefix . 'country'] ?? $input['country'] ?? ''),
+            'state' => (string) ($input[$prefix . 'state'] ?? $input['state'] ?? ''),
+            'phone' => (string) ($input[$prefix . 'phone'] ?? $input['phone'] ?? ''),
+            'fax' => (string) ($input[$prefix . 'fax'] ?? $input['fax'] ?? ''),
+            'vat_number' => (string) ($input[$prefix . 'vat_number'] ?? $input['vat_number'] ?? ''),
+        ];
+    }
+
     public function show(Order $order): View
     {
         $order->load([
-            'store', 'linkedCustomer', 'items', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments',
+            'store', 'linkedCustomer', 'items.product.media', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments',
         ]);
 
         return view('orders::admin.orders.show', ['order' => $order]);

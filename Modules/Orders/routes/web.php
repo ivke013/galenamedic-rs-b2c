@@ -15,6 +15,8 @@ use Modules\Orders\App\Http\Controllers\Front\AccountOrderController;
 
 Route::middleware(['web', 'auth'])->prefix('admin/orders')->name('orders.admin.')->group(function () {
     Route::get('/', [AdminOrderController::class, 'index'])->name('index');
+    Route::get('create', [AdminOrderController::class, 'create'])->name('create');
+    Route::post('/', [AdminOrderController::class, 'store'])->name('store');
     Route::post('bulk-cancel', [AdminOrderController::class, 'bulkCancel'])->name('bulk-cancel');
     Route::post('bulk-hold', [AdminOrderController::class, 'bulkHold'])->name('bulk-hold');
     Route::post('bulk-unhold', [AdminOrderController::class, 'bulkUnhold'])->name('bulk-unhold');

@@ -57,6 +57,7 @@
         </div>
         @can('customers.manage')
         <div class="mt-3">
+            <a href="{{ route('orders.admin.create', ['customer_id' => $customer->id]) }}" class="btn btn-success me-2">{{ __('orders::orders.create_order') }}</a>
             <a href="{{ route('customers.admin.edit', $customer) }}" class="btn btn-primary">Edit</a>
             <form action="{{ route('customers.admin.destroy', $customer) }}" method="POST" class="d-inline ms-2" onsubmit="return confirm('{{ __('customer::customer.confirm_delete') }}');">
                 @csrf

@@ -13,6 +13,53 @@
 ])
 @endsection
 
+@php
+function formatMoneyBank($minor) {
+    $n = (int) $minor / 100;
+    $intPart = (int) floor($n);
+    $decPart = (int) round(($n - $intPart) * 100);
+    $decStr = str_pad($decPart, 2, '0', STR_PAD_LEFT);
+    $intStr = number_format($intPart, 0, '', '.');
+    return $intStr . ',' . $decStr;
+}
+$billingAddr = $order->orderAddresses->firstWhere('type', 'billing')?->address ?? $order->billing_address ?? [];
+$shippingAddr = $order->orderAddresses->firstWhere('type', 'shipping')?->address ?? $order->shipping_address ?? [];
+$customerName = null;
+$customerEmail = null;
+$customerPhone = null;
+$customerAddr = null;
+if ($order->linkedCustomer) {
+    $customerName = $order->linkedCustomer->getFullName();
+    $customerEmail = $order->linkedCustomer->email;
+    $customerPhone = $order->linkedCustomer->phone ?? null;
+    $b = $order->linkedCustomer->billing_address ?? [];
+    $customerAddr = is_array($b) ? trim(($b['street'] ?? '') . ', ' . ($b['city'] ?? '') . ' ' . ($b['zip'] ?? '')) : '';
+} elseif (is_array($order->customer)) {
+    $customerName = $order->customer['name'] ?? null;
+    $customerEmail = $order->customer['email'] ?? null;
+    $customerPhone = $order->customer['phone'] ?? null;
+    $customerAddr = trim(($billingAddr['street'] ?? '') . ', ' . ($billingAddr['city'] ?? '') . ' ' . ($billingAddr['zip'] ?? ''));
+}
+@endphp
+
+@push('styles')
+<style>
+.order-show-section { border: 1px solid #e3e3e3; border-radius: 0.35rem; margin-bottom: 1rem; }
+.order-show-section .card-header { background: #f5f5f5; padding: 0.75rem 1.25rem; font-weight: 600; color: #303030; border-bottom: 1px solid #e3e3e3; display: flex; align-items: center; }
+.order-show-section .card-header .bi { font-size: 1.2rem; margin-right: 0.5rem; }
+.order-show-section .card-body { padding: 1.25rem; background: #fff; }
+.order-show-sidebar { border: 1px solid #e3e3e3; border-radius: 0.35rem; background: #fff; }
+.order-show-sidebar .totals-box { border: 1px solid #e3e3e3; border-radius: 0.25rem; margin-bottom: 1rem; }
+.order-show-sidebar .totals-box .card-header { background: #f8f9fa; font-weight: 600; padding: 0.5rem 1rem; border-bottom: 1px solid #e3e3e3; }
+.order-show-sidebar .totals-box .card-body { padding: 1rem; }
+#order-show-items-table .order-item-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 0.35rem; }
+#order-show-items-table .order-item-thumb-placeholder { width: 56px; height: 56px; background: #f0f0f0; border-radius: 0.35rem; display: flex; align-items: center; justify-content: center; color: #999; font-size: 0.65rem; }
+#order-show-items-table .order-item-product .product-name { font-weight: 600; color: #333; }
+#order-show-items-table .order-item-product .product-sku { font-size: 0.8rem; color: #6c757d; }
+#order-show-items-table tbody tr:hover { background-color: #fafafa; }
+</style>
+@endpush
+
 @section('content')
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -35,243 +82,367 @@
 
 <ul class="nav nav-tabs mb-4" role="tablist">
     <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#overview">{{ __('orders::orders.overview') }}</a></li>
-    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#items">{{ __('orders::orders.items') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#payment">{{ __('orders::orders.payment') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#invoices">{{ __('orders::orders.invoices') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#shipments">{{ __('orders::orders.shipments') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#history">{{ __('orders::orders.history_notes') }}</a></li>
 </ul>
 
-<div class="tab-content">
-    <div id="overview" class="tab-pane fade show active">
-        <div class="row">
-            <div class="col-md-6">
-                <p><strong>{{ __('orders::orders.status') }}:</strong> {{ $order->status }}</p>
-                <p><strong>{{ __('orders::orders.placed_at') }}:</strong> {{ $order->placed_at?->format('Y-m-d H:i') ?? '-' }}</p>
-                <p><strong>{{ __('orders::orders.payment_status') }}:</strong> {{ $order->payment_status ?? '-' }}</p>
-                <p><strong>{{ __('orders::orders.shipment_status') }}:</strong> {{ $order->shipment_status ?? '-' }}</p>
-                <p><strong>{{ __('orders::orders.total') }}:</strong> {{ number_format($order->total / 100, 2) }} {{ $order->currency ?? 'RSD' }}</p>
-                @if($order->store)<p><strong>Store:</strong> {{ $order->store->name }}</p>@endif
-                <p><strong>{{ __('admin.customers') }}:</strong>
-                    @if($order->linkedCustomer)
-                        <a href="{{ route('customers.admin.show', $order->linkedCustomer) }}">{{ $order->linkedCustomer->email }}</a>@if($order->linkedCustomer->getFullName()) ({{ $order->linkedCustomer->getFullName() }})@endif
-                    @elseif(is_array($order->customer))
-                        {{ $order->customer['email'] ?? '-' }} {{ isset($order->customer['name']) ? ' (' . $order->customer['name'] . ')' : '' }}
-                    @else
-                        —
-                    @endif
-                </p>
+<div class="row">
+    <div class="col-lg-9">
+        <div class="tab-content">
+            <div id="overview" class="tab-pane fade show active">
+                {{-- Customer & Order Info (Invoice header) --}}
+                <div class="card order-show-section mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-person"></i>
+                        {{ __('orders::orders.overview') }}
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <div class="mb-2">
+                                    <span class="text-muted small">{{ __('admin.customers') }}</span>
+                                    <div class="fw-semibold">
+                                        @if($order->linkedCustomer)
+                                            <a href="{{ route('customers.admin.show', $order->linkedCustomer) }}">{{ $customerEmail }}</a>
+                                        @else
+                                            {{ $customerEmail ?? '—' }}
+                                        @endif
+                                    </div>
+                                    @if($customerName)<div class="small">{{ $customerName }}</div>@endif
+                                    @if($customerPhone)<div class="small text-muted">{{ $customerPhone }}</div>@endif
+                                    @if($customerAddr)<div class="small text-muted mt-1">{{ $customerAddr }}</div>@endif
+                                </div>
+                                @if($order->store)
+                                <div class="small text-muted">{{ __('reviews::reviews.store') }}: {{ $order->store->name }}</div>
+                                @endif
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span class="badge bg-{{ $order->status === 'cancelled' ? 'danger' : ($order->status === 'delivered' ? 'success' : 'primary') }}">{{ ucfirst($order->status ?? 'pending') }}</span>
+                                    <span class="badge bg-secondary">{{ ucfirst($order->payment_status ?? '-') }}</span>
+                                    <span class="badge bg-info">{{ ucfirst($order->shipment_status ?? '-') }}</span>
+                                </div>
+                                <div class="small">
+                                    <div><strong>{{ __('orders::orders.placed_at') }}:</strong> {{ $order->placed_at?->format('d.m.Y H:i') ?? '—' }}</div>
+                                    @can('update', $order)
+                                    <form method="POST" action="{{ route('orders.admin.update-status', $order) }}" class="mt-2 d-flex flex-wrap gap-2 align-items-center">
+                                        @csrf
+                                        <select name="status" class="form-select form-select-sm" style="width:auto">
+                                            @foreach(['pending','processing','shipped','delivered','cancelled'] as $s)
+                                                <option value="{{ $s }}" {{ $order->status === $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
+                                            @endforeach
+                                        </select>
+                                        <input type="text" name="note" placeholder="{{ __('orders::orders.add_note') }}" class="form-control form-control-sm" style="width:180px">
+                                        <button type="submit" class="btn btn-sm btn-primary">{{ __('orders::orders.update') }}</button>
+                                    </form>
+                                    @endcan
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Products Table (Invoice items) --}}
+                <div class="card order-show-section">
+                    <div class="card-header">
+                        <i class="bi bi-cart3"></i>
+                        {{ __('orders::orders.items') }}
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover align-middle mb-0" id="order-show-items-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:50px" class="text-center">#</th>
+                                        <th style="width:70px" class="text-center">{{ __('catalog::catalog.thumbnail', [], 'Image') }}</th>
+                                        <th class="text-start">{{ __('orders::orders.product') }}</th>
+                                        <th class="text-end" style="width:100px">{{ __('orders::orders.price') }}</th>
+                                        <th class="text-center" style="width:80px">{{ __('orders::orders.qty') }}</th>
+                                        <th class="text-end" style="width:110px">{{ __('orders::orders.subtotal') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($order->items as $idx => $item)
+                                    @php
+                                        $qty = $item->qty_ordered ?: $item->quantity;
+                                        $imgUrl = $item->product?->getImageUrl();
+                                    @endphp
+                                    <tr>
+                                        <td class="text-center text-muted fw-medium">{{ $idx + 1 }}</td>
+                                        <td class="text-center py-2">
+                                            @if($imgUrl)
+                                                <img src="{{ $imgUrl }}" alt="" class="order-item-thumb">
+                                            @else
+                                                <div class="order-item-thumb-placeholder">{{ __('catalog::catalog.no_image', [], 'No image') }}</div>
+                                            @endif
+                                        </td>
+                                        <td class="order-item-product">
+                                            <div class="product-name">{{ $item->product_name }}</div>
+                                            <div class="product-sku">{{ $item->product_sku }}</div>
+                                        </td>
+                                        <td class="text-end">{{ formatMoneyBank($item->price) }}</td>
+                                        <td class="text-center">{{ $qty }}</td>
+                                        <td class="text-end fw-semibold">{{ formatMoneyBank($item->total) }}</td>
+                                    </tr>
+                                    @empty
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-5">{{ __('orders::orders.no_items') }}</td>
+                                    </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
-        @can('update', $order)
-        <form method="POST" action="{{ route('orders.admin.update-status', $order) }}" class="mt-3 d-inline">
-            @csrf
-            <select name="status" class="admin__control-select d-inline-block w-auto">
-                @foreach(['pending','processing','shipped','delivered','cancelled'] as $s)
-                    <option value="{{ $s }}" {{ $order->status === $s ? 'selected' : '' }}>{{ $s }}</option>
-                @endforeach
-            </select>
-            <input type="text" name="note" placeholder="Note (optional)" class="admin__control-text d-inline-block w-auto ms-1">
-            <button type="submit" class="btn btn-sm btn-primary ms-1">Update status</button>
-        </form>
-        @endcan
-    </div>
 
-    <div id="items" class="tab-pane fade">
-        <div class="admin__data-grid"><div class="admin__data-grid-wrapper">
-        <table class="admin__data-grid-table">
-            <thead><tr><th>Product</th><th>SKU</th><th>Qty</th><th>Qty invoiced</th><th>Qty shipped</th><th>Price</th><th>Total</th></tr></thead>
-            <tbody>
-                @foreach($order->items as $item)
-                <tr>
-                    <td>{{ $item->product_name }}</td>
-                    <td>{{ $item->product_sku }}</td>
-                    <td>{{ $item->qty_ordered ?: $item->quantity }}</td>
-                    <td>{{ $item->qty_invoiced }}</td>
-                    <td>{{ $item->qty_shipped }}</td>
-                    <td>{{ number_format($item->price / 100, 2) }}</td>
-                    <td>{{ number_format($item->total / 100, 2) }}</td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-        </div></div>
-    </div>
-
-    <div id="payment" class="tab-pane fade">
-        @if($order->payments->count())
-            <div class="admin__data-grid"><div class="admin__data-grid-wrapper">
-            <table class="admin__data-grid-table">
-                <thead><tr><th>Gateway</th><th>Status</th><th>Amount</th><th>Transaction ID</th><th>Paid at</th></tr></thead>
-                <tbody>
-                    @foreach($order->payments as $p)
-                    <tr>
-                        <td>{{ $p->gateway ?? '-' }}</td>
-                        <td>{{ $p->status }}</td>
-                        <td>{{ number_format($p->amount / 100, 2) }} {{ $p->currency ?? 'RSD' }}</td>
-                        <td>{{ $p->transaction_id ?? '-' }}</td>
-                        <td>{{ $p->paid_at?->format('Y-m-d H:i') ?? '-' }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            </div></div>
-        @else
-            <p>No payment records.</p>
-        @endif
-    </div>
-
-    <div id="invoices" class="tab-pane fade">
-        <div class="admin__data-grid"><div class="admin__data-grid-wrapper">
-        <table class="admin__data-grid-table">
-            <thead><tr><th>Number</th><th>Status</th><th>Issued at</th><th>Total</th><th>Actions</th></tr></thead>
-            <tbody>
-                @foreach($order->invoices as $inv)
-                <tr>
-                    <td>{{ $inv->number }}</td>
-                    <td>{{ $inv->status }}</td>
-                    <td>{{ $inv->issued_at?->format('Y-m-d H:i') ?? '-' }}</td>
-                    <td>{{ number_format($inv->total / 100, 2) }}</td>
-                    <td>
-                        <a href="{{ route('orders.admin.invoices.download', $inv) }}" class="btn btn-sm btn-light">{{ __('orders::orders.download_pdf') }}</a>
-                        <form method="POST" action="{{ route('orders.admin.invoices.send', $inv) }}" class="d-inline">@csrf<button type="submit" class="btn btn-sm btn-light">{{ __('orders::orders.send_to_customer') }}</button></form>
-                    </td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-        @can('update', $order)
-        <div class="mt-3">
-            <h6>{{ __('orders::orders.create_invoice') }}</h6>
-            <form method="POST" action="{{ route('orders.admin.invoices.store', $order) }}">
-                @csrf
-                <div class="admin__data-grid mt-2"><div class="admin__data-grid-wrapper">
-                <table class="admin__data-grid-table">
-                    <thead><tr><th>Product</th><th>Qty ordered</th><th>Qty invoiced</th><th>Qty to invoice</th></tr></thead>
-                    <tbody>
-                        @foreach($order->items as $item)
-                        @php $qtyOrdered = $item->qty_ordered ?: $item->quantity; $remaining = $qtyOrdered - $item->qty_invoiced; @endphp
-                        @if($remaining > 0)
-                        <tr>
-                            <td>{{ $item->product_name }}</td>
-                            <td>{{ $qtyOrdered }}</td>
-                            <td>{{ $item->qty_invoiced }}</td>
-                            <td><input type="number" name="items[{{ $item->id }}]" value="{{ $remaining }}" min="0" max="{{ $remaining }}" class="form-control form-control-sm w-25"></td>
-                        </tr>
+            <div id="payment" class="tab-pane fade">
+                <div class="card order-show-section">
+                    <div class="card-header"><i class="bi bi-credit-card"></i> {{ __('orders::orders.payment') }}</div>
+                    <div class="card-body">
+                        @if($order->payments->count())
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr><th>Gateway</th><th>Status</th><th>Amount</th><th>Transaction ID</th><th>Paid at</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($order->payments as $p)
+                                    <tr>
+                                        <td>{{ $p->gateway ?? '—' }}</td>
+                                        <td>{{ $p->status }}</td>
+                                        <td>{{ formatMoneyBank($p->amount) }} {{ $p->currency ?? 'RSD' }}</td>
+                                        <td>{{ $p->transaction_id ?? '—' }}</td>
+                                        <td>{{ $p->paid_at?->format('d.m.Y H:i') ?? '—' }}</td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @else
+                        <p class="text-muted mb-0">{{ __('orders::orders.no_invoices', [], 'No payment records.') }}</p>
                         @endif
-                        @endforeach
-                    </tbody>
-                </table>
-                </div></div>
-                <button type="submit" class="btn btn-primary mt-2">{{ __('orders::orders.create_invoice') }}</button>
-            </form>
-        </div>
-        @endcan
-    </div>
+                    </div>
+                </div>
+            </div>
 
-    <div id="shipments" class="tab-pane fade">
-        <div class="admin__data-grid"><div class="admin__data-grid-wrapper">
-        <table class="admin__data-grid-table">
-            <thead><tr><th>Number</th><th>Status</th><th>Carrier</th><th>Tracking</th><th>Shipped at</th><th>Actions</th></tr></thead>
-            <tbody>
-                @foreach($order->shipments as $ship)
-                <tr>
-                    <td>{{ $ship->number }}</td>
-                    <td>{{ $ship->status }}</td>
-                    <td>{{ $ship->carrier ?? '-' }}</td>
-                    <td>{{ $ship->tracking_number ?? '-' }}</td>
-                    <td>{{ $ship->shipped_at?->format('Y-m-d H:i') ?? '-' }}</td>
-                    <td>
-                        @can('update', $ship)
-                        <form method="POST" action="{{ route('orders.admin.shipments.tracking', $ship) }}" class="d-inline">
+            <div id="invoices" class="tab-pane fade">
+                <div class="card order-show-section">
+                    <div class="card-header"><i class="bi bi-file-earmark-text"></i> {{ __('orders::orders.invoices') }}</div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr><th>Number</th><th>Status</th><th>Issued at</th><th>Total</th><th>Actions</th></tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($order->invoices as $inv)
+                                    <tr>
+                                        <td>{{ $inv->number }}</td>
+                                        <td>{{ $inv->status }}</td>
+                                        <td>{{ $inv->issued_at?->format('d.m.Y H:i') ?? '—' }}</td>
+                                        <td>{{ formatMoneyBank($inv->total) }}</td>
+                                        <td>
+                                            <a href="{{ route('orders.admin.invoices.download', $inv) }}" class="btn btn-sm btn-outline-primary">{{ __('orders::orders.download_pdf') }}</a>
+                                            <form method="POST" action="{{ route('orders.admin.invoices.send', $inv) }}" class="d-inline">@csrf<button type="submit" class="btn btn-sm btn-outline-secondary">{{ __('orders::orders.send_to_customer') }}</button></form>
+                                        </td>
+                                    </tr>
+                                    @empty
+                                    <tr><td colspan="5" class="text-center text-muted py-4">{{ __('orders::orders.no_invoices') }}</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        @can('update', $order)
+                        @if($order->items->count())
+                        <div class="mt-4">
+                            <h6 class="mb-3">{{ __('orders::orders.create_invoice') }}</h6>
+                            <form method="POST" action="{{ route('orders.admin.invoices.store', $order) }}">
+                                @csrf
+                                <div class="table-responsive mb-2">
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light"><tr><th>{{ __('orders::orders.product') }}</th><th>Qty ordered</th><th>Qty invoiced</th><th>Qty to invoice</th></tr></thead>
+                                        <tbody>
+                                            @foreach($order->items as $item)
+                                            @php $qtyOrdered = $item->qty_ordered ?: $item->quantity; $remaining = $qtyOrdered - $item->qty_invoiced; @endphp
+                                            @if($remaining > 0)
+                                            <tr>
+                                                <td>{{ $item->product_name }}</td>
+                                                <td>{{ $qtyOrdered }}</td>
+                                                <td>{{ $item->qty_invoiced }}</td>
+                                                <td><input type="number" name="items[{{ $item->id }}]" value="{{ $remaining }}" min="0" max="{{ $remaining }}" class="form-control form-control-sm" style="width:80px"></td>
+                                            </tr>
+                                            @endif
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button type="submit" class="btn btn-primary">{{ __('orders::orders.create_invoice') }}</button>
+                            </form>
+                        </div>
+                        @endif
+                        @endcan
+                    </div>
+                </div>
+            </div>
+
+            <div id="shipments" class="tab-pane fade">
+                <div class="card order-show-section">
+                    <div class="card-header"><i class="bi bi-truck"></i> {{ __('orders::orders.shipments') }}</div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr><th>Number</th><th>Status</th><th>Carrier</th><th>Tracking</th><th>Shipped at</th><th>Actions</th></tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($order->shipments as $ship)
+                                    <tr>
+                                        <td>{{ $ship->number }}</td>
+                                        <td>{{ $ship->status }}</td>
+                                        <td>{{ $ship->carrier ?? '—' }}</td>
+                                        <td>{{ $ship->tracking_number ?? '—' }}</td>
+                                        <td>{{ $ship->shipped_at?->format('d.m.Y H:i') ?? '—' }}</td>
+                                        <td>
+                                            @can('update', $ship)
+                                            <form method="POST" action="{{ route('orders.admin.shipments.tracking', $ship) }}" class="d-inline me-1">
+                                                @csrf
+                                                <input type="text" name="tracking_number" value="{{ $ship->tracking_number }}" placeholder="Tracking" class="form-control form-control-sm d-inline-block" style="width:120px">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                                            </form>
+                                            <form method="POST" action="{{ route('orders.admin.shipments.status', $ship) }}" class="d-inline">
+                                                @csrf
+                                                <select name="status" class="form-select form-select-sm d-inline-block" style="width:auto">
+                                                    @foreach(['pending','shipped','in_transit','delivered','cancelled'] as $s)
+                                                        <option value="{{ $s }}" {{ $ship->status === $s ? 'selected' : '' }}>{{ $s }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <input type="text" name="message" placeholder="Note" class="form-control form-control-sm d-inline-block" style="width:100px">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Update status</button>
+                                            </form>
+                                            @endcan
+                                        </td>
+                                    </tr>
+                                    @if($ship->events->count())
+                                    <tr><td colspan="6" class="small text-muted">
+                                        <strong>Timeline:</strong>
+                                        @foreach($ship->events as $ev)
+                                            {{ $ev->occurred_at->format('d.m.Y H:i') }} {{ $ev->status }}@if($ev->message): {{ $ev->message }}@endif;
+                                        @endforeach
+                                    </td></tr>
+                                    @endif
+                                    @empty
+                                    <tr><td colspan="6" class="text-center text-muted py-4">{{ __('orders::orders.no_invoices', [], 'No shipments.') }}</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        @can('update', $order)
+                        @if($order->items->count())
+                        <div class="mt-4">
+                            <h6 class="mb-3">{{ __('orders::orders.create_shipment') }}</h6>
+                            <form method="POST" action="{{ route('orders.admin.shipments.store', $order) }}">
+                                @csrf
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-3"><input type="text" name="carrier" class="form-control form-control-sm" placeholder="Carrier"></div>
+                                    <div class="col-md-3"><input type="text" name="service" class="form-control form-control-sm" placeholder="Service"></div>
+                                    <div class="col-md-3"><input type="text" name="tracking_number" class="form-control form-control-sm" placeholder="Tracking number"></div>
+                                </div>
+                                <div class="table-responsive mb-2">
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-light"><tr><th>{{ __('orders::orders.product') }}</th><th>Qty ordered</th><th>Qty shipped</th><th>Qty to ship</th></tr></thead>
+                                        <tbody>
+                                            @foreach($order->items as $item)
+                                            @php $qtyOrdered = $item->qty_ordered ?: $item->quantity; $remaining = $qtyOrdered - $item->qty_shipped; @endphp
+                                            @if($remaining > 0)
+                                            <tr>
+                                                <td>{{ $item->product_name }}</td>
+                                                <td>{{ $qtyOrdered }}</td>
+                                                <td>{{ $item->qty_shipped }}</td>
+                                                <td><input type="number" name="items[{{ $item->id }}]" value="{{ $remaining }}" min="0" max="{{ $remaining }}" class="form-control form-control-sm" style="width:80px"></td>
+                                            </tr>
+                                            @endif
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button type="submit" class="btn btn-primary">{{ __('orders::orders.create_shipment') }}</button>
+                            </form>
+                        </div>
+                        @endif
+                        @endcan
+                    </div>
+                </div>
+            </div>
+
+            <div id="history" class="tab-pane fade">
+                <div class="card order-show-section">
+                    <div class="card-header"><i class="bi bi-clock-history"></i> {{ __('orders::orders.history_notes') }}</div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr><th>Date</th><th>Action</th><th>From</th><th>To</th><th>Note</th><th>Actor</th></tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($order->orderStatusHistories as $h)
+                                    <tr>
+                                        <td>{{ $h->created_at?->format('d.m.Y H:i') }}</td>
+                                        <td>{{ $h->action }}</td>
+                                        <td>{{ $h->from_status ?? '—' }}</td>
+                                        <td>{{ $h->to_status ?? '—' }}</td>
+                                        <td>{{ $h->note ?? '—' }}</td>
+                                        <td class="small">{{ $h->actor_id ? 'User#' . $h->actor_id : '—' }} {{ $h->ip ? ' / ' . $h->ip : '' }}</td>
+                                    </tr>
+                                    @empty
+                                    <tr><td colspan="6" class="text-center text-muted py-4">{{ __('orders::orders.no_invoices', [], 'No history.') }}</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        @can('addNote', $order)
+                        <form method="POST" action="{{ route('orders.admin.add-note', $order) }}" class="mt-4">
                             @csrf
-                            <input type="text" name="tracking_number" value="{{ $ship->tracking_number }}" placeholder="Tracking" class="form-control form-control-sm d-inline-block w-auto">
-                            <button type="submit" class="btn btn-sm btn-light">Update</button>
-                        </form>
-                        <form method="POST" action="{{ route('orders.admin.shipments.status', $ship) }}" class="d-inline ms-1">
-                            @csrf
-                            <select name="status" class="form-select form-select-sm d-inline-block w-auto">
-                                @foreach(['pending','shipped','in_transit','delivered','cancelled'] as $s)
-                                    <option value="{{ $s }}" {{ $ship->status === $s ? 'selected' : '' }}>{{ $s }}</option>
-                                @endforeach
-                            </select>
-                            <input type="text" name="message" placeholder="Message" class="form-control form-control-sm d-inline-block w-auto">
-                            <button type="submit" class="btn btn-sm btn-light">Update status</button>
+                            <textarea name="note" class="form-control" rows="2" placeholder="{{ __('orders::orders.add_note') }}" required></textarea>
+                            <button type="submit" class="btn btn-primary mt-2">{{ __('orders::orders.add_note') }}</button>
                         </form>
                         @endcan
-                    </td>
-                </tr>
-                <tr>
-                    <td colspan="6">
-                        <small><strong>Timeline:</strong>
-                        @foreach($ship->events as $ev)
-                            {{ $ev->occurred_at->format('Y-m-d H:i') }} {{ $ev->status }}@if($ev->message): {{ $ev->message }}@endif;
-                        @endforeach
-                        </small>
-                    </td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-        @can('update', $order)
-        <div class="mt-3">
-            <h6>{{ __('orders::orders.create_shipment') }}</h6>
-            <form method="POST" action="{{ route('orders.admin.shipments.store', $order) }}">
-                @csrf
-                <div class="row mb-2">
-                    <div class="col-md-3"><input type="text" name="carrier" class="form-control form-control-sm" placeholder="Carrier"></div>
-                    <div class="col-md-3"><input type="text" name="service" class="form-control form-control-sm" placeholder="Service"></div>
-                    <div class="col-md-3"><input type="text" name="tracking_number" class="form-control form-control-sm" placeholder="Tracking number"></div>
+                    </div>
                 </div>
-                <div class="admin__data-grid mt-2"><div class="admin__data-grid-wrapper">
-                <table class="admin__data-grid-table">
-                    <thead><tr><th>Product</th><th>Qty ordered</th><th>Qty shipped</th><th>Qty to ship</th></tr></thead>
-                    <tbody>
-                        @foreach($order->items as $item)
-                        @php $qtyOrdered = $item->qty_ordered ?: $item->quantity; $remaining = $qtyOrdered - $item->qty_shipped; @endphp
-                        @if($remaining > 0)
-                        <tr>
-                            <td>{{ $item->product_name }}</td>
-                            <td>{{ $qtyOrdered }}</td>
-                            <td>{{ $item->qty_shipped }}</td>
-                            <td><input type="number" name="items[{{ $item->id }}]" value="{{ $remaining }}" min="0" max="{{ $remaining }}" class="form-control form-control-sm w-25"></td>
-                        </tr>
-                        @endif
-                        @endforeach
-                    </tbody>
-                </table>
-                </div></div>
-                <button type="submit" class="btn btn-primary mt-2">{{ __('orders::orders.create_shipment') }}</button>
-            </form>
+            </div>
         </div>
-        @endcan
     </div>
 
-    <div id="history" class="tab-pane fade">
-        <div class="admin__data-grid"><div class="admin__data-grid-wrapper">
-        <table class="admin__data-grid-table">
-            <thead><tr><th>Date</th><th>Action</th><th>From</th><th>To</th><th>Note</th><th>Actor / IP</th></tr></thead>
-            <tbody>
-                @foreach($order->orderStatusHistories as $h)
-                <tr>
-                    <td>{{ $h->created_at?->format('Y-m-d H:i') }}</td>
-                    <td>{{ $h->action }}</td>
-                    <td>{{ $h->from_status ?? '-' }}</td>
-                    <td>{{ $h->to_status ?? '-' }}</td>
-                    <td>{{ $h->note }}</td>
-                    <td>{{ $h->actor_id ? 'User#' . $h->actor_id : '-' }} {{ $h->ip ? ' / ' . $h->ip : '' }}</td>
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-        </div></div>
-        @can('addNote', $order)
-        <form method="POST" action="{{ route('orders.admin.add-note', $order) }}" class="mt-3">
-            @csrf
-            <textarea name="note" class="admin__control-text" rows="2" placeholder="{{ __('orders::orders.add_note') }}" required></textarea>
-            <button type="submit" class="btn btn-primary mt-1">{{ __('orders::orders.add_note') }}</button>
-        </form>
-        @endcan
+    {{-- Sidebar --}}
+    <div class="col-lg-3">
+        <div class="card order-show-sidebar sticky-top" style="top: 1rem;">
+            <div class="card-body">
+                <div class="totals-box card mb-3">
+                    <div class="card-header">
+                        <i class="bi bi-cash-stack"></i>
+                        {{ __('orders::orders.order_total') }}
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>{{ __('orders::orders.subtotal') }}:</span>
+                            <span class="fw-semibold">{{ formatMoneyBank($order->subtotal ?? 0) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>{{ __('orders::orders.shipping_cost') }}:</span>
+                            <span class="fw-semibold">{{ formatMoneyBank($order->shipping_cost ?? 0) }}</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">{{ __('orders::orders.grand_total') }}:</span>
+                            <span class="fw-bold fs-5">{{ formatMoneyBank($order->total ?? 0) }} {{ $order->currency ?? 'RSD' }}</span>
+                        </div>
+                    </div>
+                </div>
+                <a href="{{ route('orders.admin.index') }}" class="btn btn-outline-secondary w-100">{{ __('orders::orders.cancel') }}</a>
+            </div>
+        </div>
     </div>
 </div>
 @endsection

@@ -83,6 +83,16 @@ class OrderItem extends Model
     }
 
     /**
+     * Get product (for image display on show page).
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo|null
+     */
+    public function product()
+    {
+        return $this->belongsTo(\Modules\Catalog\App\Models\Product::class);
+    }
+
+    /**
      * Get effective qty_ordered (uses quantity if qty_ordered not set).
      */
     public function getQtyOrderedEffectiveAttribute(): int

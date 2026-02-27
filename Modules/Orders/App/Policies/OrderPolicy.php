@@ -16,6 +16,14 @@ class OrderPolicy
     }
 
     /**
+     * Create new order from admin.
+     */
+    public function create(User $user): bool
+    {
+        return $user->can('orders.manage');
+    }
+
+    /**
      * View single order.
      */
     public function view(User $user, Order $order): bool
