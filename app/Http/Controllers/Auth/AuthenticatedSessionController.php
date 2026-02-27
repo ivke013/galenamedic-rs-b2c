@@ -74,8 +74,14 @@ class AuthenticatedSessionController extends Controller
             }
         }
 
-        $redirectUrl = redirect()->intended(RouteServiceProvider::HOME)->getTargetUrl();
-        return $request->wantsJson() ? response()->json(['redirect' => $redirectUrl]) : redirect()->intended(RouteServiceProvider::HOME);
+        $defaultHome = $this->isAdminUser($user) ? RouteServiceProvider::HOME : RouteServiceProvider::CUSTOMER_HOME;
+        $redirectUrl = redirect()->intended($defaultHome)->getTargetUrl();
+        return $request->wantsJson() ? response()->json(['redirect' => $redirectUrl]) : redirect()->intended($defaultHome);
+    }
+
+    private function isAdminUser($user): bool
+    {
+        return $user->hasRole(['Super Admin', 'Manager']) || $user->can('users.view');
     }
 
     private function generateOtpCode(): string

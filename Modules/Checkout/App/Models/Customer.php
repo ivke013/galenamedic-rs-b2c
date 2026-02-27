@@ -42,9 +42,12 @@ class Customer
      */
     public static function fromUser($user): self
     {
+        $name = $user->full_name ?? $user->name ?? '';
         return new self([
             'user_id' => $user->id,
-            'name' => $user->name,
+            'name' => $name,
+            'first_name' => $user->first_name ?? null,
+            'last_name' => $user->last_name ?? null,
             'email' => $user->email,
             'phone' => $user->phone ?? null,
         ]);
@@ -58,9 +61,17 @@ class Customer
      */
     public static function guest(array $data): self
     {
+        $firstName = $data['first_name'] ?? null;
+        $lastName = $data['last_name'] ?? null;
+        $name = $data['name'] ?? null;
+        if (empty($name) && ($firstName || $lastName)) {
+            $name = trim(($firstName ?? '') . ' ' . ($lastName ?? ''));
+        }
         return new self([
             'user_id' => null,
-            'name' => $data['name'] ?? null,
+            'name' => $name,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
             'email' => $data['email'] ?? null,
             'phone' => $data['phone'] ?? null,
         ]);

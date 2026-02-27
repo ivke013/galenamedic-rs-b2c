@@ -4,6 +4,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Admin\GlobalSearchController;
+use App\Http\Controllers\Account\AccountController;
+use App\Http\Controllers\Account\AccountAddressController;
 use App\Http\Controllers\DownloadController;
 use App\Http\Controllers\MyDownloadsController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +37,17 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::get('/profile/my-downloads', [MyDownloadsController::class, 'index'])->name('profile.my-downloads');
+});
+
+// Account (My Account - Magento-style)
+Route::middleware(['auth', 'verified'])->prefix('account')->name('account.')->group(function () {
+    Route::get('/', [AccountController::class, 'dashboard'])->name('index');
+    Route::get('addresses', [AccountAddressController::class, 'index'])->name('addresses.index');
+    Route::match(['put', 'patch', 'post'], 'addresses', [AccountAddressController::class, 'update'])->name('addresses.update');
+    Route::get('downloads', [MyDownloadsController::class, 'index'])->name('downloads.index');
+    Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 Route::get('/download/{token}', [DownloadController::class, 'download'])->name('download.token');

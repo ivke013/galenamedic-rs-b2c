@@ -2,6 +2,7 @@
 
 namespace Modules\Orders\App\Http\Controllers\Admin;
 
+use App\Events\Orders\InvoiceSent;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -71,7 +72,8 @@ class InvoiceController extends Controller
         }
 
         try {
-            $this->invoiceService->createInvoice($order, $items);
+            $invoice = $this->invoiceService->createInvoice($order, $items);
+            event(new InvoiceSent($invoice->id));
         } catch (\InvalidArgumentException $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }
@@ -105,7 +107,7 @@ class InvoiceController extends Controller
         $this->authorize('view', $invoice);
         $this->authorize('update', $invoice->order);
 
-        // Hook: dispatch job or event for sending invoice email. For now just success message.
+        event(new InvoiceSent($invoice->id));
         return redirect()->back()->with('success', __('orders::orders.invoice_send_queued'));
     }
 }

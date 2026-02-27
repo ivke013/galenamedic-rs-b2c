@@ -111,6 +111,20 @@ class Order extends Model
     }
 
     /**
+     * Get customer email for notifications (linked customer or snapshot).
+     */
+    public function getCustomerEmail(): ?string
+    {
+        $email = $this->relationLoaded('linkedCustomer') && $this->linkedCustomer
+            ? $this->linkedCustomer->email
+            : null;
+        if (!$email && is_array($this->customer)) {
+            $email = $this->customer['email'] ?? null;
+        }
+        return $email ? (string) $email : null;
+    }
+
+    /**
      * Get order items relationship
      * 
      * @return \Illuminate\Database\Eloquent\Relations\HasMany

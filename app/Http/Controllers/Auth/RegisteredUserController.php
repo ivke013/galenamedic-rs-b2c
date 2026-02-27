@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Modules\UserManager\App\Models\User;
+use Modules\Customer\App\Models\Customer;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -30,16 +31,37 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+        $rules = [
+            'first_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        ];
+
+        if (config('customer.require_terms', true)) {
+            $rules['terms'] = ['accepted'];
+        }
+
+        $request->validate($rules);
 
         $user = User::create([
-            'name' => $request->name,
+            'name' => trim($request->first_name . ' ' . $request->last_name),
+            'first_name' => $request->first_name,
+            'last_name' => $request->last_name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+        ]);
+
+        $store = function_exists('currentStore') ? currentStore() : null;
+        $locale = config('app.fallback_locale', 'en');
+
+        Customer::create([
+            'store_id' => $store?->id,
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'first_name' => [$locale => $request->first_name],
+            'last_name' => [$locale => $request->last_name],
+            'status' => 'active',
         ]);
 
         event(new Registered($user));
@@ -51,6 +73,12 @@ class RegisteredUserController extends Controller
             ->useLog('auth')
             ->log('registered');
 
-        return redirect(RouteServiceProvider::HOME);
+        if (config('customer.require_email_confirmation', true)) {
+            return redirect()->route('verification.notice')
+                ->with('status', __('customer::customer.registration_success'));
+        }
+
+        return redirect()->route('account.index')
+            ->with('status', __('customer::customer.registration_success_verified'));
     }
 }

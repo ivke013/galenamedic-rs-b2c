@@ -15,8 +15,13 @@ class EmailVerificationPromptController extends Controller
      */
     public function __invoke(Request $request): RedirectResponse|View
     {
-        return $request->user()->hasVerifiedEmail()
-                    ? redirect()->intended(RouteServiceProvider::HOME)
-                    : view('auth.verify-email');
+        $user = $request->user()->refresh();
+        if ($user->hasVerifiedEmail()) {
+            $defaultHome = $user->hasRole(['Super Admin', 'Manager']) || $user->can('users.view')
+                ? RouteServiceProvider::HOME . '?verified=1'
+                : route('account.index') . '?verified=1';
+            return redirect()->intended($defaultHome);
+        }
+        return view('auth.verify-email');
     }
 }

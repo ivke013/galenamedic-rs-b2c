@@ -20,7 +20,8 @@
                 <ul class="space-y-3">
                     <li><a href="{{ url('/') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('catalog::catalog.home', [], 'Home') }}</a></li>
                     <li><a href="{{ url('/brendovi') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('catalog::catalog.brands') }}</a></li>
-                    <li><a href="{{ route('login') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('catalog::catalog.login', [], 'Login') }}</a></li>
+                    <li><a href="{{ route('login') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('storefront::storefront.login') }}</a></li>
+                    <li><a href="{{ route('register') }}" class="text-gray-400 hover:text-teal-400 transition-colors text-sm">{{ __('storefront::storefront.register') }}</a></li>
                 </ul>
             </div>
 

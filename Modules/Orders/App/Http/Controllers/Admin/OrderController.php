@@ -260,6 +260,37 @@ class OrderController extends Controller
     }
 
     /**
+     * Record a payment on the order (manual entry).
+     */
+    public function recordPayment(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorize('update', $order);
+        if (!class_exists(\Modules\Payments\App\Models\Payment::class)) {
+            return redirect()->back()->with('error', 'Payments module not available.');
+        }
+        $request->validate([
+            'gateway' => 'required|string|max:100',
+            'amount' => 'required|numeric|min:0',
+            'transaction_id' => 'nullable|string|max:255',
+            'paid_at' => 'nullable|date',
+        ]);
+        $amount = $this->moneyService->toSmallestUnit((float) $request->amount);
+        \Modules\Payments\App\Models\Payment::create([
+            'order_id' => $order->id,
+            'gateway' => $request->gateway,
+            'status' => \Modules\Payments\App\Models\Payment::STATUS_PAID,
+            'amount' => (int) $amount,
+            'currency' => $order->currency ?? 'RSD',
+            'transaction_id' => $request->transaction_id ?: null,
+            'paid_at' => $request->filled('paid_at') ? $request->paid_at : now(),
+        ]);
+        if (($order->payment_status ?? 'pending') !== 'paid') {
+            $this->orderService->markAsPaid($order, 'Payment recorded manually');
+        }
+        return redirect()->back()->with('success', __('orders::orders.payment_recorded'));
+    }
+
+    /**
      * Bulk hold selected orders.
      */
     public function bulkHold(Request $request): RedirectResponse

@@ -2,11 +2,25 @@
 
 namespace App\Providers;
 
+use App\Events\Orders\InvoiceSent;
+use App\Events\Orders\OrderCancelled;
+use App\Events\Orders\OrderPlaced;
+use App\Events\Orders\OrderStatusChanged;
+use App\Events\Orders\ShipmentCreated;
+use App\Events\Orders\ShipmentTrackingUpdated;
 use App\Events\Payments\PaymentPaid;
 use App\Listeners\GenerateDownloadTokensOnPaymentPaid;
 use Modules\Catalog\App\Events\ProductQuestionSubmitted;
 use Modules\Catalog\App\Listeners\NotifyNewProductQuestion;
+use Modules\Orders\App\Listeners\SendInvoiceEmailListener;
+use Modules\Orders\App\Listeners\SendOrderCancelledEmailListener;
+use Modules\Orders\App\Listeners\SendOrderConfirmationOnOrderPlaced;
+use Modules\Orders\App\Listeners\SendOrderStatusEmailOnStatusChange;
+use Modules\Orders\App\Listeners\SendPaymentReceivedEmailListener;
+use Modules\Orders\App\Listeners\SendShipmentCreatedEmailListener;
+use Modules\Orders\App\Listeners\SendShipmentTrackingEmailListener;
 use App\Listeners\LogEmailVerified;
+use App\Listeners\SendCustomerWelcomeEmail;
 use App\Listeners\LogFailedLogin;
 use App\Listeners\RemoveUserSessionOnLogout;
 use Illuminate\Auth\Events\Failed;
@@ -36,12 +50,35 @@ class EventServiceProvider extends ServiceProvider
         ],
         Verified::class => [
             LogEmailVerified::class,
+            SendCustomerWelcomeEmail::class,
         ],
         PaymentPaid::class => [
             GenerateDownloadTokensOnPaymentPaid::class,
         ],
         ProductQuestionSubmitted::class => [
             NotifyNewProductQuestion::class,
+        ],
+        OrderPlaced::class => [
+            SendOrderConfirmationOnOrderPlaced::class,
+        ],
+        OrderStatusChanged::class => [
+            SendOrderStatusEmailOnStatusChange::class,
+        ],
+        OrderCancelled::class => [
+            SendOrderCancelledEmailListener::class,
+        ],
+        InvoiceSent::class => [
+            SendInvoiceEmailListener::class,
+        ],
+        ShipmentCreated::class => [
+            SendShipmentCreatedEmailListener::class,
+        ],
+        ShipmentTrackingUpdated::class => [
+            SendShipmentTrackingEmailListener::class,
+        ],
+        PaymentPaid::class => [
+            GenerateDownloadTokensOnPaymentPaid::class,
+            SendPaymentReceivedEmailListener::class,
         ],
     ];
 

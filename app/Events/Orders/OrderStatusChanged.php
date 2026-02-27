@@ -38,16 +38,25 @@ class OrderStatusChanged
     public string $newStatus;
 
     /**
+     * Optional note/message for customer (admin-entered)
+     *
+     * @var string|null
+     */
+    public ?string $note;
+
+    /**
      * Create a new event instance.
-     * 
+     *
      * @param int $orderId Order ID
      * @param string $oldStatus Old status
      * @param string $newStatus New status
+     * @param string|null $note Optional note to include in customer email
      */
-    public function __construct(int $orderId, string $oldStatus, string $newStatus)
+    public function __construct(int $orderId, string $oldStatus, string $newStatus, ?string $note = null)
     {
         $this->orderId = $orderId;
         $this->oldStatus = $oldStatus;
         $this->newStatus = $newStatus;
+        $this->note = $note;
     }
 }

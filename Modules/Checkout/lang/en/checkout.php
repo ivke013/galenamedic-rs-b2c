@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'checkout' => 'Checkout',
+    'cart_empty' => 'Your cart is empty. Add items before checkout.',
+    'order_placed' => 'Order :number has been placed successfully.',
+    'thank_you' => 'Thank you for your order!',
+    'order_number' => 'Order number',
+    'continue_shopping' => 'Continue shopping',
+    'view_orders' => 'View my orders',
+    'track_order' => 'Track this order',
+    'place_order' => 'Place order',
+    'customer' => 'Customer',
+    'billing_address' => 'Billing address',
+    'shipping_address' => 'Shipping address',
+    'same_as_billing' => 'Same as billing address',
+    'first_name' => 'First name',
+    'last_name' => 'Last name',
+    'email' => 'Email',
+    'phone' => 'Phone',
+    'company' => 'Company',
+    'street' => 'Street',
+    'city' => 'City',
+    'zip' => 'ZIP / Postal code',
+    'country' => 'Country',
+    'order_summary' => 'Order summary',
+];

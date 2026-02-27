@@ -34,6 +34,16 @@ class SetStorefrontTheme
 
         ThemeFacade::set($themeSlug);
 
+        // Prepend storefront theme views path so account.layout etc. resolve from the theme
+        $themesConfig = config('themes.themes', []);
+        $themesPath = config('themes.themes_path', base_path('themes'));
+        if (isset($themesConfig[$themeSlug]['views-path'])) {
+            $themeViewPath = $themesPath . '/' . $themesConfig[$themeSlug]['views-path'];
+            if (is_dir($themeViewPath)) {
+                View::getFinder()->prependLocation($themeViewPath);
+            }
+        }
+
         $menuCategories = $store
             ? Cache::remember('menu_tree_' . $store->id, 300, fn () => Category::getMenuTree($store->id))
             : collect();

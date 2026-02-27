@@ -11,4 +11,6 @@ return [
     'remove_confirm' => 'Remove this item?',
     'set_label' => 'Set',
     'set_contents' => 'Contents',
+    'continue_shopping' => 'Continue shopping',
+    'checkout' => 'Checkout',
 ];

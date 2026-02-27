@@ -3,6 +3,7 @@
 namespace Modules\Orders\App\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Modules\Orders\App\Models\Invoice;
 use Modules\Orders\App\Models\InvoiceItem;
 use Modules\Orders\App\Models\Order;
@@ -85,8 +86,30 @@ class InvoiceService
                 'total' => $subtotal,
             ]);
 
+            $this->generateAndSavePdf($invoice->fresh(['items.orderItem', 'order']));
             return $invoice->fresh(['items']);
         });
+    }
+
+    /**
+     * Generate invoice PDF and save to storage. Updates invoice.pdf_path.
+     */
+    public function generateAndSavePdf(Invoice $invoice): ?string
+    {
+        try {
+            $invoice->load(['items.orderItem', 'order']);
+            $html = view('orders::invoice-pdf', ['invoice' => $invoice])->render();
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html);
+            $dir = 'invoices/' . date('Y/m');
+            $filename = 'invoice-' . $invoice->number . '.pdf';
+            $path = $dir . '/' . $filename;
+            Storage::disk('local')->put($path, $pdf->output());
+            $invoice->update(['pdf_path' => $path]);
+            return $path;
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
     }
 
     protected function generateInvoiceNumber(Order $order): string

@@ -57,7 +57,7 @@ class CartController extends Controller
         $subtotalFormatted = $this->moneyService->format($subtotal);
         $totalFormatted = $this->moneyService->format($total);
 
-        return view('cart::index', compact('cart', 'cartItems', 'subtotal', 'totalVat', 'total', 'subtotalFormatted', 'totalFormatted'));
+        return \Illuminate\Support\Facades\View::first(['theme::cart', 'cart::index'], compact('cart', 'cartItems', 'subtotal', 'totalVat', 'total', 'subtotalFormatted', 'totalFormatted'));
     }
 
     /**

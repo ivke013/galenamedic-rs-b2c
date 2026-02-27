@@ -31,6 +31,7 @@ Route::middleware(['web', 'auth'])->prefix('admin/orders')->name('orders.admin.'
     Route::post('shipments/{shipment}/tracking', [AdminShipmentController::class, 'updateTracking'])->name('shipments.tracking');
     Route::post('shipments/{shipment}/status', [AdminShipmentController::class, 'updateStatus'])->name('shipments.status');
     Route::get('{order}', [AdminOrderController::class, 'show'])->name('show');
+    Route::post('{order}/record-payment', [AdminOrderController::class, 'recordPayment'])->name('record-payment');
     Route::post('{order}/status', [AdminOrderController::class, 'updateStatus'])->name('update-status');
     Route::post('{order}/note', [AdminOrderController::class, 'addNote'])->name('add-note');
     Route::post('{order}/invoices', [AdminInvoiceController::class, 'store'])->name('invoices.store');

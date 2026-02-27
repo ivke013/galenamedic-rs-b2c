@@ -31,6 +31,12 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrap();
 
+        // Load storefront theme translations from themes/storefront/storefront-clasic/lang
+        $storefrontThemeLangPath = base_path('themes/storefront/storefront-clasic/lang');
+        if (is_dir($storefrontThemeLangPath)) {
+            $this->loadTranslationsFrom($storefrontThemeLangPath, 'storefront');
+        }
+
         // Morph map za Spatie Permission: model_has_roles/model_has_permissions sadrže model_type "App\Models\User"
         Relation::enforceMorphMap([
             'App\Models\User' => User::class,
@@ -48,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
             'Modules\Customer\App\Models\Customer' => \Modules\Customer\App\Models\Customer::class,
             'Modules\Orders\App\Models\Order' => \Modules\Orders\App\Models\Order::class,
             'Modules\Orders\App\Models\OrderItem' => \Modules\Orders\App\Models\OrderItem::class,
+            'Modules\Payments\App\Models\Payment' => \Modules\Payments\App\Models\Payment::class,
             'media' => \Spatie\MediaLibrary\MediaCollections\Models\Media::class,
         ]);
 
@@ -98,6 +105,19 @@ class AppServiceProvider extends ServiceProvider
                     ->exists();
             }
             $view->with('userIsOnline', $userIsOnline);
+        });
+
+        // Storefront: cart item count za badge pored korpe
+        View::composer(['layouts.app', 'theme::layouts.app'], function ($view) {
+            if (request()->is('admin*') || request()->is('dashboard*')) {
+                return;
+            }
+            try {
+                $cartService = app(\Modules\Cart\App\Services\CartService::class);
+                View::share('cartItemCount', $cartService->getItemCount());
+            } catch (\Throwable $e) {
+                View::share('cartItemCount', 0);
+            }
         });
 
         // Admin nav: badge za nova Q&A (pending pitanja) – prikazuje se u meniju pored "Product Q&A"

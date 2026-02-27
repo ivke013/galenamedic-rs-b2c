@@ -170,7 +170,7 @@ class OrderService
         }
         $order->update($update);
 
-        event(new OrderStatusChanged($order->id, $oldStatus, $newStatus));
+        event(new OrderStatusChanged($order->id, $oldStatus, $newStatus, $note));
 
         return $order;
     }
@@ -220,15 +220,29 @@ class OrderService
 
     /**
      * Mark order as paid (e.g. COD received).
+     * Also creates a Payment record if none exists (for Payment tab).
      */
     public function markAsPaid(Order $order, ?string $note = null): Order
     {
+        $paidAt = $order->paid_at ?? now();
         $order->update([
             'payment_status' => 'paid',
-            'paid_at' => $order->paid_at ?? now(),
+            'paid_at' => $paidAt,
         ]);
         if ($note) {
             $this->addNoteToHistory($order, $note);
+        }
+        // Create Payment record if none exists (so Payment tab shows the transaction)
+        if (class_exists(\Modules\Payments\App\Models\Payment::class) && $order->payments()->count() === 0) {
+            \Modules\Payments\App\Models\Payment::create([
+                'order_id' => $order->id,
+                'gateway' => $order->payment_method ?: 'cash_on_delivery',
+                'status' => \Modules\Payments\App\Models\Payment::STATUS_PAID,
+                'amount' => (int) $order->total,
+                'currency' => $order->currency ?? 'RSD',
+                'transaction_id' => null,
+                'paid_at' => $paidAt,
+            ]);
         }
         return $order;
     }

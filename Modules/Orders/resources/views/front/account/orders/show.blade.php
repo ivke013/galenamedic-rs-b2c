@@ -1,6 +1,6 @@
-@extends('layouts.app')
+@extends('account.layout')
 
-@section('content')
+@section('account_content')
 <div class="max-w-4xl mx-auto py-8 px-4">
     <div class="mb-6">
         <a href="{{ route('account.orders.index') }}" class="text-sm text-gray-500 hover:text-gray-700">&larr; {{ __('orders::orders.orders') }}</a>
@@ -34,6 +34,29 @@
             <li class="flex justify-between items-center">
                 <span>{{ $inv->number }} ({{ $inv->issued_at?->format('d.m.Y') ?? '-' }})</span>
                 <a href="{{ route('account.orders.invoices.download', [$order->order_number, $inv]) }}" class="text-sm text-primary">{{ __('orders::orders.download_pdf') }}</a>
+            </li>
+            @endforeach
+        </ul>
+    </div>
+    @endif
+
+    @if($order->orderStatusHistories->count())
+    <div class="bg-white rounded-lg shadow p-4 mb-6">
+        <h2 class="font-medium mb-3">{{ __('orders::orders.status_history') }}</h2>
+        <ul class="space-y-3">
+            @foreach($order->orderStatusHistories->sortBy('created_at') as $h)
+            <li class="flex gap-3 text-sm">
+                <span class="text-gray-500 shrink-0">{{ $h->created_at?->format('d.m.Y H:i') ?? '-' }}</span>
+                <span class="text-gray-700">
+                    @if($h->action === 'status_change' && $h->from_status && $h->to_status)
+                        {{ ucfirst($h->from_status) }} → {{ ucfirst($h->to_status) }}
+                    @elseif($h->action === 'cancelled')
+                        {{ __('orders::orders.cancelled') }}
+                    @else
+                        {{ ucfirst($h->to_status ?? $h->action) }}
+                    @endif
+                    @if($h->note)<span class="text-gray-500">– {{ $h->note }}</span>@endif
+                </span>
             </li>
             @endforeach
         </ul>

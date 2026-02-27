@@ -222,7 +222,38 @@ if ($order->linkedCustomer) {
                             </table>
                         </div>
                         @else
-                        <p class="text-muted mb-0">{{ __('orders::orders.no_invoices', [], 'No payment records.') }}</p>
+                        @if(($order->payment_status ?? 'pending') === 'paid' && $order->paid_at)
+                        <p class="text-muted mb-3">
+                            {{ __('orders::orders.payment_status') }}: <strong>{{ ucfirst($order->payment_status) }}</strong> — {{ $order->paid_at->format('d.m.Y H:i') }}
+                        </p>
+                        @else
+                        <p class="text-muted mb-3">{{ __('orders::orders.no_payment_records') }}</p>
+                        @endif
+                        @can('update', $order)
+                        @if(class_exists(\Modules\Payments\App\Models\Payment::class))
+                        <div class="mt-3">
+                            <h6 class="mb-3">{{ __('orders::orders.record_payment') }}</h6>
+                            <form method="POST" action="{{ route('orders.admin.record-payment', $order) }}" class="row g-3">
+                                @csrf
+                                <div class="col-md-4">
+                                    <label class="form-label">{{ __('orders::orders.payment_method') }}</label>
+                                    <input type="text" name="gateway" class="form-control" value="{{ $order->payment_method ?: 'cash_on_delivery' }}" required placeholder="cash_on_delivery, bank_transfer...">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">{{ __('orders::orders.total') }}</label>
+                                    <input type="number" name="amount" class="form-control" step="0.01" min="0" value="{{ number_format($order->total / 100, 2, '.', '') }}" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Transaction ID</label>
+                                    <input type="text" name="transaction_id" class="form-control" placeholder="Optional">
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-primary">{{ __('orders::orders.record_payment') }}</button>
+                                </div>
+                            </form>
+                        </div>
+                        @endif
+                        @endcan
                         @endif
                     </div>
                 </div>

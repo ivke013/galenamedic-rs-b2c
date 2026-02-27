@@ -13,7 +13,7 @@ use Spatie\Permission\Traits\HasRoles;
 /**
  * Model korisnika: auth, uloge (Spatie), soft delete, profil (ime, email, adresa, avatar), podešavanja (notifikacije, privatnost), 2FA.
  */
-class User extends Authenticatable
+class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVerifyEmail
 {
     use HasApiTokens, HasFactory, Notifiable, HasRoles, SoftDeletes;
 

@@ -1,0 +1,27 @@
+<?php
+
+return [
+    'checkout' => 'Završi kupovinu',
+    'cart_empty' => 'Korpa je prazna. Dodajte proizvode pre završetka kupovine.',
+    'order_placed' => 'Porudžbina :number je uspešno kreirana.',
+    'thank_you' => 'Hvala na porudžbini!',
+    'order_number' => 'Broj porudžbine',
+    'continue_shopping' => 'Nastavi kupovinu',
+    'view_orders' => 'Pogledaj moje porudžbine',
+    'track_order' => 'Prati ovu porudžbinu',
+    'place_order' => 'Završi porudžbinu',
+    'customer' => 'Kupac',
+    'billing_address' => 'Adresa za fakturisanje',
+    'shipping_address' => 'Adresa za dostavu',
+    'same_as_billing' => 'Ista kao adresa za fakturisanje',
+    'first_name' => 'Ime',
+    'last_name' => 'Prezime',
+    'email' => 'Email',
+    'phone' => 'Telefon',
+    'company' => 'Firma',
+    'street' => 'Ulica',
+    'city' => 'Grad',
+    'zip' => 'Poštanski broj',
+    'country' => 'Država',
+    'order_summary' => 'Pregled porudžbine',
+];

@@ -26,6 +26,8 @@ class MyDownloadsController extends Controller
                 return $d->canDownload() && $d->order && $d->order->relationLoaded('latestPayment') && $d->order->latestPayment && $d->order->latestPayment->status === 'paid';
             });
 
-        return view('my-downloads', ['downloads' => $downloads]);
+        $view = $request->routeIs('account.downloads.*') ? 'account.downloads.index' : 'my-downloads';
+
+        return view($view, ['downloads' => $downloads]);
     }
 }

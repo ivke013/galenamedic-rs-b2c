@@ -77,24 +77,26 @@
 <div class="home-page bg-gray-50/50 min-h-screen">
     {{-- Modern Hero Section --}}
     @if($featuredProducts->isNotEmpty())
-    <div id="hero-carousel" class="relative overflow-hidden">
-        <div class="relative hero-bg-animated">
+    <div id="hero-carousel" class="relative w-full overflow-hidden min-h-[420px] lg:min-h-[480px]">
+        <div class="relative hero-bg-animated w-full min-h-[420px] lg:min-h-[480px]">
             <div class="hero-grid"></div>
             <div class="hero-blob hero-blob-1"></div>
             <div class="hero-blob hero-blob-2"></div>
             <div class="hero-blob hero-blob-3"></div>
+            {{-- Dark overlay on left for text readability (full-width hero) --}}
+            <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent pointer-events-none"></div>
             @foreach($featuredProducts as $index => $product)
             @php $animClass = $index === 0 ? 'hero-slide-in opacity-0' : ''; $animStyle = $index === 0 ? 'animation-fill-mode: forwards;' : ''; @endphp
-            <div class="hero-slide {{ $index > 0 ? 'hidden' : '' }}" data-index="{{ $index }}">
-                <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-                        <div class="text-white order-2 lg:order-1">
+            <div class="hero-slide {{ $index > 0 ? 'hidden' : '' }} absolute inset-0 w-full" data-index="{{ $index }}">
+                <div class="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 h-full flex items-center">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center w-full">
+                        <div class="text-white order-2 lg:order-1 relative z-10">
                             <p class="{{ $animClass }} text-teal-200 text-sm font-semibold uppercase tracking-wider mb-4 hero-text-delay-1" style="{{ $animStyle }}">{{ __('catalog::catalog.featured_products', [], 'Featured') }}</p>
                             <h2 class="{{ $animClass }} text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight mb-6 hero-text-delay-2" style="{{ $animStyle }}">{{ $product->getName() }}</h2>
                             @php $price = $product->special_price && $product->special_price < $product->price ? $product->special_price : $product->price; @endphp
                             <p class="{{ $animClass }} text-2xl font-bold text-teal-100 mb-8 hero-text-delay-3" style="{{ $animStyle }}">{{ number_format((float) $price, 2) }} {{ $currency }}</p>
-                            <a href="{{ route('storefront.url', ['path' => 'product/' . ($product->getSlug() ?: $product->id)]) }}" class="hero-cta {{ $animClass }} inline-flex items-center gap-2 bg-white text-teal-700 px-8 py-4 rounded-xl font-semibold hover:bg-teal-50 transition-all duration-300 shadow-lg hover:shadow-2xl hover:-translate-y-1 hover:scale-[1.02] hero-text-delay-5" style="{{ $animStyle }}">
-                                {{ __('catalog::catalog.view_product', [], 'View Product') }}
+                            <a href="{{ route('storefront.url', ['path' => 'product/' . ($product->getSlug() ?: $product->id)]) }}" class="hero-cta {{ $animClass }} inline-flex items-center gap-2 bg-[#1e3a5f] text-white px-8 py-4 rounded-lg font-semibold hover:bg-[#2a4a7a] transition-all duration-300 shadow-lg hover:shadow-xl hero-text-delay-5" style="{{ $animStyle }}">
+                                {{ __('storefront::storefront.order_here') }}
                                 <svg class="w-5 h-5 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
                             </a>
                         </div>
@@ -131,11 +133,12 @@
     </div>
     @else
     {{-- Hero fallback when no featured products --}}
-    <div class="relative hero-bg-animated overflow-hidden">
+    <div class="relative w-full hero-bg-animated overflow-hidden min-h-[420px] lg:min-h-[480px]">
         <div class="hero-grid"></div>
         <div class="hero-blob hero-blob-1"></div>
         <div class="hero-blob hero-blob-2"></div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 text-center text-white relative">
+        <div class="absolute inset-0 bg-gradient-to-r from-black/50 via-transparent to-transparent pointer-events-none"></div>
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 text-center text-white">
             <h1 class="text-4xl lg:text-5xl font-bold mb-4">{{ $siteName }}</h1>
             <p class="text-xl text-teal-100 max-w-2xl mx-auto">{{ __('catalog::catalog.discover_products', [], 'Discover our selection of quality products') }}</p>
         </div>

@@ -1,36 +1,36 @@
-@extends('cart::layouts.master')
+@extends('layouts.app')
 
 @section('content')
-<div class="container py-5">
-    <h1 class="mb-4">{{ __('cart::cart.cart', [], 'Cart') }}</h1>
+<div class="max-w-4xl mx-auto py-8 px-4">
+    <h1 class="mb-4">{{ __('cart.cart') }}</h1>
 
     @if(session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
+        <div class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">{{ session('success') }}</div>
     @endif
 
     @if(empty($cartItems))
-        <p class="text-muted">{{ __('cart::cart.empty', [], 'Your cart is empty.') }}</p>
+        <p class="mb-4 text-gray-500">{{ __('cart.empty') }}</p>
     @else
-        <div class="table-responsive mb-4">
-            <table class="table table-bordered">
-                <thead class="table-light">
+        <div class="mb-6 overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
                     <tr>
-                        <th>{{ __('cart::cart.product', [], 'Product') }}</th>
-                        <th class="text-end">{{ __('cart::cart.price', [], 'Price') }}</th>
-                        <th class="text-center">{{ __('cart::cart.quantity', [], 'Qty') }}</th>
-                        <th class="text-end">{{ __('cart::cart.total', [], 'Total') }}</th>
-                        <th></th>
+                        <th scope="col" class="px-4 py-3 text-left text-sm font-medium text-gray-700">{{ __('cart.product') }}</th>
+                        <th scope="col" class="px-4 py-3 text-right text-sm font-medium text-gray-700">{{ __('cart.price') }}</th>
+                        <th scope="col" class="px-4 py-3 text-center text-sm font-medium text-gray-700">{{ __('cart.quantity') }}</th>
+                        <th scope="col" class="px-4 py-3 text-right text-sm font-medium text-gray-700">{{ __('cart.total') }}</th>
+                        <th scope="col" class="px-4 py-3"></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-gray-200 bg-white">
                     @foreach($cartItems as $item)
                     <tr>
-                        <td>
-                            <strong>{{ !empty($item['bundle_children']) ? __('cart::cart.set_label', [], 'Set') . ': ' : '' }}{{ $item['product_name'] ?? '#' . ($item['product_id'] ?? '') }}</strong>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <span class="font-medium text-gray-900">{{ !empty($item['bundle_children']) ? __('cart.set_label') . ': ' : '' }}{{ $item['product_name'] ?? '#' . ($item['product_id'] ?? '') }}</span>
                             @if(!empty($item['bundle_children']))
-                                <details class="small mt-1 text-muted">
-                                    <summary>{{ __('cart::cart.set_contents', [], 'Contents') }}</summary>
-                                    <ul class="mb-0 ps-3">
+                                <details class="mt-1 text-sm text-gray-500">
+                                    <summary class="cursor-pointer">{{ __('cart.set_contents') }}</summary>
+                                    <ul class="mb-0 pl-4">
                                         @foreach($item['bundle_children'] as $child)
                                             <li>{{ $child['name'] }} &times; {{ $child['qty'] }}</li>
                                         @endforeach
@@ -38,10 +38,10 @@
                                 </details>
                             @endif
                         </td>
-                        <td class="text-end">{{ $item['price_formatted'] ?? '' }}</td>
-                        <td class="text-center">{{ $item['quantity'] ?? 1 }}</td>
-                        <td class="text-end">{{ $item['line_total_formatted'] ?? '' }}</td>
-                        <td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right text-gray-700">{{ $item['price_formatted'] ?? '' }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-center text-gray-700">{{ $item['quantity'] ?? 1 }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-900">{{ $item['line_total_formatted'] ?? '' }}</td>
+                        <td class="whitespace-nowrap px-4 py-3">
                             @php
                                 $destroyUrl = route('cart.destroy', $item['product_id']);
                                 $query = [];
@@ -49,10 +49,10 @@
                                 if (!empty($item['bundle_selections'])) $query['bundle_selections'] = json_encode($item['bundle_selections']);
                                 if ($query) $destroyUrl .= '?' . http_build_query($query);
                             @endphp
-                            <form action="{{ $destroyUrl }}" method="post" class="d-inline" onsubmit="return confirm('{{ __('cart::cart.remove_confirm', [], 'Remove this item?') }}');">
+                            <form action="{{ $destroyUrl }}" method="post" class="inline" onsubmit="return confirm('{{ __('cart.remove_confirm') }}');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('cart::cart.remove', [], 'Remove') }}</button>
+                                <button type="submit" class="rounded border border-red-300 px-3 py-1.5 text-sm text-red-600 transition hover:bg-red-50">{{ __('cart.remove') }}</button>
                             </form>
                         </td>
                     </tr>
@@ -60,9 +60,17 @@
                 </tbody>
             </table>
         </div>
-        <div class="text-end">
-            <p class="mb-0"><strong>{{ __('cart::cart.total', [], 'Total') }}: {{ $totalFormatted ?? $subtotalFormatted }}</strong></p>
+        <div class="flex justify-between items-center mt-6">
+            <a href="{{ url('/') }}" class="text-teal-600 hover:text-teal-700 font-medium">{{ __('cart.continue_shopping') }}</a>
+            <div class="text-right">
+                <p class="mb-2"><strong>{{ __('cart.total') }}: {{ $totalFormatted ?? $subtotalFormatted }}</strong></p>
+                <a href="{{ route('checkout.index') }}" class="inline-flex items-center px-6 py-2.5 bg-teal-500 text-white font-semibold rounded-xl hover:bg-teal-600">{{ __('cart.checkout') }}</a>
+            </div>
         </div>
+    @endif
+
+    @if(empty($cartItems))
+        <a href="{{ url('/') }}" class="inline-flex items-center text-teal-600 hover:text-teal-700 font-medium">{{ __('cart.continue_shopping') }}</a>
     @endif
 </div>
 @endsection

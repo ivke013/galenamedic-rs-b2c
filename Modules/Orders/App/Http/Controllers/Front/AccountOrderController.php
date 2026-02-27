@@ -29,7 +29,7 @@ class AccountOrderController extends Controller
     {
         $order = Order::query()
             ->where('order_number', $order_number)
-            ->with(['items', 'invoices.items', 'shipments.items', 'shipments.events'])
+            ->with(['items', 'invoices.items', 'shipments.items', 'shipments.events', 'orderStatusHistories'])
             ->firstOrFail();
 
         $user = $request->user();

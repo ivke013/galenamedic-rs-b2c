@@ -1,6 +1,6 @@
-@extends('layouts.app')
+@extends('account.layout')
 
-@section('content')
+@section('account_content')
 <div class="max-w-4xl mx-auto py-8 px-4">
     <h1 class="text-2xl font-semibold mb-6">{{ __('orders::orders.orders') }}</h1>
 

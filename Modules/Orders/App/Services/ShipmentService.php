@@ -2,6 +2,8 @@
 
 namespace Modules\Orders\App\Services;
 
+use App\Events\Orders\ShipmentCreated;
+use App\Events\Orders\ShipmentTrackingUpdated;
 use Illuminate\Support\Facades\DB;
 use Modules\Orders\App\Models\Order;
 use Modules\Orders\App\Models\OrderItem;
@@ -71,6 +73,7 @@ class ShipmentService
             }
 
             $this->recordEvent($shipment, 'created', 'Shipment created');
+            event(new ShipmentCreated($shipment->id));
             return $shipment->fresh(['items', 'events']);
         });
     }
@@ -79,6 +82,7 @@ class ShipmentService
     {
         $shipment->update(['tracking_number' => $trackingNumber]);
         $this->recordEvent($shipment, 'tracking_updated', "Tracking number set: {$trackingNumber}");
+        event(new ShipmentTrackingUpdated($shipment->id));
         return $shipment->fresh();
     }
 
