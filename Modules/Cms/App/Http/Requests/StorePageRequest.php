@@ -39,7 +39,6 @@ class StorePageRequest extends FormRequest
             'canonical_url' => 'nullable|string|max:500',
             'og_title' => 'nullable|string|max:255',
             'og_description' => 'nullable|string|max:500',
-            'og_image_id' => 'nullable|exists:cms_media,id',
         ];
     }
 }

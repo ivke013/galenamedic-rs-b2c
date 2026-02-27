@@ -88,11 +88,6 @@
 							</a>
 						</li>
 						<li class="level-1" role="menu-item">
-							<a href="{{ route('cms.admin.media.index') }}" class="{{ request()->is('admin/cms/media*') ? '_active' : '' }}">
-								<span><i class="bi bi-images me-1"></i>{{ __('cms::cms.media') }}</span>
-							</a>
-						</li>
-						<li class="level-1" role="menu-item">
 							<a href="{{ route('cms.admin.menus.index') }}" class="{{ request()->is('admin/cms/menus*') ? '_active' : '' }}">
 								<span><i class="bi bi-menu-button-wide me-1"></i>{{ __('cms::cms.menus') }}</span>
 							</a>

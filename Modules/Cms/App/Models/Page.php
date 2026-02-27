@@ -34,7 +34,6 @@ class Page extends Model
         'canonical_url',
         'og_title',
         'og_description',
-        'og_image_id',
     ];
 
     protected $casts = [
@@ -45,11 +44,6 @@ class Page extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(\Modules\Store\App\Models\Store::class, 'store_id');
-    }
-
-    public function ogImage(): BelongsTo
-    {
-        return $this->belongsTo(Media::class, 'og_image_id');
     }
 
     public function revisions(): HasMany

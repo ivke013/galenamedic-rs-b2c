@@ -26,7 +26,7 @@ class PageController extends Controller
     {
         $this->authorize('viewAny', Page::class);
 
-        $query = Page::query()->with(['store', 'ogImage']);
+        $query = Page::query()->with(['store']);
 
         if ($request->filled('store_id')) {
             $query->where(function ($q) use ($request) {
@@ -92,7 +92,7 @@ class PageController extends Controller
     public function edit(Page $page): View
     {
         $this->authorize('update', $page);
-        $page->load(['store', 'ogImage']);
+        $page->load(['store']);
         $stores = Store::query()->where('is_active', true)->orderBy('name')->get();
         return view('cms::admin.pages.edit', ['page' => $page, 'stores' => $stores]);
     }
@@ -160,7 +160,6 @@ class PageController extends Controller
     public function preview(Page $page): View
     {
         $this->authorize('view', $page);
-        $page->load(['ogImage']);
         $storeId = function_exists('currentStore') ? (currentStore()?->id ?? null) : null;
         $content = $this->cmsService->renderContent($page->content ?? '', $storeId);
         return view('cms::front.page', [

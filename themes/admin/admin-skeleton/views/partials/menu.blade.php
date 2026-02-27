@@ -138,12 +138,6 @@
 				</a>
 			</div>
 			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/cms/media*') ? 'active' : '' }}" href="{{ route('cms.admin.media.index') }}">
-					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-					<span class="menu-title">{{ __('cms::cms.media') }}</span>
-				</a>
-			</div>
-			<div class="menu-item">
 				<a class="menu-link {{ request()->is('admin/cms/menus*') ? 'active' : '' }}" href="{{ route('cms.admin.menus.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('cms::cms.menus') }}</span>

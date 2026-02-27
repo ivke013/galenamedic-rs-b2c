@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\App\Http\Controllers\Admin\BlockController;
-use Modules\Cms\App\Http\Controllers\Admin\MediaController;
 use Modules\Cms\App\Http\Controllers\Admin\MenuController;
 use Modules\Cms\App\Http\Controllers\Admin\PageController as AdminPageController;
 use Modules\Cms\App\Http\Controllers\Admin\SeoController;
@@ -20,9 +19,6 @@ Route::prefix('admin/cms')->middleware(['web', 'auth'])->name('cms.admin.')->gro
     Route::get('pages/{page}/preview', [AdminPageController::class, 'preview'])->name('pages.preview');
     Route::get('blocks/check-identifier', [BlockController::class, 'checkIdentifier'])->name('blocks.check-identifier');
     Route::resource('blocks', BlockController::class)->names('blocks');
-    Route::get('media', [MediaController::class, 'index'])->name('media.index');
-    Route::post('media', [MediaController::class, 'upload'])->name('media.upload');
-    Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
 
     Route::get('menus', [MenuController::class, 'index'])->name('menus.index');
     Route::get('menus/create', [MenuController::class, 'create'])->name('menus.create');

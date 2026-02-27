@@ -90,7 +90,6 @@ return [
     'canonical_url' => 'Kanonički URL',
     'og_title' => 'OG naslov',
     'og_description' => 'OG opis',
-    'og_image_id' => 'OG slika ID',
     'seo' => 'SEO',
     'updated_at' => 'Ažurirano',
     'preview' => 'Pregled',

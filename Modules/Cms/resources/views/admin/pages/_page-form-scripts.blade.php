@@ -16,7 +16,6 @@
     'routes' => [
         'checkSlug' => route('cms.admin.pages.check-slug'),
         'blocksList' => route('cms.admin.pages.blocks-list'),
-        'mediaUpload' => route('cms.admin.media.upload'),
     ],
     'messages' => [
         'slugAvailable' => __('cms::cms.slug_available'),

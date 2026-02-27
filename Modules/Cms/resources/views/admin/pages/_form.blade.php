@@ -221,25 +221,6 @@
                                     <textarea name="og_description" id="og_description" class="form-control" rows="2">{{ old('og_description', $page?->og_description) }}</textarea>
                                 </div>
                             </div>
-                            <div class="form-group row">
-                                <label class="col-3 col-form-label text-end">{{ __('cms::cms.og_image_id') }}</label>
-                                <div class="col-9">
-                                    <input type="hidden" name="og_image_id" id="og-image-id" value="{{ old('og_image_id', $page?->og_image_id) }}">
-                                    <div id="og-image-preview-wrap" class="mb-2">
-                                        @if($page?->ogImage)
-                                        <img id="og-image-preview" src="{{ $page->ogImage->url }}" alt="OG" class="img-thumbnail" style="max-width: 200px; max-height: 150px;">
-                                        @else
-                                        <img id="og-image-preview" src="" alt="" class="img-thumbnail d-none" style="max-width: 200px; max-height: 150px;">
-                                        @endif
-                                    </div>
-                                    <div class="d-flex gap-2">
-                                        <input type="file" id="og-image-upload" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" class="d-none">
-                                        <button type="button" class="btn btn-sm btn-outline-primary" id="og-image-upload-btn">{{ __('cms::cms.upload') ?? 'Upload' }}</button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="og-image-replace-btn">{{ __('cms::cms.replace') ?? 'Replace' }}</button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger d-none" id="og-image-delete-btn">{{ __('cms::cms.delete') ?? 'Delete' }}</button>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </div>

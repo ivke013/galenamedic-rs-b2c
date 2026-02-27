@@ -90,7 +90,6 @@ return [
     'canonical_url' => 'Canonical URL',
     'og_title' => 'OG Title',
     'og_description' => 'OG Description',
-    'og_image_id' => 'OG Image ID',
     'seo' => 'SEO',
     'updated_at' => 'Updated At',
     'preview' => 'Preview',

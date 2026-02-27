@@ -16,9 +16,6 @@
     @if($page->og_title || $page->og_description)
     <meta property="og:title" content="{{ $page->og_title ?: $page->title }}">
     <meta property="og:description" content="{{ $page->og_description ?: $page->meta_description }}">
-    @if($page->ogImage)
-    <meta property="og:image" content="{{ $page->ogImage->url }}">
-    @endif
     @endif
 </head>
 <body>

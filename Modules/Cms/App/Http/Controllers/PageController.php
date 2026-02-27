@@ -20,7 +20,6 @@ class PageController extends Controller
             abort(404);
         }
 
-        $page->load(['ogImage']);
         $storeId = function_exists('currentStore') ? (currentStore()?->id ?? null) : null;
         $content = $this->cmsService->renderContent($page->content ?? '', $storeId);
 
