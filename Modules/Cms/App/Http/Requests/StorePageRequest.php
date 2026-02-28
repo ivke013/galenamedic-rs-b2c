@@ -7,16 +7,6 @@ use Modules\Cms\App\Models\Page;
 
 class StorePageRequest extends FormRequest
 {
-    // #region agent log
-    protected function prepareForValidation(): void
-    {
-        \Log::debug('StorePageRequest prepareForValidation', [
-            'store_id' => $this->input('store_id'),
-            'has_store_id' => $this->has('store_id'),
-        ]);
-    }
-    // #endregion
-
     public function authorize(): bool
     {
         return $this->user()?->can('create', Page::class) ?? false;

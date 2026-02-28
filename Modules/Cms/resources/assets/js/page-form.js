@@ -295,10 +295,6 @@
                     }
                 };
                 xhr.onerror = function() { alert('Save failed'); };
-                // #region agent log
-                var storeIdEl = form.querySelector('[name="store_id"]');
-                console.log('CMS Page submit: store_id element value =', storeIdEl ? storeIdEl.value : 'N/A', 'FormData store_id =', fd.get('store_id'));
-                // #endregion
                 xhr.send(fd);
             }
 

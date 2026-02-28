@@ -25,6 +25,7 @@ Route::prefix('admin/cms')->middleware(['web', 'auth'])->name('cms.admin.')->gro
     Route::post('menus', [MenuController::class, 'store'])->name('menus.store');
     Route::get('menus/{menu}/edit', [MenuController::class, 'edit'])->name('menus.edit');
     Route::put('menus/{menu}', [MenuController::class, 'update'])->name('menus.update');
+    Route::delete('menus/{menu}', [MenuController::class, 'destroy'])->name('menus.destroy');
 
     Route::get('redirects', [SeoController::class, 'redirectsIndex'])->name('redirects.index');
     Route::get('redirects/create', [SeoController::class, 'redirectsCreate'])->name('redirects.create');

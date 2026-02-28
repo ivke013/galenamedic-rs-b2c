@@ -26,10 +26,22 @@ class MenuItem extends Model
         'entity_id',
         'entity_type',
         'open_in_new_tab',
+        'icon_class',
+        'dont_link',
+        'dont_show_link',
+        'dont_show_link_mobile',
+        'menu_type',
+        'popup_position',
+        'popup_columns',
+        'popup_max_width',
+        'background_image',
     ];
 
     protected $casts = [
         'open_in_new_tab' => 'boolean',
+        'dont_link' => 'boolean',
+        'dont_show_link' => 'boolean',
+        'dont_show_link_mobile' => 'boolean',
     ];
 
     public function menu(): BelongsTo

@@ -66,16 +66,8 @@ class PageController extends Controller
 
     public function store(StorePageRequest $request): RedirectResponse|JsonResponse
     {
-        // #region agent log
-        \Log::debug('CMS Page store request', [
-            'store_id_raw' => $request->input('store_id'),
-            'store_id_type' => gettype($request->input('store_id')),
-        ]);
         $validated = $request->validated();
-        \Log::debug('CMS Page store validated', ['store_id' => $validated['store_id'] ?? null]);
         $page = $this->cmsService->createPage($validated);
-        \Log::debug('CMS Page created', ['page_id' => $page->id, 'store_id_saved' => $page->store_id]);
-        // #endregion
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

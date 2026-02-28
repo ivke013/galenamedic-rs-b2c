@@ -46,10 +46,19 @@ class MenuController extends Controller
         $allItems = $menu->items()->with('children')->orderBy('sort_order')->get();
         $stores = Store::query()->where('is_active', true)->orderBy('name')->get();
         $cmsPages = \Modules\Cms\App\Models\Page::query()->where('status', 'published')->orderBy('title')->get();
+        $categoryTree = collect();
+        if (class_exists(\Modules\Catalog\App\Models\Category::class)) {
+            $all = \Modules\Catalog\App\Models\Category::query()
+                ->orderBy('name')
+                ->get(['id', 'name', 'parent_id'])
+                ->keyBy('id');
+            $categoryTree = $this->buildCategoryTree($all->keyBy('id'), null);
+        }
         return view('cms::admin.menus.edit', [
             'menu' => $menu,
             'stores' => $stores,
             'cmsPages' => $cmsPages,
+            'categoryTree' => $categoryTree,
             'items' => $this->menuService->buildNestedTree($allItems->keyBy('id')),
         ]);
     }
@@ -60,7 +69,27 @@ class MenuController extends Controller
         if ($request->has('items') && is_array($request->items)) {
             $this->menuService->updateMenuItems($menu->id, $request->items);
         }
-        return redirect()->route('cms.admin.menus.index')
+        return redirect()->route('cms.admin.menus.edit', $menu)
             ->with('success', __('cms::cms.menu_updated'));
+    }
+
+    public function destroy(Menu $menu): RedirectResponse
+    {
+        $this->authorize('delete', $menu);
+        $menu->items()->delete();
+        $menu->delete();
+        return redirect()->route('cms.admin.menus.index')
+            ->with('success', __('cms::cms.menu_deleted'));
+    }
+
+    protected function buildCategoryTree(\Illuminate\Support\Collection $all, ?int $parentId): \Illuminate\Support\Collection
+    {
+        return $all
+            ->filter(fn ($c) => $c->parent_id == $parentId)
+            ->values()
+            ->map(function ($cat) use ($all) {
+                $cat->setRelation('children', $this->buildCategoryTree($all, $cat->id));
+                return $cat;
+            });
     }
 }

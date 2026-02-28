@@ -43,12 +43,6 @@ class CmsService
 
     public function createPage(array $data, ?int $createdBy = null): Page
     {
-        // #region agent log
-        \Log::debug('CmsService::createPage data', [
-            'store_id_in_data' => $data['store_id'] ?? 'NOT_SET',
-            'store_id_type' => isset($data['store_id']) ? gettype($data['store_id']) : 'N/A',
-        ]);
-        // #endregion
         $page = Page::create($data);
         $this->recordRevision($page, $createdBy);
         $this->syncPageUrlRewrite($page);

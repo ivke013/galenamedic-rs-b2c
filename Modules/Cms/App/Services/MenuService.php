@@ -86,33 +86,64 @@ class MenuService
     {
         $menu = Menu::findOrFail($menuId);
         $existingIds = $menu->items()->pluck('id')->all();
+        $createdIds = [];
 
         foreach ($items as $order => $itemData) {
+            $parentId = $itemData['parent_id'] ?? null;
+            if (isset($itemData['parent_index']) && $itemData['parent_index'] !== '' && $itemData['parent_index'] !== null) {
+                $parentIndex = (int) $itemData['parent_index'];
+                $parentId = $createdIds[$parentIndex] ?? null;
+            }
+            $parentId = $parentId !== null && $parentId !== '' ? (int) $parentId : null;
+
             $id = $itemData['id'] ?? null;
             if ($id && in_array((int) $id, $existingIds, true)) {
                 $menu->items()->where('id', $id)->update([
                     'sort_order' => $order,
-                    'parent_id' => $itemData['parent_id'] ?? null,
+                    'parent_id' => $parentId,
                     'label' => $itemData['label'] ?? '',
                     'type' => $itemData['type'] ?? MenuItem::TYPE_CUSTOM,
                     'url' => $itemData['url'] ?? null,
                     'entity_id' => $itemData['entity_id'] ?? null,
                     'entity_type' => $itemData['entity_type'] ?? null,
-                    'open_in_new_tab' => $itemData['open_in_new_tab'] ?? false,
+                    'open_in_new_tab' => (bool) ($itemData['open_in_new_tab'] ?? false),
+                    'icon_class' => $itemData['icon_class'] ?? null,
+                    'dont_link' => (bool) ($itemData['dont_link'] ?? false),
+                    'dont_show_link' => (bool) ($itemData['dont_show_link'] ?? false),
+                    'dont_show_link_mobile' => (bool) ($itemData['dont_show_link_mobile'] ?? false),
+                    'menu_type' => $itemData['menu_type'] ?? 'narrow',
+                    'popup_position' => $itemData['popup_position'] ?? null,
+                    'popup_columns' => isset($itemData['popup_columns']) && $itemData['popup_columns'] !== '' ? (int) $itemData['popup_columns'] : null,
+                    'popup_max_width' => $itemData['popup_max_width'] ?? null,
+                    'background_image' => $itemData['background_image'] ?? null,
                 ]);
+                $createdIds[$order] = (int) $id;
             } else {
-                MenuItem::create([
+                $newItem = MenuItem::create([
                     'cms_menu_id' => $menuId,
-                    'parent_id' => $itemData['parent_id'] ?? null,
+                    'parent_id' => $parentId,
                     'sort_order' => $order,
                     'label' => $itemData['label'] ?? 'Item',
                     'type' => $itemData['type'] ?? MenuItem::TYPE_CUSTOM,
                     'url' => $itemData['url'] ?? null,
                     'entity_id' => $itemData['entity_id'] ?? null,
                     'entity_type' => $itemData['entity_type'] ?? null,
-                    'open_in_new_tab' => $itemData['open_in_new_tab'] ?? false,
+                    'open_in_new_tab' => (bool) ($itemData['open_in_new_tab'] ?? false),
+                    'icon_class' => $itemData['icon_class'] ?? null,
+                    'dont_link' => (bool) ($itemData['dont_link'] ?? false),
+                    'dont_show_link' => (bool) ($itemData['dont_show_link'] ?? false),
+                    'dont_show_link_mobile' => (bool) ($itemData['dont_show_link_mobile'] ?? false),
+                    'menu_type' => $itemData['menu_type'] ?? 'narrow',
+                    'popup_position' => $itemData['popup_position'] ?? null,
+                    'popup_columns' => isset($itemData['popup_columns']) && $itemData['popup_columns'] !== '' ? (int) $itemData['popup_columns'] : null,
+                    'popup_max_width' => $itemData['popup_max_width'] ?? null,
+                    'background_image' => $itemData['background_image'] ?? null,
                 ]);
+                $createdIds[$order] = $newItem->id;
             }
         }
+
+        $keepIds = collect($items)->pluck('id')->filter()->map(fn ($v) => (int) $v)->merge(array_values($createdIds))->unique()->values()->all();
+        $menu->items()->when(count($keepIds) > 0, fn ($q) => $q->whereNotIn('id', $keepIds))->delete();
     }
 }
