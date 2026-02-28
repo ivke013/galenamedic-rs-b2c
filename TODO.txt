@@ -15,4 +15,7 @@
   Reviews
     Testiraj jel stize invations for revwrite
 
+    Promeniti wsying editore u tinymce da mogu slike da se uplouduju u media.
+    Sve upload slike proveriti putanje zbog seo
+
    

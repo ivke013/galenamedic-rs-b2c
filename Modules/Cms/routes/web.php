@@ -2,6 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\App\Http\Controllers\Admin\BlockController;
+use Modules\Cms\App\Http\Controllers\Admin\BlogCategoryController;
+use Modules\Cms\App\Http\Controllers\Admin\BlogPostController;
+use Modules\Cms\App\Http\Controllers\Admin\BlogTagController;
 use Modules\Cms\App\Http\Controllers\Admin\MenuController;
 use Modules\Cms\App\Http\Controllers\Admin\PageController as AdminPageController;
 use Modules\Cms\App\Http\Controllers\Admin\SeoController;
@@ -36,4 +39,12 @@ Route::prefix('admin/cms')->middleware(['web', 'auth'])->name('cms.admin.')->gro
 
     Route::get('sitemap', [SeoController::class, 'sitemapIndex'])->name('sitemap.index');
     Route::post('sitemap/regenerate', [SeoController::class, 'sitemapRegenerate'])->name('sitemap.regenerate');
+
+    Route::get('blog/check-slug', [BlogPostController::class, 'checkSlug'])->name('blog.check-slug');
+    Route::get('blog/categories/check-slug', [BlogCategoryController::class, 'checkSlug'])->name('blog.categories.check-slug');
+    Route::get('blog/tags/check-slug', [BlogTagController::class, 'checkSlug'])->name('blog.tags.check-slug');
+    Route::resource('blog/posts', BlogPostController::class)->names('blog.posts');
+    Route::get('blog/posts/{post}/preview', [BlogPostController::class, 'preview'])->name('blog.preview');
+    Route::resource('blog/categories', BlogCategoryController::class)->names('blog.categories');
+    Route::resource('blog/tags', BlogTagController::class)->names('blog.tags');
 });

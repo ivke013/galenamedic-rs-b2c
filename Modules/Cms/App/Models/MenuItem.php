@@ -35,6 +35,13 @@ class MenuItem extends Model
         'popup_columns',
         'popup_max_width',
         'background_image',
+        'css_class',
+        'html_id',
+        'title_attr',
+        'description',
+        'tip_label',
+        'tip_text_color',
+        'tip_bg_color',
     ];
 
     protected $casts = [

@@ -6,9 +6,15 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Cms\App\Models\Block;
+use Modules\Cms\App\Models\BlogCategory;
+use Modules\Cms\App\Models\BlogPost;
+use Modules\Cms\App\Models\BlogTag;
 use Modules\Cms\App\Models\Menu;
 use Modules\Cms\App\Models\Page;
 use Modules\Cms\App\Policies\BlockPolicy;
+use Modules\Cms\App\Policies\BlogCategoryPolicy;
+use Modules\Cms\App\Policies\BlogPostPolicy;
+use Modules\Cms\App\Policies\BlogTagPolicy;
 use Modules\Cms\App\Policies\MenuPolicy;
 use Modules\Cms\App\Policies\PagePolicy;
 
@@ -26,6 +32,9 @@ class CmsServiceProvider extends ServiceProvider
         Gate::policy(Page::class, PagePolicy::class);
         Gate::policy(Block::class, BlockPolicy::class);
         Gate::policy(Menu::class, MenuPolicy::class);
+        Gate::policy(BlogPost::class, BlogPostPolicy::class);
+        Gate::policy(BlogCategory::class, BlogCategoryPolicy::class);
+        Gate::policy(BlogTag::class, BlogTagPolicy::class);
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();

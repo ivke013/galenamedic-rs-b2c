@@ -116,6 +116,13 @@ class MenuService
                     'popup_columns' => isset($itemData['popup_columns']) && $itemData['popup_columns'] !== '' ? (int) $itemData['popup_columns'] : null,
                     'popup_max_width' => $itemData['popup_max_width'] ?? null,
                     'background_image' => $itemData['background_image'] ?? null,
+                    'css_class' => $itemData['css_class'] ?? null,
+                    'html_id' => $itemData['html_id'] ?? null,
+                    'title_attr' => $itemData['title_attr'] ?? null,
+                    'description' => $itemData['description'] ?? null,
+                    'tip_label' => $itemData['tip_label'] ?? null,
+                    'tip_text_color' => $itemData['tip_text_color'] ?? null,
+                    'tip_bg_color' => $itemData['tip_bg_color'] ?? null,
                 ]);
                 $createdIds[$order] = (int) $id;
             } else {
@@ -138,6 +145,13 @@ class MenuService
                     'popup_columns' => isset($itemData['popup_columns']) && $itemData['popup_columns'] !== '' ? (int) $itemData['popup_columns'] : null,
                     'popup_max_width' => $itemData['popup_max_width'] ?? null,
                     'background_image' => $itemData['background_image'] ?? null,
+                    'css_class' => $itemData['css_class'] ?? null,
+                    'html_id' => $itemData['html_id'] ?? null,
+                    'title_attr' => $itemData['title_attr'] ?? null,
+                    'description' => $itemData['description'] ?? null,
+                    'tip_label' => $itemData['tip_label'] ?? null,
+                    'tip_text_color' => $itemData['tip_text_color'] ?? null,
+                    'tip_bg_color' => $itemData['tip_bg_color'] ?? null,
                 ]);
                 $createdIds[$order] = $newItem->id;
             }

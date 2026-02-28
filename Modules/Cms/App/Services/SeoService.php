@@ -4,6 +4,7 @@ namespace Modules\Cms\App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Modules\Cms\App\Models\BlogPost;
 use Modules\Cms\App\Models\Page;
 use Modules\Cms\App\Models\Redirect;
 use Modules\Catalog\App\Models\Category;
@@ -40,6 +41,7 @@ class SeoService
         }
 
         $urls = [];
+        $urlRewrite = app(\Modules\Catalog\App\Services\UrlRewriteService::class);
 
         // CMS pages
         $pages = Page::query()
@@ -58,7 +60,6 @@ class SeoService
         }
 
         // Categories
-        $urlRewrite = app(\Modules\Catalog\App\Services\UrlRewriteService::class);
         if (class_exists(Category::class)) {
             $categories = Category::query()
                 ->whereHas('stores', fn ($q) => $q->where('stores.id', $storeId))
@@ -73,6 +74,36 @@ class SeoService
                     $urls[] = [
                         'loc' => $baseUrl . '/' . $path,
                         'lastmod' => $cat->updated_at?->toAtomString(),
+                        'changefreq' => 'weekly',
+                        'priority' => '0.7',
+                    ];
+                }
+            }
+        }
+
+        // Blog index
+        $urls[] = [
+            'loc' => $baseUrl . '/blog',
+            'changefreq' => 'daily',
+            'priority' => '0.8',
+        ];
+
+        // Blog posts (published)
+        $blogPosts = BlogPost::query()
+            ->where(fn ($q) => $q->where('store_id', $storeId)->orWhereNull('store_id'))
+            ->where('status', BlogPost::STATUS_PUBLISHED)
+            ->get();
+        foreach ($blogPosts as $post) {
+            if ($post->isPublished()) {
+                $path = $urlRewrite->getPathForEntity(
+                    \Modules\Catalog\App\Models\UrlRewrite::ENTITY_BLOG_POST,
+                    $post->id,
+                    $storeId
+                );
+                if ($path) {
+                    $urls[] = [
+                        'loc' => $baseUrl . '/' . $path,
+                        'lastmod' => $post->updated_at?->toAtomString(),
                         'changefreq' => 'weekly',
                         'priority' => '0.7',
                     ];

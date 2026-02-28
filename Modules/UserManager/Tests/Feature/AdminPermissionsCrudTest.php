@@ -9,17 +9,19 @@ use Modules\UserManager\Tests\UserManagerTestSetup;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
+use Tests\WithStore;
 
 /**
  * Feature tests for admin permissions CRUD: /admin/permissions
  */
 class AdminPermissionsCrudTest extends TestCase
 {
-    use RefreshDatabase, UserManagerTestSetup;
+    use RefreshDatabase, UserManagerTestSetup, WithStore;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->createDefaultStore();
         Theme::set('admin-default');
         $this->seedRolesAndPermissions();
         $this->createTestUsers();
@@ -28,7 +30,7 @@ class AdminPermissionsCrudTest extends TestCase
     public function test_guest_cannot_access_permissions_index(): void
     {
         $response = $this->get(route('admin.permissions.index'));
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(route('admin.login'));
     }
 
     public function test_permissions_index_requires_permissions_view_permission(): void

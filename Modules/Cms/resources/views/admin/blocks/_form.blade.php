@@ -46,29 +46,13 @@
     </div>
 </div>
 
-<div class="cms-page-accordion mt-4">
-    <div class="accordion accordion-icon-collapse" id="cmsBlockAccordion">
-        <div class="accordion-item">
-            <div class="accordion-header">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#cmsBlockContentSection" aria-expanded="false" aria-controls="cmsBlockContentSection">
-                    <span class="accordion-title">{{ __('cms::cms.content_label') }}</span>
-                    <span class="accordion-icon"><i class="ki-duotone ki-down fs-3"></i></span>
-                </button>
-            </div>
-            <div id="cmsBlockContentSection" class="accordion-collapse collapse" data-bs-parent="#cmsBlockAccordion">
-                <div class="accordion-body">
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="form-group row">
-                                <label class="col-3 col-form-label text-end" for="content">{{ __('cms::cms.content_label') }}</label>
-                                <div class="col-9">
-                                    <textarea name="content" id="content" class="form-control @error('content') is-invalid @enderror" rows="10">{{ old('content', $block?->content) }}</textarea>
-                                    @error('content')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="form-group row">
+            <label class="col-3 col-form-label text-end" for="content">{{ __('cms::cms.content_label') }}</label>
+            <div class="col-9">
+                <textarea name="content" id="content" class="form-control @error('content') is-invalid @enderror" rows="10">{{ old('content', $block?->content) }}</textarea>
+                @error('content')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
         </div>
     </div>

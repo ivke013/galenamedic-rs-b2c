@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use Modules\Store\App\Models\Store;
 use Modules\UserManager\App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,6 +11,20 @@ use Tests\TestCase;
 class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Store::create([
+            'name' => 'Default',
+            'domain' => 'localhost',
+            'code' => 'DEFAULT',
+            'is_active' => true,
+            'is_default' => true,
+            'locale' => 'en',
+            'timezone' => 'UTC',
+        ]);
+    }
 
     public function test_login_screen_can_be_rendered(): void
     {
@@ -28,7 +43,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(RouteServiceProvider::HOME);
+        $response->assertRedirect(RouteServiceProvider::CUSTOMER_HOME);
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

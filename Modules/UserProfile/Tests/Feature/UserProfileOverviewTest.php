@@ -4,6 +4,7 @@ namespace Modules\UserProfile\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Database\Seeders\CountriesSeeder;
+use Modules\Store\App\Models\Store;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Models\UserSession;
 use Illuminate\Http\UploadedFile;
@@ -24,6 +25,15 @@ class UserProfileOverviewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Store::create([
+            'name' => 'Default',
+            'domain' => 'localhost',
+            'code' => 'DEFAULT',
+            'is_active' => true,
+            'is_default' => true,
+            'locale' => 'en',
+            'timezone' => 'UTC',
+        ]);
         $this->seed(CountriesSeeder::class);
         Role::create(['name' => 'admin', 'guard_name' => 'web']);
         $this->user = User::factory()->create([
@@ -41,7 +51,7 @@ class UserProfileOverviewTest extends TestCase
     public function test_guest_cannot_access_user_profile_overview(): void
     {
         $response = $this->get(route('admin.user-profile.overview'));
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(route('admin.login'));
     }
 
     public function test_overview_page_loads_and_displays_user_data(): void

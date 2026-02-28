@@ -33,4 +33,18 @@ return [
     'permissions' => 'Dozvole',
     'add' => 'Dodaj',
     'back' => 'Nazad',
+
+    // Admin login
+    'sign_in' => 'Prijava',
+    'sign_in_desc' => 'Unesite pristupne podatke za pristup admin panelu',
+    'email' => 'Email',
+    'email_placeholder' => 'Email adresa',
+    'password' => 'Lozinka',
+    'password_placeholder' => 'Lozinka',
+    'forgot_password' => 'Zaboravili ste lozinku?',
+    'remember_me' => 'Zapamti me',
+    'signing_in' => 'Molimo sačekajte...',
+    'sign_in_subtitle' => 'Admin panel',
+    'store_login' => 'Kupac u prodavnici?',
+    'sign_in_store' => 'Prijavite se u prodavnici',
 ];

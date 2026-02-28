@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use Modules\Store\App\Models\Store;
 use Modules\UserManager\App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\Verified;
@@ -13,6 +14,20 @@ use Tests\TestCase;
 class EmailVerificationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Store::create([
+            'name' => 'Default',
+            'domain' => 'localhost',
+            'code' => 'DEFAULT',
+            'is_active' => true,
+            'is_default' => true,
+            'locale' => 'en',
+            'timezone' => 'UTC',
+        ]);
+    }
 
     public function test_email_verification_screen_can_be_rendered(): void
     {
@@ -43,7 +58,7 @@ class EmailVerificationTest extends TestCase
 
         Event::assertDispatched(Verified::class);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(RouteServiceProvider::HOME.'?verified=1');
+        $response->assertRedirect(route('login'));
     }
 
     public function test_email_is_not_verified_with_invalid_hash(): void

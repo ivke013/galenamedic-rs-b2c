@@ -63,38 +63,26 @@ class AppServiceProvider extends ServiceProvider
             $adminTheme = $this->app->make(ThemeManagerService::class)->getAdminTheme();
             Theme::set($adminTheme);
         }
-        
-        // Register theme view hint path after theme is set
-        // This allows using 'theme::' namespace in Blade templates
-        // We need to register it in a view composer or after theme is set
-        View::composer('*', function ($view) {
-            try {
-                $themeName = Theme::get();
-                if ($themeName) {
-                    // Get theme views path from config
-                    $themesConfig = config('themes.themes', []);
-                    $themesPath = config('themes.themes_path', base_path('themes'));
-                    
-                    if (isset($themesConfig[$themeName]['views-path'])) {
-                        $viewsPath = $themesConfig[$themeName]['views-path'];
-                        $themePath = $themesPath . '/' . $viewsPath;
-                    } else {
-                        // Fallback to default structure
-                        $themePath = $themesPath . '/' . $themeName . '/views';
-                    }
-                    
-                    if (is_dir($themePath)) {
-                        // Check if namespace is already registered
-                        $namespaces = View::getFinder()->getHints();
-                        if (!isset($namespaces['theme'])) {
-                            View::addNamespace('theme', $themePath);
-                        }
-                    }
+
+        // Register theme view namespace immediately so theme:: views resolve before any view is requested.
+        // (View composer runs too late – it executes when a view is composed, but we need the namespace to find the view.)
+        try {
+            $themeName = Theme::get();
+            if ($themeName) {
+                $themesConfig = config('themes.themes', []);
+                $themesPath = config('themes.themes_path', base_path('themes'));
+                if (isset($themesConfig[$themeName]['views-path'])) {
+                    $themePath = $themesPath . '/' . $themesConfig[$themeName]['views-path'];
+                } else {
+                    $themePath = $themesPath . '/' . $themeName . '/views';
                 }
-            } catch (\Exception $e) {
-                // Theme might not be initialized yet, ignore
+                if (is_dir($themePath)) {
+                    View::addNamespace('theme', $themePath);
+                }
             }
-        });
+        } catch (\Exception $e) {
+            // Theme may not be initialized (e.g. during migrations)
+        }
         
         // Aside: online/offline status za trenutnog korisnika (poslednja aktivnost u 5 min)
         View::composer(['theme::partials.aside', 'partials.aside'], function ($view) {

@@ -4,6 +4,7 @@ namespace Modules\UserManager\Tests\Feature;
 
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Store\App\Models\Store;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\Tests\UserManagerTestSetup;
 use Spatie\Permission\Models\Permission;
@@ -21,6 +22,15 @@ class AdminRolesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Store::create([
+            'name' => 'Default',
+            'domain' => 'localhost',
+            'code' => 'DEFAULT',
+            'is_active' => true,
+            'is_default' => true,
+            'locale' => 'en',
+            'timezone' => 'UTC',
+        ]);
         Theme::set('admin-default');
         $this->seedRolesAndPermissions();
         $this->createTestUsers();
@@ -31,7 +41,7 @@ class AdminRolesTest extends TestCase
     public function test_guest_cannot_access_roles_index(): void
     {
         $response = $this->get(route('admin.roles.index'));
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(route('admin.login'));
     }
 
     public function test_roles_index_requires_roles_view_permission(): void

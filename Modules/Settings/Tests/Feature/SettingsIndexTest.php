@@ -2,6 +2,7 @@
 
 namespace Modules\Settings\Tests\Feature;
 
+use Modules\Store\App\Models\Store;
 use Modules\UserManager\App\Models\User;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,6 +20,15 @@ class SettingsIndexTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Store::create([
+            'name' => 'Default',
+            'domain' => 'localhost',
+            'code' => 'DEFAULT',
+            'is_active' => true,
+            'is_default' => true,
+            'locale' => 'en',
+            'timezone' => 'UTC',
+        ]);
         Theme::set('admin-default');
         $this->seed(SettingsDefaultsSeeder::class);
         $role = Role::create(['name' => 'admin', 'guard_name' => 'web']);

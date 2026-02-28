@@ -40,7 +40,7 @@
 .menu-sortable .menu-sortable { padding-left: 1.5rem; margin-top: 0.25rem; min-height: 0; }
 .menu-item-wrap { border: 1px solid #e3e3e3; border-radius: 0.3rem; margin-bottom: 0.5rem; background: #fff; }
 .menu-item-wrap:hover { border-color: #adadad; }
-.menu-item-header { display: flex; align-items: center; padding: 0.5rem 0.75rem; cursor: move; }
+.menu-item-header { display: flex; align-items: center; padding: 0.5rem 0.75rem; cursor: move; user-select: none; -webkit-user-select: none; }
 .menu-item-handle { margin-right: 0.5rem; color: #514943; cursor: grab; }
 .menu-item-label { flex: 1; font-weight: 500; color: #303030; }
 .menu-item-type { font-size: 0.75rem; color: #666; margin-left: 0.5rem; }
@@ -78,6 +78,22 @@
     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 @endif
+
+<div class="page-main-actions">
+    <div class="page-actions">
+        <div class="page-actions-buttons">
+            <button type="button" class="action-back" onclick="window.location.href='{{ route('cms.admin.menus.index') }}'">
+                <span>{{ __('admin.back') ?? 'Back' }}</span>
+            </button>
+            <button type="submit" form="menu-edit-form" class="action-default primary">
+                <span>{{ __('cms::cms.save_menu') }}</span>
+            </button>
+            <a href="{{ route('cms.admin.menus.index') }}" class="action-secondary">
+                <span>{{ __('cms::cms.cancel') }}</span>
+            </a>
+        </div>
+    </div>
+</div>
 
 <div class="mb-3 d-flex flex-wrap align-items-center gap-2">
     <label class="mb-0">{{ __('cms::cms.select_menu') }}:</label>
@@ -152,6 +168,26 @@
                 </div>
             </div>
             @endif
+
+            {{-- Custom Links --}}
+            <div class="menu-add-section">
+                <div class="menu-add-section-title" data-bs-toggle="collapse" data-bs-target="#add-custom-links-body">
+                    {{ __('cms::cms.custom_links') }} <i class="bi bi-chevron-down"></i>
+                </div>
+                <div id="add-custom-links-body" class="collapse show">
+                    <div class="menu-add-section-body">
+                        <div class="mb-2">
+                            <label class="form-label">{{ __('cms::cms.url') }}</label>
+                            <input type="text" class="form-control form-control-sm" id="custom-link-url" placeholder="https://">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">{{ __('cms::cms.link_text') }}</label>
+                            <input type="text" class="form-control form-control-sm" id="custom-link-label" placeholder="">
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm menu-add-btn menu-add-btn-sticky w-100" id="add-custom-link-btn">{{ __('cms::cms.add_to_menu') }}</button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="menu-editor-main">
@@ -185,20 +221,18 @@
                 </div>
             </div>
 
+            @can('delete', $menu)
+            <div class="mt-4 pt-3 w-100">
+                <form action="{{ route('cms.admin.menus.destroy', $menu) }}" method="POST" class="d-flex justify-content-end w-100" onsubmit="return confirm('{{ __('cms::cms.confirm_delete') }}')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-danger">{{ __('cms::cms.delete_menu') }}</button>
+                </form>
+            </div>
+            @endcan
         </div>
     </div>
-    <div class="mt-3 d-flex gap-2 align-items-center flex-wrap">
-        <button type="submit" class="btn btn-primary">{{ __('cms::cms.save_menu') }}</button>
-        <a href="{{ route('cms.admin.menus.index') }}" class="btn btn-secondary">{{ __('cms::cms.cancel') }}</a>
-    </div>
 </form>
-@can('delete', $menu)
-<form action="{{ route('cms.admin.menus.destroy', $menu) }}" method="POST" class="d-inline" onsubmit="return confirm('{{ __('cms::cms.confirm_delete') }}')">
-    @csrf
-    @method('DELETE')
-    <button type="submit" class="btn btn-outline-danger">{{ __('cms::cms.delete_menu') }}</button>
-</form>
-@endcan
 @endsection
 
 @push('scripts')
@@ -221,7 +255,8 @@ document.addEventListener('DOMContentLoaded', function() {
             new Sortable(el, {
                 group: 'menu',
                 animation: 150,
-                handle: '.menu-item-handle',
+                handle: '.menu-item-header',
+                filter: '.menu-item-toggle, .menu-item-children-toggle',
                 fallbackOnBody: true,
                 swapThreshold: 0.65,
                 emptyInsertThreshold: 20,
@@ -259,11 +294,15 @@ document.addEventListener('DOMContentLoaded', function() {
             '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.label") }}</label><input type="text" class="form-control form-control-sm item-label" value="' + (data.label || '').replace(/"/g, '&quot;') + '"></div></div>' +
             '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.url") }}</label><input type="text" class="form-control form-control-sm item-url" value="' + (data.url || '').replace(/"/g, '&quot;') + '"></div></div>' +
             '<div class="row"><div class="col-12"><label class="form-check"><input type="checkbox" class="form-check-input item-new-tab" ' + (data.openInNewTab ? 'checked' : '') + '> {{ __("cms::cms.new_tab") }}</label></div></div>' +
+            '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.css_class") }}</label><input type="text" class="form-control form-control-sm item-css-class" value=""></div><div class="col-md-6"><label class="form-label">{{ __("cms::cms.html_id") }}</label><input type="text" class="form-control form-control-sm item-html-id" value=""></div></div>' +
+            '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.title_attr") }}</label><input type="text" class="form-control form-control-sm item-title-attr" value=""></div><div class="col-md-6"><label class="form-label">{{ __("cms::cms.description") }}</label><input type="text" class="form-control form-control-sm item-description" value=""></div></div>' +
             '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.icon_class") }}</label><input type="text" class="form-control form-control-sm item-icon-class" value="' + iconClass + '" placeholder="fas fa-user"><small class="text-muted">{{ __("cms::cms.icon_class_hint") }}</small></div></div>' +
             '<div class="row"><div class="col-12"><label class="form-check"><input type="checkbox" class="form-check-input item-dont-link"> {{ __("cms::cms.dont_link") }}</label><label class="form-check ms-3"><input type="checkbox" class="form-check-input item-dont-show-link"> {{ __("cms::cms.dont_show_link") }}</label><label class="form-check ms-3"><input type="checkbox" class="form-check-input item-dont-show-link-mobile"> {{ __("cms::cms.dont_show_link_mobile") }}</label></div></div>' +
             '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.menu_type") }}</label><select class="form-select form-select-sm item-menu-type"><option value="narrow"' + (menuType === 'narrow' ? ' selected' : '') + '>{{ __("cms::cms.menu_type_narrow") }}</option><option value="wide"' + (menuType === 'wide' ? ' selected' : '') + '>{{ __("cms::cms.menu_type_wide") }}</option></select></div></div>' +
-            '<div class="menu-item-wide-options' + wideOptsClass + '"><div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.popup_position") }}</label><select class="form-select form-select-sm item-popup-position"><option value="">Select</option><option value="justify">{{ __("cms::cms.popup_position_justify") }}</option><option value="left">{{ __("cms::cms.popup_position_left") }}</option><option value="right">{{ __("cms::cms.popup_position_right") }}</option><option value="center">{{ __("cms::cms.popup_position_center") }}</option></select></div></div>' +
-            '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.popup_columns") }}</label><select class="form-select form-select-sm item-popup-columns"><option value="">Select</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div></div>' +
+            '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.tip_label") }}</label><input type="text" class="form-control form-control-sm item-tip-label" value=""></div><div class="col-md-6"><label class="form-label">{{ __("cms::cms.tip_text_color") }}</label><input type="text" class="form-control form-control-sm item-tip-text-color" value="" placeholder="#000000"></div></div>' +
+            '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.tip_bg_color") }}</label><input type="text" class="form-control form-control-sm item-tip-bg-color" value="" placeholder="#ffffff"></div></div>' +
+            '<div class="menu-item-wide-options' + wideOptsClass + '"><div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.popup_position") }}</label><select class="form-select form-select-sm item-popup-position"><option value="">{{ __("cms::cms.select") }}</option><option value="left">{{ __("cms::cms.popup_position_left") }}</option><option value="right">{{ __("cms::cms.popup_position_right") }}</option><option value="justify">{{ __("cms::cms.popup_position_justify") }}</option><option value="center">{{ __("cms::cms.popup_position_center") }}</option><option value="full_width">{{ __("cms::cms.popup_position_full_width") }}</option></select></div></div>' +
+            '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.popup_columns") }}</label><select class="form-select form-select-sm item-popup-columns"><option value="">{{ __("cms::cms.select") }}</option><option value="1">{{ __("cms::cms.popup_columns_count", ["count" => 1]) }}</option><option value="2">{{ __("cms::cms.popup_columns_count", ["count" => 2]) }}</option><option value="3">{{ __("cms::cms.popup_columns_count", ["count" => 3]) }}</option><option value="4">{{ __("cms::cms.popup_columns_count", ["count" => 4]) }}</option><option value="5">{{ __("cms::cms.popup_columns_count", ["count" => 5]) }}</option><option value="6">{{ __("cms::cms.popup_columns_count", ["count" => 6]) }}</option></select></div></div>' +
             '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.popup_max_width") }}</label><input type="text" class="form-control form-control-sm item-popup-max-width" value="" placeholder="1200px"></div></div>' +
             '<div class="row"><div class="col-md-6"><label class="form-label">{{ __("cms::cms.background_image") }}</label><div class="d-flex gap-2 align-items-center flex-wrap"><input type="text" class="form-control form-control-sm item-background-image" value="' + bgImage + '" placeholder="URL or path" style="max-width: 200px;"><button type="button" class="btn btn-sm btn-outline-primary item-upload-image">{{ __("cms::cms.upload_image") }}</button><button type="button" class="btn btn-sm btn-outline-secondary item-remove-image">{{ __("cms::cms.remove_image") }}</button></div><input type="file" class="d-none item-background-image-input" accept=".png,.jpg,.jpeg,.webp"></div></div></div>' +
             '<input type="hidden" class="item-id" value="' + (data.id || '') + '">' +
@@ -398,6 +437,26 @@ document.addEventListener('DOMContentLoaded', function() {
             updateEmptyState();
             initSortable();
         });
+    });
+
+    document.getElementById('add-custom-link-btn') && document.getElementById('add-custom-link-btn').addEventListener('click', function() {
+        var urlInput = document.getElementById('custom-link-url');
+        var labelInput = document.getElementById('custom-link-label');
+        var url = (urlInput && urlInput.value) ? urlInput.value.trim() : '';
+        var label = (labelInput && labelInput.value) ? labelInput.value.trim() : '';
+        if (!url && !label) return;
+        var li = addMenuItem({
+            label: label || url || 'Link',
+            url: url,
+            type: 'custom',
+            entityType: 'custom',
+            typeLabel: '{{ __("cms::cms.type_custom") }}'
+        });
+        sortableEl.appendChild(li);
+        if (urlInput) urlInput.value = 'https://';
+        if (labelInput) labelInput.value = '';
+        updateEmptyState();
+        initSortable();
     });
 
     document.getElementById('pages-select-all') && document.getElementById('pages-select-all').addEventListener('change', function() {
@@ -546,7 +605,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     popup_position: wrap.querySelector('.item-popup-position')?.value || '',
                     popup_columns: wrap.querySelector('.item-popup-columns')?.value || '',
                     popup_max_width: wrap.querySelector('.item-popup-max-width')?.value || '',
-                    background_image: wrap.querySelector('.item-background-image')?.value || ''
+                    background_image: wrap.querySelector('.item-background-image')?.value || '',
+                    css_class: wrap.querySelector('.item-css-class')?.value || '',
+                    html_id: wrap.querySelector('.item-html-id')?.value || '',
+                    title_attr: wrap.querySelector('.item-title-attr')?.value || '',
+                    description: wrap.querySelector('.item-description')?.value || '',
+                    tip_label: wrap.querySelector('.item-tip-label')?.value || '',
+                    tip_text_color: wrap.querySelector('.item-tip-text-color')?.value || '',
+                    tip_bg_color: wrap.querySelector('.item-tip-bg-color')?.value || ''
                 };
                 if (parentId === 'new' && parentIndex !== undefined && parentIndex !== null) {
                     item.parent_id = '';
@@ -561,7 +627,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         var container = document.createElement('div');
         items.forEach(function(it, i) {
-            ['id','parent_id','parent_index','label','type','url','entity_id','entity_type','open_in_new_tab','icon_class','dont_link','dont_show_link','dont_show_link_mobile','menu_type','popup_position','popup_columns','popup_max_width','background_image'].forEach(function(k) {
+            ['id','parent_id','parent_index','label','type','url','entity_id','entity_type','open_in_new_tab','icon_class','dont_link','dont_show_link','dont_show_link_mobile','menu_type','popup_position','popup_columns','popup_max_width','background_image','css_class','html_id','title_attr','description','tip_label','tip_text_color','tip_bg_color'].forEach(function(k) {
                 var inp = document.createElement('input');
                 inp.type = 'hidden';
                 inp.name = 'items[' + i + '][' + k + ']';

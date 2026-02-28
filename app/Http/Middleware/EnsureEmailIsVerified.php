@@ -19,6 +19,11 @@ class EnsureEmailIsVerified extends Middleware
             $user->refresh();
         }
 
+        $isAdminArea = $request->is('admin*') || $request->is('dashboard');
+        $isAdminUser = $user && $user->hasAnyRole(['Admin', 'Super Admin', 'Manager']);
+        if ($isAdminArea && $isAdminUser) {
+            return $next($request);
+        }
         if (! $user || ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())) {
             return $request->expectsJson()
                 ? abort(403, 'Your email address is not verified.')

@@ -51,6 +51,13 @@ class UpdateMenuRequest extends FormRequest
             'items.*.popup_columns' => 'nullable|integer|min:1|max:10',
             'items.*.popup_max_width' => 'nullable|string|max:50',
             'items.*.background_image' => 'nullable|string|max:500',
+            'items.*.css_class' => 'nullable|string|max:255',
+            'items.*.html_id' => 'nullable|string|max:100',
+            'items.*.title_attr' => 'nullable|string|max:255',
+            'items.*.description' => 'nullable|string|max:2000',
+            'items.*.tip_label' => 'nullable|string|max:255',
+            'items.*.tip_text_color' => 'nullable|string|max:50',
+            'items.*.tip_bg_color' => 'nullable|string|max:50',
         ];
     }
 }

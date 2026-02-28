@@ -4,6 +4,7 @@ namespace Modules\UserManager\Tests\Feature;
 
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Store\App\Models\Store;
 use Modules\UserManager\App\Enums\UserStatus;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\Tests\UserManagerTestSetup;
@@ -22,6 +23,15 @@ class AdminPermissionsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Store::create([
+            'name' => 'Default',
+            'domain' => 'localhost',
+            'code' => 'DEFAULT',
+            'is_active' => true,
+            'is_default' => true,
+            'locale' => 'en',
+            'timezone' => 'UTC',
+        ]);
         Theme::set('admin-default');
         $this->seedRolesAndPermissions(['settings.localization.*']);
         $this->createTestUsers();

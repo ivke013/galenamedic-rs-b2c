@@ -92,12 +92,12 @@ class RolesAndPermissionsSeeder extends Seeder
             Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }
 
-        // Ukloni stare dozvole koje više ne postoje (plugins, reviews, blog) – cms, media, orders ostaju
+        // Ukloni stare dozvole koje više ne postoje (plugins, reviews) – cms, media, orders ostaju
+        // Note: cms.blog.* su validne CMS blog dozvole
         Permission::where('guard_name', 'web')
             ->where(function ($q) {
                 $q->where('name', 'like', 'plugins.%')
-                    ->orWhere('name', 'like', 'reviews.%')
-                    ->orWhere('name', 'like', 'blog.%');
+                    ->orWhere('name', 'like', 'reviews.%');
             })
             ->delete();
 
@@ -126,6 +126,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'cms.menus.view', 'cms.menus.create', 'cms.menus.update', 'cms.menus.delete',
             'seo.redirects.view', 'seo.redirects.create', 'seo.redirects.update', 'seo.redirects.delete',
             'seo.sitemap.view', 'seo.sitemap.regenerate',
+            'cms.blog.view', 'cms.blog.create', 'cms.blog.update', 'cms.blog.delete',
+            'cms.blog.categories.view', 'cms.blog.categories.create', 'cms.blog.categories.update', 'cms.blog.categories.delete',
+            'cms.blog.tags.view', 'cms.blog.tags.create', 'cms.blog.tags.update', 'cms.blog.tags.delete',
         ];
         // Dinamički dodaj store permisije iz modula (StorePermissionsSeeder ih kreira)
         $storePermissions = Permission::where('guard_name', 'web')->where('name', 'like', 'stores.%')->pluck('name')->toArray();

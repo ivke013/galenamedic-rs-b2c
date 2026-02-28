@@ -52,6 +52,26 @@
             </div>
             <div class="row">
                 <div class="col-md-6">
+                    <label class="form-label">{{ __('cms::cms.css_class') }}</label>
+                    <input type="text" class="form-control form-control-sm item-css-class" value="{{ $item->css_class ?? '' }}" placeholder="menu-item-custom">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">{{ __('cms::cms.html_id') }}</label>
+                    <input type="text" class="form-control form-control-sm item-html-id" value="{{ $item->html_id ?? '' }}" placeholder="menu-item-id">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="form-label">{{ __('cms::cms.title_attr') }}</label>
+                    <input type="text" class="form-control form-control-sm item-title-attr" value="{{ $item->title_attr ?? '' }}" placeholder="{{ __('cms::cms.title_attr') }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">{{ __('cms::cms.description') }}</label>
+                    <input type="text" class="form-control form-control-sm item-description" value="{{ $item->description ?? '' }}" placeholder="{{ __('cms::cms.description') }}">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
                     <label class="form-label">{{ __('cms::cms.icon_class') }}</label>
                     <input type="text" class="form-control form-control-sm item-icon-class" value="{{ $item->icon_class ?? '' }}" placeholder="fas fa-user">
                     <small class="text-muted">{{ __('cms::cms.icon_class_hint') }}</small>
@@ -82,16 +102,33 @@
                     </select>
                 </div>
             </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="form-label">{{ __('cms::cms.tip_label') }}</label>
+                    <input type="text" class="form-control form-control-sm item-tip-label" value="{{ $item->tip_label ?? '' }}" placeholder="{{ __('cms::cms.tip_label') }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">{{ __('cms::cms.tip_text_color') }}</label>
+                    <input type="text" class="form-control form-control-sm item-tip-text-color" value="{{ $item->tip_text_color ?? '' }}" placeholder="#000000">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="form-label">{{ __('cms::cms.tip_bg_color') }}</label>
+                    <input type="text" class="form-control form-control-sm item-tip-bg-color" value="{{ $item->tip_bg_color ?? '' }}" placeholder="#ffffff">
+                </div>
+            </div>
             <div class="menu-item-wide-options {{ ($item->menu_type ?? 'narrow') === 'wide' ? '' : 'd-none' }}">
                 <div class="row">
                     <div class="col-md-6">
                         <label class="form-label">{{ __('cms::cms.popup_position') }}</label>
                         <select class="form-select form-select-sm item-popup-position">
-                            <option value="">Select</option>
-                            <option value="justify" {{ ($item->popup_position ?? '') === 'justify' ? 'selected' : '' }}>{{ __('cms::cms.popup_position_justify') }}</option>
+                            <option value="">{{ __('cms::cms.select') }}</option>
                             <option value="left" {{ ($item->popup_position ?? '') === 'left' ? 'selected' : '' }}>{{ __('cms::cms.popup_position_left') }}</option>
                             <option value="right" {{ ($item->popup_position ?? '') === 'right' ? 'selected' : '' }}>{{ __('cms::cms.popup_position_right') }}</option>
+                            <option value="justify" {{ ($item->popup_position ?? '') === 'justify' ? 'selected' : '' }}>{{ __('cms::cms.popup_position_justify') }}</option>
                             <option value="center" {{ ($item->popup_position ?? '') === 'center' ? 'selected' : '' }}>{{ __('cms::cms.popup_position_center') }}</option>
+                            <option value="full_width" {{ ($item->popup_position ?? '') === 'full_width' ? 'selected' : '' }}>{{ __('cms::cms.popup_position_full_width') }}</option>
                         </select>
                     </div>
                 </div>
@@ -99,12 +136,13 @@
                     <div class="col-md-6">
                         <label class="form-label">{{ __('cms::cms.popup_columns') }}</label>
                         <select class="form-select form-select-sm item-popup-columns">
-                            <option value="">Select</option>
-                            <option value="1" {{ ($item->popup_columns ?? null) == 1 ? 'selected' : '' }}>1</option>
-                            <option value="2" {{ ($item->popup_columns ?? null) == 2 ? 'selected' : '' }}>2</option>
-                            <option value="3" {{ ($item->popup_columns ?? null) == 3 ? 'selected' : '' }}>3</option>
-                            <option value="4" {{ ($item->popup_columns ?? null) == 4 ? 'selected' : '' }}>4</option>
-                            <option value="5" {{ ($item->popup_columns ?? null) == 5 ? 'selected' : '' }}>5</option>
+                            <option value="">{{ __('cms::cms.select') }}</option>
+                            <option value="1" {{ ($item->popup_columns ?? null) == 1 ? 'selected' : '' }}>{{ __('cms::cms.popup_columns_count', ['count' => 1]) }}</option>
+                            <option value="2" {{ ($item->popup_columns ?? null) == 2 ? 'selected' : '' }}>{{ __('cms::cms.popup_columns_count', ['count' => 2]) }}</option>
+                            <option value="3" {{ ($item->popup_columns ?? null) == 3 ? 'selected' : '' }}>{{ __('cms::cms.popup_columns_count', ['count' => 3]) }}</option>
+                            <option value="4" {{ ($item->popup_columns ?? null) == 4 ? 'selected' : '' }}>{{ __('cms::cms.popup_columns_count', ['count' => 4]) }}</option>
+                            <option value="5" {{ ($item->popup_columns ?? null) == 5 ? 'selected' : '' }}>{{ __('cms::cms.popup_columns_count', ['count' => 5]) }}</option>
+                            <option value="6" {{ ($item->popup_columns ?? null) == 6 ? 'selected' : '' }}>{{ __('cms::cms.popup_columns_count', ['count' => 6]) }}</option>
                         </select>
                     </div>
                 </div>

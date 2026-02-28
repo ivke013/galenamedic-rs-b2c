@@ -140,6 +140,9 @@ Route::middleware(['web'])->group(function () {
 Route::get('/pretraga', [StorefrontSearchController::class, 'index'])->name('storefront.search.index');
 Route::get('/search', [StorefrontSearchController::class, 'index'])->name('storefront.search.index.en');
 
+// Storefront: Blog index (before catch-all)
+Route::get('/blog', [\Modules\Cms\App\Http\Controllers\BlogController::class, 'index'])->name('storefront.blog.index');
+
 // Storefront: Magento-style URL rewrite - catch-all (MUST be last)
 // Resolves /{path} for categories, products, pages, blog, etc.
 // Exclude admin, review-invitation, product-reviews, checkout, account, cart so their module routes match first.

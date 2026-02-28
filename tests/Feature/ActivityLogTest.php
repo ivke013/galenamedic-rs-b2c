@@ -15,6 +15,15 @@ class ActivityLogTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Modules\Store\App\Models\Store::create([
+            'name' => 'Default',
+            'domain' => 'localhost',
+            'code' => 'DEFAULT',
+            'is_active' => true,
+            'is_default' => true,
+            'locale' => 'en',
+            'timezone' => 'UTC',
+        ]);
         $this->withoutMiddleware(SetAdminLanguage::class);
     }
 
@@ -33,7 +42,7 @@ class ActivityLogTest extends TestCase
         $activity = Activity::where('log_name', 'auth')
             ->where('description', 'logged in')
             ->where('causer_id', $user->id)
-            ->where('causer_type', User::class)
+            ->where('causer_type', $user->getMorphClass())
             ->first();
 
         $this->assertNotNull($activity);
@@ -42,10 +51,12 @@ class ActivityLogTest extends TestCase
     public function test_registration_creates_activity_log_entry(): void
     {
         $response = $this->post('/register', [
-            'name' => 'New User',
+            'first_name' => 'New',
+            'last_name' => 'User',
             'email' => 'newuser@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => true,
         ]);
 
         $response->assertRedirect();
@@ -55,7 +66,7 @@ class ActivityLogTest extends TestCase
         $activity = Activity::where('log_name', 'auth')
             ->where('description', 'registered')
             ->where('causer_id', $user->id)
-            ->where('causer_type', User::class)
+            ->where('causer_type', $user->getMorphClass())
             ->first();
 
         $this->assertNotNull($activity);
@@ -132,6 +143,6 @@ class ActivityLogTest extends TestCase
             '_token' => csrf_token(),
         ]);
 
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(route('admin.login'));
     }
 }

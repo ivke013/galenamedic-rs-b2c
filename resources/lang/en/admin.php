@@ -33,4 +33,18 @@ return [
     'permissions' => 'Permissions',
     'add' => 'Add',
     'back' => 'Back',
+
+    // Admin login
+    'sign_in' => 'Sign In',
+    'sign_in_desc' => 'Enter your credentials to access the admin panel',
+    'email' => 'Email',
+    'email_placeholder' => 'Email address',
+    'password' => 'Password',
+    'password_placeholder' => 'Password',
+    'forgot_password' => 'Forgot password?',
+    'remember_me' => 'Remember me',
+    'signing_in' => 'Please wait...',
+    'sign_in_subtitle' => 'Admin panel',
+    'store_login' => 'Store customer?',
+    'sign_in_store' => 'Sign in to store',
 ];

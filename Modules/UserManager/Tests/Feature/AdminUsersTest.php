@@ -5,6 +5,7 @@ namespace Modules\UserManager\Tests\Feature;
 use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Database\Seeders\CountriesSeeder;
+use Modules\Store\App\Models\Store;
 use Modules\UserManager\App\Enums\UserStatus;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\Tests\UserManagerTestSetup;
@@ -22,6 +23,15 @@ class AdminUsersTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Store::create([
+            'name' => 'Default',
+            'domain' => 'localhost',
+            'code' => 'DEFAULT',
+            'is_active' => true,
+            'is_default' => true,
+            'locale' => 'en',
+            'timezone' => 'UTC',
+        ]);
         Theme::set('admin-default');
         $this->seed(CountriesSeeder::class);
         $this->seedRolesAndPermissions();
@@ -31,7 +41,7 @@ class AdminUsersTest extends TestCase
     public function test_guest_cannot_access_users_index(): void
     {
         $response = $this->get(route('admin.users.index'));
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(route('admin.login'));
     }
 
     public function test_users_index_requires_users_view_permission(): void

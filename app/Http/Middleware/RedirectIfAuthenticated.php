@@ -12,6 +12,7 @@ class RedirectIfAuthenticated
 {
     /**
      * Handle an incoming request.
+     * Redirects authenticated users: admin login → dashboard; customer login → account or dashboard based on role.
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
@@ -21,7 +22,13 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
-                return redirect(RouteServiceProvider::HOME);
+                if ($request->is('admin*')) {
+                    return redirect(RouteServiceProvider::HOME);
+                }
+                $user = Auth::guard($guard)->user();
+                $isAdmin = method_exists($user, 'hasRole') && method_exists($user, 'can')
+                    && ($user->hasRole(['Super Admin', 'Manager']) || $user->can('users.view'));
+                return redirect($isAdmin ? RouteServiceProvider::HOME : RouteServiceProvider::CUSTOMER_HOME);
             }
         }
 

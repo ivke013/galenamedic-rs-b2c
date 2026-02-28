@@ -1,6 +1,6 @@
 /**
  * CMS Module - Page Form
- * Title→slug auto-copy, slug check, SEO auto-copy, Summernote, block modal, AJAX submit, OG Image
+ * Title→slug auto-copy, slug check, SEO auto-copy, Summernote, block modal, AJAX submit
  * Config: #page-form-config script (JSON)
  */
 (function() {
@@ -381,69 +381,6 @@
         initDeviceToggle();
     }
 
-    /* --- OG Image upload, preview, replace, delete --- */
-    function initializeOgImage() {
-        var hiddenInput = document.getElementById('og-image-id');
-        var previewImg = document.getElementById('og-image-preview');
-        var uploadInput = document.getElementById('og-image-upload');
-        var uploadBtn = document.getElementById('og-image-upload-btn');
-        var replaceBtn = document.getElementById('og-image-replace-btn');
-        var deleteBtn = document.getElementById('og-image-delete-btn');
-        if (!hiddenInput || !routes.mediaUpload) return;
-
-        function updatePreview(id, url) {
-            if (id && url) {
-                hiddenInput.value = id;
-                if (previewImg) { previewImg.src = url; previewImg.classList.remove('d-none'); previewImg.alt = 'OG'; }
-                if (replaceBtn) replaceBtn.classList.remove('d-none');
-                if (deleteBtn) deleteBtn.classList.remove('d-none');
-                if (uploadBtn) uploadBtn.classList.add('d-none');
-            } else {
-                hiddenInput.value = '';
-                if (previewImg) { previewImg.src = ''; previewImg.classList.add('d-none'); }
-                if (replaceBtn) replaceBtn.classList.add('d-none');
-                if (deleteBtn) deleteBtn.classList.add('d-none');
-                if (uploadBtn) uploadBtn.classList.remove('d-none');
-            }
-        }
-
-        function doUpload(file) {
-            if (!file) return;
-            var fd = new FormData();
-            fd.append('file', file);
-            fd.append('_token', (document.querySelector('meta[name="csrf-token"]') || {}).content || '');
-            fetch(routes.mediaUpload, {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-            })
-                .then(function(r) { return r.json(); })
-                .then(function(data) {
-                    if (data.success && data.id && data.url) updatePreview(data.id, data.thumbnail_url || data.url);
-                })
-                .catch(function() { alert('Upload failed'); });
-        }
-
-        if (uploadBtn && uploadInput) {
-            uploadBtn.addEventListener('click', function() { uploadInput.click(); });
-            uploadInput.addEventListener('change', function() {
-                if (this.files && this.files[0]) doUpload(this.files[0]);
-                this.value = '';
-            });
-        }
-        if (replaceBtn && uploadInput) {
-            replaceBtn.addEventListener('click', function() { uploadInput.click(); });
-        }
-        if (deleteBtn) {
-            deleteBtn.addEventListener('click', function() { updatePreview(null, null); });
-        }
-        if (hiddenInput.value && previewImg && previewImg.src) {
-            replaceBtn && replaceBtn.classList.remove('d-none');
-            deleteBtn && deleteBtn.classList.remove('d-none');
-            uploadBtn && uploadBtn.classList.add('d-none');
-        }
-    }
-
     function init() {
         initializeTitleToSlug();
         initializeSlugCheck();
@@ -452,7 +389,6 @@
         initializeSummernote();
         initializeBlockModal();
         initializeFormSubmit();
-        initializeOgImage();
     }
 
     if (document.readyState === 'loading') {
