@@ -112,6 +112,19 @@
                 </a>
             </div>
             @endcan
+            @can('seo.sitemap.view')
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ route('admin.settings.sitemap.index') }}" class="card card-bordered card-hover h-100 text-decoration-none">
+                    <div class="card-body d-flex align-items-center">
+                        <i class="ki-duotone ki-map fs-2x text-primary me-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
+                        <div>
+                            <span class="fw-bold fs-5 text-gray-800 d-block">{{ __('cms::cms.sitemap') }}</span>
+                            <span class="text-gray-500 fs-7">XML sitemap for search engines</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            @endcan
         </div>
     </div>
 </div>

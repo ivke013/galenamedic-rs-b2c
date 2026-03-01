@@ -109,11 +109,6 @@
 							</a>
 						</li>
 						@endcan
-						<li class="level-1" role="menu-item">
-							<a href="{{ route('cms.admin.sitemap.index') }}" class="{{ request()->is('admin/cms/sitemap*') ? '_active' : '' }}">
-								<span><i class="bi bi-diagram-3 me-1"></i>{{ __('cms::cms.sitemap') }}</span>
-							</a>
-						</li>
 					</ul>
 				</div>
 			</li>
@@ -195,7 +190,7 @@
 			@endcan
 
 			{{-- Settings --}}
-			@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*'])
+			@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*', 'seo.sitemap.view'])
 			<li class="item-settings parent level-0 {{ request()->routeIs('admin.settings*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
 				<a href="#" onclick="return false;" class="admin-menu-parent-link">
 					<span>{{ __('settings::settings.page_title') }}</span>
@@ -248,6 +243,13 @@
 						<li class="level-1" role="menu-item">
 							<a href="{{ route('admin.settings.redirects.index') }}" class="{{ request()->routeIs('admin.settings.redirects.*') ? '_active' : '' }}">
 								<span>{{ __('settings::settings.redirects') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('seo.sitemap.view')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.sitemap.index') }}" class="{{ request()->routeIs('admin.settings.sitemap.*') ? '_active' : '' }}">
+								<span>{{ __('cms::cms.sitemap') }}</span>
 							</a>
 						</li>
 						@endcan

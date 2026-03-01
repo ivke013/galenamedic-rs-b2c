@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Cms\App\Http\Controllers\Admin\SeoController;
 use Modules\Settings\App\Http\Controllers\SettingsController;
 use Modules\Settings\App\Http\Controllers\LocalizationSettingsController;
 use Modules\Settings\App\Http\Controllers\NotificationSettingsController;
@@ -20,7 +21,7 @@ use Modules\Settings\App\Http\Controllers\ShippingSettingsController;
 
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->group(function () {
     Route::get('settings', [SettingsController::class, 'index'])
-        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*,settings.redirects.*,themes.manage')
+        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*,settings.redirects.*,themes.manage,seo.sitemap.view')
         ->name('index');
 
     Route::middleware('can:settings.localization.*')->prefix('settings/localization')->name('localization.')->group(function () {
@@ -55,5 +56,11 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->gr
         Route::get('/{id}/edit', [RedirectSettingsController::class, 'edit'])->name('edit');
         Route::put('/{id}', [RedirectSettingsController::class, 'update'])->name('update');
         Route::delete('/{id}', [RedirectSettingsController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::middleware('can:seo.sitemap.view')->prefix('settings/sitemap')->name('sitemap.')->group(function () {
+        Route::get('/', [SeoController::class, 'sitemapIndex'])->name('index');
+        Route::post('regenerate', [SeoController::class, 'sitemapRegenerate'])->middleware('can:seo.sitemap.regenerate')->name('regenerate');
+        Route::post('regenerate-ajax', [SeoController::class, 'sitemapRegenerateAjax'])->middleware('can:seo.sitemap.regenerate')->name('regenerate-ajax');
     });
 });

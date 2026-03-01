@@ -163,12 +163,6 @@
 				</a>
 			</div>
 			@endcan
-			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/cms/sitemap*') ? 'active' : '' }}" href="{{ route('cms.admin.sitemap.index') }}">
-					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-					<span class="menu-title">{{ __('cms::cms.sitemap') }}</span>
-				</a>
-			</div>
 		</div>
 	</div>
 	<!--end:Menu item - CMS-->
@@ -330,7 +324,7 @@
 	@endcan
 	<!--end:Menu item - Izgled-->
 	<!--begin:Menu item - Settings-->
-	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*'])
+	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*', 'seo.sitemap.view'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->routeIs('admin.settings*') ? 'here show' : '' }} menu-accordion">
 		<!--begin:Menu link-->
 		<span class="menu-link">
@@ -397,6 +391,14 @@
 				<a class="menu-link {{ request()->routeIs('admin.settings.redirects.*') ? 'active' : '' }}" href="{{ route('admin.settings.redirects.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
 					<span class="menu-title">{{ __('settings::settings.redirects') }}</span>
+				</a>
+			</div>
+			@endcan
+			@can('seo.sitemap.view')
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('admin.settings.sitemap.*') ? 'active' : '' }}" href="{{ route('admin.settings.sitemap.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::cms.sitemap') }}</span>
 				</a>
 			</div>
 			@endcan

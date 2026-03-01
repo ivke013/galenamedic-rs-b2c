@@ -7,8 +7,6 @@ use Modules\Cms\App\Http\Controllers\Admin\BlogPostController;
 use Modules\Cms\App\Http\Controllers\Admin\BlogTagController;
 use Modules\Cms\App\Http\Controllers\Admin\MenuController;
 use Modules\Cms\App\Http\Controllers\Admin\PageController as AdminPageController;
-use Modules\Cms\App\Http\Controllers\Admin\SeoController;
-
 /*
 |--------------------------------------------------------------------------
 | CMS Web Routes
@@ -30,13 +28,10 @@ Route::prefix('admin/cms')->middleware(['web', 'auth'])->name('cms.admin.')->gro
     Route::put('menus/{menu}', [MenuController::class, 'update'])->name('menus.update');
     Route::delete('menus/{menu}', [MenuController::class, 'destroy'])->name('menus.destroy');
 
+    Route::redirect('sitemap', '/admin/settings/sitemap', 301)->name('sitemap.index');
     Route::redirect('redirects', '/admin/settings/redirects', 301)->name('redirects.index');
     Route::redirect('redirects/create', '/admin/settings/redirects', 301);
     Route::get('redirects/{redirect}/edit', fn () => redirect('/admin/settings/redirects', 301));
-
-    Route::get('sitemap', [SeoController::class, 'sitemapIndex'])->name('sitemap.index');
-    Route::post('sitemap/regenerate', [SeoController::class, 'sitemapRegenerate'])->name('sitemap.regenerate');
-    Route::post('sitemap/regenerate-ajax', [SeoController::class, 'sitemapRegenerateAjax'])->name('sitemap.regenerate-ajax');
 
     Route::get('blog/check-slug', [BlogPostController::class, 'checkSlug'])->name('blog.check-slug');
     Route::get('blog/categories/check-slug', [BlogCategoryController::class, 'checkSlug'])->name('blog.categories.check-slug');

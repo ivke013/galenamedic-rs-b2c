@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('page-title', __('cms::cms.sitemap'))
 @section('toolbar')
-@include('partials.toolbar', ['title' => __('cms::cms.sitemap'), 'breadcrumbs' => [['label' => __('cms::cms.content'), 'url' => route('cms.admin.pages.index')], ['label' => __('cms::cms.sitemap'), 'url' => null]]])
+@include('partials.toolbar', ['title' => __('cms::cms.sitemap'), 'breadcrumbs' => [['label' => __('settings::settings.page_title'), 'url' => route('admin.settings.index')], ['label' => __('cms::cms.sitemap'), 'url' => null]]])
 @endsection
 @section('content')
 @if(session('success'))
@@ -24,7 +24,7 @@
     <div class="card-body">
         <p class="text-muted">{{ __('cms::cms.sitemap_description') }}</p>
         @can('seo.sitemap.regenerate')
-        <form action="{{ route('cms.admin.sitemap.regenerate') }}" method="POST" class="mb-4">
+        <form action="{{ route('admin.settings.sitemap.regenerate') }}" method="POST" class="mb-4">
             @csrf
             <div class="row g-3">
                 <div class="col-md-4">
