@@ -939,6 +939,7 @@ class ProductController extends Controller
                 $saveAction = $request->input('save_action', 'save');
                 
                 if ($saveAction === 'save_and_new') {
+                    session()->flash('sitemap_tip', true);
                     return response()->json([
                         'success' => true,
                         'message' => __('catalog::catalog.product_created'),
@@ -963,6 +964,7 @@ class ProductController extends Controller
                         $duplicate->groupedProducts()->sync($groupedSync);
                     }
 
+                    session()->flash('sitemap_tip', true);
                     return response()->json([
                         'success' => true,
                         'message' => __('catalog::catalog.product_created'),
@@ -970,6 +972,7 @@ class ProductController extends Controller
                     ]);
                 } else {
                     // Regular save - redirect to edit
+                    session()->flash('sitemap_tip', true);
                     return response()->json([
                         'success' => true,
                         'message' => __('catalog::catalog.product_created'),
@@ -979,7 +982,8 @@ class ProductController extends Controller
             }
             
             return redirect()->route('catalog.products.index')
-                ->with('success', __('catalog::catalog.product_created'));
+                ->with('success', __('catalog::catalog.product_created'))
+                ->with('sitemap_tip', true);
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
@@ -1087,7 +1091,11 @@ class ProductController extends Controller
             $createRedirect = $request->boolean('create_redirect', true);
             $data['create_redirect'] = $createRedirect;
             $this->productService->update($product, $data);
+            $redirectInfoPreserved = $product->syncRedirectInfo ?? null;
             $product->refresh();
+            if ($redirectInfoPreserved !== null) {
+                $product->syncRedirectInfo = $redirectInfoPreserved;
+            }
 
             $this->syncProductVideos($product, $productVideos);
             
@@ -1104,11 +1112,13 @@ class ProductController extends Controller
 
             if ($request->expectsJson()) {
                 $saveAction = $request->input('save_action', 'save');
+                $redirectInfo = $product->syncRedirectInfo ?? null;
+                $slugChanged = $redirectInfo && !empty($redirectInfo['redirect_created']);
                 $json = [
                     'success' => true,
                     'message' => __('catalog::catalog.product_updated'),
+                    'sitemap_tip' => $slugChanged,
                 ];
-                $redirectInfo = $product->syncRedirectInfo ?? null;
                 if ($redirectInfo && !empty($redirectInfo['redirect_created'])) {
                     $json['redirect_created'] = true;
                     $json['redirect_from'] = $redirectInfo['redirect_from'] ?? '';
@@ -1116,9 +1126,13 @@ class ProductController extends Controller
                 }
 
                 if ($saveAction === 'save_and_new') {
+                    if ($slugChanged) {
+                        session()->flash('sitemap_tip', true);
+                    }
                     $json['redirect'] = route('catalog.products.create', ['type' => $product->type]);
                     return response()->json($json);
                 } elseif ($saveAction === 'save_and_duplicate') {
+                    session()->flash('sitemap_tip', true);
                     $duplicateData = $product->toArray();
                     unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
                     $duplicateData['sku'] = ($duplicateData['sku'] ?? '') . '-copy-' . time();
@@ -1138,19 +1152,28 @@ class ProductController extends Controller
                     }
 
                     $json['redirect'] = route('catalog.products.edit', $duplicate);
+                    $json['sitemap_tip'] = true;
                     return response()->json($json);
                 } elseif ($saveAction === 'save' || $saveAction === 'save_and_close') {
+                    if ($slugChanged) {
+                        session()->flash('sitemap_tip', true);
+                    }
                     $json['redirect'] = route('catalog.products.index');
                     return response()->json($json);
                 } else {
+                    if ($slugChanged) {
+                        session()->flash('sitemap_tip', true);
+                    }
                     $product->load('stores');
                     $json['store_ids'] = $product->stores->pluck('id')->values()->toArray();
                     return response()->json($json);
                 }
             }
-            
-            return redirect()->route('catalog.products.index')
-                ->with('success', __('catalog::catalog.product_updated'));
+
+            $redirectInfo = $product->syncRedirectInfo ?? null;
+            $slugChanged = $redirectInfo && !empty($redirectInfo['redirect_created']);
+            $redirect = redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.product_updated'));
+            return $slugChanged ? $redirect->with('sitemap_tip', true) : $redirect;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
@@ -1559,7 +1582,7 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         $this->productService->delete($product);
-        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.product_deleted'));
+        return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.product_deleted'))->with('sitemap_tip', true);
     }
 
     /**
@@ -1576,7 +1599,7 @@ class ProductController extends Controller
 
         Product::whereIn('id', $ids)->delete();
 
-        return $this->redirectToProductsIndex($request)->with('success', __('catalog::catalog.products_deleted', ['count' => count($ids)]));
+        return $this->redirectToProductsIndex($request)->with('success', __('catalog::catalog.products_deleted', ['count' => count($ids)]))->with('sitemap_tip', true);
     }
 
     /**
@@ -1594,7 +1617,7 @@ class ProductController extends Controller
 
         Product::whereIn('id', $ids)->update(['enabled' => $enabled]);
 
-        return $this->redirectToProductsIndex($request)->with('success', __('catalog::catalog.products_updated', ['count' => count($ids)]));
+        return $this->redirectToProductsIndex($request)->with('success', __('catalog::catalog.products_updated', ['count' => count($ids)]))->with('sitemap_tip', true);
     }
 
     /**

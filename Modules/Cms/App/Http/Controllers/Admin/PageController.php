@@ -70,6 +70,7 @@ class PageController extends Controller
         $page = $this->cmsService->createPage($validated);
 
         if ($request->wantsJson() || $request->ajax()) {
+            session()->flash('sitemap_tip', true);
             return response()->json([
                 'success' => true,
                 'message' => __('cms::cms.page_created'),
@@ -78,7 +79,8 @@ class PageController extends Controller
         }
 
         return redirect()->route('cms.admin.pages.index')
-            ->with('success', __('cms::cms.page_created'));
+            ->with('success', __('cms::cms.page_created'))
+            ->with('sitemap_tip', true);
     }
 
     public function edit(Page $page): View
@@ -93,11 +95,16 @@ class PageController extends Controller
     {
         $result = $this->cmsService->updatePage($page, $request->validated());
         $redirectInfo = $result['redirect_info'] ?? null;
+        $slugChanged = !empty($redirectInfo);
 
         if ($request->wantsJson() || $request->ajax()) {
+            if ($slugChanged) {
+                session()->flash('sitemap_tip', true);
+            }
             $payload = [
                 'success' => true,
                 'message' => __('cms::cms.page_updated'),
+                'sitemap_tip' => $slugChanged,
             ];
             if ($redirectInfo) {
                 $payload['redirect_created'] = $redirectInfo['redirect_created'];
@@ -107,8 +114,8 @@ class PageController extends Controller
             return response()->json($payload);
         }
 
-        return redirect()->route('cms.admin.pages.index')
-            ->with('success', __('cms::cms.page_updated'));
+        $redirect = redirect()->route('cms.admin.pages.index')->with('success', __('cms::cms.page_updated'));
+        return $slugChanged ? $redirect->with('sitemap_tip', true) : $redirect;
     }
 
     public function destroy(Page $page): RedirectResponse
@@ -116,7 +123,8 @@ class PageController extends Controller
         $this->authorize('delete', $page);
         $this->cmsService->deletePage($page);
         return redirect()->route('cms.admin.pages.index')
-            ->with('success', __('cms::cms.page_deleted'));
+            ->with('success', __('cms::cms.page_deleted'))
+            ->with('sitemap_tip', true);
     }
 
     public function checkSlug(Request $request): JsonResponse

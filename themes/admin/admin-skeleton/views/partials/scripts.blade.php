@@ -131,5 +131,48 @@
 		})();
 		</script>
 		<!--end::Global search-->
+		<!--begin::Sitemap tip (dynamic inject + event delegation)-->
+		<script>
+		(function() {
+			window.showSitemapTip = function() {
+				var t = document.getElementById('sitemap-tip-template');
+				var container = document.getElementById('kt_content_container');
+				if (!t || !t.content || !container) return;
+				var clone = t.content.cloneNode(true);
+				container.insertBefore(clone, container.firstChild);
+			};
+			document.addEventListener('click', function(e) {
+				var btn = e.target.closest('.sitemap-regenerate-btn');
+				if (!btn) return;
+				e.preventDefault();
+				var alertEl = btn.closest('.sitemap-tip-alert');
+				var token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+				if (!token) return;
+				var text = btn.querySelector('.btn-text');
+				var loading = btn.querySelector('.btn-loading');
+				if (text) text.classList.add('d-none');
+				if (loading) loading.classList.remove('d-none');
+				btn.disabled = true;
+				fetch(btn.dataset.url || '', {
+					method: 'POST',
+					headers: { 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'Content-Type': 'application/json' },
+					body: '{}'
+				}).then(function(r) { return r.json(); }).then(function(data) {
+					if (data.success && alertEl) {
+						alertEl.classList.remove('alert-info');
+						alertEl.classList.add('alert-success');
+						alertEl.innerHTML = '<div><strong>' + (data.message || '') + '</strong></div><button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+					}
+				}).catch(function() {
+					if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error', text: 'Regeneration failed.' });
+				}).finally(function() {
+					btn.disabled = false;
+					if (text) text.classList.remove('d-none');
+					if (loading) loading.classList.add('d-none');
+				});
+			});
+		})();
+		</script>
+		<!--end::Sitemap tip-->
 		<!--end::Javascript-->
 	</body>

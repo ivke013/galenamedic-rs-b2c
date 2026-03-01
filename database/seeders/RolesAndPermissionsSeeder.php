@@ -124,7 +124,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'cms.blocks.view', 'cms.blocks.create', 'cms.blocks.update', 'cms.blocks.delete',
             'cms.media.view', 'cms.media.upload', 'cms.media.delete',
             'cms.menus.view', 'cms.menus.create', 'cms.menus.update', 'cms.menus.delete',
-            'seo.redirects.view', 'seo.redirects.create', 'seo.redirects.update', 'seo.redirects.delete',
             'seo.sitemap.view', 'seo.sitemap.regenerate',
             'cms.blog.view', 'cms.blog.create', 'cms.blog.update', 'cms.blog.delete',
             'cms.blog.categories.view', 'cms.blog.categories.create', 'cms.blog.categories.update', 'cms.blog.categories.delete',

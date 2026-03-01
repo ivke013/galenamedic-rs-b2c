@@ -37,10 +37,6 @@ class CmsPermissionsSeeder extends Seeder
             'cms.blog.tags.create',
             'cms.blog.tags.update',
             'cms.blog.tags.delete',
-            'seo.redirects.view',
-            'seo.redirects.create',
-            'seo.redirects.update',
-            'seo.redirects.delete',
             'seo.sitemap.view',
             'seo.sitemap.regenerate',
         ];

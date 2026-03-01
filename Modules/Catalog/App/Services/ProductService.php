@@ -207,10 +207,12 @@ class ProductService
         if ($storeIds !== null) {
             $this->syncStores($product, $storeIds);
         }
+        $redirectInfoPreserve = null;
         if ($slug !== null && $slug !== '') {
             $oldSlug = $product->getSlug();
             $redirectInfo = $this->syncProductSlugToUrlRewrite($product, $slug, $oldSlug, $createRedirect);
             $product->syncRedirectInfo = $redirectInfo;
+            $redirectInfoPreserve = $redirectInfo;
         }
         if ($categoryIds !== null) {
             $product->categories()->sync($categoryIds);
@@ -234,6 +236,9 @@ class ProductService
         event(new ProductUpdated($product->id));
 
         $product->refresh();
+        if ($redirectInfoPreserve !== null) {
+            $product->syncRedirectInfo = $redirectInfoPreserve;
+        }
         $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
         $newSnapshot = $this->captureProductSnapshot($product);
         if (json_encode($oldSnapshot) !== json_encode($newSnapshot)) {

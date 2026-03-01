@@ -91,6 +91,7 @@ class BlogPostController extends Controller
         $post = $this->blogService->createPost($validated);
 
         if ($request->wantsJson() || $request->ajax()) {
+            session()->flash('sitemap_tip', true);
             return response()->json([
                 'success' => true,
                 'message' => __('cms::blog.post_created'),
@@ -99,7 +100,8 @@ class BlogPostController extends Controller
         }
 
         return redirect()->route('cms.admin.blog.posts.index')
-            ->with('success', __('cms::blog.post_created'));
+            ->with('success', __('cms::blog.post_created'))
+            ->with('sitemap_tip', true);
     }
 
     public function edit(BlogPost $post): View
@@ -124,11 +126,16 @@ class BlogPostController extends Controller
     {
         $result = $this->blogService->updatePost($post, $request->validated());
         $redirectInfo = $result['redirect_info'] ?? null;
+        $slugChanged = !empty($redirectInfo);
 
         if ($request->wantsJson() || $request->ajax()) {
+            if ($slugChanged) {
+                session()->flash('sitemap_tip', true);
+            }
             $payload = [
                 'success' => true,
                 'message' => __('cms::blog.post_updated'),
+                'sitemap_tip' => $slugChanged,
             ];
             if ($redirectInfo) {
                 $payload['redirect_created'] = $redirectInfo['redirect_created'];
@@ -138,8 +145,8 @@ class BlogPostController extends Controller
             return response()->json($payload);
         }
 
-        return redirect()->route('cms.admin.blog.posts.index')
-            ->with('success', __('cms::blog.post_updated'));
+        $redirect = redirect()->route('cms.admin.blog.posts.index')->with('success', __('cms::blog.post_updated'));
+        return $slugChanged ? $redirect->with('sitemap_tip', true) : $redirect;
     }
 
     public function destroy(BlogPost $post): RedirectResponse
@@ -147,7 +154,8 @@ class BlogPostController extends Controller
         $this->authorize('delete', $post);
         $this->blogService->deletePost($post);
         return redirect()->route('cms.admin.blog.posts.index')
-            ->with('success', __('cms::blog.post_deleted'));
+            ->with('success', __('cms::blog.post_deleted'))
+            ->with('sitemap_tip', true);
     }
 
     public function checkSlug(Request $request): JsonResponse

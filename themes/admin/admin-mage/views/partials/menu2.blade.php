@@ -92,11 +92,23 @@
 								<span><i class="bi bi-menu-button-wide me-1"></i>{{ __('cms::cms.menus') }}</span>
 							</a>
 						</li>
+						@can('cms.blog.view')
 						<li class="level-1" role="menu-item">
-							<a href="{{ route('cms.admin.redirects.index') }}" class="{{ request()->is('admin/cms/redirects*') ? '_active' : '' }}">
-								<span><i class="bi bi-arrow-left-right me-1"></i>{{ __('cms::cms.redirects') }}</span>
+							<a href="{{ route('cms.admin.blog.posts.index') }}" class="{{ request()->is('admin/cms/blog/posts*') ? '_active' : '' }}">
+								<span><i class="bi bi-newspaper me-1"></i>{{ __('cms::blog.blog') }}</span>
 							</a>
 						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('cms.admin.blog.categories.index') }}" class="{{ request()->is('admin/cms/blog/categories*') ? '_active' : '' }}">
+								<span><i class="bi bi-folder me-1"></i>{{ __('cms::blog.categories') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('cms.admin.blog.tags.index') }}" class="{{ request()->is('admin/cms/blog/tags*') ? '_active' : '' }}">
+								<span><i class="bi bi-tags me-1"></i>{{ __('cms::blog.tags') }}</span>
+							</a>
+						</li>
+						@endcan
 						<li class="level-1" role="menu-item">
 							<a href="{{ route('cms.admin.sitemap.index') }}" class="{{ request()->is('admin/cms/sitemap*') ? '_active' : '' }}">
 								<span><i class="bi bi-diagram-3 me-1"></i>{{ __('cms::cms.sitemap') }}</span>

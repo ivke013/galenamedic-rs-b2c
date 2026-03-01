@@ -2168,7 +2168,8 @@
                 })
                     .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, status: r.status, data: d }; }); })
                     .then(function(res) {
-                        if (res.ok && res.data && res.data.saved) {
+                        var isSuccess = res.ok && res.data && (res.data.saved || res.data.id);
+                        if (isSuccess) {
                             var slugVal = document.getElementById('slug');
                             slugVal = slugVal ? slugVal.value.trim() : '';
                             if (slugVal) { slugAlreadySaved = true; originalSlug = slugVal; }
@@ -2180,6 +2181,7 @@
                                 successMsg = t.savedNoRedirect || 'Saved (no redirect)';
                             }
                             showSuccessToast(successMsg);
+                            if (res.data.sitemap_tip && typeof window.showSitemapTip === 'function') window.showSitemapTip();
                             if (slugVal && storefrontUrlTemplate) {
                                 currentPreviewUrl = storefrontUrlTemplate.replace('__PATH__', slugVal);
                                 var bp = document.getElementById('btn-preview-category');
@@ -2312,6 +2314,7 @@
                     if (confirmBtn) confirmBtn.disabled = false;
                     if (bsModal) bsModal.hide();
                     if (res.ok && res.data && res.data.id) {
+                        if (res.data.sitemap_tip && typeof window.showSitemapTip === 'function') window.showSitemapTip();
                         onCreated(String(res.data.id));
                     } else {
                         var msg = res.data && res.data.errors ? Object.values(res.data.errors).flat().join(' ') : (res.data && res.data.message) || (t.saveError || 'Error');

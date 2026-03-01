@@ -50,6 +50,7 @@ Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->gr
 
     Route::middleware('can:settings.redirects.*')->prefix('settings/redirects')->name('redirects.')->group(function () {
         Route::get('/', [RedirectSettingsController::class, 'index'])->name('index');
+        Route::get('create', [RedirectSettingsController::class, 'create'])->name('create');
         Route::post('/', [RedirectSettingsController::class, 'store'])->name('store');
         Route::get('/{id}/edit', [RedirectSettingsController::class, 'edit'])->name('edit');
         Route::put('/{id}', [RedirectSettingsController::class, 'update'])->name('update');

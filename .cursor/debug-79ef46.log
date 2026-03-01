@@ -1,0 +1,6 @@
+{"sessionId":"79ef46","hypothesisId":"H3,H5","location":"product-form.js:success","message":"Save and stay branch","data":{"sitemap_tip":false,"hasRedirect":false,"showSitemapTipDefined":true,"willCallShow":false},"timestamp":1772327077235}
+{"sessionId":"79ef46","hypothesisId":"H3,H5","location":"product-form.js:success","message":"Save and stay branch","data":{"sitemap_tip":false,"hasRedirect":false,"showSitemapTipDefined":true,"willCallShow":false},"timestamp":1772327088621}
+{"sessionId":"79ef46","hypothesisId":"H3,H5","location":"product-form.js:success","message":"Save and stay branch","data":{"sitemap_tip":true,"hasRedirect":false,"showSitemapTipDefined":true,"willCallShow":true},"timestamp":1772327270393}
+{"sessionId":"79ef46","hypothesisId":"H5","location":"showSitemapTip","message":"showSitemapTip called","data":{"hasTemplate":true,"hasContent":true,"hasContainer":true},"timestamp":1772327270394}
+{"sessionId":"79ef46","hypothesisId":"H3,H5","location":"product-form.js:success","message":"Save and stay branch","data":{"sitemap_tip":true,"hasRedirect":false,"showSitemapTipDefined":true,"willCallShow":true},"timestamp":1772327343513}
+{"sessionId":"79ef46","hypothesisId":"H5","location":"showSitemapTip","message":"showSitemapTip called","data":{"hasTemplate":true,"hasContent":true,"hasContainer":true},"timestamp":1772327343513}

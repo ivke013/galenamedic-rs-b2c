@@ -15,7 +15,9 @@
             </form>
         </div>
         @endif
-        <div class="container-fluid py-4" style="min-height: 60vh;">
+        <div id="kt_content_container" class="container-fluid py-4" style="min-height: 60vh;">
+            @include('partials.sitemap-tip')
+            <template id="sitemap-tip-template">@include('partials.sitemap-tip-inner')</template>
             @yield('content')
         </div>
         @include('partials.footer')

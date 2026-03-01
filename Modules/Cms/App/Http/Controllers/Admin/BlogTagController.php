@@ -23,6 +23,10 @@ class BlogTagController extends Controller
     {
         $this->authorize('viewAny', BlogTag::class);
 
+        if ($request->query('sitemap_tip')) {
+            session()->now('sitemap_tip', true);
+        }
+
         $query = BlogTag::query()->with(['store'])->withCount('posts');
 
         if ($request->filled('store_id')) {
@@ -57,7 +61,7 @@ class BlogTagController extends Controller
     public function store(StoreBlogTagRequest $request): RedirectResponse
     {
         $this->blogService->createTag($request->validated());
-        return redirect()->route('cms.admin.blog.tags.index')
+        return redirect()->route('cms.admin.blog.tags.index', ['sitemap_tip' => 1])
             ->with('success', __('cms::blog.tag_created'));
     }
 
@@ -74,16 +78,19 @@ class BlogTagController extends Controller
 
     public function update(UpdateBlogTagRequest $request, BlogTag $tag): RedirectResponse
     {
-        $this->blogService->updateTag($tag, $request->validated());
-        return redirect()->route('cms.admin.blog.tags.index')
-            ->with('success', __('cms::blog.tag_updated'));
+        $result = $this->blogService->updateTag($tag, $request->validated());
+        $slugChanged = !empty($result['redirect_info']);
+        $url = $slugChanged
+            ? route('cms.admin.blog.tags.index', ['sitemap_tip' => 1])
+            : route('cms.admin.blog.tags.index');
+        return redirect($url)->with('success', __('cms::blog.tag_updated'));
     }
 
     public function destroy(BlogTag $tag): RedirectResponse
     {
         $this->authorize('delete', $tag);
         $this->blogService->deleteTag($tag);
-        return redirect()->route('cms.admin.blog.tags.index')
+        return redirect()->route('cms.admin.blog.tags.index', ['sitemap_tip' => 1])
             ->with('success', __('cms::blog.tag_deleted'));
     }
 

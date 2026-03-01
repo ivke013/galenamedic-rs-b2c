@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AdminAuthenticatedSessionController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Admin\GlobalSearchController;
@@ -24,6 +25,8 @@ use Igaster\LaravelTheme\Facades\Theme;
 */
 
 Route::get('/', [\Modules\Catalog\App\Http\Controllers\StorefrontHomeController::class, 'index']);
+
+Route::get('/robots.txt', [RobotsController::class, 'index'])->name('robots');
 
 Route::redirect('/admin', '/dashboard')->name('admin');
 

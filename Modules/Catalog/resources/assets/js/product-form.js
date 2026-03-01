@@ -1796,6 +1796,7 @@
                                 if (res.data.redirect) {
                                     setTimeout(function() { window.location.href = res.data.redirect; }, 1000);
                                 } else {
+                                    if (res.data.sitemap_tip && typeof window.showSitemapTip === 'function') window.showSitemapTip();
                                     if (Array.isArray(res.data.store_ids)) {
                                         var ids = res.data.store_ids;
                                         form.querySelectorAll('input[name="store_ids[]"]').forEach(function(cb) {

@@ -21,8 +21,16 @@ class RedirectSettingsController extends Controller
         $storeId = $request->get('store_id') ? (int) $request->get('store_id') : null;
         $redirects = $this->service->getRedirects($storeId);
         $stores = $this->service->getStores();
+        $filters = $request->only(['store_id']);
 
-        return view('settings::redirects.index', compact('redirects', 'stores'));
+        return view('settings::redirects.index', compact('redirects', 'stores', 'filters'));
+    }
+
+    public function create(): View
+    {
+        $stores = $this->service->getStores();
+
+        return view('settings::redirects.create', compact('stores'));
     }
 
     public function store(StoreRedirectRequest $request): RedirectResponse

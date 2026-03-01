@@ -1459,6 +1459,21 @@
         if (g) g.value = JSON.stringify((selectedProducts.grouped || []).map(function(p) { return { id: p.id, qty: Math.max(1, parseInt(p.qty, 10) || 1) }; }));
     }
 
+    /** Sync store checkboxes to hidden store_ids input. */
+    function updateStoreIdsInput() {
+        var hidden = document.getElementById('store_ids');
+        var form = document.getElementById('product-form');
+        if (!hidden || !form) return;
+        var ids = [];
+        form.querySelectorAll('input[name="store_ids[]"]').forEach(function(cb) {
+            if (cb.checked) {
+                var id = parseInt(cb.value, 10);
+                if (!isNaN(id)) ids.push(id);
+            }
+        });
+        hidden.value = JSON.stringify(ids);
+    }
+
     /* --- Category create modal (product form: add category from category dropdown) --- */
     var selectedParentCategoryId = null;
     var parentCategoryTreeData = [];
@@ -1741,6 +1756,7 @@
                 if (redirectInput) redirectInput.value = createRedirect ? '1' : '0';
                 if (typeof updateCategoryInput === 'function') updateCategoryInput();
                 if (typeof updateHiddenInputs === 'function') updateHiddenInputs();
+                if (typeof updateStoreIdsInput === 'function') updateStoreIdsInput();
                 if (typeof $ !== 'undefined' && $.fn.summernote) {
                     var $desc = $('#description'), $short = $('#short_description');
                     if ($desc.data('summernote')) $desc.summernote('code', $desc.summernote('code'));
@@ -1748,6 +1764,18 @@
                 }
                 var fd = new FormData(form);
                 fd.set('save_action', document.getElementById('save_action').value);
+                var storeIds = [];
+                form.querySelectorAll('input[name="store_ids[]"]').forEach(function(cb) {
+                    if (cb.checked) {
+                        var id = parseInt(cb.value, 10);
+                        if (!isNaN(id)) storeIds.push(id);
+                    }
+                });
+                fd.delete('store_ids[]');
+                fd.delete('store_ids');
+                fd.set('store_ids', JSON.stringify(storeIds));
+                var storeIdsEl = document.getElementById('store_ids');
+                if (storeIdsEl) storeIdsEl.value = JSON.stringify(storeIds);
                 var desc = document.getElementById('description');
                 var short = document.getElementById('short_description');
                 if (desc) fd.set('description', desc.value);
@@ -1767,8 +1795,18 @@
                                 showSuccessMessage(msg);
                                 if (res.data.redirect) {
                                     setTimeout(function() { window.location.href = res.data.redirect; }, 1000);
-                                } else if (typeof loadProductRevisions === 'function') {
-                                    loadProductRevisions(1, false);
+                                } else {
+                                    if (res.data.sitemap_tip && typeof window.showSitemapTip === 'function') window.showSitemapTip();
+                                    if (Array.isArray(res.data.store_ids)) {
+                                        var ids = res.data.store_ids;
+                                        form.querySelectorAll('input[name="store_ids[]"]').forEach(function(cb) {
+                                            var id = parseInt(cb.value, 10);
+                                            cb.checked = ids.indexOf(id) >= 0;
+                                        });
+                                        var storeIdsEl = document.getElementById('store_ids');
+                                        if (storeIdsEl) storeIdsEl.value = JSON.stringify(ids);
+                                    }
+                                    if (typeof loadProductRevisions === 'function') loadProductRevisions(1, false);
                                 }
                             } else {
                                 var msg = (res.data && res.data.message) || 'An error occurred';
@@ -1853,6 +1891,10 @@
         if (!e.target.closest('.actions-split')) document.querySelectorAll('.actions-split').forEach(function(el) { el.classList.remove('show'); });
     });
 
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('store-checkbox') && typeof updateStoreIdsInput === 'function') updateStoreIdsInput();
+    });
+
     function addBundleOption() {
         var container = document.getElementById('bundle-options-container');
         if (!container) return;
@@ -1931,6 +1973,22 @@
             var oldCountry = oldMain.country_name || oldMain.country_of_manufacture || '—';
             var newCountry = newMain.country_name || newMain.country_of_manufacture || '—';
             parts.push('<div class="small mt-1"><strong>Country of Manufacture:</strong> <span class="text-danger">' + escapeHtmlProduct(formatProductDiffValue(oldCountry)) + '</span> → <span class="text-success">' + escapeHtmlProduct(formatProductDiffValue(newCountry)) + '</span></div>');
+        }
+        function normStoreIds(arr) {
+            if (!arr) return [];
+            var a = Array.isArray(arr) ? arr : (typeof arr === 'number' ? [arr] : []);
+            return a.map(function(x) { return typeof x === 'object' && x && (x.id != null) ? (typeof x.id === 'number' ? x.id : parseInt(x.id, 10)) : (typeof x === 'number' ? x : parseInt(x, 10)); }).filter(function(id) { return !isNaN(id); }).sort();
+        }
+        var oldStoreIds = normStoreIds(props.old && props.old.store_ids);
+        var newStoreIds = normStoreIds((props.attributes || {}).store_ids);
+        var oldStoreKey = oldStoreIds.join(',');
+        var newStoreKey = newStoreIds.join(',');
+        if (oldStoreKey !== newStoreKey) {
+            var oldStoreNames = props.old.store_names || (props.attributes || {}).store_names || {};
+            var newStoreNames = (props.attributes || {}).store_names || props.old.store_names || {};
+            var oldStoreStr = oldStoreIds.length ? oldStoreIds.map(function(id) { return oldStoreNames[id] || newStoreNames[id] || ('ID ' + id); }).join(', ') : '—';
+            var newStoreStr = newStoreIds.length ? newStoreIds.map(function(id) { return newStoreNames[id] || oldStoreNames[id] || ('ID ' + id); }).join(', ') : '—';
+            parts.push('<div class="small mt-1"><strong>Websites:</strong> <span class="text-danger">' + escapeHtmlProduct(oldStoreStr) + '</span> → <span class="text-success">' + escapeHtmlProduct(newStoreStr) + '</span></div>');
         }
         var oldCatIds = (props.old.category_ids || []).map(function(x) { return (typeof x === 'object' && x && x.id) ? x.id : x; }).sort();
         var newCatIds = ((props.attributes || {}).category_ids || []).map(function(x) { return (typeof x === 'object' && x && x.id) ? x.id : x; }).sort();

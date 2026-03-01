@@ -195,9 +195,10 @@ class CategoryController extends Controller
         ));
 
         if ($request->wantsJson()) {
-            return response()->json(['id' => $category->id, 'redirect' => false]);
+            session()->flash('sitemap_tip', true);
+            return response()->json(['id' => $category->id, 'redirect' => false, 'sitemap_tip' => true]);
         }
-        return redirect()->route('catalog.categories.index');
+        return redirect()->route('catalog.categories.index')->with('sitemap_tip', true);
     }
 
     public function update(UpdateCategoryRequest $request, Category $category): JsonResponse|RedirectResponse
@@ -216,9 +217,11 @@ class CategoryController extends Controller
             return redirect()->back()->withErrors($e->errors())->withInput();
         }
 
+        $redirectInfo = $result['redirect_info'] ?? null;
+        $slugChanged = !empty($redirectInfo);
+
         if ($request->wantsJson()) {
-            $res = ['saved' => true];
-            $redirectInfo = $result['redirect_info'] ?? null;
+            $res = ['saved' => true, 'sitemap_tip' => $slugChanged];
             if (!empty($redirectInfo)) {
                 $res['redirect_created'] = true;
                 $res['redirect_from'] = $redirectInfo['redirect_from'] ?? '';
@@ -226,7 +229,8 @@ class CategoryController extends Controller
             }
             return response()->json($res);
         }
-        return redirect()->route('catalog.categories.index');
+        $redirect = redirect()->route('catalog.categories.index')->with('success', __('catalog::catalog.category_updated'));
+        return $slugChanged ? $redirect->with('sitemap_tip', true) : $redirect;
     }
 
     public function destroy(Request $request, Category $category): JsonResponse|RedirectResponse
@@ -243,9 +247,10 @@ class CategoryController extends Controller
         }
 
         if ($request->wantsJson()) {
+            session()->flash('sitemap_tip', true);
             return response()->json(['deleted' => true]);
         }
-        return redirect()->route('catalog.categories.index');
+        return redirect()->route('catalog.categories.index')->with('sitemap_tip', true);
     }
 
     public function restore(Request $request, int $id): JsonResponse|RedirectResponse
@@ -256,9 +261,10 @@ class CategoryController extends Controller
         app(RestoreCategoryAction::class)->execute($category);
 
         if ($request->wantsJson()) {
+            session()->flash('sitemap_tip', true);
             return response()->json(['restored' => true, 'id' => $category->id]);
         }
-        return redirect()->route('catalog.categories.index');
+        return redirect()->route('catalog.categories.index')->with('sitemap_tip', true);
     }
 
     public function addProduct(Request $request, Category $category): JsonResponse

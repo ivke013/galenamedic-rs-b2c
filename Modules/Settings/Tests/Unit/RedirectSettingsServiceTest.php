@@ -14,6 +14,10 @@ use Modules\Settings\App\Services\RedirectSettingsService;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
+/**
+ * Unit tests for RedirectSettingsService.
+ * Uses RefreshDatabase – runs migrations only on testing DB (b2c_testing).
+ */
 class RedirectSettingsServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -23,6 +27,7 @@ class RedirectSettingsServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->assertSame('testing', config('database.default'), 'Tests must use testing DB connection');
         $this->seed(CoreDatabaseSeeder::class);
         $this->seed(StoreDatabaseSeeder::class);
         $this->seed(CatalogDatabaseSeeder::class);
@@ -121,5 +126,124 @@ class RedirectSettingsServiceTest extends TestCase
         $stores = $this->service->getStores();
         $this->assertGreaterThanOrEqual(1, $stores->count());
         $this->assertTrue($stores->first()->is_active);
+    }
+
+    public function test_get_redirect_returns_null_for_invalid_id(): void
+    {
+        $redirect = $this->service->getRedirect(999999);
+        $this->assertNull($redirect);
+    }
+
+    public function test_get_redirect_returns_redirect_for_valid_id(): void
+    {
+        $store = Store::first();
+        $urlService = $this->app->make(UrlRewriteService::class);
+        $urlService->createRedirect('lookup-me', 'target', $store->id);
+        $row = UrlRewrite::where('request_path', 'lookup-me')->first();
+
+        $redirect = $this->service->getRedirect($row->id);
+        $this->assertNotNull($redirect);
+        $this->assertSame('lookup-me', $redirect->request_path);
+    }
+
+    public function test_update_redirect_modifies_existing(): void
+    {
+        $store = Store::first();
+        $urlService = $this->app->make(UrlRewriteService::class);
+        $urlService->createRedirect('before', 'old-target', $store->id);
+        $row = UrlRewrite::where('request_path', 'before')->first();
+
+        $result = $this->service->updateRedirect($row->id, 'after', 'new-target', $store->id, UrlRewrite::REDIRECT_302);
+        $this->assertTrue($result);
+
+        $this->assertNull($urlService->findByPath('before', $store->id));
+        $found = $urlService->findByPath('after', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(302, $found->redirect_type);
+        $this->assertSame('new-target', $found->target_path);
+    }
+
+    public function test_update_redirect_returns_false_for_invalid_id(): void
+    {
+        $store = Store::first();
+        $result = $this->service->updateRedirect(999999, 'from', 'to', $store->id, UrlRewrite::REDIRECT_301);
+        $this->assertFalse($result);
+    }
+
+    public function test_delete_redirect_returns_false_for_invalid_id(): void
+    {
+        $result = $this->service->deleteRedirect(999999);
+        $this->assertFalse($result);
+    }
+
+    public function test_get_redirects_excludes_non_redirect_entity_types(): void
+    {
+        $store = Store::first();
+        $cat = Category::first();
+        $urlService = $this->app->make(UrlRewriteService::class);
+        $urlService->upsert(UrlRewrite::ENTITY_CATEGORY, $cat->id, 'category-slug', $store->id);
+        $urlService->createRedirect('redirect-path', 'target', $store->id);
+
+        $redirects = $this->service->getRedirects();
+        $this->assertSame(1, $redirects->total());
+        $this->assertSame('redirect-path', $redirects->first()->request_path);
+    }
+
+    public function test_create_redirect_307(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('from-307', 'to-307', $store->id, UrlRewrite::REDIRECT_307);
+
+        $urlService = $this->app->make(UrlRewriteService::class);
+        $found = $urlService->findByPath('from-307', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(307, $found->redirect_type);
+    }
+
+    public function test_create_redirect_308(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('from-308', 'to-308', $store->id, UrlRewrite::REDIRECT_308);
+
+        $urlService = $this->app->make(UrlRewriteService::class);
+        $found = $urlService->findByPath('from-308', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(308, $found->redirect_type);
+    }
+
+    public function test_create_redirect_410_with_null_to_path(): void
+    {
+        $store = Store::first();
+        $this->service->createRedirect('dead-410', null, $store->id, UrlRewrite::REDIRECT_410);
+
+        $urlService = $this->app->make(UrlRewriteService::class);
+        $found = $urlService->findByPath('dead-410', $store->id);
+        $this->assertNotNull($found);
+        $this->assertSame(410, $found->redirect_type);
+    }
+
+    public function test_get_redirects_orders_by_request_path(): void
+    {
+        $store = Store::first();
+        $urlService = $this->app->make(UrlRewriteService::class);
+        $urlService->createRedirect('zebra', 'target-z', $store->id);
+        $urlService->createRedirect('alpha', 'target-a', $store->id);
+
+        $redirects = $this->service->getRedirects();
+        $this->assertSame(2, $redirects->total());
+        $this->assertSame('alpha', $redirects->first()->request_path);
+    }
+
+    public function test_get_redirects_respects_per_page(): void
+    {
+        $store = Store::first();
+        $urlService = $this->app->make(UrlRewriteService::class);
+        for ($i = 1; $i <= 5; $i++) {
+            $urlService->createRedirect("path-{$i}", "target-{$i}", $store->id);
+        }
+
+        $redirects = $this->service->getRedirects(null, 2);
+        $this->assertSame(5, $redirects->total());
+        $this->assertSame(2, $redirects->count());
     }
 }

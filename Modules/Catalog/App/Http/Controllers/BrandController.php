@@ -63,6 +63,9 @@ class BrandController extends Controller
 
     public function index(Request $request): View
     {
+        if ($request->query('sitemap_tip')) {
+            session()->now('sitemap_tip', true);
+        }
         $perPage = (int) $request->input('per_page', 25);
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
 
@@ -212,6 +215,7 @@ class BrandController extends Controller
         $this->handleBrandImage($request, $brand);
 
         if ($request->wantsJson()) {
+            session()->flash('sitemap_tip', true);
             $logo = $brand->getFirstMedia('logo');
             $logoUrl = $logo ? $logo->getUrl() : null;
             $logoThumbUrl = $logo && $logo->hasGeneratedConversion('thumb') ? $logo->getUrl('thumb') : $logoUrl;
@@ -223,7 +227,7 @@ class BrandController extends Controller
                 'logo_thumb_url' => $logoThumbUrl ? (str_starts_with($logoThumbUrl, 'http') ? $logoThumbUrl : url($logoThumbUrl)) : null,
             ]);
         }
-        return redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_created'));
+        return redirect()->route('catalog.brands.index', ['sitemap_tip' => 1])->with('success', __('catalog::catalog.brand_created'));
     }
 
     public function show(Request $request, Brand $brand): View
@@ -306,8 +310,11 @@ class BrandController extends Controller
 
         $this->handleBrandImage($request, $updated);
 
+        $slugChanged = !empty($updated->syncRedirectInfo);
+
         if ($request->wantsJson()) {
-            $res = ['saved' => true];
+            $res = ['saved' => true, 'sitemap_tip' => $slugChanged];
+            $res['index_url'] = route('catalog.brands.index', ['sitemap_tip' => 1]);
             if (!empty($updated->syncRedirectInfo)) {
                 $res['redirect_created'] = true;
                 $res['redirect_from'] = $updated->syncRedirectInfo['redirect_from'] ?? '';
@@ -320,7 +327,8 @@ class BrandController extends Controller
             $res['logo_thumb_url'] = $logoThumbUrl ? (str_starts_with($logoThumbUrl, 'http') ? $logoThumbUrl : url($logoThumbUrl)) : null;
             return response()->json($res);
         }
-        return redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_updated'));
+        $redirect = redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_updated'));
+        return $slugChanged ? $redirect->with('sitemap_tip', true) : $redirect;
     }
 
     protected function handleBrandImage(Request $request, Brand $brand): void
@@ -348,8 +356,9 @@ class BrandController extends Controller
         $this->brandService->delete($brand);
 
         if ($request->wantsJson()) {
+            session()->flash('sitemap_tip', true);
             return response()->json(['deleted' => true, 'redirect' => route('catalog.brands.index')]);
         }
-        return redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_deleted'));
+        return redirect()->route('catalog.brands.index')->with('success', __('catalog::catalog.brand_deleted'))->with('sitemap_tip', true);
     }
 }

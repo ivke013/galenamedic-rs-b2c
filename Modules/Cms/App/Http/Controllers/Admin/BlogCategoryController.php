@@ -63,7 +63,8 @@ class BlogCategoryController extends Controller
     {
         $this->blogService->createCategory($request->validated());
         return redirect()->route('cms.admin.blog.categories.index')
-            ->with('success', __('cms::blog.category_created'));
+            ->with('success', __('cms::blog.category_created'))
+            ->with('sitemap_tip', true);
     }
 
     public function edit(BlogCategory $category): View
@@ -81,9 +82,10 @@ class BlogCategoryController extends Controller
 
     public function update(UpdateBlogCategoryRequest $request, BlogCategory $category): RedirectResponse
     {
-        $this->blogService->updateCategory($category, $request->validated());
-        return redirect()->route('cms.admin.blog.categories.index')
-            ->with('success', __('cms::blog.category_updated'));
+        $result = $this->blogService->updateCategory($category, $request->validated());
+        $slugChanged = !empty($result['redirect_info']);
+        $redirect = redirect()->route('cms.admin.blog.categories.index')->with('success', __('cms::blog.category_updated'));
+        return $slugChanged ? $redirect->with('sitemap_tip', true) : $redirect;
     }
 
     public function destroy(BlogCategory $category): RedirectResponse
@@ -91,7 +93,8 @@ class BlogCategoryController extends Controller
         $this->authorize('delete', $category);
         $this->blogService->deleteCategory($category);
         return redirect()->route('cms.admin.blog.categories.index')
-            ->with('success', __('cms::blog.category_deleted'));
+            ->with('success', __('cms::blog.category_deleted'))
+            ->with('sitemap_tip', true);
     }
 
     public function checkSlug(Request $request): JsonResponse

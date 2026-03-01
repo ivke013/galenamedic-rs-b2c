@@ -223,7 +223,8 @@
                                 msg = messages.savedNoRedirect || msg;
                             }
                             if (typeof Swal !== 'undefined') Swal.fire({ icon: 'success', title: msg, timer: 2500, showConfirmButton: false });
-                            setTimeout(function() { window.location.href = (Config.urls && Config.urls.index) || form.action.replace(/\/[^/]+$/, ''); }, 500);
+                            var goUrl = (res.data.index_url) || (Config.urls && Config.urls.index) || form.action.replace(/\/[^/]+$/, '');
+                            setTimeout(function() { window.location.href = goUrl; }, 500);
                         } else if (res.data && res.data.errors) {
                             var errMsg = Object.values(res.data.errors).flat().join(' ');
                             if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: messages.saveError || 'Error', text: errMsg });

@@ -143,12 +143,26 @@
 					<span class="menu-title">{{ __('cms::cms.menus') }}</span>
 				</a>
 			</div>
+			@can('cms.blog.view')
 			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/cms/redirects*') ? 'active' : '' }}" href="{{ route('cms.admin.redirects.index') }}">
+				<a class="menu-link {{ request()->is('admin/cms/blog/posts*') ? 'active' : '' }}" href="{{ route('cms.admin.blog.posts.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
-					<span class="menu-title">{{ __('cms::cms.redirects') }}</span>
+					<span class="menu-title">{{ __('cms::blog.blog') }}</span>
 				</a>
 			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/cms/blog/categories*') ? 'active' : '' }}" href="{{ route('cms.admin.blog.categories.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::blog.categories') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/cms/blog/tags*') ? 'active' : '' }}" href="{{ route('cms.admin.blog.tags.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('cms::blog.tags') }}</span>
+				</a>
+			</div>
+			@endcan
 			<div class="menu-item">
 				<a class="menu-link {{ request()->is('admin/cms/sitemap*') ? 'active' : '' }}" href="{{ route('cms.admin.sitemap.index') }}">
 					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
