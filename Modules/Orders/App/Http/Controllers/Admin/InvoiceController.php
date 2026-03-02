@@ -78,7 +78,8 @@ class InvoiceController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
 
-        return redirect()->back()->with('success', __('orders::orders.invoice_created'));
+        $tab = $request->input('tab', 'invoices');
+        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.invoice_created'));
     }
 
     /**
@@ -102,12 +103,13 @@ class InvoiceController extends Controller
     /**
      * Send invoice to customer (trigger email – hook for job/event).
      */
-    public function send(Invoice $invoice): RedirectResponse
+    public function send(Request $request, Invoice $invoice): RedirectResponse
     {
         $this->authorize('view', $invoice);
         $this->authorize('update', $invoice->order);
 
         event(new InvoiceSent($invoice->id));
-        return redirect()->back()->with('success', __('orders::orders.invoice_send_queued'));
+        $tab = $request->input('tab', 'invoices');
+        return redirect()->to(route('orders.admin.show', $invoice->order) . '#' . $tab)->with('success', __('orders::orders.invoice_send_queued'));
     }
 }

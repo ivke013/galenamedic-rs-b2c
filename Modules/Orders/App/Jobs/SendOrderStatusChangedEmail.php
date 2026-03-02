@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Orders\App\Mail\OrderStatusChangedMail;
 use Modules\Orders\App\Models\Order;
@@ -32,6 +33,14 @@ class SendOrderStatusChangedEmail implements ShouldQueue
         if (!$email) {
             return;
         }
-        Mail::to($email)->queue(new OrderStatusChangedMail($order, $this->oldStatus, $this->newStatus, $this->note));
+        try {
+            Mail::to($email)->send(new OrderStatusChangedMail($order, $this->oldStatus, $this->newStatus, $this->note));
+        } catch (\Throwable $e) {
+            Log::warning('Order status changed email could not be sent.', [
+                'order_id' => $order->id,
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

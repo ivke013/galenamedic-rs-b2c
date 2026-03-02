@@ -217,6 +217,84 @@
 	</div>
 	<!--end:Menu item - Sales-->
 	@endcanany
+	<!--begin:Menu item - Inventory-->
+	@can('inventory.view')
+	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/inventory*') ? 'here show' : '' }} menu-accordion">
+		<span class="menu-link">
+			<span class="menu-icon">
+				<i class="ki-duotone ki-package fs-2">
+					<span class="path1"></span>
+					<span class="path2"></span>
+				</i>
+			</span>
+			<span class="menu-title">{{ __('inventory::inventory.inventory') }}</span>
+			<span class="menu-arrow"></span>
+		</span>
+		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/inventory*') ? 'show' : '' }}">
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.warehouses.*') ? 'active' : '' }}" href="{{ route('inventory.admin.warehouses.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.warehouses') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.stock.*') ? 'active' : '' }}" href="{{ route('inventory.admin.stock.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.stock') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.movements.*') ? 'active' : '' }}" href="{{ route('inventory.admin.movements.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.movements') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.transfers.*') ? 'active' : '' }}" href="{{ route('inventory.admin.transfers.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.transfers') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.reservations.*') ? 'active' : '' }}" href="{{ route('inventory.admin.reservations.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.reservations') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.adjustments.*') ? 'active' : '' }}" href="{{ route('inventory.admin.adjustments.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.adjustments') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.replenishments.*') ? 'active' : '' }}" href="{{ route('inventory.admin.replenishments.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.replenishments') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.order-by-supplier.*') ? 'active' : '' }}" href="{{ route('inventory.admin.order-by-supplier.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.order_by_supplier') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.reports.*') ? 'active' : '' }}" href="{{ route('inventory.admin.reports.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.reports') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('inventory.admin.settings.*') ? 'active' : '' }}" href="{{ route('inventory.admin.settings.index') }}">
+					<span class="menu-bullet"><span class="bullet bullet-dot"></span></span>
+					<span class="menu-title">{{ __('inventory::inventory.settings') }}</span>
+				</a>
+			</div>
+		</div>
+	</div>
+	@endcan
+	<!--end:Menu item - Inventory-->
 	<!--begin:Menu item - User Management-->
 	@canany(['users.view', 'roles.view', 'permissions.view'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->is('admin/users*', 'admin/roles*', 'admin/permissions*') ? 'here show' : '' }} menu-accordion">

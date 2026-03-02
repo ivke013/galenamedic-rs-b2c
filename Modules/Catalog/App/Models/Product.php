@@ -70,6 +70,8 @@ class Product extends Model implements HasMedia
         'enabled',
         'stock_status',
         'weight',
+        'min_qty',
+        'max_qty',
         'visibility',
         'country_of_manufacture',
         'meta_keywords',
@@ -103,6 +105,8 @@ class Product extends Model implements HasMedia
         'parent_id' => 'integer',
         'enabled' => 'boolean',
         'weight' => 'decimal:2',
+        'min_qty' => 'integer',
+        'max_qty' => 'integer',
         'meta_keywords' => 'array',
         'special_price' => 'decimal:2',
         'supplier_id' => 'integer',
@@ -319,6 +323,14 @@ class Product extends Model implements HasMedia
             ->withPivot('position')
             ->orderBy('product_related.position')
             ->withTimestamps();
+    }
+
+    /**
+     * Get inventory stocks for this product (across warehouses).
+     */
+    public function inventoryStocks()
+    {
+        return $this->hasMany(\Modules\Inventory\App\Models\InventoryStock::class);
     }
 
     /**

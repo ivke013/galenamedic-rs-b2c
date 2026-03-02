@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Orders\App\Mail\PaymentReceivedMail;
 use Modules\Orders\App\Models\Order;
@@ -35,6 +36,14 @@ class SendPaymentReceivedEmail implements ShouldQueue
         if (!$email) {
             return;
         }
-        Mail::to($email)->queue(new PaymentReceivedMail($order, $payment));
+        try {
+            Mail::to($email)->send(new PaymentReceivedMail($order, $payment));
+        } catch (\Throwable $e) {
+            Log::warning('Payment received email could not be sent.', [
+                'order_id' => $order->id,
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

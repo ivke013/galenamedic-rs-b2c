@@ -95,7 +95,7 @@
 					<div class="aside-menu flex-column-fluid">
 						<!--begin::Aside Menu-->
 						<div class="hover-scroll-overlay-y mx-3 my-5 my-lg-5" id="kt_aside_menu_wrapper" data-kt-scroll="true" data-kt-scroll-height="auto" data-kt-scroll-dependencies="{default: '#kt_aside_toolbar', lg: '#kt_header, #kt_aside_toolbar'}" data-kt-scroll-wrappers="#kt_aside_menu" data-kt-scroll-offset="5px">
-							@include('partials.menu2')
+							@include('partials.menu')
 						</div>
 						<!--end::Aside Menu-->
 					</div>

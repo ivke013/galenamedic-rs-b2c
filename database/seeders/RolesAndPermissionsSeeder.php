@@ -40,6 +40,11 @@ class RolesAndPermissionsSeeder extends Seeder
             $this->call(\Modules\Cms\Database\Seeders\CmsPermissionsSeeder::class);
         }
 
+        // Inventory modul – permisije
+        if (class_exists(\Modules\Inventory\Database\Seeders\InventoryPermissionsSeeder::class)) {
+            $this->call(\Modules\Inventory\Database\Seeders\InventoryPermissionsSeeder::class);
+        }
+
         $permissions = [
             // Users (UserManager)
             'users.view',
@@ -86,6 +91,10 @@ class RolesAndPermissionsSeeder extends Seeder
             // Customers
             'customers.view',
             'customers.manage',
+
+            // Inventory
+            'inventory.view',
+            'inventory.manage',
         ];
 
         foreach ($permissions as $name) {
@@ -120,6 +129,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'catalog.categories.view', 'catalog.categories.create', 'catalog.categories.update', 'catalog.categories.delete', 'catalog.categories.restore',
             'orders.view', 'orders.manage', 'orders.add_note',
             'customers.view', 'customers.manage',
+            'inventory.view', 'inventory.manage',
             'cms.pages.view', 'cms.pages.create', 'cms.pages.update', 'cms.pages.delete',
             'cms.blocks.view', 'cms.blocks.create', 'cms.blocks.update', 'cms.blocks.delete',
             'cms.media.view', 'cms.media.upload', 'cms.media.delete',

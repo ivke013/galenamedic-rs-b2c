@@ -14,19 +14,6 @@
 @endsection
 
 @section('content')
-@if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
-        {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
-        {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-
 <ul class="nav nav-tabs mb-4" role="tablist">
     <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#overview">{{ __('customer::customer.overview') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#orders">{{ __('orders::orders.orders') }}</a></li>

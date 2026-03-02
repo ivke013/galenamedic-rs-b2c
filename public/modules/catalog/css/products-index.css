@@ -531,7 +531,7 @@ button.btn-secondary:hover {
     font-size: 1.1rem;
 }
 .action-previous:hover:not(:disabled),
-.action-next:hover:not(:disabled) { border-color: #007bdb; color: #007bdb; }
+.action-next:hover:not(:disabled) { border-color: #eb5202; color: #eb5202; }
 .action-previous:disabled,
 .action-next:disabled { opacity: 0.5; cursor: not-allowed; }
 

@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Orders\App\Mail\OrderCancelledMail;
 use Modules\Orders\App\Models\Order;
@@ -30,6 +31,14 @@ class SendOrderCancelledEmail implements ShouldQueue
         if (!$email) {
             return;
         }
-        Mail::to($email)->queue(new OrderCancelledMail($order, $this->reason));
+        try {
+            Mail::to($email)->send(new OrderCancelledMail($order, $this->reason));
+        } catch (\Throwable $e) {
+            Log::warning('Order cancelled email could not be sent.', [
+                'order_id' => $order->id,
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

@@ -46,6 +46,11 @@ class ProductVariant extends Model implements HasMedia
         return $this->belongsTo(Product::class);
     }
 
+    public function inventoryStocks()
+    {
+        return $this->hasMany(\Modules\Inventory\App\Models\InventoryStock::class, 'product_variant_id');
+    }
+
     public function unitOfMeasure()
     {
         return $this->belongsTo(\Modules\Core\App\Entities\UnitOfMeasure::class, 'unit_of_measure_id');

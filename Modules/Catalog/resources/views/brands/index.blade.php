@@ -61,13 +61,6 @@
     </div>
 </div>
 
-@if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
-        {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-
 <div class="admin__data-grid">
     <div class="admin__data-grid-wrapper">
         <table class="admin__data-grid-table">

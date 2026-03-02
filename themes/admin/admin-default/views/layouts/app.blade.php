@@ -60,6 +60,7 @@
 							<div id="kt_content_container" class="container-fluid">
 								@include('partials.sitemap-tip')
 								<template id="sitemap-tip-template">@include('partials.sitemap-tip-inner')</template>
+								@include('partials.session-alerts')
 								@yield('content')
 							</div>
 							<!--end::Container-->

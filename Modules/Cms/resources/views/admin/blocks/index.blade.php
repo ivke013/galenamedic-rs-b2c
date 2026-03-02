@@ -13,10 +13,6 @@
 @endsection
 
 @section('content')
-@if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show mb-3"><span>{{ session('success') }}</span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-@endif
-
 <div class="page-main-actions">
     <div class="page-actions">
         <div class="page-actions-left"></div>

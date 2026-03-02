@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Orders\App\Mail\InvoiceSentMail;
 use Modules\Orders\App\Models\Invoice;
@@ -29,6 +30,14 @@ class SendInvoiceEmail implements ShouldQueue
         if (!$email) {
             return;
         }
-        Mail::to($email)->queue(new InvoiceSentMail($invoice));
+        try {
+            Mail::to($email)->send(new InvoiceSentMail($invoice));
+        } catch (\Throwable $e) {
+            Log::warning('Invoice email could not be sent.', [
+                'invoice_id' => $invoice->id,
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

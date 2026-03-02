@@ -131,180 +131,31 @@
 		})();
 		</script>
 		<!--end::Global search-->
-		<!--begin::Menu drawer functionality when minimized-->
+		<!--begin::Admin session alerts - auto-dismiss-->
 		<script>
 		(function() {
-			document.addEventListener('DOMContentLoaded', function() {
-				var aside = document.getElementById('kt_aside');
-				if (!aside) return;
-				
-				// Proveri da li je menu minimized - meni je uvek minimiziran
-				function isMinimized() {
-					return true; // Meni je uvek minimiziran
+			var DISMISS_MS = 6000;
+			var alerts = document.querySelectorAll('.admin-alert[data-auto-dismiss]');
+			alerts.forEach(function(el) {
+				var tid = setTimeout(function() {
+					el.style.opacity = '0';
+					el.style.transition = 'opacity 0.3s';
+					setTimeout(function() { el.remove(); }, 300);
+				}, DISMISS_MS);
+			});
+			document.addEventListener('click', function(e) {
+				var btn = e.target.closest('.admin-alert__close');
+				if (!btn) return;
+				var alertEl = btn.closest('.admin-alert');
+				if (alertEl) {
+					alertEl.style.opacity = '0';
+					alertEl.style.transition = 'opacity 0.3s';
+					setTimeout(function() { alertEl.remove(); }, 300);
 				}
-				
-				// Kreiraj drawer element
-				function createDrawer() {
-					var drawer = document.getElementById('kt_aside_submenu_drawer');
-					if (drawer) return drawer;
-					
-					drawer = document.createElement('div');
-					drawer.id = 'kt_aside_submenu_drawer';
-					drawer.className = 'menu-sub-drawer';
-					drawer.innerHTML = '<button class="drawer-close" aria-label="Close"></button><strong class="drawer-title"></strong><ul class="drawer-menu"></ul>';
-					document.body.appendChild(drawer);
-					
-					// Close button handler
-					var closeBtn = drawer.querySelector('.drawer-close');
-					if (closeBtn) {
-						closeBtn.addEventListener('click', function(e) {
-							e.preventDefault();
-							closeDrawer();
-						});
-					}
-					
-					// Close on outside click
-					document.addEventListener('click', function(e) {
-						if (!drawer.contains(e.target) && !aside.contains(e.target)) {
-							closeDrawer();
-						}
-					});
-					
-					return drawer;
-				}
-				
-				// Otvori drawer sa submenu - Magento stil sa grupama
-				function openDrawer(menuItem, submenu) {
-					if (!isMinimized()) return;
-					
-					var drawer = createDrawer();
-					var title = menuItem.querySelector('.menu-title');
-					var titleText = title ? title.textContent.trim() : 'Menu';
-					
-					drawer.querySelector('.drawer-title').textContent = titleText;
-					
-					var menuList = drawer.querySelector('.drawer-menu');
-					menuList.innerHTML = '';
-					
-					// Kopiraj submenu items - podrška za grupe kao u Magento
-					var submenuItems = submenu.querySelectorAll('.menu-item');
-					var currentGroup = null;
-					
-					submenuItems.forEach(function(item) {
-						var link = item.querySelector('.menu-link');
-						if (!link) return;
-						
-						var linkText = link.querySelector('.menu-title');
-						var linkHref = link.getAttribute('href') || '#';
-						var isActive = link.classList.contains('active');
-						
-						// Proveri da li item ima nested submenu (grupa)
-						var nestedSubmenu = item.querySelector('.menu-sub');
-						if (nestedSubmenu) {
-							// Kreiraj grupu kao u Magento
-							var groupTitle = linkText ? linkText.textContent.trim() : 'Group';
-							var groupLi = document.createElement('li');
-							groupLi.className = 'drawer-group';
-							
-							var groupTitleEl = document.createElement('strong');
-							groupTitleEl.className = 'submenu-group-title';
-							groupTitleEl.textContent = groupTitle;
-							groupLi.appendChild(groupTitleEl);
-							
-							var groupUl = document.createElement('ul');
-							groupUl.setAttribute('role', 'menu');
-							
-							// Dodaj items iz nested submenu
-							var nestedItems = nestedSubmenu.querySelectorAll('.menu-item');
-							nestedItems.forEach(function(nestedItem) {
-								var nestedLink = nestedItem.querySelector('.menu-link');
-								if (!nestedLink) return;
-								
-								var nestedLinkText = nestedLink.querySelector('.menu-title');
-								var nestedLinkHref = nestedLink.getAttribute('href') || '#';
-								var nestedIsActive = nestedLink.classList.contains('active');
-								
-								var nestedLi = document.createElement('li');
-								nestedLi.setAttribute('role', 'menu-item');
-								var nestedA = document.createElement('a');
-								nestedA.href = nestedLinkHref;
-								nestedA.className = nestedIsActive ? 'active' : '';
-								nestedA.textContent = nestedLinkText ? nestedLinkText.textContent.trim() : '';
-								nestedLi.appendChild(nestedA);
-								groupUl.appendChild(nestedLi);
-							});
-							
-							groupLi.appendChild(groupUl);
-							menuList.appendChild(groupLi);
-						} else {
-							// Običan menu item bez grupe
-							var li = document.createElement('li');
-							li.setAttribute('role', 'menu-item');
-							var a = document.createElement('a');
-							a.href = linkHref;
-							a.className = isActive ? 'active' : '';
-							a.textContent = linkText ? linkText.textContent.trim() : '';
-							li.appendChild(a);
-							menuList.appendChild(li);
-						}
-					});
-					
-					// Osiguraj da drawer postoji u DOM-u pre dodavanja klase
-					if (!drawer.parentNode) {
-						document.body.appendChild(drawer);
-					}
-					
-					// Koristi requestAnimationFrame da osiguraš da se tranzicija pokrene
-					requestAnimationFrame(function() {
-						requestAnimationFrame(function() {
-							drawer.classList.add('show');
-						});
-					});
-				}
-				
-				// Zatvori drawer
-				function closeDrawer() {
-					var drawer = document.getElementById('kt_aside_submenu_drawer');
-					if (drawer) {
-						drawer.classList.remove('show');
-					}
-				}
-				
-				// Osluškuj klikove na menu items sa dropdown-om
-				var menuItems = aside.querySelectorAll('.menu-item[data-kt-menu-trigger]');
-				menuItems.forEach(function(menuItem) {
-					var menuLink = menuItem.querySelector('.menu-link');
-					var submenu = menuItem.querySelector('.menu-sub');
-					
-					if (!menuLink || !submenu) return;
-					
-					menuLink.addEventListener('click', function(e) {
-						if (!isMinimized()) return;
-						
-						e.preventDefault();
-						e.stopPropagation();
-						
-						// Proveri da li je drawer već otvoren za ovaj item
-						var drawer = document.getElementById('kt_aside_submenu_drawer');
-						if (drawer && drawer.classList.contains('show')) {
-							// Ako je isti item, zatvori drawer
-							var currentTitle = drawer.querySelector('.drawer-title').textContent;
-							var itemTitle = menuItem.querySelector('.menu-title');
-							if (itemTitle && itemTitle.textContent.trim() === currentTitle) {
-								closeDrawer();
-								return;
-							}
-						}
-						
-						openDrawer(menuItem, submenu);
-					});
-				});
-				
-				// Meni je uvek minimiziran, nema potrebe za observer-om
 			});
 		})();
 		</script>
-		<!--end::Menu drawer functionality-->
+		<!--end::Admin session alerts-->
 		<!--begin::Sitemap tip (dynamic inject + event delegation)-->
 		<script>
 		(function() {

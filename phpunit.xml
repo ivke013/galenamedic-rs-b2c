@@ -41,6 +41,9 @@
         <testsuite name="Orders">
             <directory>Modules/Orders/Tests</directory>
         </testsuite>
+        <testsuite name="Inventory">
+            <directory>Modules/Inventory/Tests</directory>
+        </testsuite>
         <testsuite name="Customer">
             <directory>Modules/Customer/Tests</directory>
         </testsuite>

@@ -58,6 +58,7 @@
                 @if($type === 'bundle')
                     @include('catalog::products.partials.sections._bundle-configuration-section', ['product' => $product, 'isEdit' => $isEdit])
                 @endif
+                @include('catalog::products.partials.sections._stock-section', ['product' => $product, 'type' => $type])
                 @include('catalog::products.partials.sections._seo-section', ['product' => $product])
                 @include('catalog::products.partials.sections._related-section', ['product' => $product, 'isEdit' => $isEdit])
                 @if($type !== 'downloadable')

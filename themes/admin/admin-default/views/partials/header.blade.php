@@ -1,23 +1,4 @@
 					<div id="kt_header" style="" class="header align-items-stretch">
-						<!--begin::Brand-->
-						<div class="header-brand" style="display: flex !important; align-items: center !important; height: 100% !important;">
-							<!--begin::Logo-->
-							<a href="{{ route('dashboard') }}" style="display: flex !important; align-items: center !important; height: 100% !important;">
-								<img src="{{ asset('admin-default/assets/img/logo.png') }}" alt="B2C Logo" class="header-logo-img" style="height: 120px !important; width: 120px !important; object-fit: contain !important; display: block !important;">
-							</a>
-							<!--end::Logo-->
-							<!--begin::Aside toggle-->
-							<div class="d-flex align-items-center d-lg-none me-n2" title="Show aside menu">
-								<div class="btn btn-icon btn-active-color-primary w-30px h-30px" id="kt_aside_mobile_toggle">
-									<i class="ki-duotone ki-abstract-14 fs-1">
-										<span class="path1"></span>
-										<span class="path2"></span>
-									</i>
-								</div>
-							</div>
-							<!--end::Aside toggle-->
-						</div>
-						<!--end::Brand-->
 						<!--begin::Toolbar-->
 						<div class="toolbar d-flex align-items-stretch">
 							<!--begin::Toolbar container-->

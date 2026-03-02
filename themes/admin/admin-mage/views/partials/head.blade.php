@@ -26,6 +26,27 @@
 	<!--begin::CSRF Token-->
 	<meta name="csrf-token" content="{{ csrf_token() }}">
 	<!--end::CSRF Token-->
-	<style>.wrapper { background: #fff !important; }</style>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap" />
+	<!--begin::Aside menu - široki sidebar (ikone + tekst), accordion submeni-->
+	<style>
+	#kt_aside { left: 0 !important; display: flex !important; flex-direction: column !important; visibility: visible !important; opacity: 1 !important; transform: translateX(0) !important; width: 265px !important; min-width: 265px !important; overflow: visible !important; }
+	#kt_aside .aside-toolbar, #kt_aside .aside-menu { overflow: visible !important; }
+	#kt_aside #kt_aside_menu_wrapper { overflow-x: hidden !important; overflow-y: auto !important; }
+	#kt_aside .menu { width: 100% !important; padding: 0.5rem 0 !important; }
+	#kt_aside .menu-item { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+	#kt_aside .menu-link { display: flex !important; flex-direction: row !important; align-items: center !important; padding: 0.75rem 1rem !important; gap: 0.75rem !important; width: 100% !important; }
+	#kt_aside .menu-item > .menu-link > .menu-icon { flex-shrink: 0 !important; display: flex !important; }
+	#kt_aside .menu-item > .menu-link > .menu-title { flex: 1 !important; display: block !important; visibility: visible !important; opacity: 1 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+	#kt_aside .menu-item > .menu-link > .menu-arrow { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+	#kt_aside .menu-sub { display: none !important; }
+	#kt_aside .menu-item.show .menu-sub,
+	#kt_aside .menu-item.here .menu-sub { display: block !important; }
+	#kt_aside .menu-sub .menu-link { padding-left: 2.75rem !important; }
+	#kt_aside_submenu_drawer, .menu-sub-drawer { display: none !important; }
+	#kt_aside .aside-user .aside-user-info { display: block !important; }
+	#kt_wrapper { margin-left: 265px !important; width: calc(100% - 265px) !important; }
+	.wrapper { background: #fff !important; margin-left: 265px !important; }
+	</style>
+	<!--end::Aside menu-->
 	<script>// Frame-busting to prevent site from being loaded within a frame without permission (click-jacking) if (window.top != window.self) { window.top.location.replace(window.self.location.href); }</script>
 </head>

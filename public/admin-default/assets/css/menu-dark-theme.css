@@ -1,0 +1,102 @@
+/**
+ * Menu dark theme - boje iz menu-mage-backup / admin-menu-mage.css
+ * Izgled kao na referentnoj slici sa plavim borderom za active i animacijom dropdown-a
+ */
+
+/* Aside background - menu-mage paleta */
+#kt_aside {
+	background-color: #2E3A46 !important;
+}
+
+/* Drawer - malo svetlija pozadina od menija */
+#kt_aside_submenu_drawer,
+.menu-sub-drawer {
+	background-color: #3C4A5A !important;
+	transition: transform 0.25s ease, opacity 0.25s ease, visibility 0.25s ease !important;
+}
+
+#kt_aside_submenu_drawer.show,
+.menu-sub-drawer.show {
+	opacity: 1 !important;
+	visibility: visible !important;
+}
+
+/* Aktivna stavka - plavi levi border */
+#kt_aside .menu-item.here > .menu-link,
+#kt_aside .menu-item.show > .menu-link {
+	border-left: 3px solid #4A90E2 !important;
+	padding-left: calc(0.5rem - 3px) !important;
+}
+
+/* Tekst menija - #D8D8D8 */
+#kt_aside .menu-item > .menu-link,
+#kt_aside .menu-item > .menu-link > .menu-icon,
+#kt_aside .menu-item > .menu-link > .menu-icon i {
+	color: #D8D8D8 !important;
+}
+
+#kt_aside .menu-item > .menu-link:hover,
+#kt_aside .menu-item.here > .menu-link,
+#kt_aside .menu-item.show > .menu-link {
+	color: #f7f3eb !important;
+}
+
+#kt_aside .menu-item > .menu-link:hover > .menu-icon,
+#kt_aside .menu-item.here > .menu-link > .menu-icon,
+#kt_aside .menu-item.show > .menu-link > .menu-icon,
+#kt_aside .menu-item > .menu-link:hover > .menu-icon i,
+#kt_aside .menu-item.here > .menu-link > .menu-icon i,
+#kt_aside .menu-item.show > .menu-link > .menu-icon i {
+	color: #f7f3eb !important;
+}
+
+/* Hover pozadina */
+#kt_aside .menu-item > .menu-link:hover {
+	background-color: #3C4A5A !important;
+}
+
+#kt_aside .menu-item.here > .menu-link,
+#kt_aside .menu-item.show > .menu-link {
+	background-color: #3C4A5A !important;
+}
+
+/* Badge boja */
+#kt_aside .badge-circle.badge-danger {
+	background-color: #D05C49 !important;
+	color: #fff !important;
+}
+
+/* Drawer link stil - ikone vidljive */
+#kt_aside_submenu_drawer .drawer-menu a,
+.menu-sub-drawer .drawer-menu a {
+	color: #D8D8D8 !important;
+	display: flex !important;
+	align-items: center !important;
+	gap: 0.75rem !important;
+}
+
+#kt_aside_submenu_drawer .drawer-menu a:hover,
+.menu-sub-drawer .drawer-menu a:hover {
+	background-color: #4A5868 !important;
+	color: #f7f3eb !important;
+}
+
+#kt_aside_submenu_drawer .drawer-menu a.active,
+.menu-sub-drawer .drawer-menu a.active {
+	background-color: #4A5868 !important;
+	color: #fff !important;
+	border-left: 3px solid #4A90E2;
+	padding-left: calc(1.5rem - 3px) !important;
+}
+
+#kt_aside_submenu_drawer .drawer-menu .menu-icon,
+.menu-sub-drawer .drawer-menu .menu-icon {
+	display: flex !important;
+	align-items: center !important;
+	flex-shrink: 0 !important;
+}
+
+#kt_aside_submenu_drawer .drawer-menu .menu-icon i,
+.menu-sub-drawer .drawer-menu .menu-icon i {
+	color: inherit !important;
+}

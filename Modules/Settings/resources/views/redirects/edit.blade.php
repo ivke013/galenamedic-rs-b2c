@@ -31,21 +31,6 @@
     <form id="redirect-edit-form" action="{{ route('admin.settings.redirects.update', $redirect) }}" method="POST">
         @csrf
         @method('PUT')
-        @if (session('error'))
-            <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-                {{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        @endif
-        @if ($errors->any())
-            <div class="alert alert-danger mb-4">
-                <ul class="mb-0">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
         <div class="admin__form-section" style="max-width: 800px;">
             <div class="admin__form-field" style="margin-bottom: 1.5rem;">
                 <label class="admin__form-field-label required">{{ __('settings::settings.redirect_from') }}</label>

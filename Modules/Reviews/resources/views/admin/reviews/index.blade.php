@@ -85,13 +85,6 @@
     </div>
 </div>
 
-@if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
-        {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-
 <form method="POST" action="{{ route('reviews.bulk-reject') }}" id="bulkRejectForm" class="d-none">
     @csrf
     <input type="hidden" name="reject_reason" id="bulkRejectReason" value="">

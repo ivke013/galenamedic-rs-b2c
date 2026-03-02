@@ -1,0 +1,18 @@
+/* Select2 option hover – narandžasta umesto plave */
+.select2-results__option--highlighted,
+.select2-container .select2-results__option--highlighted,
+.select2-container .select2-results__option--highlighted[aria-selected],
+.select2-container--default .select2-results__option--highlighted,
+.select2-container--default .select2-results__option--highlighted[aria-selected],
+.select2-container--default .select2-results__option--highlighted[aria-selected=true],
+.select2-dropdown .select2-results__option--highlighted,
+span.select2-dropdown .select2-results__option--highlighted {
+	background-color: #eb5202 !important;
+	background: #eb5202 !important;
+	color: #fff !important;
+}
+
+.select2-container--focus .select2-selection,
+.select2-container--open .select2-selection {
+	border-color: #eb5202 !important;
+}

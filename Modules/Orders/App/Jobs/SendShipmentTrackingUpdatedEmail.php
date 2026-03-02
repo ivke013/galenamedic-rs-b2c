@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Orders\App\Mail\ShipmentTrackingUpdatedMail;
 use Modules\Orders\App\Models\Shipment;
@@ -32,6 +33,14 @@ class SendShipmentTrackingUpdatedEmail implements ShouldQueue
         if (!$email) {
             return;
         }
-        Mail::to($email)->queue(new ShipmentTrackingUpdatedMail($shipment));
+        try {
+            Mail::to($email)->send(new ShipmentTrackingUpdatedMail($shipment));
+        } catch (\Throwable $e) {
+            Log::warning('Shipment tracking updated email could not be sent.', [
+                'shipment_id' => $shipment->id,
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

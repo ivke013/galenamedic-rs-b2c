@@ -41,13 +41,6 @@
 @endpush
 
 @section('content')
-@if(session('error'))
-    <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
-        {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-
 <div class="row">
     {{-- Main content --}}
     <div class="col-lg-9">

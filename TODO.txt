@@ -18,4 +18,4 @@
     Promeniti wsying editore u tinymce da mogu slike da se uplouduju u media.
     Sve upload slike proveriti putanje zbog seo
 
-   
+   Uraditi testove za ceo inventory

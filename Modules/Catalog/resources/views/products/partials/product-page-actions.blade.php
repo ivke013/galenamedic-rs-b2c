@@ -6,6 +6,13 @@
             <button id="back" title="Back" type="button" class="action-back" onclick="window.location.href='{{ route('catalog.products.index') }}'">
                 <span>Back</span>
             </button>
+            @if(!empty($isEdit) && $isEdit && isset($product) && $product)
+                @can('inventory.view')
+                <a href="{{ route('inventory.admin.stock.show', $product) }}" class="action scalable action-secondary" title="Inventory Stock" style="margin-right: 0.5rem;">
+                    <span>{{ __('inventory::inventory.stock') ?? 'Inventory' }}</span>
+                </a>
+                @endcan
+            @endif
             @if(!empty($isEdit) && $isEdit)
                 <button id="save-and-stay-btn" title="{{ __('catalog::catalog.save_and_stay', [], 'Save and Stay') }}" class="action scalable primary" data-ui-id="save-and-stay-button" type="button" onclick="ProductForm && ProductForm.saveAndStay()">
                     <span>{{ __('catalog::catalog.save_and_stay', [], 'Save and Stay') }}</span>

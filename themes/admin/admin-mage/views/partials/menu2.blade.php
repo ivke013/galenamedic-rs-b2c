@@ -67,6 +67,72 @@
 				</div>
 			</li>
 
+			{{-- Inventory --}}
+			@can('inventory.view')
+			<li class="item-inventory parent level-0 {{ request()->is('admin/inventory*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
+				<a href="#" onclick="return false;" class="admin-menu-parent-link">
+					<span class="admin-menu-item-icon"><i class="bi bi-box-seam"></i></span>
+					<span>{{ __('inventory::inventory.inventory') }}</span>
+				</a>
+				<div class="submenu" aria-labelledby="menu-inventory">
+					<strong class="submenu-title">{{ __('inventory::inventory.inventory') }}</strong>
+					<a href="#" class="action-close _close" data-role="close-submenu" aria-label="Close"></a>
+					<ul role="menu">
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.warehouses.index') }}" class="{{ request()->routeIs('inventory.admin.warehouses.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.warehouses') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.stock.index') }}" class="{{ request()->routeIs('inventory.admin.stock.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.stock') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.movements.index') }}" class="{{ request()->routeIs('inventory.admin.movements.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.movements') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.transfers.index') }}" class="{{ request()->routeIs('inventory.admin.transfers.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.transfers') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.reservations.index') }}" class="{{ request()->routeIs('inventory.admin.reservations.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.reservations') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.adjustments.index') }}" class="{{ request()->routeIs('inventory.admin.adjustments.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.adjustments') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.replenishments.index') }}" class="{{ request()->routeIs('inventory.admin.replenishments.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.replenishments') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.order-by-supplier.index') }}" class="{{ request()->routeIs('inventory.admin.order-by-supplier.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.order_by_supplier') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.reports.index') }}" class="{{ request()->routeIs('inventory.admin.reports.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.reports') }}</span>
+							</a>
+						</li>
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('inventory.admin.settings.index') }}" class="{{ request()->routeIs('inventory.admin.settings.*') ? '_active' : '' }}">
+								<span>{{ __('inventory::inventory.settings') }}</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+			</li>
+			@endcan
+
 			{{-- CMS (hardcoded) --}}
 			<li class="item-cms parent level-0 {{ request()->is('admin/cms*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
 				<a href="#" onclick="return false;" class="admin-menu-parent-link">

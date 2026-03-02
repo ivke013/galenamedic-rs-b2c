@@ -3,6 +3,7 @@
 namespace Modules\Orders\App\Services;
 
 use App\Events\Orders\ShipmentCreated;
+use App\Events\Orders\ShipmentShipped;
 use App\Events\Orders\ShipmentTrackingUpdated;
 use Illuminate\Support\Facades\DB;
 use Modules\Orders\App\Models\Order;
@@ -107,14 +108,19 @@ class ShipmentService
     {
         $oldStatus = $shipment->status;
         $update = ['status' => $status];
+        $wasShippedAtSet = false;
         if ($status === Shipment::STATUS_SHIPPED && !$shipment->shipped_at) {
             $update['shipped_at'] = now();
+            $wasShippedAtSet = true;
         }
         if ($status === Shipment::STATUS_DELIVERED && !$shipment->delivered_at) {
             $update['delivered_at'] = now();
         }
         $shipment->update($update);
         $this->recordEvent($shipment, $status, $message ?: "Status changed to {$status}");
+        if ($status === Shipment::STATUS_SHIPPED && $wasShippedAtSet) {
+            event(new ShipmentShipped($shipment->id));
+        }
         return $shipment->fresh();
     }
 

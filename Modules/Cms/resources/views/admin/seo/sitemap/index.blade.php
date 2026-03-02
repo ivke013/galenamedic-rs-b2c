@@ -4,21 +4,13 @@
 @include('partials.toolbar', ['title' => __('cms::cms.sitemap'), 'breadcrumbs' => [['label' => __('settings::settings.page_title'), 'url' => route('admin.settings.index')], ['label' => __('cms::cms.sitemap'), 'url' => null]]])
 @endsection
 @section('content')
-@if(session('success'))
-<div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
-    <span>{{ session('success') }}</span>
-    @if(session('sitemap_url'))
-    <div class="mt-2">
-        <a href="{{ session('sitemap_url') }}" target="_blank" rel="noopener" class="alert-link">
-            {{ __('cms::cms.view_sitemap') ?? 'View sitemap' }} →
-        </a>
-    </div>
-    @endif
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+@if(session('success') && session('sitemap_url'))
+<div class="admin-alert admin-alert--success mb-3" role="alert" data-auto-dismiss>
+    <i class="ki-duotone ki-check-circle fs-2 flex-shrink-0"><span class="path1"></span><span class="path2"></span></i>
+    <span class="admin-alert__message">{{ session('success') }} <a href="{{ session('sitemap_url') }}" target="_blank" rel="noopener">{{ __('cms::cms.view_sitemap') ?? 'View sitemap' }} →</a></span>
+    <button type="button" class="admin-alert__close" aria-label="Close"><i class="ki-duotone ki-cross fs-4"><span class="path1"></span><span class="path2"></span></i></button>
 </div>
 @endif
-@if(session('error'))<div class="alert alert-danger alert-dismissible fade show mb-3"><span>{{ session('error') }}</span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>@endif
-
 <div class="card">
     <div class="card-header">{{ __('cms::cms.sitemap') }}</div>
     <div class="card-body">

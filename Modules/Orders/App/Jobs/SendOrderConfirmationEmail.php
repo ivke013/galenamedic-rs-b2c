@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Orders\App\Mail\OrderConfirmationMail;
 use Modules\Orders\App\Models\Order;
@@ -29,6 +30,14 @@ class SendOrderConfirmationEmail implements ShouldQueue
         if (!$email) {
             return;
         }
-        Mail::to($email)->queue(new OrderConfirmationMail($order));
+        try {
+            Mail::to($email)->send(new OrderConfirmationMail($order));
+        } catch (\Throwable $e) {
+            Log::warning('Order confirmation email could not be sent.', [
+                'order_id' => $order->id,
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

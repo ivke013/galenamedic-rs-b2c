@@ -17,6 +17,7 @@ return [
     'shipment_created' => 'Shipment created.',
     'tracking_updated' => 'Tracking number updated.',
     'shipment_status_updated' => 'Shipment status updated.',
+    'confirm_mark_shipped' => 'Mark as shipped? This will consume inventory reservations.',
     'select_at_least_one_item' => 'Select at least one item with quantity.',
     'overview' => 'Overview',
     'items' => 'Items',

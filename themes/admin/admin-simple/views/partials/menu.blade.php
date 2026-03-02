@@ -47,4 +47,25 @@ $slug = function ($label) { return \Illuminate\Support\Str::slug($label); };
         <a href="{{ route('admin.settings.index') }}" title="{{ __('settings::settings.page_title') }}"><i class="bi bi-gear"></i><span class="menu-label">{{ __('settings::settings.page_title') }}</span></a>
     </li>
 @endforelse
+@can('inventory.view')
+    <li data-ui-id="menu-inventory" class="item-inventory parent level-0 {{ request()->is('admin/inventory*') ? '_active' : '' }}" aria-haspopup="true" role="menu-item">
+        <a href="#" class="admin-menu-trigger" data-submenu="m2-submenu-inventory" aria-expanded="false" title="{{ __('inventory::inventory.inventory') }}"><i class="bi bi-box-seam"></i><span class="menu-label">{{ __('inventory::inventory.inventory') }}</span></a>
+        <div class="submenu" id="m2-submenu-inventory" aria-labelledby="menu-inventory" role="dialog" aria-label="{{ __('inventory::inventory.inventory') }}">
+            <strong class="submenu-title">{{ __('inventory::inventory.inventory') }}</strong>
+            <a href="#" class="action-close _close" data-role="close-submenu" aria-label="{{ __('Close') }}"></a>
+            <ul role="menu">
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.warehouses.index') }}" class="{{ request()->routeIs('inventory.admin.warehouses.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.warehouses') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.stock.index') }}" class="{{ request()->routeIs('inventory.admin.stock.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.stock') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.movements.index') }}" class="{{ request()->routeIs('inventory.admin.movements.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.movements') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.transfers.index') }}" class="{{ request()->routeIs('inventory.admin.transfers.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.transfers') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.reservations.index') }}" class="{{ request()->routeIs('inventory.admin.reservations.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.reservations') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.adjustments.index') }}" class="{{ request()->routeIs('inventory.admin.adjustments.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.adjustments') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.replenishments.index') }}" class="{{ request()->routeIs('inventory.admin.replenishments.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.replenishments') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.order-by-supplier.index') }}" class="{{ request()->routeIs('inventory.admin.order-by-supplier.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.order_by_supplier') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.reports.index') }}" class="{{ request()->routeIs('inventory.admin.reports.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.reports') }}</span></a></li>
+                <li class="level-1" role="menu-item"><a href="{{ route('inventory.admin.settings.index') }}" class="{{ request()->routeIs('inventory.admin.settings.*') ? '_active' : '' }}"><span>{{ __('inventory::inventory.settings') }}</span></a></li>
+            </ul>
+        </div>
+    </li>
+@endcan
 </ul>

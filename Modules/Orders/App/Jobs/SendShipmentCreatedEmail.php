@@ -7,6 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Modules\Orders\App\Mail\ShipmentCreatedMail;
 use Modules\Orders\App\Models\Shipment;
@@ -29,6 +30,14 @@ class SendShipmentCreatedEmail implements ShouldQueue
         if (!$email) {
             return;
         }
-        Mail::to($email)->queue(new ShipmentCreatedMail($shipment));
+        try {
+            Mail::to($email)->send(new ShipmentCreatedMail($shipment));
+        } catch (\Throwable $e) {
+            Log::warning('Shipment created email could not be sent.', [
+                'shipment_id' => $shipment->id,
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

@@ -7,6 +7,7 @@ use App\Events\Orders\OrderCancelled;
 use App\Events\Orders\OrderPlaced;
 use App\Events\Orders\OrderStatusChanged;
 use App\Events\Orders\ShipmentCreated;
+use App\Events\Orders\ShipmentShipped;
 use App\Events\Orders\ShipmentTrackingUpdated;
 use App\Events\Payments\PaymentPaid;
 use App\Listeners\GenerateDownloadTokensOnPaymentPaid;
@@ -60,18 +61,23 @@ class EventServiceProvider extends ServiceProvider
         ],
         OrderPlaced::class => [
             SendOrderConfirmationOnOrderPlaced::class,
+            \Modules\Inventory\App\Listeners\ReserveStockOnOrderPlaced::class,
         ],
         OrderStatusChanged::class => [
             SendOrderStatusEmailOnStatusChange::class,
         ],
         OrderCancelled::class => [
             SendOrderCancelledEmailListener::class,
+            \Modules\Inventory\App\Listeners\ReleaseReservationsOnOrderCancelled::class,
         ],
         InvoiceSent::class => [
             SendInvoiceEmailListener::class,
         ],
         ShipmentCreated::class => [
             SendShipmentCreatedEmailListener::class,
+        ],
+        ShipmentShipped::class => [
+            \Modules\Inventory\App\Listeners\ConsumeReservationsOnShipmentShipped::class,
         ],
         ShipmentTrackingUpdated::class => [
             SendShipmentTrackingEmailListener::class,

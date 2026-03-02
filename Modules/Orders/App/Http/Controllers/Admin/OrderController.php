@@ -248,7 +248,8 @@ class OrderController extends Controller
             'note' => 'nullable|string|max:1000',
         ]);
         $this->orderService->updateStatus($order, $request->status, $request->note);
-        return redirect()->back()->with('success', __('orders::orders.status_updated'));
+        $tab = $request->input('tab', 'overview');
+        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.status_updated'));
     }
 
     public function addNote(Request $request, Order $order): RedirectResponse
@@ -256,7 +257,8 @@ class OrderController extends Controller
         $this->authorize('addNote', $order);
         $request->validate(['note' => 'required|string|max:1000']);
         $this->orderService->addNoteToHistory($order, $request->note);
-        return redirect()->back()->with('success', __('orders::orders.note_added'));
+        $tab = $request->input('tab', 'history');
+        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.note_added'));
     }
 
     /**
@@ -287,7 +289,8 @@ class OrderController extends Controller
         if (($order->payment_status ?? 'pending') !== 'paid') {
             $this->orderService->markAsPaid($order, 'Payment recorded manually');
         }
-        return redirect()->back()->with('success', __('orders::orders.payment_recorded'));
+        $tab = $request->input('tab', 'payment');
+        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.payment_recorded'));
     }
 
     /**

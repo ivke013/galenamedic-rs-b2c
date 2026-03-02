@@ -86,6 +86,8 @@ class OrderService
             'source' => $data['source'] ?? 'web',
         ]);
 
+        \Illuminate\Support\Facades\Cache::forget(\App\Http\Middleware\ShareAdminPendingQuestionsCount::NEW_ORDERS_CACHE_KEY);
+
         foreach ($data['items'] as $item) {
             $qty = $item['quantity'] ?? 0;
             OrderItem::create([
@@ -170,6 +172,8 @@ class OrderService
         }
         $order->update($update);
 
+        \Illuminate\Support\Facades\Cache::forget(\App\Http\Middleware\ShareAdminPendingQuestionsCount::NEW_ORDERS_CACHE_KEY);
+
         event(new OrderStatusChanged($order->id, $oldStatus, $newStatus, $note));
 
         return $order;
@@ -212,6 +216,8 @@ class OrderService
         $oldStatus = $order->status;
         $this->recordStatusHistory($order, 'cancelled', $oldStatus, Order::STATUS_CANCELLED, $reason);
         $order->update(['status' => Order::STATUS_CANCELLED]);
+
+        \Illuminate\Support\Facades\Cache::forget(\App\Http\Middleware\ShareAdminPendingQuestionsCount::NEW_ORDERS_CACHE_KEY);
 
         event(new OrderCancelled($order->id, $reason));
 

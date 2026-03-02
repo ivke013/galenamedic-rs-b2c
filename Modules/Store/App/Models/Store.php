@@ -27,13 +27,25 @@ class Store extends Model
         'is_active',
         'is_default',
         'root_category_id',
+        'default_warehouse_id',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'is_default' => 'boolean',
         'root_category_id' => 'integer',
+        'default_warehouse_id' => 'integer',
     ];
+
+    public function defaultWarehouse()
+    {
+        return $this->belongsTo(\Modules\Inventory\App\Models\Warehouse::class, 'default_warehouse_id');
+    }
+
+    public function warehouses()
+    {
+        return $this->hasMany(\Modules\Inventory\App\Models\Warehouse::class);
+    }
 
     public function rootCategory()
     {

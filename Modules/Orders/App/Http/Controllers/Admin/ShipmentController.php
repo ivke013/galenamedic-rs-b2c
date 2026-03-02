@@ -84,7 +84,8 @@ class ShipmentController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
 
-        return redirect()->back()->with('success', __('orders::orders.shipment_created'));
+        $tab = $request->input('tab', 'shipments');
+        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.shipment_created'));
     }
 
     /**
@@ -95,7 +96,8 @@ class ShipmentController extends Controller
         $this->authorize('update', $shipment);
         $request->validate(['tracking_number' => 'required|string|max:200']);
         $this->shipmentService->updateTracking($shipment, $request->tracking_number);
-        return redirect()->back()->with('success', __('orders::orders.tracking_updated'));
+        $tab = $request->input('tab', 'shipments');
+        return redirect()->to(route('orders.admin.show', $shipment->order) . '#' . $tab)->with('success', __('orders::orders.tracking_updated'));
     }
 
     /**
@@ -109,6 +111,7 @@ class ShipmentController extends Controller
             'message' => 'nullable|string|max:500',
         ]);
         $this->shipmentService->updateStatus($shipment, $request->status, $request->message);
-        return redirect()->back()->with('success', __('orders::orders.shipment_status_updated'));
+        $tab = $request->input('tab', 'shipments');
+        return redirect()->to(route('orders.admin.show', $shipment->order) . '#' . $tab)->with('success', __('orders::orders.shipment_status_updated'));
     }
 }

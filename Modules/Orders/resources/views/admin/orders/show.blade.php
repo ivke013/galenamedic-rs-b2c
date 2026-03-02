@@ -61,25 +61,6 @@ if ($order->linkedCustomer) {
 @endpush
 
 @section('content')
-@if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-@if(session('error'))
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-@if(session('info'))
-    <div class="alert alert-info alert-dismissible fade show" role="alert">
-        {{ session('info') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-
 <ul class="nav nav-tabs mb-4" role="tablist">
     <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#overview">{{ __('orders::orders.overview') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#payment">{{ __('orders::orders.payment') }}</a></li>
@@ -129,6 +110,7 @@ if ($order->linkedCustomer) {
                                     @can('update', $order)
                                     <form method="POST" action="{{ route('orders.admin.update-status', $order) }}" class="mt-2 d-flex flex-wrap gap-2 align-items-center">
                                         @csrf
+                                        <input type="hidden" name="tab" value="overview">
                                         <select name="status" class="form-select form-select-sm" style="width:auto">
                                             @foreach(['pending','processing','shipped','delivered','cancelled'] as $s)
                                                 <option value="{{ $s }}" {{ $order->status === $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
@@ -235,6 +217,7 @@ if ($order->linkedCustomer) {
                             <h6 class="mb-3">{{ __('orders::orders.record_payment') }}</h6>
                             <form method="POST" action="{{ route('orders.admin.record-payment', $order) }}" class="row g-3">
                                 @csrf
+                                <input type="hidden" name="tab" value="payment">
                                 <div class="col-md-4">
                                     <label class="form-label">{{ __('orders::orders.payment_method') }}</label>
                                     <input type="text" name="gateway" class="form-control" value="{{ $order->payment_method ?: 'cash_on_delivery' }}" required placeholder="cash_on_delivery, bank_transfer...">
@@ -277,7 +260,7 @@ if ($order->linkedCustomer) {
                                         <td>{{ formatMoneyBank($inv->total) }}</td>
                                         <td>
                                             <a href="{{ route('orders.admin.invoices.download', $inv) }}" class="btn btn-sm btn-outline-primary">{{ __('orders::orders.download_pdf') }}</a>
-                                            <form method="POST" action="{{ route('orders.admin.invoices.send', $inv) }}" class="d-inline">@csrf<button type="submit" class="btn btn-sm btn-outline-secondary">{{ __('orders::orders.send_to_customer') }}</button></form>
+                                            <form method="POST" action="{{ route('orders.admin.invoices.send', $inv) }}" class="d-inline">@csrf<input type="hidden" name="tab" value="invoices"><button type="submit" class="btn btn-sm btn-outline-secondary">{{ __('orders::orders.send_to_customer') }}</button></form>
                                         </td>
                                     </tr>
                                     @empty
@@ -292,6 +275,7 @@ if ($order->linkedCustomer) {
                             <h6 class="mb-3">{{ __('orders::orders.create_invoice') }}</h6>
                             <form method="POST" action="{{ route('orders.admin.invoices.store', $order) }}">
                                 @csrf
+                                <input type="hidden" name="tab" value="invoices">
                                 <div class="table-responsive mb-2">
                                     <table class="table table-sm table-bordered">
                                         <thead class="table-light"><tr><th>{{ __('orders::orders.product') }}</th><th>Qty ordered</th><th>Qty invoiced</th><th>Qty to invoice</th></tr></thead>
@@ -338,13 +322,24 @@ if ($order->linkedCustomer) {
                                         <td>{{ $ship->shipped_at?->format('d.m.Y H:i') ?? '—' }}</td>
                                         <td>
                                             @can('update', $ship)
+                                            @if($ship->status === 'pending')
+                                            <form method="POST" action="{{ route('orders.admin.shipments.status', $ship) }}" class="d-inline me-1" onsubmit="return confirm('{{ __('orders::orders.confirm_mark_shipped', [], 'Mark as shipped? This will consume inventory reservations.') }}');">
+                                                @csrf
+                                                <input type="hidden" name="tab" value="shipments">
+                                                <input type="hidden" name="status" value="shipped">
+                                                <input type="hidden" name="message" value="">
+                                                <button type="submit" class="btn btn-sm btn-success">Mark as Shipped</button>
+                                            </form>
+                                            @endif
                                             <form method="POST" action="{{ route('orders.admin.shipments.tracking', $ship) }}" class="d-inline me-1">
                                                 @csrf
+                                                <input type="hidden" name="tab" value="shipments">
                                                 <input type="text" name="tracking_number" value="{{ $ship->tracking_number }}" placeholder="Tracking" class="form-control form-control-sm d-inline-block" style="width:120px">
                                                 <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
                                             </form>
                                             <form method="POST" action="{{ route('orders.admin.shipments.status', $ship) }}" class="d-inline">
                                                 @csrf
+                                                <input type="hidden" name="tab" value="shipments">
                                                 <select name="status" class="form-select form-select-sm d-inline-block" style="width:auto">
                                                     @foreach(['pending','shipped','in_transit','delivered','cancelled'] as $s)
                                                         <option value="{{ $s }}" {{ $ship->status === $s ? 'selected' : '' }}>{{ $s }}</option>
@@ -376,6 +371,7 @@ if ($order->linkedCustomer) {
                             <h6 class="mb-3">{{ __('orders::orders.create_shipment') }}</h6>
                             <form method="POST" action="{{ route('orders.admin.shipments.store', $order) }}">
                                 @csrf
+                                <input type="hidden" name="tab" value="shipments">
                                 <div class="row g-2 mb-2">
                                     <div class="col-md-3"><input type="text" name="carrier" class="form-control form-control-sm" placeholder="Carrier"></div>
                                     <div class="col-md-3"><input type="text" name="service" class="form-control form-control-sm" placeholder="Service"></div>
@@ -436,6 +432,7 @@ if ($order->linkedCustomer) {
                         @can('addNote', $order)
                         <form method="POST" action="{{ route('orders.admin.add-note', $order) }}" class="mt-4">
                             @csrf
+                            <input type="hidden" name="tab" value="history">
                             <textarea name="note" class="form-control" rows="2" placeholder="{{ __('orders::orders.add_note') }}" required></textarea>
                             <button type="submit" class="btn btn-primary mt-2">{{ __('orders::orders.add_note') }}</button>
                         </form>
@@ -476,4 +473,18 @@ if ($order->linkedCustomer) {
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var hash = window.location.hash;
+    if (hash) {
+        var tabEl = document.querySelector('.nav-tabs a[href="' + hash + '"]');
+        if (tabEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Tab(tabEl).show();
+        }
+    }
+});
+</script>
+@endpush
 @endsection

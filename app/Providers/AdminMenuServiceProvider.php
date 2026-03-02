@@ -44,6 +44,19 @@ class AdminMenuServiceProvider extends ServiceProvider
             ['label' => __('admin.customers'), 'url' => route('customers.admin.index'), 'permission' => 'customers.view'],
         ], ['any' => ['orders.view', 'customers.view']], 'bi-cart', 18);
 
+        $menu->addGroup(__('inventory::inventory.inventory'), [
+            ['label' => __('inventory::inventory.warehouses'), 'url' => route('inventory.admin.warehouses.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.stock'), 'url' => route('inventory.admin.stock.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.movements'), 'url' => route('inventory.admin.movements.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.transfers'), 'url' => route('inventory.admin.transfers.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.reservations'), 'url' => route('inventory.admin.reservations.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.adjustments'), 'url' => route('inventory.admin.adjustments.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.replenishments'), 'url' => route('inventory.admin.replenishments.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.order_by_supplier'), 'url' => route('inventory.admin.order-by-supplier.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.reports'), 'url' => route('inventory.admin.reports.index'), 'permission' => 'inventory.view'],
+            ['label' => __('inventory::inventory.settings'), 'url' => route('inventory.admin.settings.index'), 'permission' => 'inventory.view'],
+        ], 'inventory.view', 'bi-box-seam', 17);
+
         $menu->addGroup(__('admin.catalog'), [
             ['label' => __('admin.products'), 'url' => route('catalog.products.index'), 'permission' => null],
             ['label' => __('admin.brands'), 'url' => route('catalog.brands.index'), 'permission' => null],

@@ -17,6 +17,7 @@ return [
     'shipment_created' => 'Pošiljka kreirana.',
     'tracking_updated' => 'Broj za praćenje ažuriran.',
     'shipment_status_updated' => 'Status pošiljke ažuriran.',
+    'confirm_mark_shipped' => 'Označiti kao otpremljeno? Ovo će potrošiti rezervacije zaliha.',
     'select_at_least_one_item' => 'Izaberite bar jednu stavku sa količinom.',
     'overview' => 'Pregled',
     'items' => 'Stavke',

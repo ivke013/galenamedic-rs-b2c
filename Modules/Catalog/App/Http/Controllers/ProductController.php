@@ -2335,6 +2335,10 @@ class ProductController extends Controller
             }
         }
 
+        // Stock: min_qty, max_qty (integer, default 0)
+        $data['min_qty'] = isset($data['min_qty']) && $data['min_qty'] !== '' ? max(0, (int) $data['min_qty']) : 0;
+        $data['max_qty'] = isset($data['max_qty']) && $data['max_qty'] !== '' ? max(0, (int) $data['max_qty']) : 0;
+
         return $data;
     }
 

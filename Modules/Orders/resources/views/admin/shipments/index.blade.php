@@ -63,19 +63,6 @@
     </div>
 </div>
 
-@if (session('success'))
-    <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
-        {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-@if (session('error'))
-    <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
-        {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-@endif
-
 <div class="admin__data-grid">
     <div class="admin__data-grid-wrapper">
         <table class="admin__data-grid-table">
@@ -119,6 +106,16 @@
                     <td>{{ $s->tracking_number ?? '—' }}</td>
                     <td>{{ $s->shipped_at?->format('d.m.Y H:i') ?? '—' }}</td>
                     <td class="admin__data-grid-actions-cell">
+                        @can('update', $s)
+                        @if($s->status === 'pending')
+                        <form method="POST" action="{{ route('orders.admin.shipments.status', $s) }}" class="d-inline me-1" onsubmit="return confirm('{{ __('orders::orders.confirm_mark_shipped', [], 'Mark as shipped? This will consume inventory reservations.') }}');">
+                            @csrf
+                            <input type="hidden" name="status" value="shipped">
+                            <input type="hidden" name="message" value="">
+                            <button type="submit" class="btn btn-sm btn-success">Mark as Shipped</button>
+                        </form>
+                        @endif
+                        @endcan
                         <a href="{{ route('orders.admin.show', $s->order) }}" class="btn btn-sm btn-light-primary">View Order</a>
                     </td>
                 </tr>

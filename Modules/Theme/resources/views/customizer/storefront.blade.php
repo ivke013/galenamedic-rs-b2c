@@ -17,13 +17,6 @@
     <div class="col-lg-6">
 <div class="card">
     <div class="card-body">
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        @endif
-
         <p class="text-muted mb-4">{{ __('theme::theme.custom_css_help') }}</p>
 
         <form action="{{ route('admin.themes.customizer.update', $theme->name) }}" method="POST">
