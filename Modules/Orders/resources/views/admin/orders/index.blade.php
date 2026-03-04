@@ -23,6 +23,8 @@
 .order-badge--processing { background: #0d6efd; color: #fff; }
 .order-badge--shipped { background: #6f42c1; color: #fff; }
 .order-badge--pending { background: #fd7e14; color: #fff; }
+.order-badge--refunded { background: #ffc107; color: #212529; }
+.order-badge--returned { background: #fd7e14; color: #fff; }
 /* Advanced filter panel */
 #orders-filters-container {
     max-height: 0;
@@ -121,6 +123,7 @@
                             <option value="processing" {{ ($filters['status'] ?? '') === 'processing' ? 'selected' : '' }}>Processing</option>
                             <option value="shipped" {{ ($filters['status'] ?? '') === 'shipped' ? 'selected' : '' }}>Shipped</option>
                             <option value="delivered" {{ ($filters['status'] ?? '') === 'delivered' ? 'selected' : '' }}>Delivered</option>
+                            <option value="returned" {{ ($filters['status'] ?? '') === 'returned' ? 'selected' : '' }}>Returned</option>
                             <option value="cancelled" {{ ($filters['status'] ?? '') === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                         </select>
                     </div>

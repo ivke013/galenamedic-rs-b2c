@@ -125,6 +125,14 @@ class OrderService
     }
 
     /**
+     * Record a custom action in order history (e.g. credit_memo_issued, rma_received, payment_refunded).
+     */
+    public function recordAction(Order $order, string $action, ?string $note = null, ?array $meta = null): void
+    {
+        $this->recordStatusHistory($order, $action, null, null, $note, $meta);
+    }
+
+    /**
      * Record status change in order_status_histories (audit log).
      */
     protected function recordStatusHistory(

@@ -29,6 +29,7 @@ class Order extends Model
     const STATUS_SHIPPED = 'shipped';
     const STATUS_DELIVERED = 'delivered';
     const STATUS_CANCELLED = 'cancelled';
+    const STATUS_RETURNED = 'returned';
 
     /**
      * The attributes that are mass assignable.
@@ -159,6 +160,22 @@ class Order extends Model
     }
 
     /**
+     * Get credit memos for the order.
+     */
+    public function creditMemos()
+    {
+        return $this->hasMany(CreditMemo::class);
+    }
+
+    /**
+     * Get RMA returns for the order (Reklamacije).
+     */
+    public function rmaReturns()
+    {
+        return $this->hasMany(\Modules\Rma\App\Models\RmaReturn::class);
+    }
+
+    /**
      * Get shipments for the order.
      */
     public function shipments()
@@ -210,5 +227,47 @@ class Order extends Model
     public function canBeCancelled(): bool
     {
         return in_array($this->status, [self::STATUS_PENDING, self::STATUS_PROCESSING]);
+    }
+
+    /**
+     * Get total amount refunded (credit memos + refunded payments).
+     * Returns integer in smallest unit (minor).
+     */
+    public function getTotalRefundedAttribute(): int
+    {
+        $creditMemoTotal = $this->creditMemos()
+            ->where('status', CreditMemo::STATUS_ISSUED)
+            ->sum('total');
+
+        $paymentRefunded = $this->payments()
+            ->where('status', \Modules\Payments\App\Models\Payment::STATUS_REFUNDED)
+            ->sum('amount');
+
+        return (int) $creditMemoTotal + (int) $paymentRefunded;
+    }
+
+    /**
+     * Get net amount after refunds (original total minus total refunded).
+     * Returns integer in smallest unit (minor).
+     */
+    public function getNetAmountAttribute(): int
+    {
+        return max(0, (int) ($this->total ?? 0) - $this->total_refunded);
+    }
+
+    /**
+     * Check if order has any refunds.
+     */
+    public function isRefunded(): bool
+    {
+        return $this->total_refunded > 0;
+    }
+
+    /**
+     * Check if order is fully refunded (all payments refunded).
+     */
+    public function isFullyRefunded(): bool
+    {
+        return ($this->payment_status ?? '') === 'refunded';
     }
 }

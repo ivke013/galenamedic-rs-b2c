@@ -8,13 +8,14 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Catalog\App\Models\Attribute;
 use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductQuestion;
 use Modules\Catalog\App\Models\ProductVariant;
 use Modules\Catalog\App\Models\UrlRewrite;
 
 /**
  * Clear products, brands and their media for quick scraping testing.
  * Deletes: products, brands, url_rewrite (product/brand), media files.
- * Options: --variants, --attributes
+ * Options: --variants, --attributes, --questions, --reviews, --inventory, --sales
  */
 class ClearCatalogForScrapingCommand extends Command
 {
@@ -22,7 +23,11 @@ class ClearCatalogForScrapingCommand extends Command
                             {--force : Skip confirmation}
                             {--media-only : Only delete MediaItems (gallery) and their files}
                             {--variants : Also delete all product variants}
-                            {--attributes : Also delete all attributes and their values}';
+                            {--attributes : Also delete all attributes and their values}
+                            {--questions : Also delete product Q&A (product_questions)}
+                            {--reviews : Also delete product reviews and aggregates}
+                            {--inventory : Also clear entire inventory (stocks, movements, reservations, adjustments, transfers, replenishments)}
+                            {--sales : Also clear orders, invoices, shipments, credit memos, RMA, payments}';
 
     protected $description = 'Clear products, brands, their media and url_rewrites for scraping tests';
 
@@ -35,6 +40,22 @@ class ClearCatalogForScrapingCommand extends Command
 
         if ($this->option('media-only')) {
             return $this->clearMediaItemsOnly();
+        }
+
+        if ($this->option('sales')) {
+            $this->clearSales();
+        }
+
+        if ($this->option('inventory')) {
+            $this->clearInventory();
+        }
+
+        if ($this->option('reviews')) {
+            $this->clearReviews();
+        }
+
+        if ($this->option('questions')) {
+            $this->clearQuestions();
         }
 
         if ($this->option('variants')) {
@@ -113,6 +134,94 @@ class ClearCatalogForScrapingCommand extends Command
             DB::table('category_store')->whereNotNull('filterable_attribute_ids')->update(['filterable_attribute_ids' => null]);
         }
         Attribute::query()->delete();
+        $this->newLine();
+    }
+
+    protected function clearQuestions(): void
+    {
+        if (! Schema::hasTable('product_questions')) {
+            return;
+        }
+        $count = ProductQuestion::count();
+        $this->info("Deleting {$count} product Q&A (product_questions)...");
+        ProductQuestion::query()->delete();
+        $this->newLine();
+    }
+
+    protected function clearReviews(): void
+    {
+        if (! Schema::hasTable('product_reviews')) {
+            return;
+        }
+        $tables = [
+            'product_review_votes' => 'product_reviews',
+            'product_review_photos' => 'product_reviews',
+            'product_review_reports' => 'product_reviews',
+        ];
+        foreach ($tables as $table => $refTable) {
+            if (Schema::hasTable($table)) {
+                $deleted = DB::table($table)->delete();
+                $this->info("Deleted {$deleted} rows from {$table}.");
+            }
+        }
+        $reviewsCount = DB::table('product_reviews')->count();
+        DB::table('product_reviews')->delete();
+        $this->info("Deleted {$reviewsCount} product reviews.");
+        if (Schema::hasTable('product_review_aggregates')) {
+            $aggDeleted = DB::table('product_review_aggregates')->delete();
+            $this->info("Deleted {$aggDeleted} product_review_aggregates.");
+        }
+        $this->newLine();
+    }
+
+    protected function clearInventory(): void
+    {
+        $tables = [
+            'inventory_reservations',
+            'inventory_movements',
+            'inventory_adjustment_items',
+            'inventory_adjustments',
+            'inventory_transfer_items',
+            'inventory_transfers',
+            'inventory_replenishment_order_items',
+            'inventory_replenishment_orders',
+            'inventory_stocks',
+        ];
+        foreach ($tables as $table) {
+            if (Schema::hasTable($table)) {
+                $deleted = DB::table($table)->count();
+                DB::table($table)->delete();
+                $this->info("Cleared {$table}: {$deleted} rows deleted.");
+            }
+        }
+        $this->newLine();
+    }
+
+    protected function clearSales(): void
+    {
+        $tables = [
+            'shipment_events',
+            'shipment_items',
+            'shipments',
+            'invoice_items',
+            'invoices',
+            'credit_memo_items',
+            'credit_memos',
+            'rma_return_items',
+            'rma_returns',
+            'payments',
+            'order_status_histories',
+            'order_addresses',
+            'order_items',
+            'orders',
+        ];
+        foreach ($tables as $table) {
+            if (Schema::hasTable($table)) {
+                $deleted = DB::table($table)->count();
+                DB::table($table)->delete();
+                $this->info("Cleared {$table}: {$deleted} rows deleted.");
+            }
+        }
         $this->newLine();
     }
 

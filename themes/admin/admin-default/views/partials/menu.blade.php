@@ -174,10 +174,10 @@
 			<span class="menu-title">{{ __('admin.sales') }}</span>
 			<span class="menu-arrow"></span>
 		</span>
-		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/orders*') || request()->is('admin/customers*') ? 'show' : '' }}">
+		<div class="menu-sub menu-sub-accordion {{ request()->is('admin/orders*') || request()->is('admin/customers*') || request()->is('admin/rma*') ? 'show' : '' }}">
 			@can('orders.view')
 			<div class="menu-item">
-				<a class="menu-link {{ request()->is('admin/orders') || (request()->is('admin/orders/*') && !request()->is('admin/orders/invoices*') && !request()->is('admin/orders/shipments*')) ? 'active' : '' }}" href="{{ route('orders.admin.index') }}">
+				<a class="menu-link {{ request()->is('admin/orders') || (request()->is('admin/orders/*') && !request()->is('admin/orders/invoices*') && !request()->is('admin/orders/shipments*') && !request()->is('admin/orders/credit-memos*')) ? 'active' : '' }}" href="{{ route('orders.admin.index') }}">
 					<span class="menu-icon"><i class="ki-duotone ki-basket fs-6"><span class="path1"></span><span class="path2"></span><span class="path3"></span><span class="path4"></span></i></span>
 					<span class="menu-title">{{ __('admin.orders') }}</span>
 					@if(($new_orders_count ?? 0) > 0)
@@ -195,6 +195,18 @@
 				<a class="menu-link {{ request()->is('admin/orders/shipments*') ? 'active' : '' }}" href="{{ route('orders.admin.shipments.index') }}">
 					<span class="menu-icon"><i class="ki-duotone ki-delivery fs-6"><span class="path1"></span><span class="path2"></span></i></span>
 					<span class="menu-title">{{ __('admin.shipments') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/orders/credit-memos*') ? 'active' : '' }}" href="{{ route('orders.admin.credit-memos.index') }}">
+					<span class="menu-icon"><i class="ki-duotone ki-document fs-6"><span class="path1"></span><span class="path2"></span></i></span>
+					<span class="menu-title">{{ __('orders::orders.credit_memos') }}</span>
+				</a>
+			</div>
+			<div class="menu-item">
+				<a class="menu-link {{ request()->is('admin/rma*') ? 'active' : '' }}" href="{{ route('rma.admin.index') }}">
+					<span class="menu-icon"><i class="ki-duotone ki-arrow-left fs-6"><span class="path1"></span><span class="path2"></span></i></span>
+					<span class="menu-title">{{ __('rma::rma.rma') }}</span>
 				</a>
 			</div>
 			@endcan

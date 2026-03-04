@@ -1,0 +1,11 @@
+{
+    "name": "Rma",
+    "alias": "rma",
+    "description": "RMA (Return Merchandise Authorization) / Reklamacija module",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Rma\\App\\Providers\\RmaServiceProvider"
+    ],
+    "files": []
+}

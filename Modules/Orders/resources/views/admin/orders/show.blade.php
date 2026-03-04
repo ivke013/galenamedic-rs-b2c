@@ -61,11 +61,28 @@ if ($order->linkedCustomer) {
 @endpush
 
 @section('content')
+@if($order->isFullyRefunded())
+<div class="alert alert-warning d-flex align-items-center mb-4" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-3" style="font-size: 1.5rem;"></i>
+    <div>
+        <strong>{{ __('orders::orders.order_refunded_notice') }}</strong>
+    </div>
+</div>
+@elseif($order->isRefunded())
+<div class="alert alert-info d-flex align-items-center mb-4" role="alert">
+    <i class="bi bi-info-circle-fill me-3" style="font-size: 1.5rem;"></i>
+    <div>
+        <strong>{{ __('orders::orders.order_partially_refunded_notice') }}</strong>
+    </div>
+</div>
+@endif
+
 <ul class="nav nav-tabs mb-4" role="tablist">
     <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#overview">{{ __('orders::orders.overview') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#payment">{{ __('orders::orders.payment') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#invoices">{{ __('orders::orders.invoices') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#shipments">{{ __('orders::orders.shipments') }}</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#credit_memos">{{ __('orders::orders.credit_memos') }}</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#history">{{ __('orders::orders.history_notes') }}</a></li>
 </ul>
 
@@ -101,8 +118,17 @@ if ($order->linkedCustomer) {
                             </div>
                             <div class="col-md-6">
                                 <div class="d-flex flex-wrap gap-2 mb-2">
-                                    <span class="badge bg-{{ $order->status === 'cancelled' ? 'danger' : ($order->status === 'delivered' ? 'success' : 'primary') }}">{{ ucfirst($order->status ?? 'pending') }}</span>
-                                    <span class="badge bg-secondary">{{ ucfirst($order->payment_status ?? '-') }}</span>
+                                    @php
+                                        $statusBadge = match($order->status ?? 'pending') {
+                                            'cancelled' => 'bg-danger',
+                                            'delivered' => 'bg-success',
+                                            'returned' => 'bg-warning text-dark',
+                                            default => 'bg-primary',
+                                        };
+                                    @endphp
+                                    <span class="badge {{ $statusBadge }}">{{ ucfirst($order->status ?? 'pending') }}</span>
+                                    @php $payStatus = $order->payment_status ?? '-'; $payBadgeClass = $payStatus === 'refunded' ? 'bg-warning text-dark' : ($payStatus === 'paid' ? 'bg-success' : 'bg-secondary'); @endphp
+                                    <span class="badge {{ $payBadgeClass }}">{{ ucfirst($payStatus) }}</span>
                                     <span class="badge bg-info">{{ ucfirst($order->shipment_status ?? '-') }}</span>
                                 </div>
                                 <div class="small">
@@ -112,7 +138,7 @@ if ($order->linkedCustomer) {
                                         @csrf
                                         <input type="hidden" name="tab" value="overview">
                                         <select name="status" class="form-select form-select-sm" style="width:auto">
-                                            @foreach(['pending','processing','shipped','delivered','cancelled'] as $s)
+                                            @foreach(['pending','processing','shipped','delivered','returned','cancelled'] as $s)
                                                 <option value="{{ $s }}" {{ $order->status === $s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
                                             @endforeach
                                         </select>
@@ -142,6 +168,10 @@ if ($order->linkedCustomer) {
                                         <th class="text-start">{{ __('orders::orders.product') }}</th>
                                         <th class="text-end" style="width:100px">{{ __('orders::orders.price') }}</th>
                                         <th class="text-center" style="width:80px">{{ __('orders::orders.qty') }}</th>
+                                        <th class="text-center" style="width:70px">{{ __('orders::orders.qty_shipped') }}</th>
+                                        <th class="text-center" style="width:70px">{{ __('orders::orders.qty_credited') }}</th>
+                                        <th class="text-center" style="width:70px">{{ __('orders::orders.qty_refunded') }}</th>
+                                        <th class="text-center" style="width:90px">{{ __('orders::orders.max_refundable') }}</th>
                                         <th class="text-end" style="width:110px">{{ __('orders::orders.subtotal') }}</th>
                                     </tr>
                                 </thead>
@@ -150,6 +180,10 @@ if ($order->linkedCustomer) {
                                     @php
                                         $qty = $item->qty_ordered ?: $item->quantity;
                                         $imgUrl = $item->product?->getImageUrl();
+                                        $qtyShipped = $item->qty_shipped ?? 0;
+                                        $qtyCredited = $item->qty_credited ?? 0;
+                                        $qtyRefunded = $item->qty_refunded ?? 0;
+                                        $maxRefundable = max(0, $qtyShipped - $qtyCredited);
                                     @endphp
                                     <tr>
                                         <td class="text-center text-muted fw-medium">{{ $idx + 1 }}</td>
@@ -166,11 +200,15 @@ if ($order->linkedCustomer) {
                                         </td>
                                         <td class="text-end">{{ formatMoneyBank($item->price) }}</td>
                                         <td class="text-center">{{ $qty }}</td>
+                                        <td class="text-center">{{ $qtyShipped }}</td>
+                                        <td class="text-center">{{ $qtyCredited }}</td>
+                                        <td class="text-center">{{ $qtyRefunded }}</td>
+                                        <td class="text-center">{{ $maxRefundable }}</td>
                                         <td class="text-end fw-semibold">{{ formatMoneyBank($item->total) }}</td>
                                     </tr>
                                     @empty
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-5">{{ __('orders::orders.no_items') }}</td>
+                                        <td colspan="10" class="text-center text-muted py-5">{{ __('orders::orders.no_items') }}</td>
                                     </tr>
                                     @endforelse
                                 </tbody>
@@ -188,7 +226,7 @@ if ($order->linkedCustomer) {
                         <div class="table-responsive">
                             <table class="table table-bordered table-hover">
                                 <thead class="table-light">
-                                    <tr><th>Gateway</th><th>Status</th><th>Amount</th><th>Transaction ID</th><th>Paid at</th></tr>
+                                    <tr><th>Gateway</th><th>Status</th><th>Amount</th><th>Transaction ID</th><th>Paid at</th>@can('update', $order)<th>{{ __('orders::orders.actions') }}</th>@endcan</tr>
                                 </thead>
                                 <tbody>
                                     @foreach($order->payments as $p)
@@ -198,6 +236,19 @@ if ($order->linkedCustomer) {
                                         <td>{{ formatMoneyBank($p->amount) }} {{ $p->currency ?? 'RSD' }}</td>
                                         <td>{{ $p->transaction_id ?? '—' }}</td>
                                         <td>{{ $p->paid_at?->format('d.m.Y H:i') ?? '—' }}</td>
+                                        @can('update', $order)
+                                        <td>
+                                            @if($p->status === 'paid')
+                                            <form method="POST" action="{{ route('orders.admin.refund-payment', [$order, $p]) }}" class="d-inline" onsubmit="return confirm('{{ __('orders::orders.refund_payment_confirm') }}');">
+                                                @csrf
+                                                <input type="hidden" name="tab" value="payment">
+                                                <button type="submit" class="btn btn-sm btn-warning">{{ __('orders::orders.refund_payment') }}</button>
+                                            </form>
+                                            @else
+                                            <span class="text-muted small">{{ ucfirst($p->status) }}</span>
+                                            @endif
+                                        </td>
+                                        @endcan
                                     </tr>
                                     @endforeach
                                 </tbody>
@@ -404,6 +455,51 @@ if ($order->linkedCustomer) {
                 </div>
             </div>
 
+            <div id="credit_memos" class="tab-pane fade">
+                <div class="card order-show-section">
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <span><i class="bi bi-file-earmark-minus"></i> {{ __('orders::orders.credit_memos') }}</span>
+                        @can('update', $order)
+                        <a href="{{ route('orders.admin.credit-memos.create', ['order_id' => $order->id]) }}" class="btn btn-sm btn-primary">{{ __('orders::orders.create_credit_memo') }}</a>
+                        @endcan
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr><th>Number</th><th>{{ __('orders::orders.status') }}</th><th>{{ __('orders::orders.placed_at') }}</th><th>{{ __('orders::orders.total') }}</th><th>Actions</th></tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($order->creditMemos as $cm)
+                                    <tr>
+                                        <td>{{ $cm->number }}</td>
+                                        <td>
+                                            @if($cm->status === 'issued')<span class="badge bg-success">{{ __('orders::orders.issued') }}</span>
+                                            @elseif($cm->status === 'voided')<span class="badge bg-secondary">{{ __('orders::orders.voided') }}</span>
+                                            @else<span class="badge bg-warning text-dark">{{ __('orders::orders.draft') }}</span>@endif
+                                        </td>
+                                        <td>{{ $cm->created_at?->format('d.m.Y H:i') ?? '—' }}</td>
+                                        <td>{{ formatMoneyBank($cm->total ?? 0) }} {{ $cm->currency ?? $order->currency ?? 'RSD' }}</td>
+                                        <td>
+                                            <a href="{{ route('orders.admin.credit-memos.show', $cm) }}" class="btn btn-sm btn-outline-primary">{{ __('orders::orders.view') }}</a>
+                                        </td>
+                                    </tr>
+                                    @empty
+                                    <tr><td colspan="5" class="text-center text-muted py-4">{{ __('orders::orders.no_invoices', [], 'No credit memos.') }}</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        @can('update', $order)
+                        @php $hasRefundable = $order->items->contains(fn($i) => (($i->qty_shipped ?? 0) - ($i->qty_credited ?? 0)) > 0); @endphp
+                        @if($hasRefundable)
+                        <a href="{{ route('orders.admin.credit-memos.create', ['order_id' => $order->id]) }}" class="btn btn-primary mt-2">{{ __('orders::orders.create_credit_memo') }}</a>
+                        @endif
+                        @endcan
+                    </div>
+                </div>
+            </div>
+
             <div id="history" class="tab-pane fade">
                 <div class="card order-show-section">
                     <div class="card-header"><i class="bi bi-clock-history"></i> {{ __('orders::orders.history_notes') }}</div>
@@ -462,10 +558,25 @@ if ($order->linkedCustomer) {
                             <span class="fw-semibold">{{ formatMoneyBank($order->shipping_cost ?? 0) }}</span>
                         </div>
                         <hr class="my-2">
-                        <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex justify-content-between align-items-center {{ !$order->isRefunded() ? 'mb-0' : 'mb-2' }}">
                             <span class="fw-bold">{{ __('orders::orders.grand_total') }}:</span>
-                            <span class="fw-bold fs-5">{{ formatMoneyBank($order->total ?? 0) }} {{ $order->currency ?? 'RSD' }}</span>
+                            <span class="fw-bold {{ !$order->isRefunded() ? 'fs-5' : '' }}">{{ formatMoneyBank($order->total ?? 0) }} {{ $order->currency ?? 'RSD' }}</span>
                         </div>
+                        @if($order->isRefunded())
+                        <div class="d-flex justify-content-between mb-2 text-danger">
+                            <span>{{ __('orders::orders.amount_refunded') }}:</span>
+                            <span class="fw-semibold">−{{ formatMoneyBank($order->total_refunded) }}</span>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">{{ __('orders::orders.net_amount') }}:</span>
+                            @if($order->isFullyRefunded())
+                            <span class="fw-bold fs-5 text-success">{{ __('orders::orders.fully_refunded') }}</span>
+                            @else
+                            <span class="fw-bold fs-5">{{ formatMoneyBank($order->net_amount) }} {{ $order->currency ?? 'RSD' }}</span>
+                            @endif
+                        </div>
+                        @endif
                     </div>
                 </div>
                 <a href="{{ route('orders.admin.index') }}" class="btn btn-outline-secondary w-100">{{ __('orders::orders.cancel') }}</a>

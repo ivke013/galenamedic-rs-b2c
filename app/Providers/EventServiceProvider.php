@@ -10,6 +10,7 @@ use App\Events\Orders\ShipmentCreated;
 use App\Events\Orders\ShipmentShipped;
 use App\Events\Orders\ShipmentTrackingUpdated;
 use App\Events\Payments\PaymentPaid;
+use App\Events\Payments\PaymentRefunded;
 use App\Listeners\GenerateDownloadTokensOnPaymentPaid;
 use Modules\Catalog\App\Events\ProductQuestionSubmitted;
 use Modules\Catalog\App\Listeners\NotifyNewProductQuestion;
@@ -85,6 +86,9 @@ class EventServiceProvider extends ServiceProvider
         PaymentPaid::class => [
             GenerateDownloadTokensOnPaymentPaid::class,
             SendPaymentReceivedEmailListener::class,
+        ],
+        PaymentRefunded::class => [
+            \Modules\Inventory\App\Listeners\ReturnStockOnPaymentRefunded::class,
         ],
     ];
 

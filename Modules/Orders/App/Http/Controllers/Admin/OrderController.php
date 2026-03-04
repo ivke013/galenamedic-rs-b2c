@@ -11,6 +11,7 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Modules\Orders\App\Models\Order;
 use Modules\Orders\App\Services\OrderService;
+use Modules\Payments\App\Models\Payment;
 use Modules\Store\App\Models\Store;
 use Modules\Customer\App\Models\Customer;
 use Modules\Catalog\App\Models\Product;
@@ -234,7 +235,7 @@ class OrderController extends Controller
     public function show(Order $order): View
     {
         $order->load([
-            'store', 'linkedCustomer', 'items.product.media', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments',
+            'store', 'linkedCustomer', 'items.product.media', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments', 'creditMemos',
         ]);
 
         return view('orders::admin.orders.show', ['order' => $order]);
@@ -244,7 +245,7 @@ class OrderController extends Controller
     {
         $this->authorize('update', $order);
         $request->validate([
-            'status' => 'required|string|in:pending,processing,shipped,delivered,cancelled',
+            'status' => 'required|string|in:pending,processing,shipped,delivered,returned,cancelled',
             'note' => 'nullable|string|max:1000',
         ]);
         $this->orderService->updateStatus($order, $request->status, $request->note);
@@ -291,6 +292,46 @@ class OrderController extends Controller
         }
         $tab = $request->input('tab', 'payment');
         return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.payment_recorded'));
+    }
+
+    /**
+     * Refund a payment.
+     */
+    public function refundPayment(Request $request, Order $order, Payment $payment): RedirectResponse
+    {
+        $this->authorize('update', $order);
+        if ($payment->order_id !== (int) $order->id) {
+            return redirect()->back()->with('error', __('orders::orders.payment_not_for_order'));
+        }
+        if ($payment->status !== Payment::STATUS_PAID) {
+            return redirect()->back()->with('error', __('orders::orders.payment_already_refunded'));
+        }
+        if (!class_exists(\Modules\Payments\App\Services\PaymentService::class)) {
+            return redirect()->back()->with('error', 'Payments module not available.');
+        }
+        try {
+            $paymentService = app(\Modules\Payments\App\Services\PaymentService::class);
+            $paymentService->refund(
+                $payment->id,
+                $order->id,
+                $payment->gateway ?? 'cash_on_delivery',
+                $payment->transaction_id ?? (string) $payment->id,
+                null
+            );
+            $order->refresh();
+            $hasNonRefunded = $order->payments()->where('status', '!=', Payment::STATUS_REFUNDED)->exists();
+            if (!$hasNonRefunded) {
+                $order->update([
+                    'payment_status' => 'refunded',
+                    'status' => Order::STATUS_RETURNED,
+                ]);
+                $this->orderService->recordAction($order, 'payment_refunded', __('orders::orders.full_refund_recorded'));
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+        $tab = $request->input('tab', 'payment');
+        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.payment_refunded'));
     }
 
     /**

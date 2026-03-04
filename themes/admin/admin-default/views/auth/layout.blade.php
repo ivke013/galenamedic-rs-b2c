@@ -9,27 +9,83 @@
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" />
 	<link href="{{ asset('admin-default/assets/plugins/global/plugins.bundle.css') }}" rel="stylesheet" type="text/css" />
 	<link href="{{ asset('admin-default/assets/css/style.bundle.css') }}" rel="stylesheet" type="text/css" />
+	<style>
+		.login-page {
+			min-height: 100vh;
+			min-width: 100vw;
+			background-color: #0a0a0a;
+			background-image: url({{ asset('admin-default/assets/img/login-bg.png') }});
+			background-repeat: no-repeat;
+			background-position: center center;
+			background-size: cover;
+			display: flex;
+			align-items: center;
+			justify-content: flex-start;
+			padding: 2rem;
+		}
+		.login-form-side {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 2.5rem;
+		}
+		.login-form-panel {
+			background: rgba(20, 20, 20, 0.75);
+			backdrop-filter: blur(20px);
+			-webkit-backdrop-filter: blur(20px);
+			border-radius: 16px;
+			padding: 2.5rem 2rem;
+			width: 100%;
+			max-width: 400px;
+			border: 1px solid rgba(255, 255, 255, 0.08);
+			box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+		}
+		.login-form-panel .form-label,
+		.login-form-panel h1,
+		.login-form-panel .text-gray-500 {
+			color: #f5f5f5 !important;
+			text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+		}
+		.login-form-panel .form-control {
+			background: rgba(35, 35, 35, 0.9) !important;
+			border: 1px solid rgba(255, 255, 255, 0.12);
+			color: #fff !important;
+			border-radius: 10px;
+			padding: 0.75rem 1rem;
+		}
+		.login-form-panel .form-control::placeholder { color: rgba(255, 255, 255, 0.4); }
+		.login-form-panel .form-control:focus {
+			border-color: #eb5202;
+			box-shadow: 0 0 0 3px rgba(235, 82, 2, 0.25);
+		}
+		.login-form-panel .btn-primary {
+			background: #eb5202 !important;
+			border-color: #eb5202 !important;
+			color: #fff !important;
+			border-radius: 10px;
+			padding: 0.75rem 1.25rem;
+		}
+		.login-form-panel .btn-primary:hover {
+			background: #d64a02 !important;
+			border-color: #d64a02 !important;
+		}
+		.login-form-panel .link-primary { color: #eb5202 !important; }
+		.login-form-panel .link-primary:hover { color: #ff6b20 !important; }
+		.login-form-panel .form-check-label { color: rgba(245, 245, 245, 0.9) !important; }
+		.login-form-panel .form-check-input:checked {
+			background-color: #eb5202 !important;
+			border-color: #eb5202 !important;
+		}
+		.login-form-panel .alert-success { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.4); }
+		.login-form-panel .alert-danger { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4); }
+	</style>
 	@stack('styles')
 </head>
-<body id="kt_body" class="app-blank bgi-size-cover bgi-position-center bgi-no-repeat">
-	<div class="d-flex flex-column flex-root" id="kt_app_root">
-		<div class="d-flex flex-column flex-column-fluid flex-lg-row">
-			<div class="d-flex flex-column flex-lg-row-fluid w-lg-50 p-10 order-2 order-lg-1">
-				<div class="d-flex flex-center flex-column flex-lg-row-fluid">
-					<div class="w-lg-500px p-10">
-						@yield('content')
-					</div>
-				</div>
-			</div>
-			<div class="d-flex flex-lg-row-fluid w-lg-50 bgi-size-cover order-1 order-lg-2" style="background-image: url({{ asset('admin-default/assets/media/misc/auth-bg.png') }})">
-				<div class="d-flex flex-column flex-center py-7 py-lg-15 px-5 px-md-15 w-100">
-					<a href="{{ url('/') }}" class="mb-12">
-						<img alt="Logo" src="{{ asset('admin-default/assets/media/logos/custom-1.png') }}" class="h-60px h-lg-75px" />
-					</a>
-					<img class="d-none d-lg-block mx-auto w-275px w-md-50 w-xl-500px mb-10 mb-lg-20" src="{{ asset('admin-default/assets/media/misc/auth-screens.png') }}" alt="" />
-					<h1 class="d-none d-lg-block text-white fs-2qx fw-bolder text-center mb-7">{{ config('app.name', 'B2C') }}</h1>
-					<div class="d-none d-lg-block text-white fs-base text-center">{{ __('admin.sign_in_subtitle', [], 'Admin panel') }}</div>
-				</div>
+<body id="kt_body" class="app-blank">
+	<div class="login-page">
+		<div class="login-form-side">
+			<div class="login-form-panel">
+				@yield('content')
 			</div>
 		</div>
 	</div>

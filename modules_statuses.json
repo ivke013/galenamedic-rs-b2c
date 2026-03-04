@@ -17,5 +17,6 @@
     "UserManager": true,
     "Store": true,
     "Theme": true,
-    "Inventory": true
+    "Inventory": true,
+    "Rma": true
 }

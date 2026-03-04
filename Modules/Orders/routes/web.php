@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Orders\App\Http\Controllers\OrdersController;
 use Modules\Orders\App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use Modules\Orders\App\Http\Controllers\Admin\InvoiceController as AdminInvoiceController;
+use Modules\Orders\App\Http\Controllers\Admin\CreditMemoController as AdminCreditMemoController;
 use Modules\Orders\App\Http\Controllers\Admin\ShipmentController as AdminShipmentController;
 use Modules\Orders\App\Http\Controllers\Front\AccountOrderController;
 
@@ -25,6 +26,12 @@ Route::middleware(['web', 'auth'])->prefix('admin/orders')->name('orders.admin.'
     Route::post('bulk-move-archive', [AdminOrderController::class, 'bulkMoveToArchive'])->name('bulk-move-archive');
     Route::post('bulk-print/{type}', [AdminOrderController::class, 'bulkPrint'])->name('bulk-print');
     Route::get('invoices', [AdminInvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('credit-memos', [AdminCreditMemoController::class, 'index'])->name('credit-memos.index');
+    Route::get('credit-memos/create', [AdminCreditMemoController::class, 'create'])->name('credit-memos.create');
+    Route::post('credit-memos', [AdminCreditMemoController::class, 'store'])->name('credit-memos.store');
+    Route::get('credit-memos/{creditMemo}', [AdminCreditMemoController::class, 'show'])->name('credit-memos.show');
+    Route::post('credit-memos/{creditMemo}/issue', [AdminCreditMemoController::class, 'issue'])->name('credit-memos.issue');
+    Route::post('credit-memos/{creditMemo}/void', [AdminCreditMemoController::class, 'void'])->name('credit-memos.void');
     Route::get('invoices/{invoice}/download', [AdminInvoiceController::class, 'download'])->name('invoices.download');
     Route::get('shipments', [AdminShipmentController::class, 'index'])->name('shipments.index');
     Route::post('invoices/{invoice}/send', [AdminInvoiceController::class, 'send'])->name('invoices.send');
@@ -32,6 +39,7 @@ Route::middleware(['web', 'auth'])->prefix('admin/orders')->name('orders.admin.'
     Route::post('shipments/{shipment}/status', [AdminShipmentController::class, 'updateStatus'])->name('shipments.status');
     Route::get('{order}', [AdminOrderController::class, 'show'])->name('show');
     Route::post('{order}/record-payment', [AdminOrderController::class, 'recordPayment'])->name('record-payment');
+    Route::post('{order}/refund-payment/{payment}', [AdminOrderController::class, 'refundPayment'])->name('refund-payment');
     Route::post('{order}/status', [AdminOrderController::class, 'updateStatus'])->name('update-status');
     Route::post('{order}/note', [AdminOrderController::class, 'addNote'])->name('add-note');
     Route::post('{order}/invoices', [AdminInvoiceController::class, 'store'])->name('invoices.store');

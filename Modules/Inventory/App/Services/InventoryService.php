@@ -99,6 +99,178 @@ class InventoryService
     }
 
     /**
+     * Return stock for a refunded order. For each order item where qty_shipped > qty_refunded,
+     * returns that quantity to warehouse and increments OrderItem.qty_refunded.
+     * Skips virtual and downloadable products.
+     *
+     * @param Order $order Order with loaded items, store, items.product
+     * @param string|null $referenceType Reference type for movements (e.g. Payment::class)
+     * @param int|null $referenceId Reference ID
+     * @param int|null $userId User who performed the action
+     */
+    public function returnStockForRefundedOrder(Order $order, ?string $referenceType = null, ?int $referenceId = null, ?int $userId = null): void
+    {
+        $warehouse = $this->resolveWarehouseForOrder($order);
+        if (!$warehouse) {
+            return;
+        }
+
+        $order->loadMissing(['items.product', 'store']);
+
+        DB::transaction(function () use ($order, $warehouse, $referenceType, $referenceId, $userId) {
+            foreach ($order->items as $orderItem) {
+                $product = $orderItem->product;
+                if (!$product) {
+                    continue;
+                }
+                if (in_array($product->type ?? '', [Product::TYPE_VIRTUAL, Product::TYPE_DOWNLOADABLE], true)) {
+                    continue;
+                }
+
+                $qtyToReturn = $orderItem->qty_shipped - ($orderItem->qty_refunded ?? 0);
+                if ($qtyToReturn <= 0) {
+                    continue;
+                }
+
+                $this->returnToStock(
+                    $warehouse->id,
+                    $orderItem->product_id,
+                    $orderItem->product_variant_id ?: null,
+                    $qtyToReturn,
+                    $referenceType ?? \Modules\Payments\App\Models\Payment::class,
+                    $referenceId,
+                    $userId
+                );
+
+                $orderItem->increment('qty_refunded', $qtyToReturn);
+            }
+        });
+    }
+
+    /**
+     * Return stock for specific order items. Used by Credit Memo and RMA.
+     * Increments qty_credited on OrderItem.
+     *
+     * @param Order $order Order with loaded items, store
+     * @param array<int, int> $items [order_item_id => qty]
+     * @param string|null $referenceType Reference type for movements
+     * @param int|null $referenceId Reference ID
+     * @param int|null $userId User who performed the action
+     * @param int|null $warehouseId Optional warehouse; if null, uses resolveWarehouseForOrder
+     */
+    public function returnStockForOrderItems(Order $order, array $items, ?string $referenceType = null, ?int $referenceId = null, ?int $userId = null, ?int $warehouseId = null): void
+    {
+        $warehouse = $warehouseId
+            ? \Modules\Inventory\App\Models\Warehouse::find($warehouseId)
+            : $this->resolveWarehouseForOrder($order);
+
+        if (!$warehouse) {
+            return;
+        }
+
+        $order->loadMissing(['items.product', 'store']);
+
+        DB::transaction(function () use ($order, $warehouse, $items, $referenceType, $referenceId, $userId) {
+            foreach ($items as $orderItemId => $qty) {
+                if ($qty <= 0) {
+                    continue;
+                }
+                $orderItem = $order->items->firstWhere('id', $orderItemId);
+                if (!$orderItem) {
+                    continue;
+                }
+                $product = $orderItem->product;
+                if (!$product) {
+                    continue;
+                }
+                if (in_array($product->type ?? '', [Product::TYPE_VIRTUAL, Product::TYPE_DOWNLOADABLE], true)) {
+                    continue;
+                }
+
+                $maxReturn = $orderItem->qty_shipped - ($orderItem->qty_credited ?? 0);
+                $qtyToReturn = min($qty, $maxReturn);
+                if ($qtyToReturn <= 0) {
+                    continue;
+                }
+
+                $this->returnToStock(
+                    $warehouse->id,
+                    $orderItem->product_id,
+                    $orderItem->product_variant_id ?: null,
+                    $qtyToReturn,
+                    $referenceType,
+                    $referenceId,
+                    $userId
+                );
+
+                $orderItem->increment('qty_credited', $qtyToReturn);
+            }
+        });
+    }
+
+    /**
+     * Reverse stock return (e.g. when voiding a credit memo).
+     * Decrements on_hand and decrements qty_credited on OrderItem.
+     *
+     * @param Order $order Order with loaded items, store
+     * @param array<int, int> $items [order_item_id => qty]
+     * @param int $warehouseId Warehouse from which to take stock
+     * @param string|null $referenceType Reference type for movements
+     * @param int|null $referenceId Reference ID
+     * @param int|null $userId User who performed the action
+     */
+    public function takeStockForOrderItems(Order $order, array $items, int $warehouseId, ?string $referenceType = null, ?int $referenceId = null, ?int $userId = null): void
+    {
+        $order->loadMissing(['items.product', 'store']);
+
+        DB::transaction(function () use ($order, $warehouseId, $items, $referenceType, $referenceId, $userId) {
+            foreach ($items as $orderItemId => $qty) {
+                if ($qty <= 0) {
+                    continue;
+                }
+                $orderItem = $order->items->firstWhere('id', $orderItemId);
+                if (!$orderItem) {
+                    continue;
+                }
+                $product = $orderItem->product;
+                if (!$product) {
+                    continue;
+                }
+                if (in_array($product->type ?? '', [Product::TYPE_VIRTUAL, Product::TYPE_DOWNLOADABLE], true)) {
+                    continue;
+                }
+
+                $maxTake = (int) ($orderItem->qty_credited ?? 0);
+                $qtyToTake = min($qty, $maxTake);
+                if ($qtyToTake <= 0) {
+                    continue;
+                }
+
+                $stock = $this->getOrCreateStock(
+                    $warehouseId,
+                    $orderItem->product_id,
+                    $orderItem->product_variant_id ?: null
+                );
+                $stock->decrement('on_hand', $qtyToTake);
+                $this->recordMovement(
+                    $warehouseId,
+                    $orderItem->product_id,
+                    $orderItem->product_variant_id ?: null,
+                    $stock->sku,
+                    'credit_memo_void',
+                    -$qtyToTake,
+                    $referenceType,
+                    $referenceId,
+                    null,
+                    $userId
+                );
+
+                $orderItem->decrement('qty_credited', $qtyToTake);
+            }
+        });
+    }
+
+    /**
      * Apply adjustment: update on_hand for each item, create movements.
      */
     public function adjust(InventoryAdjustment $adjustment): void
