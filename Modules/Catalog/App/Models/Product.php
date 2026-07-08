@@ -2,11 +2,13 @@
 
 namespace Modules\Catalog\App\Models;
 
+use Modules\Catalog\App\Services\ProductDescriptionHtmlUrlService;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+
 /**
  * Product Model
  *
@@ -18,8 +20,6 @@ use Spatie\Activitylog\LogOptions;
  *
  * Opis: description i short_description u bazi su MEDIUMTEXT i prihvataju HTML.
  * Na storefrontu prikazuj sa {!! $product->getDescription() !!} da se HTML renderuje.
- *
- * @package Modules\Catalog\App\Models
  */
 class Product extends Model implements HasMedia
 {
@@ -29,28 +29,38 @@ class Product extends Model implements HasMedia
      * Product Type Constants
      */
     const TYPE_SIMPLE = 'simple';
+
     const TYPE_CONFIGURABLE = 'configurable';
 
     /** URL path prefix for product in url_rewrite (request_path = PRODUCT_PATH_PREFIX . slug). */
     public const PRODUCT_PATH_PREFIX = 'product/';
 
     const SOURCE_MANUAL = 'manual';
+
     const SOURCE_SCRAPING = 'scraping';
+
     const SOURCE_CSV = 'csv';
+
     const SOURCE_API = 'api';
+
     const TYPE_GROUPED = 'grouped';
+
     const TYPE_VIRTUAL = 'virtual';
+
     const TYPE_BUNDLE = 'bundle';
+
     const TYPE_DOWNLOADABLE = 'downloadable';
 
     /** Availability: in stock / on request / out of stock */
     const AVAILABILITY_AVAILABLE = 'available';
+
     const AVAILABILITY_ON_REQUEST = 'on_request';
+
     const AVAILABILITY_UNAVAILABLE = 'unavailable';
 
     /**
      * The attributes that are mass assignable.
-     * 
+     *
      * @var array<int, string>
      */
     protected $fillable = [
@@ -76,6 +86,9 @@ class Product extends Model implements HasMedia
         'country_of_manufacture',
         'meta_keywords',
         'special_price',
+        'is_bestseller',
+        'is_featured',
+        'show_on_homepage',
         'unit_of_measure_id',
         'supplier_id',
         'supplier_sku',
@@ -94,7 +107,7 @@ class Product extends Model implements HasMedia
 
     /**
      * The attributes that should be cast.
-     * 
+     *
      * @var array<string, string>
      */
     protected $casts = [
@@ -109,6 +122,9 @@ class Product extends Model implements HasMedia
         'max_qty' => 'integer',
         'meta_keywords' => 'array',
         'special_price' => 'decimal:2',
+        'is_bestseller' => 'boolean',
+        'is_featured' => 'boolean',
+        'show_on_homepage' => 'boolean',
         'supplier_id' => 'integer',
         'supplier_price' => 'decimal:2',
         'supplier_price_updated_at' => 'datetime',
@@ -120,8 +136,6 @@ class Product extends Model implements HasMedia
 
     /**
      * Configure activity log
-     * 
-     * @return LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
@@ -133,7 +147,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get category relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function categories()
@@ -145,7 +159,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get brand relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
     public function brand()
@@ -160,7 +174,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get attributes relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function attributes()
@@ -172,7 +186,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get variants relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function variants()
@@ -182,7 +196,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get reviews relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function reviews()
@@ -192,7 +206,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get approved reviews relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function approvedReviews()
@@ -203,7 +217,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get parent product relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
     public function parent()
@@ -244,7 +258,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get configurable attributes relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function configurableAttributes()
@@ -257,7 +271,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get configurable child products relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function configurableChildren()
@@ -270,7 +284,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get grouped products relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function groupedProducts()
@@ -283,7 +297,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get bundle options relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function bundleOptions()
@@ -293,7 +307,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get downloadable links relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function downloadableLinks()
@@ -303,7 +317,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get stores relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function stores()
@@ -314,7 +328,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get related products relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function relatedProducts()
@@ -343,7 +357,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get up-sell products relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function upsellProducts()
@@ -356,7 +370,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get cross-sell products relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany
      */
     public function crosssellProducts()
@@ -369,7 +383,7 @@ class Product extends Model implements HasMedia
 
     /**
      * Get unit of measure relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
     public function unitOfMeasure()
@@ -379,8 +393,6 @@ class Product extends Model implements HasMedia
 
     /**
      * Check if product is simple type
-     * 
-     * @return bool
      */
     public function isSimple(): bool
     {
@@ -389,8 +401,6 @@ class Product extends Model implements HasMedia
 
     /**
      * Check if product is configurable type
-     * 
-     * @return bool
      */
     public function isConfigurable(): bool
     {
@@ -399,8 +409,6 @@ class Product extends Model implements HasMedia
 
     /**
      * Check if product is grouped type
-     * 
-     * @return bool
      */
     public function isGrouped(): bool
     {
@@ -409,8 +417,6 @@ class Product extends Model implements HasMedia
 
     /**
      * Check if product is virtual type
-     * 
-     * @return bool
      */
     public function isVirtual(): bool
     {
@@ -419,8 +425,6 @@ class Product extends Model implements HasMedia
 
     /**
      * Check if product is bundle type
-     * 
-     * @return bool
      */
     public function isBundle(): bool
     {
@@ -429,8 +433,6 @@ class Product extends Model implements HasMedia
 
     /**
      * Check if product is downloadable type
-     * 
-     * @return bool
      */
     public function isDownloadable(): bool
     {
@@ -439,18 +441,14 @@ class Product extends Model implements HasMedia
 
     /**
      * Check if product has parent
-     * 
-     * @return bool
      */
     public function hasParent(): bool
     {
-        return !is_null($this->parent_id);
+        return ! is_null($this->parent_id);
     }
 
     /**
      * Check if product has children
-     * 
-     * @return bool
      */
     public function hasChildren(): bool
     {
@@ -459,8 +457,6 @@ class Product extends Model implements HasMedia
 
     /**
      * Get available product types
-     * 
-     * @return array
      */
     public static function getAvailableTypes(): array
     {
@@ -481,7 +477,59 @@ class Product extends Model implements HasMedia
     {
         $primary = $this->getMedia('images')->first(fn ($m) => $m->getCustomProperty('is_primary'));
         $media = $primary ?? $this->getFirstMedia('images');
+
         return $media ? $media->getUrl($conversion) : null;
+    }
+
+    /**
+     * Images for storefront gallery: primary first, then order_column and id.
+     */
+    public function getGalleryImages(): \Illuminate\Support\Collection
+    {
+        return $this->getMedia('images')
+            ->sortBy(fn ($m) => [
+                $m->getCustomProperty('is_primary') ? 0 : 1,
+                (int) ($m->order_column ?? $m->id),
+                (int) $m->id,
+            ])
+            ->values();
+    }
+
+    /**
+     * Primary gallery media or first image.
+     */
+    public function getPrimaryImageMedia(): ?\Spatie\MediaLibrary\MediaCollections\Models\Media
+    {
+        return $this->getMedia('images')->first(fn ($m) => $m->getCustomProperty('is_primary'))
+            ?? $this->getFirstMedia('images');
+    }
+
+    /**
+     * Alt text for a product gallery image (custom property or product name fallback).
+     */
+    public function getMediaAlt(?\Spatie\MediaLibrary\MediaCollections\Models\Media $media = null): string
+    {
+        $media ??= $this->getPrimaryImageMedia();
+        if (! $media) {
+            return (string) ($this->getName() ?? '');
+        }
+
+        $alt = trim((string) $media->getCustomProperty('alt', ''));
+
+        return $alt !== '' ? $alt : (string) ($this->getName() ?? '');
+    }
+
+    /**
+     * Title attribute for a product gallery image.
+     */
+    public function getMediaTitle(?\Spatie\MediaLibrary\MediaCollections\Models\Media $media = null): string
+    {
+        $media ??= $this->getPrimaryImageMedia();
+        if (! $media) {
+            return '';
+        }
+
+        return trim((string) $media->getCustomProperty('title', ''));
     }
 
     public function getName(): ?string
@@ -510,6 +558,7 @@ class Product extends Model implements HasMedia
         if (str_starts_with($requestPath, self::PRODUCT_PATH_PREFIX)) {
             return substr($requestPath, strlen(self::PRODUCT_PATH_PREFIX));
         }
+
         return $requestPath;
     }
 
@@ -528,7 +577,8 @@ class Product extends Model implements HasMedia
             }
         }
         $slug = $this->getSlug($storeId);
-        return self::PRODUCT_PATH_PREFIX . ($slug ?: $this->id);
+
+        return self::PRODUCT_PATH_PREFIX.($slug ?: $this->id);
     }
 
     /**
@@ -540,7 +590,7 @@ class Product extends Model implements HasMedia
         if ($str === null || $str === '') {
             return $str;
         }
-        if (!mb_check_encoding($str, 'UTF-8')) {
+        if (! mb_check_encoding($str, 'UTF-8')) {
             return $str;
         }
         $map = [
@@ -551,17 +601,22 @@ class Product extends Model implements HasMedia
         foreach ($map as $bad => $good) {
             $str = str_replace($bad, $good, $str);
         }
+
         return $str;
     }
 
     public function getDescription(): ?string
     {
-        return static::fixUtf8Mojibake($this->description);
+        return ProductDescriptionHtmlUrlService::resolveForDisplay(
+            static::fixUtf8Mojibake($this->description)
+        );
     }
 
     public function getShortDescription(): ?string
     {
-        return static::fixUtf8Mojibake($this->short_description);
+        return ProductDescriptionHtmlUrlService::resolveForDisplay(
+            static::fixUtf8Mojibake($this->short_description)
+        );
     }
 
     public function getMetaTitle(): ?string
@@ -572,6 +627,7 @@ class Product extends Model implements HasMedia
     public function getMetaDescription(): ?string
     {
         $desc = $this->meta_description ?: $this->description;
+
         return static::fixUtf8Mojibake($desc);
     }
 

@@ -15,5 +15,7 @@ use Modules\Cart\App\Http\Controllers\CartController;
 */
 
 Route::group([], function () {
+    Route::get('cart/sidebar', [CartController::class, 'sidebar'])->name('cart.sidebar');
+    Route::post('cart/clear', [CartController::class, 'clear'])->name('cart.clear');
     Route::resource('cart', CartController::class)->names('cart');
 });

@@ -1,0 +1,46 @@
+/*! Newsletter subscribe section – curved bottom, above footer */
+.newsletter-subscribe-section {
+  border-bottom-left-radius: 5rem;
+  border-bottom-right-radius: 5rem;
+}
+
+@media (width >= 1024px) {
+  .newsletter-subscribe-section {
+    border-bottom-left-radius: 10.25rem;
+    border-bottom-right-radius: 10.25rem;
+  }
+}
+
+.newsletter-form {
+  border-radius: 6.25rem;
+}
+
+/* Newsletter form input-group: border/ring kada glavni CSS nije dovoljan */
+.newsletter-subscribe-section .newsletter-form.input-group {
+  border: 1px solid rgba(145, 158, 171, 0.32);
+  box-shadow: 0 0 0 1px rgba(145, 158, 171, 0.32);
+}
+
+.newsletter-subscribe-section .newsletter-form.input-group:focus-within {
+  border-color: var(--color-light-primary-text, #212b36);
+  box-shadow: 0 0 0 1px var(--color-light-primary-text, #212b36);
+}
+
+/* Fallback za .btn-primary ako glavni style.min.css ne uključuje btn stilove */
+.btn.btn-primary {
+  background-color: var(--color-primary, #008178);
+  color: var(--color-white, #fff);
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  transition: background-color 0.2s;
+}
+
+.btn.btn-primary:hover {
+  background-color: var(--color-primary-dark, #006b64);
+}

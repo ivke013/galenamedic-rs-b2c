@@ -15,4 +15,9 @@ return [
     'login' => 'Prijava',
     'register' => 'Registracija',
     'create_account' => 'Kreiraj nalog',
+    'add_to_wishlist' => 'Dodaj u listu želja',
+    'toast_added_to_wishlist' => 'Proizvod je dodat u listu želja.',
+    'toast_added_to_cart' => 'Proizvod je dodat u korpu.',
+    'toast_view_cart' => 'Pogledaj korpu',
+    'toast_view_wishlist' => 'Lista želja',
 ];

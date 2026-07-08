@@ -1,0 +1,159 @@
+/* home 2, 3, 4, 5 only – not loaded by default. */
+
+  .bg-\[url\(\'\/assets\/images\/home-2\/apply-facewash\.jpg\'\)\] {
+    background-image: url('../images/home-2/apply-facewash.jpg');
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/apply-makeup-1\.jpg\)\] {
+    background-image: url(../images/home-2/apply-makeup-1.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/apply-makeup-2\.jpg\)\] {
+    background-image: url(../images/home-2/apply-makeup-2.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/cosmetic-bg\.jpg\)\] {
+    background-image: url(../images/home-2/cosmetic-bg.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/female\.jpg\)\] {
+    background-image: url(../images/home-2/female.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/hero-promo-1\.png\)\] {
+    background-image: url(../images/home-2/hero-promo-1.png);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/hero-promo-2\.png\)\] {
+    background-image: url(../images/home-2/hero-promo-2.png);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/promo-bg-1\.jpg\)\] {
+    background-image: url(../images/home-2/promo-bg-1.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/promo-bg-2\.jpg\)\] {
+    background-image: url(../images/home-2/promo-bg-2.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/promo-bg-3\.jpg\)\] {
+    background-image: url(../images/home-2/promo-bg-3.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-2\/promo-bg-4\.jpg\)\] {
+    background-image: url(../images/home-2/promo-bg-4.jpg);
+  }
+  .bg-\[url\(\/assets\/images\/home-2\/promo-bg-3\.jpg\)\] {
+    background-image: url('../images/home-2/promo-bg-3.jpg');
+  }
+  .md\:bg-\[url\(\.\.\/images\/home-2\/hero-1\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-2/hero-1.png);
+  .md\:bg-\[url\(\.\.\/images\/home-2\/hero-2\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-2/hero-2.png);
+  .md\:bg-\[url\(\.\.\/images\/home-2\/hero-3\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-2/hero-3.png);
+  .md\:bg-\[url\(\.\.\/images\/home-2\/hero-4\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-2/hero-4.png);
+  .md\:bg-\[url\(\.\.\/images\/home-2\/hero-5\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-2/hero-5.png);
+  .lg\:before\:bg-\[url\(\'\.\.\/images\/home-2\/slider-left-shape-2\.png\'\)\] {
+    @media (width >= 64rem) {
+      &::before {
+
+  .bg-\[url\(\'\.\.\/images\/home-4\/black-dress-woman\.png\'\)\] {
+    background-image: url('../images/home-4/black-dress-woman.png');
+  }
+  .bg-\[url\(\'\.\.\/images\/home-5\/promo-bg-1\.png\'\)\] {
+    background-image: url('../images/home-5/promo-bg-1.png');
+  }
+  .bg-\[url\(\'\.\.\/images\/home-5\/promo-bg-2\.jpg\'\)\] {
+    background-image: url('../images/home-5/promo-bg-2.jpg');
+  }
+  .bg-\[url\(\'\.\.\/images\/home-5\/promo-bg-3\.jpg\'\)\] {
+    background-image: url('../images/home-5/promo-bg-3.jpg');
+  }
+  .bg-\[url\(\'\.\.\/images\/home-5\/promo-bg-4\.png\'\)\] {
+    background-image: url('../images/home-5/promo-bg-4.png');
+  }
+  .bg-\[url\(\'\.\.\/images\/home-5\/promo-grid-1\.jpg\'\)\] {
+    background-image: url('../images/home-5/promo-grid-1.jpg');
+  }
+  .bg-\[url\(\'\.\.\/images\/home-5\/promo-grid-2\.jpg\'\)\] {
+    background-image: url('../images/home-5/promo-grid-2.jpg');
+  }
+  .bg-\[url\(\'\.\.\/images\/home-5\/promo-grid-3\.jpg\'\)\] {
+    background-image: url('../images/home-5/promo-grid-3.jpg');
+  }
+  .bg-\[url\(\'\/assets\/images\/home-3\/tomato-ketchup-bg\.png\'\)\] {
+    background-image: url('/assets/images/home-3/tomato-ketchup-bg.png');
+  }
+  .bg-\[url\(\.\.\/images\/home-3\/corn-can-bg\.png\)\] {
+    background-image: url(../images/home-3/corn-can-bg.png);
+  }
+  .bg-\[url\(\.\.\/images\/home-3\/hot-sauce-bg\.jpg\)\] {
+    background-image: url(../images/home-3/hot-sauce-bg.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-3\/mango-juice-bg\.png\)\] {
+    background-image: url(../images/home-3/mango-juice-bg.png);
+  }
+  .bg-\[url\(\.\.\/images\/home-3\/tomato-ketchup-bg\.png\)\] {
+    background-image: url(../images/home-3/tomato-ketchup-bg.png);
+  }
+  .bg-\[url\(\.\.\/images\/home-4\/kid-with-skateboard\.jpg\)\] {
+    background-image: url(../images/home-4/kid-with-skateboard.jpg);
+  }
+  .bg-\[url\(\.\.\/images\/home-4\/man-woman\.png\)\] {
+    background-image: url(../images/home-4/man-woman.png);
+  }
+  .bg-\[url\(\.\.\/images\/home-5\/countdown-bg\.png\)\] {
+    background-image: url(../images/home-5/countdown-bg.png);
+  }
+  .bg-\[url\(\/assets\/images\/home-4\/2-women-red-dress\.png\)\] {
+    background-image: url(/assets/images/home-4/2-women-red-dress.png);
+  }
+  .bg-\[url\(\/assets\/images\/home-4\/promo-card-2\.png\)\] {
+    background-image: url(/assets/images/home-4/promo-card-2.png);
+  }
+  .bg-\[url\(\/assets\/images\/home-4\/promo-card-3\.png\)\] {
+    background-image: url(/assets/images/home-4/promo-card-3.png);
+  }
+  .md\:bg-\[url\(\.\.\/images\/home-3\/hero-1\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-3/hero-1.png);
+  .md\:bg-\[url\(\.\.\/images\/home-3\/hero-2\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-3/hero-2.png);
+  .md\:bg-\[url\(\.\.\/images\/home-3\/hero-3\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-3/hero-3.png);
+  .md\:bg-\[url\(\.\.\/images\/home-3\/hero-4\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-3/hero-4.png);
+  .md\:bg-\[url\(\.\.\/images\/home-3\/hero-5\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-3/hero-5.png);
+  .md\:bg-\[url\(\.\.\/images\/home-4\/hero-1\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-4/hero-1.png);
+  .md\:bg-\[url\(\.\.\/images\/home-4\/hero-2\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-4/hero-2.png);
+  .md\:bg-\[url\(\.\.\/images\/home-4\/hero-3\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-4/hero-3.png);
+  .md\:bg-\[url\(\.\.\/images\/home-4\/hero-4\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-4/hero-4.png);
+  .md\:bg-\[url\(\.\.\/images\/home-4\/hero-5\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-4/hero-5.png);
+  .md\:bg-\[url\(\.\.\/images\/home-5\/hero-1\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-5/hero-1.png);
+  .md\:bg-\[url\(\.\.\/images\/home-5\/hero-2\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-5/hero-2.png);
+  .md\:bg-\[url\(\.\.\/images\/home-5\/hero-3\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-5/hero-3.png);
+  .md\:bg-\[url\(\.\.\/images\/home-5\/hero-4\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-5/hero-4.png);
+  .md\:bg-\[url\(\.\.\/images\/home-5\/hero-5\.png\)\] {
+    @media (width >= 48rem) {
+      background-image: url(../images/home-5/hero-5.png);

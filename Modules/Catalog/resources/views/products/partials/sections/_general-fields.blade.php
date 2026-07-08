@@ -18,6 +18,33 @@
                     </div>
                 </div>
             </div>
+            <div class="form-group row">
+                <label for="is_bestseller" class="col-3" style="display: flex; align-items: center; justify-content: flex-end; padding-right: 15px;">{{ __('catalog::catalog.bestseller') }}</label>
+                <div class="col-2" style="display: flex; align-items: center;">
+                    <div class="form-check form-switch">
+                        <input type="hidden" name="is_bestseller" value="0">
+                        <input class="form-check-input" type="checkbox" id="is_bestseller" name="is_bestseller" value="1" {{ old('is_bestseller', $product?->is_bestseller ?? false) ? 'checked' : '' }}>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group row">
+                <label for="is_featured" class="col-3" style="display: flex; align-items: center; justify-content: flex-end; padding-right: 15px;">{{ __('catalog::catalog.featured') }}</label>
+                <div class="col-2" style="display: flex; align-items: center;">
+                    <div class="form-check form-switch">
+                        <input type="hidden" name="is_featured" value="0">
+                        <input class="form-check-input" type="checkbox" id="is_featured" name="is_featured" value="1" {{ old('is_featured', $product?->is_featured ?? false) ? 'checked' : '' }}>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group row">
+                <label for="show_on_homepage" class="col-3" style="display: flex; align-items: center; justify-content: flex-end; padding-right: 15px;">{{ __('catalog::catalog.show_on_homepage') }}</label>
+                <div class="col-2" style="display: flex; align-items: center;">
+                    <div class="form-check form-switch">
+                        <input type="hidden" name="show_on_homepage" value="0">
+                        <input class="form-check-input" type="checkbox" id="show_on_homepage" name="show_on_homepage" value="1" {{ old('show_on_homepage', $product?->show_on_homepage ?? false) ? 'checked' : '' }}>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 

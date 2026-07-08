@@ -193,6 +193,9 @@ window.MediaPicker = (function() {
             div.dataset.id = m.id;
             div.dataset.url = m.url || m.thumb_url || '';
             div.dataset.name = m.name || m.file_name || '';
+            div.dataset.alt = (m.alt != null && m.alt !== undefined) ? String(m.alt) : '';
+            div.dataset.title = (m.title != null && m.title !== undefined) ? String(m.title) : '';
+            div.dataset.description = (m.description != null && m.description !== undefined) ? String(m.description) : '';
             var nameEsc = (m.name || m.file_name || '').replace(/</g, '&lt;').replace(/"/g, '&quot;');
             var imgSrc = (m.thumb_url || m.url || '').replace(/"/g, '&quot;');
             if (!imgSrc) imgSrc = placeholderSvg;
@@ -304,7 +307,15 @@ window.MediaPicker = (function() {
         } else if (options.onSelect) {
             var ids = options.multiple ? selectedIds : (selectedId ? [selectedId] : []);
             var items = Array.from(document.querySelectorAll('#media-picker-grid .picker-item.selected'));
-            var selected = items.map(function(el) { return { id: parseInt(el.dataset.id), url: el.dataset.url }; });
+            var selected = items.map(function(el) {
+                return {
+                    id: parseInt(el.dataset.id, 10),
+                    url: el.dataset.url || '',
+                    alt: el.dataset.alt || '',
+                    title: el.dataset.title || '',
+                    description: el.dataset.description || ''
+                };
+            });
             options.onSelect(options.multiple ? selected : selected[0]);
             hideModal();
         }

@@ -1,0 +1,4 @@
+<?php $__currentLoopData = $items ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+<?php echo $__env->make('cms::admin.menus._sortable-item', ['item' => $item, 'cmsPages' => $cmsPages ?? collect(), 'categories' => $categoryTree ?? collect()], \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
+<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+<?php /**PATH D:\Radni\B2C-main\Modules/Cms\resources/views/admin/menus/_sortable-list-items.blade.php ENDPATH**/ ?>

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'access_denied_customer' => 'You do not have access to the admin panel. Use your account on the storefront.',
     'dashboard' => 'Dashboard',
     'catalog' => 'Catalog',
     'products' => 'Products',

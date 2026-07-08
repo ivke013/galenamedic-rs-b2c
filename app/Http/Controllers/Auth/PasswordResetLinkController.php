@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Modules\UserManager\App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
+use Modules\UserManager\App\Models\User;
 
 class PasswordResetLinkController extends Controller
 {
@@ -16,7 +17,7 @@ class PasswordResetLinkController extends Controller
      */
     public function create(): View
     {
-        return view('auth.forgot-password');
+        return view()->first(['theme::auth.forgot-password', 'auth.forgot-password']);
     }
 
     /**
@@ -24,7 +25,7 @@ class PasswordResetLinkController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $request->validate([
             'email' => ['required', 'email'],
@@ -37,8 +38,13 @@ class PasswordResetLinkController extends Controller
             ->first();
 
         if (! $user) {
+            $message = __(Password::INVALID_USER);
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $message, 'errors' => ['email' => [$message]]], 422);
+            }
+
             return back()->withInput($request->only('email'))
-                ->withErrors(['email' => __(Password::INVALID_USER)]);
+                ->withErrors(['email' => $message]);
         }
 
         // Send reset link to the address they entered (primary or backup).
@@ -47,6 +53,14 @@ class PasswordResetLinkController extends Controller
             $status = Password::sendResetLink(['email' => $user->email]);
         } finally {
             app()->forgetInstance('password_reset.send_to');
+        }
+
+        if ($request->wantsJson()) {
+            if ($status == Password::RESET_LINK_SENT) {
+                return response()->json(['success' => true, 'message' => __($status)]);
+            }
+
+            return response()->json(['message' => __($status), 'errors' => ['email' => [__($status)]]], 422);
         }
 
         return $status == Password::RESET_LINK_SENT

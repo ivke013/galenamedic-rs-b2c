@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'access_denied_customer' => 'Nemate pristup admin panelu. Koristite svoj nalog na prodajnom mestu.',
     'dashboard' => 'Kontrolna tabla',
     'products' => 'Proizvodi',
     'catalog' => 'Katalog',

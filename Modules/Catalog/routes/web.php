@@ -1,20 +1,19 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Catalog\App\Http\Controllers\CatalogController;
-use Modules\Catalog\App\Http\Controllers\ProductController;
-use Modules\Catalog\App\Http\Controllers\CategoryController;
-use Modules\Catalog\App\Http\Controllers\BrandController;
-use Modules\Catalog\App\Http\Controllers\SupplierController;
 use Modules\Catalog\App\Http\Controllers\AttributeController;
 use Modules\Catalog\App\Http\Controllers\AttributeValueDependencyController;
-use Modules\Catalog\App\Http\Controllers\StorefrontBrandController;
-use Modules\Catalog\App\Http\Controllers\StorefrontCategoryController;
-use Modules\Catalog\App\Http\Controllers\StorefrontSearchController;
-use Modules\Catalog\App\Http\Controllers\UrlRewriteDispatcherController;
+use Modules\Catalog\App\Http\Controllers\BrandController;
+use Modules\Catalog\App\Http\Controllers\CatalogController;
+use Modules\Catalog\App\Http\Controllers\CategoryController;
+use Modules\Catalog\App\Http\Controllers\ProductController;
 use Modules\Catalog\App\Http\Controllers\ProductDownloadableLinkController;
 use Modules\Catalog\App\Http\Controllers\ProductQuestionController;
 use Modules\Catalog\App\Http\Controllers\ProductQuestionStorefrontController;
+use Modules\Catalog\App\Http\Controllers\StorefrontBrandController;
+use Modules\Catalog\App\Http\Controllers\StorefrontSearchController;
+use Modules\Catalog\App\Http\Controllers\SupplierController;
+use Modules\Catalog\App\Http\Controllers\UrlRewriteDispatcherController;
 
 /*
 |--------------------------------------------------------------------------
@@ -39,6 +38,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
     Route::delete('products/mass-delete', [ProductController::class, 'massDelete'])->name('products.mass-delete');
     Route::patch('products/mass-update-status', [ProductController::class, 'massUpdateStatus'])->name('products.mass-update-status');
+    Route::patch('products/mass-update-categories', [ProductController::class, 'massUpdateCategories'])->name('products.mass-update-categories');
     Route::get('products/search', [ProductController::class, 'search'])->name('products.search');
     Route::get('products/next-sku', [ProductController::class, 'nextSku'])->name('products.next-sku');
     Route::get('products/video-oembed', [ProductController::class, 'videoOembed'])->name('products.video-oembed');
@@ -55,9 +55,18 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::post('products/{product}/variants', [ProductController::class, 'saveVariant'])->name('products.save-variant');
     Route::post('products/{product}/variants/bulk-update', [ProductController::class, 'bulkUpdateVariants'])->name('products.bulk-update-variants');
     Route::delete('products/{product}/variants/{variant}', [ProductController::class, 'deleteVariant'])->name('products.delete-variant');
+    Route::delete('products/{product}/images/all', [ProductController::class, 'deleteAllImages'])->name('products.delete-all-images');
     Route::delete('products/{product}/images/{mediaId}', [ProductController::class, 'deleteImage'])->name('products.delete-image');
     Route::post('products/{product}/images/upload', [ProductController::class, 'uploadImages'])->name('products.upload-images');
+    Route::post('products/{product}/attach-gallery-image', [ProductController::class, 'attachGalleryImage'])->name('products.attach-gallery-image');
     Route::patch('products/{product}/quick-update', [ProductController::class, 'quickUpdate'])->name('products.quick-update');
+    Route::delete('products/{product}/storefront', [ProductController::class, 'storefrontDestroy'])->name('products.storefront-destroy');
+    Route::get('products/{product}/storefront-editor-config', [ProductController::class, 'storefrontEditorConfig'])->name('products.storefront-editor-config');
+    Route::get('products/{product}/image-seo-audit', [ProductController::class, 'imageSeoAudit'])->name('products.image-seo-audit');
+    Route::patch('products/{product}/image-seo', [ProductController::class, 'updateImageSeo'])->name('products.update-image-seo');
+    Route::post('products/{product}/image-seo-suggest', [ProductController::class, 'suggestImageSeo'])->name('products.image-seo-suggest');
+    Route::patch('products/{product}/content-block', [ProductController::class, 'updateContentBlock'])->name('products.update-content-block');
+    Route::post('products/{product}/generate-description', [ProductController::class, 'generateDescription'])->name('products.generate-description');
     Route::post('products/{product}/set-primary-image', [ProductController::class, 'setPrimaryImage'])->name('products.set-primary-image');
     Route::get('products/{product}/downloadable-links', [ProductDownloadableLinkController::class, 'index'])->name('products.downloadable-links.index');
     Route::post('products/{product}/downloadable-links', [ProductDownloadableLinkController::class, 'store'])->name('products.downloadable-links.store');
@@ -87,12 +96,14 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::put('categories/{category}/move', [CategoryController::class, 'move'])->name('categories.move');
     Route::post('categories/restore/{id}', [CategoryController::class, 'restore'])->name('categories.restore')->whereNumber('id');
     Route::patch('categories/{category}/rename', [CategoryController::class, 'rename'])->name('categories.rename');
+    Route::patch('categories/{category}/storefront-quick-update', [CategoryController::class, 'storefrontQuickUpdate'])->name('categories.storefront-quick-update');
+    Route::patch('categories/{category}/content-block', [CategoryController::class, 'updateContentBlock'])->name('categories.update-content-block');
     Route::get('categories/{category}/products', [CategoryController::class, 'products'])->name('categories.products.index');
     Route::post('categories/{category}/products', [CategoryController::class, 'addProduct'])->name('categories.products.add');
     Route::post('categories/{category}/products/{product}/remove', [CategoryController::class, 'removeProduct'])->name('categories.products.remove');
     Route::put('categories/{category}/products/reorder', [CategoryController::class, 'reorderProducts'])->name('categories.products.reorder');
     Route::resource('categories', CategoryController::class)->names('categories')->except(['create', 'edit']);
-    
+
     // Attributes routes
     Route::get('attributes/search', [AttributeController::class, 'search'])->name('attributes.search');
     Route::get('attributes', [AttributeController::class, 'index'])->name('attributes.index');
@@ -101,7 +112,7 @@ Route::prefix('admin/catalog')->middleware(['web', 'auth'])->name('catalog.')->g
     Route::get('attributes/{attribute}/edit', [AttributeController::class, 'edit'])->name('attributes.edit');
     Route::put('attributes/{attribute}', [AttributeController::class, 'update'])->name('attributes.update');
     Route::delete('attributes/{attribute}', [AttributeController::class, 'destroy'])->name('attributes.destroy');
-    
+
     // AJAX routes for attributes
     Route::post('attributes/ajax', [AttributeController::class, 'storeAjax'])->name('attributes.store-ajax');
     Route::put('attributes/{attribute}/ajax', [AttributeController::class, 'updateAjax'])->name('attributes.update-ajax');
@@ -136,7 +147,9 @@ Route::middleware(['web'])->group(function () {
         ->name('storefront.product-questions.store');
 });
 
-// Storefront: product search page
+// Storefront: product search page + AJAX suggest for header
+Route::get('/pretraga/suggest', [StorefrontSearchController::class, 'suggest'])->name('storefront.search.suggest');
+Route::post('/pretraga/record', [StorefrontSearchController::class, 'record'])->name('storefront.search.record')->middleware('auth');
 Route::get('/pretraga', [StorefrontSearchController::class, 'index'])->name('storefront.search.index');
 Route::get('/search', [StorefrontSearchController::class, 'index'])->name('storefront.search.index.en');
 
@@ -147,5 +160,5 @@ Route::get('/blog', [\Modules\Cms\App\Http\Controllers\BlogController::class, 'i
 // Resolves /{path} for categories, products, pages, blog, etc.
 // Exclude admin, review-invitation, product-reviews, checkout, account, cart so their module routes match first.
 Route::get('/{path}', [UrlRewriteDispatcherController::class, 'dispatch'])
-    ->where('path', '(?!admin($|/)|review-invitation($|/)|product-reviews($|/)|checkout($|/)|account($|/)|cart($|/)).+')
+    ->where('path', '(?!admin($|/)|review-invitation($|/)|product-reviews($|/)|checkout($|/)|account($|/)|cart($|/)|storefront($|/)).+')
     ->name('storefront.url');

@@ -4,18 +4,18 @@ namespace Modules\Orders\App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Core\MoneyService;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Modules\Catalog\App\Models\Product;
+use Modules\Core\App\Entities\Country;
+use Modules\Customer\App\Models\Customer;
 use Modules\Orders\App\Models\Order;
 use Modules\Orders\App\Services\OrderService;
 use Modules\Payments\App\Models\Payment;
 use Modules\Store\App\Models\Store;
-use Modules\Customer\App\Models\Customer;
-use Modules\Catalog\App\Models\Product;
-use Modules\Core\App\Entities\Country;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
@@ -60,7 +60,7 @@ class OrderController extends Controller
             $query->where('shipment_status', $request->shipment_status);
         }
         if ($request->filled('order_number')) {
-            $query->where('order_number', 'like', '%' . $request->order_number . '%');
+            $query->where('order_number', 'like', '%'.$request->order_number.'%');
         }
 
         $sort = $request->input('sort', 'placed_at');
@@ -96,6 +96,7 @@ class OrderController extends Controller
         $customers = Customer::query()->with('customerGroup')->orderBy('email')->limit(500)->get();
         $customer = $request->has('customer_id') ? Customer::find($request->customer_id) : null;
         $countries = class_exists(Country::class) ? Country::active()->sorted()->get() : collect();
+
         return view('orders::admin.orders.create', [
             'stores' => $stores,
             'customers' => $customers,
@@ -133,7 +134,7 @@ class OrderController extends Controller
             ? $billingAddress
             : $this->parseAddress($request->only(['shipping_first_name', 'shipping_last_name', 'shipping_company', 'shipping_street', 'shipping_city', 'shipping_zip', 'shipping_country', 'shipping_phone']), 'shipping_');
 
-        if (!empty($validated['customer_id'])) {
+        if (! empty($validated['customer_id'])) {
             $customer = Customer::findOrFail($validated['customer_id']);
             $locale = config('app.fallback_locale', 'en');
             $customerSnapshot = [
@@ -203,7 +204,7 @@ class OrderController extends Controller
         ]);
 
         if ($request->order_comment) {
-            $this->orderService->addNoteToHistory($order, 'Order comment: ' . $request->order_comment);
+            $this->orderService->addNoteToHistory($order, 'Order comment: '.$request->order_comment);
         }
 
         return redirect()->route('orders.admin.show', $order)->with('success', __('orders::orders.order_created', ['number' => $order->order_number]));
@@ -211,31 +212,32 @@ class OrderController extends Controller
 
     protected function parseAddress(array $input, string $prefix): array
     {
-        $street = trim((string) ($input[$prefix . 'street'] ?? $input['street'] ?? ''));
+        $street = trim((string) ($input[$prefix.'street'] ?? $input['street'] ?? ''));
+
         return [
-            'name_prefix' => (string) ($input[$prefix . 'name_prefix'] ?? $input['name_prefix'] ?? ''),
-            'first_name' => (string) ($input[$prefix . 'first_name'] ?? $input['first_name'] ?? ''),
-            'middle_name' => (string) ($input[$prefix . 'middle_name'] ?? $input['middle_name'] ?? ''),
-            'last_name' => (string) ($input[$prefix . 'last_name'] ?? $input['last_name'] ?? ''),
-            'name_suffix' => (string) ($input[$prefix . 'name_suffix'] ?? $input['name_suffix'] ?? ''),
-            'company' => (string) ($input[$prefix . 'company'] ?? $input['company'] ?? ''),
+            'name_prefix' => (string) ($input[$prefix.'name_prefix'] ?? $input['name_prefix'] ?? ''),
+            'first_name' => (string) ($input[$prefix.'first_name'] ?? $input['first_name'] ?? ''),
+            'middle_name' => (string) ($input[$prefix.'middle_name'] ?? $input['middle_name'] ?? ''),
+            'last_name' => (string) ($input[$prefix.'last_name'] ?? $input['last_name'] ?? ''),
+            'name_suffix' => (string) ($input[$prefix.'name_suffix'] ?? $input['name_suffix'] ?? ''),
+            'company' => (string) ($input[$prefix.'company'] ?? $input['company'] ?? ''),
             'street' => $street,
             'address' => $street,
-            'city' => (string) ($input[$prefix . 'city'] ?? $input['city'] ?? ''),
-            'postcode' => (string) ($input[$prefix . 'zip'] ?? $input['zip'] ?? ''),
-            'zip' => (string) ($input[$prefix . 'zip'] ?? $input['zip'] ?? ''),
-            'country' => (string) ($input[$prefix . 'country'] ?? $input['country'] ?? ''),
-            'state' => (string) ($input[$prefix . 'state'] ?? $input['state'] ?? ''),
-            'phone' => (string) ($input[$prefix . 'phone'] ?? $input['phone'] ?? ''),
-            'fax' => (string) ($input[$prefix . 'fax'] ?? $input['fax'] ?? ''),
-            'vat_number' => (string) ($input[$prefix . 'vat_number'] ?? $input['vat_number'] ?? ''),
+            'city' => (string) ($input[$prefix.'city'] ?? $input['city'] ?? ''),
+            'postcode' => (string) ($input[$prefix.'zip'] ?? $input['zip'] ?? ''),
+            'zip' => (string) ($input[$prefix.'zip'] ?? $input['zip'] ?? ''),
+            'country' => (string) ($input[$prefix.'country'] ?? $input['country'] ?? ''),
+            'state' => (string) ($input[$prefix.'state'] ?? $input['state'] ?? ''),
+            'phone' => (string) ($input[$prefix.'phone'] ?? $input['phone'] ?? ''),
+            'fax' => (string) ($input[$prefix.'fax'] ?? $input['fax'] ?? ''),
+            'vat_number' => (string) ($input[$prefix.'vat_number'] ?? $input['vat_number'] ?? ''),
         ];
     }
 
     public function show(Order $order): View
     {
         $order->load([
-            'store', 'linkedCustomer', 'items.product.media', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments', 'creditMemos',
+            'store', 'linkedCustomer', 'items.product.media', 'orderAddresses', 'orderStatusHistories', 'invoices.items', 'shipments.items', 'shipments.events', 'payments', 'creditMemos', 'rmaReturns',
         ]);
 
         return view('orders::admin.orders.show', ['order' => $order]);
@@ -250,7 +252,8 @@ class OrderController extends Controller
         ]);
         $this->orderService->updateStatus($order, $request->status, $request->note);
         $tab = $request->input('tab', 'overview');
-        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.status_updated'));
+
+        return redirect()->to(route('orders.admin.show', $order).'#'.$tab)->with('success', __('orders::orders.status_updated'));
     }
 
     public function addNote(Request $request, Order $order): RedirectResponse
@@ -259,7 +262,8 @@ class OrderController extends Controller
         $request->validate(['note' => 'required|string|max:1000']);
         $this->orderService->addNoteToHistory($order, $request->note);
         $tab = $request->input('tab', 'history');
-        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.note_added'));
+
+        return redirect()->to(route('orders.admin.show', $order).'#'.$tab)->with('success', __('orders::orders.note_added'));
     }
 
     /**
@@ -268,7 +272,7 @@ class OrderController extends Controller
     public function recordPayment(Request $request, Order $order): RedirectResponse
     {
         $this->authorize('update', $order);
-        if (!class_exists(\Modules\Payments\App\Models\Payment::class)) {
+        if (! class_exists(\Modules\Payments\App\Models\Payment::class)) {
             return redirect()->back()->with('error', 'Payments module not available.');
         }
         $request->validate([
@@ -291,7 +295,8 @@ class OrderController extends Controller
             $this->orderService->markAsPaid($order, 'Payment recorded manually');
         }
         $tab = $request->input('tab', 'payment');
-        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.payment_recorded'));
+
+        return redirect()->to(route('orders.admin.show', $order).'#'.$tab)->with('success', __('orders::orders.payment_recorded'));
     }
 
     /**
@@ -306,7 +311,7 @@ class OrderController extends Controller
         if ($payment->status !== Payment::STATUS_PAID) {
             return redirect()->back()->with('error', __('orders::orders.payment_already_refunded'));
         }
-        if (!class_exists(\Modules\Payments\App\Services\PaymentService::class)) {
+        if (! class_exists(\Modules\Payments\App\Services\PaymentService::class)) {
             return redirect()->back()->with('error', 'Payments module not available.');
         }
         try {
@@ -320,7 +325,7 @@ class OrderController extends Controller
             );
             $order->refresh();
             $hasNonRefunded = $order->payments()->where('status', '!=', Payment::STATUS_REFUNDED)->exists();
-            if (!$hasNonRefunded) {
+            if (! $hasNonRefunded) {
                 $order->update([
                     'payment_status' => 'refunded',
                     'status' => Order::STATUS_RETURNED,
@@ -331,7 +336,8 @@ class OrderController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
         $tab = $request->input('tab', 'payment');
-        return redirect()->to(route('orders.admin.show', $order) . '#' . $tab)->with('success', __('orders::orders.payment_refunded'));
+
+        return redirect()->to(route('orders.admin.show', $order).'#'.$tab)->with('success', __('orders::orders.payment_refunded'));
     }
 
     /**
@@ -346,11 +352,12 @@ class OrderController extends Controller
         }
         $count = 0;
         foreach (Order::whereIn('id', $ids)->get() as $order) {
-            if (!$order->on_hold && !in_array($order->status, [Order::STATUS_CANCELLED])) {
+            if (! $order->on_hold && ! in_array($order->status, [Order::STATUS_CANCELLED])) {
                 $this->orderService->hold($order, 'Bulk hold');
                 $count++;
             }
         }
+
         return redirect()->back()->with('success', __('orders::orders.bulk_held', ['count' => $count]));
     }
 
@@ -371,6 +378,7 @@ class OrderController extends Controller
                 $count++;
             }
         }
+
         return redirect()->back()->with('success', __('orders::orders.bulk_unheld', ['count' => $count]));
     }
 
@@ -386,11 +394,12 @@ class OrderController extends Controller
         }
         $count = 0;
         foreach (Order::whereIn('id', $ids)->get() as $order) {
-            if (!$order->archived_at) {
+            if (! $order->archived_at) {
                 $this->orderService->moveToArchive($order, 'Bulk move to archive');
                 $count++;
             }
         }
+
         return redirect()->back()->with('success', __('orders::orders.bulk_archived', ['count' => $count]));
     }
 
@@ -404,14 +413,18 @@ class OrderController extends Controller
         if ($ids === null) {
             return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
         }
-        $orders = Order::with(['store', 'linkedCustomer', 'items', 'invoices.items', 'shipments.items'])
+        $orders = Order::with([
+            'store', 'linkedCustomer', 'items', 'invoices.items', 'shipments.items',
+            'creditMemos' => fn ($q) => $q->where('status', 'issued')->with('items.orderItem'),
+        ])
             ->whereIn('id', $ids)
             ->orderBy('order_number')
             ->get();
         $validTypes = ['invoices', 'packing_slips', 'credit_memos', 'all', 'shipping_labels'];
-        if (!in_array($type, $validTypes)) {
+        if (! in_array($type, $validTypes)) {
             return redirect()->back()->with('error', 'Invalid print type');
         }
+
         return view('orders::admin.orders.bulk-print', [
             'orders' => $orders,
             'printType' => $type,
@@ -424,6 +437,7 @@ class OrderController extends Controller
         if (empty($ids)) {
             return null;
         }
+
         return array_values(array_filter(array_map('intval', (array) $ids)));
     }
 
@@ -444,6 +458,7 @@ class OrderController extends Controller
                 $count++;
             }
         }
+
         return redirect()->back()->with('success', __('orders::orders.bulk_cancelled', ['count' => $count]));
     }
 
@@ -464,6 +479,7 @@ class OrderController extends Controller
                 $count++;
             }
         }
+
         return redirect()->back()->with('success', __('orders::orders.bulk_marked_paid', ['count' => $count]));
     }
 
@@ -478,6 +494,7 @@ class OrderController extends Controller
             return redirect()->back()->with('error', __('orders::orders.bulk_select_required'));
         }
         $orders = Order::with(['store', 'linkedCustomer'])->whereIn('id', $ids)->limit(10000)->get();
+
         return $this->exportCsv($orders);
     }
 
@@ -485,7 +502,7 @@ class OrderController extends Controller
     {
         $headers = [
             'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="orders-' . date('Y-m-d-His') . '.csv"',
+            'Content-Disposition' => 'attachment; filename="orders-'.date('Y-m-d-His').'.csv"',
         ];
         $callback = function () use ($orders) {
             $out = fopen('php://output', 'w');
@@ -504,6 +521,7 @@ class OrderController extends Controller
             }
             fclose($out);
         };
+
         return Response::stream($callback, 200, $headers);
     }
 }

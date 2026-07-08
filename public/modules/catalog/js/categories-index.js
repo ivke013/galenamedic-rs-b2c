@@ -226,9 +226,12 @@
     /* --- Summernote init & data --- */
     var descAboveEditor = null;
     var descBelowEditor = null;
+    var descMediaPickerBound = false;
+
+    function isDescAboveRawMode() { return document.getElementById('desc_above_raw_mode') && document.getElementById('desc_above_raw_mode').checked; }
+    function isDescBelowRawMode() { return document.getElementById('desc_below_raw_mode') && document.getElementById('desc_below_raw_mode').checked; }
 
     function initDescriptionEditors() {
-        if (descAboveEditor) return;
         if (typeof $ === 'undefined' || !$.fn.summernote) return;
         var $above = $('#description_above');
         var $below = $('#description_below');
@@ -239,6 +242,16 @@
             ['insert', ['link', 'picture']],
             ['view', ['codeview']]
         ];
+        function toRelativeMediaUrl(url) {
+            if (!url || typeof url !== 'string') return url;
+            try {
+                var parsed = new URL(url, window.location.origin);
+                var idx = parsed.pathname.indexOf('/storage/');
+                if (idx !== -1) return parsed.pathname.slice(idx);
+            } catch (e) { /* ignore */ }
+            var match = url.match(/\/storage\/[^\s"'?#]*/);
+            return match ? match[0] : url;
+        }
         var uploadImg = function($editor, files) {
             if (!files || !files[0]) return;
             var fd = new FormData();
@@ -252,37 +265,228 @@
             })
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
-                    if (data.success && data.media && data.media.url) {
-                        $editor.summernote('insertImage', data.media.url);
+                    if (data.success && data.media) {
+                        var imgUrl = toRelativeMediaUrl(data.media.relative_url || data.media.url);
+                        if (imgUrl) $editor.summernote('insertImage', imgUrl);
                     }
                 })
                 .catch(function() {});
         };
-        $above.summernote({
-            height: 200,
-            toolbar: toolbar,
-            callbacks: { onImageUpload: function(files) { uploadImg($above, files); } }
+        /* Paste: preserve HTML structure (reduce auto <p>/<br> wrapping) */
+        function makeOnPaste($editor) {
+            return function(e) {
+                var clipboardData = (e.originalEvent && e.originalEvent.clipboardData) || (e.clipboardData) || window.clipboardData;
+                if (!clipboardData) return;
+                var html = clipboardData.getData('text/html');
+                if (html && html.trim()) {
+                    e.preventDefault();
+                    var div = document.createElement('div');
+                    div.innerHTML = html;
+                    [].slice.call(div.querySelectorAll('*')).forEach(function(el) {
+                        el.removeAttribute('style');
+                    });
+                    try {
+                        document.execCommand('insertHtml', false, div.innerHTML);
+                    } catch (err) {
+                        $editor.summernote('pasteHTML', div.innerHTML);
+                    }
+                }
+            };
+        }
+        if (!isDescAboveRawMode() && !$above.data('summernote')) {
+            $above.summernote({
+                height: 200,
+                toolbar: toolbar,
+                callbacks: {
+                    onImageUpload: function(files) { uploadImg($above, files); },
+                    onPaste: makeOnPaste($above)
+                }
+            });
+            descAboveEditor = true;
+        }
+        if (!isDescBelowRawMode() && !$below.data('summernote')) {
+            $below.summernote({
+                height: 200,
+                toolbar: toolbar,
+callbacks: {
+                            onImageUpload: function(files) { uploadImg($below, files); },
+                            onPaste: makeOnPaste($below)
+                        }
+                    });
+            descBelowEditor = true;
+        }
+
+        /* Insert from Media – open picker and insert image with alt, title, caption from Media module */
+        if (!descMediaPickerBound && typeof MediaPicker !== 'undefined' && MediaPicker.open) {
+            function escapeAttr(s) {
+                if (s == null) return '';
+                s = String(s);
+                return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+            function escapeText(s) {
+                if (s == null) return '';
+                s = String(s);
+                return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+            function openDescMediaPicker($editor) {
+                MediaPicker.open({
+                    uploadFolderId: categoryGalleryFolderId || undefined,
+                    onSelect: function(item) {
+                        if (!item || !item.url) return;
+                        var url = item.url;
+                        if (url && !url.startsWith('http')) {
+                            url = (url.startsWith('/') ? url : '/' + url);
+                            url = window.location.origin + url;
+                        }
+                        var alt = (item.alt != null && item.alt !== undefined) ? String(item.alt) : '';
+                        var title = (item.title != null && item.title !== undefined) ? String(item.title) : '';
+                        var description = (item.description != null && item.description !== '') ? String(item.description).trim() : '';
+                        var imgHtml = '<img src="' + escapeAttr(url) + '" alt="' + escapeAttr(alt) + '" title="' + escapeAttr(title) + '">';
+                        var html = description ? '<figure>' + imgHtml + '<figcaption>' + escapeText(description) + '</figcaption></figure>' : imgHtml;
+                        $editor.summernote('pasteHTML', html);
+                        /* Summernote often strips img alt/title on paste; force them on the inserted node so they persist in code() */
+                        var $editable = $editor.next('.note-editor').find('.note-editable');
+                        if ($editable.length) {
+                            var $img = $editable.find('img').last();
+                            if ($img.length) {
+                                $img.attr('alt', alt);
+                                $img.attr('title', title);
+                            }
+                        }
+                    }
+                });
+            }
+            document.getElementById('btn-desc-above-media')?.addEventListener('click', function() { openDescMediaPicker($above); });
+            document.getElementById('btn-desc-below-media')?.addEventListener('click', function() { openDescMediaPicker($below); });
+            descMediaPickerBound = true;
+        }
+        var featuredShortcode = '{{category:featured_products}}';
+        var landingCtaShortcode = '{{category:landing_cta}}';
+        function insertDescShortcode($editor, shortcode) {
+            if (!$editor.length) return;
+            if ($editor.data('summernote')) {
+                $editor.summernote('pasteHTML', shortcode);
+            } else {
+                var el = $editor[0];
+                if (el) {
+                    el.value = (el.value || '') + shortcode;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
+        }
+        document.getElementById('btn-desc-above-featured')?.addEventListener('click', function() {
+            insertDescShortcode($above, featuredShortcode);
         });
-        $below.summernote({
-            height: 200,
-            toolbar: toolbar,
-            callbacks: { onImageUpload: function(files) { uploadImg($below, files); } }
+        document.getElementById('btn-desc-below-featured')?.addEventListener('click', function() {
+            insertDescShortcode($below, featuredShortcode);
         });
-        descAboveEditor = true;
-        descBelowEditor = true;
+        document.getElementById('btn-desc-above-landing-cta')?.addEventListener('click', function() {
+            insertDescShortcode($above, landingCtaShortcode);
+        });
+        document.getElementById('btn-desc-below-landing-cta')?.addEventListener('click', function() {
+            insertDescShortcode($below, landingCtaShortcode);
+        });
+        /* Raw HTML mode toggle */
+        function toggleRawMode(isAbove, useRaw) {
+            var $el = isAbove ? $above : $below;
+            var $toolbar = isAbove ? $('.desc-above-toolbar') : $('.desc-below-toolbar');
+            if (useRaw) {
+                if ($el.data('summernote')) {
+                    try { $el.val($el.summernote('code') || ''); } catch (e) {}
+                    $el.summernote('destroy');
+                }
+                $toolbar.addClass('d-none');
+            } else {
+                $toolbar.removeClass('d-none');
+                if (!$el.data('summernote')) {
+                    $el.summernote({
+                        height: 200,
+                        toolbar: toolbar,
+                        callbacks: {
+                            onImageUpload: function(files) { uploadImg($el, files); },
+                            onPaste: makeOnPaste($el)
+                        }
+                    });
+                    $el.summernote('code', $el.val() || '');
+                }
+            }
+        }
+        var rawAbove = document.getElementById('desc_above_raw_mode');
+        var rawBelow = document.getElementById('desc_below_raw_mode');
+        if (rawAbove) {
+            rawAbove.addEventListener('change', function() {
+                toggleRawMode(true, rawAbove.checked);
+            });
+            if (rawAbove.checked) { $('.desc-above-toolbar').addClass('d-none'); }
+        }
+        if (rawBelow) {
+            rawBelow.addEventListener('change', function() {
+                toggleRawMode(false, rawBelow.checked);
+            });
+            if (rawBelow.checked) { $('.desc-below-toolbar').addClass('d-none'); }
+        }
     }
 
     function setDescriptionEditorsData(above, below) {
         var $a = $('#description_above');
         var $b = $('#description_below');
+        var rawAbove = isDescAboveRawMode();
+        var rawBelow = isDescBelowRawMode();
         try {
-            if ($a.data('summernote')) $a.summernote('code', above || '');
+            if (rawAbove) $a.val(above || '');
+            else if ($a.data('summernote')) $a.summernote('code', above || '');
             else $a.val(above || '');
         } catch (e) { $a.val(above || ''); }
         try {
-            if ($b.data('summernote')) $b.summernote('code', below || '');
+            if (rawBelow) $b.val(below || '');
+            else if ($b.data('summernote')) $b.summernote('code', below || '');
             else $b.val(below || '');
         } catch (e) { $b.val(below || ''); }
+    }
+
+    function syncDescriptionEditorsToForm() {
+        var $a = $('#description_above');
+        var $b = $('#description_below');
+        if ($a.length && $a.data('summernote')) $a.val($a.summernote('code') || '');
+        if ($b.length && $b.data('summernote')) $b.val($b.summernote('code') || '');
+    }
+
+    var featuredSnippetCheckerInitialized = false;
+    function initFeaturedSnippetLengthChecker() {
+        if (featuredSnippetCheckerInitialized) return;
+        var el = document.getElementById('featured_snippet_paragraph');
+        if (el) {
+            el.addEventListener('input', updateFeaturedSnippetLengthChecker);
+            el.addEventListener('keyup', updateFeaturedSnippetLengthChecker);
+            featuredSnippetCheckerInitialized = true;
+        }
+    }
+    function updateFeaturedSnippetLengthChecker() {
+        var el = document.getElementById('featured_snippet_paragraph');
+        var wrap = document.getElementById('featured_snippet_length_checker');
+        var wordsEl = document.getElementById('snippet_words_count');
+        var charsEl = document.getElementById('snippet_chars_count');
+        var statusEl = document.getElementById('snippet_length_status');
+        if (!el || !wrap || !wordsEl || !charsEl || !statusEl) return;
+        var text = (el.value || '').trim();
+        var words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+        var chars = text.length;
+        wordsEl.textContent = words;
+        charsEl.textContent = chars;
+        var msgOk = wrap.getAttribute('data-msg-ok') || 'OK for snippet (40–60 words, max 320 chars)';
+        var msgMid = wrap.getAttribute('data-msg-mid') || 'Middle range for snippet';
+        var msgMax = wrap.getAttribute('data-msg-max') || 'Over 320 characters';
+        statusEl.className = 'fw-semibold';
+        if (chars > 320) {
+            statusEl.textContent = msgMax;
+            statusEl.classList.add('text-danger');
+        } else if (words >= 40 && words <= 60 && chars <= 320) {
+            statusEl.textContent = msgOk;
+            statusEl.classList.add('text-success');
+        } else {
+            statusEl.textContent = msgMid;
+            statusEl.classList.add('text-warning');
+        }
     }
 
     var seoProgressInitialized = false;
@@ -491,6 +695,10 @@
                 var descAbove = (typeof data.description_above === 'string' ? data.description_above : (data.description_above && data.description_above[locale])) || '';
                 var descBelow = (typeof data.description_below === 'string' ? data.description_below : (data.description_below && data.description_below[locale])) || '';
                 setDescriptionEditorsData(descAbove, descBelow);
+                var h1El = document.getElementById('h1_override');
+                if (h1El) h1El.value = data.h1_override || '';
+                var snippetEl = document.getElementById('featured_snippet_paragraph');
+                if (snippetEl) { snippetEl.value = data.featured_snippet_paragraph || ''; updateFeaturedSnippetLengthChecker(); }
                 document.getElementById('display_mode').value = data.display_mode || 'products_and_page';
                 document.getElementById('sort_by').value = data.sort_by || 'position';
                 document.getElementById('meta_title').value = (typeof data.meta_title === 'string' ? data.meta_title : (data.meta_title && data.meta_title[locale])) || '';
@@ -509,6 +717,7 @@
                 updateStoreScopeFields();
                 showForm(true);
                 initDescriptionEditors();
+                initFeaturedSnippetLengthChecker();
                 initSeoProgressBars();
                 initSeoPreviewListeners();
                 initSeoPreviewDeviceToggle();
@@ -529,10 +738,30 @@
                 if (subcatDisplayEl) subcatDisplayEl.value = data.subcategory_display || 'grid';
                 var subcatColsEl = document.getElementById('subcategory_columns');
                 if (subcatColsEl) subcatColsEl.value = String(data.subcategory_columns || 3);
+                var showSubcatsAboveEl = document.getElementById('show_subcategories_above_products');
+                if (showSubcatsAboveEl) showSubcatsAboveEl.checked = data.show_subcategories_above_products !== false;
+                var subcatsHeadingEl = document.getElementById('subcategories_above_heading');
+                if (subcatsHeadingEl) subcatsHeadingEl.value = data.subcategories_above_heading != null ? String(data.subcategories_above_heading) : '';
                 var productColsEl = document.getElementById('product_columns');
                 if (productColsEl) productColsEl.value = data.product_columns != null ? String(data.product_columns) : '';
+                var featuredHeadingEl = document.getElementById('featured_products_heading');
+                if (featuredHeadingEl) featuredHeadingEl.value = data.featured_products_heading != null ? String(data.featured_products_heading) : '';
+                var featuredColsEl = document.getElementById('featured_products_columns');
+                if (featuredColsEl) featuredColsEl.value = data.featured_products_columns != null ? String(data.featured_products_columns) : '';
+                var perPageEl = document.getElementById('per_page');
+                if (perPageEl) perPageEl.value = data.per_page != null ? String(data.per_page) : '';
                 var isAnchorEl = document.getElementById('is_anchor');
                 if (isAnchorEl) isAnchorEl.checked = data.is_anchor !== false;
+                var includeBrandEl = document.getElementById('include_brand_in_filters');
+                if (includeBrandEl) includeBrandEl.checked = data.include_brand_in_filters === true;
+                var filterShowCountsEl = document.getElementById('filter_show_counts');
+                if (filterShowCountsEl) filterShowCountsEl.checked = data.filter_show_counts !== false;
+                var showFilterSidebarEl = document.getElementById('show_filter_sidebar');
+                if (showFilterSidebarEl) showFilterSidebarEl.checked = data.show_filter_sidebar !== false;
+                var landingCtaUrlEl = document.getElementById('landing_cta_url');
+                if (landingCtaUrlEl) landingCtaUrlEl.value = data.landing_cta_url || '';
+                var landingCtaLabelEl = document.getElementById('landing_cta_label');
+                if (landingCtaLabelEl) landingCtaLabelEl.value = data.landing_cta_label || '';
                 var heroMediaEl = document.getElementById('hero-media-id');
                 if (heroMediaEl) heroMediaEl.value = data.hero_media_id || '';
                 updateHeroImageUI(data.hero_image_url || data.hero_image_url_external || null);
@@ -583,7 +812,7 @@
         Object.keys(pivotOld).forEach(function(storeId) {
             var po = pivotOld[storeId] || {};
             var pn = pivotNew[storeId] || {};
-            ['is_active', 'include_in_menu', 'slug', 'description_above', 'description_below', 'meta_title', 'meta_description', 'meta_robots', 'og_image_override', 'canonical_override', 'include_in_sitemap', 'faq_items', 'display_mode', 'sort_by'].forEach(function(k) {
+            ['is_active', 'include_in_menu', 'slug', 'description_above', 'description_below', 'h1_override', 'featured_snippet_paragraph', 'meta_title', 'meta_description', 'meta_robots', 'og_image_override', 'canonical_override', 'include_in_sitemap', 'faq_items', 'display_mode', 'sort_by', 'layout', 'subcategory_display', 'subcategory_columns', 'show_subcategories_above_products', 'subcategories_above_heading', 'product_columns', 'per_page', 'show_filter_sidebar', 'featured_products_heading', 'featured_products_columns', 'landing_cta_url', 'landing_cta_label'].forEach(function(k) {
                 if (po[k] !== pn[k]) {
                     parts.push('<div class="small"><strong>Store ' + storeId + ' ' + k + ':</strong> <span class="text-danger">' + escapeHtml(formatDiffValue(po[k])) + '</span> → <span class="text-success">' + escapeHtml(formatDiffValue(pn[k])) + '</span></div>');
                 }
@@ -1013,6 +1242,10 @@
                 });
             });
     }
+    document.getElementById('btn-clear-filterable-attributes')?.addEventListener('click', function() {
+        var sel = document.getElementById('filterable_attribute_ids');
+        if (sel) { [].forEach.call(sel.options, function(o) { o.selected = false; }); }
+    });
 
     var featuredProductsList = [];
     function renderFeaturedProducts(productsWithNames, ids) {
@@ -2124,6 +2357,7 @@
                 setContentLoading(true, t.saving || 'Saving...');
                 document.getElementById('form-store-id').value = getStoreId();
                 document.getElementById('create-redirect').value = createRedirect ? '1' : '0';
+                if (typeof syncDescriptionEditorsToForm === 'function') syncDescriptionEditorsToForm();
                 var id = document.getElementById('category-id').value;
                 var url = id ? categoriesBaseUrl + '/' + id : storeUrl;
                 var formData = new FormData(document.getElementById('category-form'));
@@ -2667,6 +2901,17 @@
         productsPage = parseInt(a.dataset.page, 10) || 1;
         renderProductsPage();
     });
+
+    // Featured snippet length checker: event delegation so typing is counted even if Content accordion was collapsed when category loaded
+    var formForSnippet = document.getElementById('category-form');
+    if (formForSnippet) {
+        formForSnippet.addEventListener('input', function(e) {
+            if (e.target && e.target.id === 'featured_snippet_paragraph') updateFeaturedSnippetLengthChecker();
+        });
+        formForSnippet.addEventListener('keyup', function(e) {
+            if (e.target && e.target.id === 'featured_snippet_paragraph') updateFeaturedSnippetLengthChecker();
+        });
+    }
     } /* end init() */
 
     if (document.readyState === 'loading') {

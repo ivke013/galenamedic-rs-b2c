@@ -7,6 +7,7 @@ use Modules\Cms\App\Http\Controllers\Admin\BlogPostController;
 use Modules\Cms\App\Http\Controllers\Admin\BlogTagController;
 use Modules\Cms\App\Http\Controllers\Admin\MenuController;
 use Modules\Cms\App\Http\Controllers\Admin\PageController as AdminPageController;
+
 /*
 |--------------------------------------------------------------------------
 | CMS Web Routes
@@ -25,6 +26,8 @@ Route::prefix('admin/cms')->middleware(['web', 'auth'])->name('cms.admin.')->gro
     Route::get('menus/create', [MenuController::class, 'create'])->name('menus.create');
     Route::post('menus', [MenuController::class, 'store'])->name('menus.store');
     Route::get('menus/{menu}/edit', [MenuController::class, 'edit'])->name('menus.edit');
+    Route::get('menus/{menu}/edit-data', [MenuController::class, 'editData'])->name('menus.edit-data');
+    Route::post('menus/{menu}/add-item', [MenuController::class, 'addItem'])->name('menus.add-item');
     Route::put('menus/{menu}', [MenuController::class, 'update'])->name('menus.update');
     Route::delete('menus/{menu}', [MenuController::class, 'destroy'])->name('menus.destroy');
 

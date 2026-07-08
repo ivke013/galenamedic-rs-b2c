@@ -15,4 +15,9 @@ return [
     'login' => 'Login',
     'register' => 'Register',
     'create_account' => 'Create an account',
+    'add_to_wishlist' => 'Add to Wishlist',
+    'toast_added_to_wishlist' => 'Product added to wishlist.',
+    'toast_added_to_cart' => 'Item added to cart',
+    'toast_view_cart' => 'View cart',
+    'toast_view_wishlist' => 'Wishlist',
 ];

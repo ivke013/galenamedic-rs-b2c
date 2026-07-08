@@ -17,32 +17,23 @@
                 <button id="save-and-stay-btn" title="{{ __('catalog::catalog.save_and_stay', [], 'Save and Stay') }}" class="action scalable primary" data-ui-id="save-and-stay-button" type="button" onclick="ProductForm && ProductForm.saveAndStay()">
                     <span>{{ __('catalog::catalog.save_and_stay', [], 'Save and Stay') }}</span>
                 </button>
-                <button id="save-btn" title="{{ __('catalog::catalog.save', [], 'Save') }}" class="action scalable action-secondary" data-ui-id="save-button" type="button" onclick="ProductForm && ProductForm.saveToIndex()">
-                    <span>{{ __('catalog::catalog.save', [], 'Save') }}</span>
-                </button>
+                <div title="{{ __('catalog::catalog.save', [], 'Save') }}" class="actions-split save">
+                    <button id="save-btn" title="{{ __('catalog::catalog.save', [], 'Save') }}" class="action-default action-secondary-save" data-ui-id="save-button" type="button" onclick="ProductForm && ProductForm.saveToIndex()">
+                        <span>{{ __('catalog::catalog.save', [], 'Save') }}</span>
+                    </button>
+                    <button title="{{ __('catalog::catalog.save', [], 'Save') }}" class="action-toggle action-secondary-save" data-toggle="dropdown" data-ui-id="save-button-dropdown" type="button" onclick="this.closest('.actions-split').classList.toggle('show')"></button>
+                    <ul class="dropdown-menu" data-ui-id="save-button-dropdown-menu">
+                        @include('catalog::products.partials.product-save-dropdown-menu')
+                    </ul>
+                </div>
             @else
                 <div title="Save" class="actions-split save primary">
                     <button id="save-button" title="Save" class="action-default primary" data-ui-id="save-button" type="submit" form="product-form">
-                        <span>Save</span>
+                        <span>{{ __('catalog::catalog.save', [], 'Save') }}</span>
                     </button>
-                    <button title="Save" class="action-toggle primary save primary" data-toggle="dropdown" data-ui-id="save-button-dropdown" onclick="this.closest('.actions-split').classList.toggle('show')">
-                    </button>
+                    <button title="Save" class="action-toggle primary save primary" data-toggle="dropdown" data-ui-id="save-button-dropdown" type="button" onclick="this.closest('.actions-split').classList.toggle('show')"></button>
                     <ul class="dropdown-menu" data-ui-id="save-button-dropdown-menu">
-                        <li>
-                            <span id="save_and_new" title="Save & New" class="item" data-ui-id="save-button-item-0" onclick="ProductForm && ProductForm.saveAndNew()">
-                                Save & New
-                            </span>
-                        </li>
-                        <li>
-                            <span id="save_and_duplicate" title="Save & Duplicate" class="item" data-ui-id="save-button-item-1" onclick="ProductForm && ProductForm.saveAndDuplicate()">
-                                Save & Duplicate
-                            </span>
-                        </li>
-                        <li>
-                            <span id="save_and_close" title="Save & Close" class="item" data-ui-id="save-button-item-2" onclick="ProductForm && ProductForm.saveAndClose()">
-                                Save & Close
-                            </span>
-                        </li>
+                        @include('catalog::products.partials.product-save-dropdown-menu')
                     </ul>
                 </div>
             @endif

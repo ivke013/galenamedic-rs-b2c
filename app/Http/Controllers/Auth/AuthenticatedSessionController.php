@@ -18,6 +18,7 @@ use Illuminate\View\View;
 class AuthenticatedSessionController extends Controller
 {
     private const OTP_LENGTH = 6;
+
     private const OTP_TTL_MINUTES = 10;
 
     /**
@@ -25,7 +26,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(): View
     {
-        return view('auth.login');
+        return view()->first(['theme::auth.login', 'auth.login']);
     }
 
     /**
@@ -52,6 +53,7 @@ class AuthenticatedSessionController extends Controller
             }
 
             $redirectUrl = route('two-factor.login');
+
             return $request->wantsJson() ? response()->json(['redirect' => $redirectUrl]) : redirect()->to($redirectUrl);
         }
 
@@ -74,14 +76,22 @@ class AuthenticatedSessionController extends Controller
             }
         }
 
-        $defaultHome = $this->isAdminUser($user) ? RouteServiceProvider::HOME : RouteServiceProvider::CUSTOMER_HOME;
-        $redirectUrl = redirect()->intended($defaultHome)->getTargetUrl();
-        return $request->wantsJson() ? response()->json(['redirect' => $redirectUrl]) : redirect()->intended($defaultHome);
-    }
+        $defaultHome = user_can_access_admin($user) ? RouteServiceProvider::HOME : RouteServiceProvider::CUSTOMER_HOME;
+        $loginSuccessMessage = __('customer::customer.login_success');
+        if ($request->wantsJson()) {
+            // Login from storefront (sidebar): never redirect to admin, always front (account or intended storefront URL)
+            $intended = redirect()->intended(RouteServiceProvider::CUSTOMER_HOME)->getTargetUrl();
+            $dashboardPath = parse_url(url(RouteServiceProvider::HOME), PHP_URL_PATH);
+            $intendedPath = parse_url($intended, PHP_URL_PATH);
+            if ($intendedPath && $dashboardPath && (str_starts_with($intendedPath, $dashboardPath) || $intendedPath === $dashboardPath)) {
+                $intended = url(RouteServiceProvider::CUSTOMER_HOME);
+            }
+            $request->session()->flash('status', $loginSuccessMessage);
 
-    private function isAdminUser($user): bool
-    {
-        return $user->hasRole(['Super Admin', 'Manager']) || $user->can('users.view');
+            return response()->json(['redirect' => $intended, 'message' => $loginSuccessMessage]);
+        }
+
+        return redirect()->intended($defaultHome)->with('status', $loginSuccessMessage);
     }
 
     private function generateOtpCode(): string
@@ -90,6 +100,7 @@ class AuthenticatedSessionController extends Controller
         for ($i = 0; $i < self::OTP_LENGTH; $i++) {
             $digits .= (string) random_int(0, 9);
         }
+
         return $digits;
     }
 

@@ -26,9 +26,8 @@ class RedirectIfAuthenticated
                     return redirect(RouteServiceProvider::HOME);
                 }
                 $user = Auth::guard($guard)->user();
-                $isAdmin = method_exists($user, 'hasRole') && method_exists($user, 'can')
-                    && ($user->hasRole(['Super Admin', 'Manager']) || $user->can('users.view'));
-                return redirect($isAdmin ? RouteServiceProvider::HOME : RouteServiceProvider::CUSTOMER_HOME);
+
+                return redirect(user_can_access_admin($user) ? RouteServiceProvider::HOME : RouteServiceProvider::CUSTOMER_HOME);
             }
         }
 

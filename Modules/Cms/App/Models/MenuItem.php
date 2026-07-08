@@ -5,14 +5,18 @@ namespace Modules\Cms\App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\URL;
 
 class MenuItem extends Model
 {
     public const TYPE_CMS_PAGE = 'cms_page';
+
     public const TYPE_CATEGORY = 'category';
+
     public const TYPE_PRODUCT = 'product';
+
     public const TYPE_CUSTOM = 'custom';
+
+    public const TYPE_GROUP_TITLE = 'group_title';
 
     protected $table = 'cms_menu_items';
 

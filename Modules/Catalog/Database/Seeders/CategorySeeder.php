@@ -25,7 +25,7 @@ class CategorySeeder extends Seeder
         $categoriesPath = database_path('sql/categories.sql');
         $categoryStorePath = database_path('sql/category_store.sql');
 
-        if (!File::exists($categoriesPath) || !File::exists($categoryStorePath)) {
+        if (! File::exists($categoriesPath) || ! File::exists($categoryStorePath)) {
             return;
         }
 
@@ -39,7 +39,7 @@ class CategorySeeder extends Seeder
         usort($categories, fn ($a, $b) => $a['id'] <=> $b['id']);
 
         $defaultStore = Store::where('is_default', true)->first() ?? Store::first();
-        if (!$defaultStore) {
+        if (! $defaultStore) {
             return;
         }
 
@@ -60,26 +60,36 @@ class CategorySeeder extends Seeder
             $idMap[$cat['id']] = $category->id;
         }
 
-        // Attach categories to default store with slugs and positions
-        // (SQL files use store_id=1; we attach to actual default store)
+        // Default display settings for category store pivot (Display Mode, Sort, Subcategory, Per page, Product columns)
+        $defaultPivotDisplay = [
+            'display_mode' => 'products_and_page',
+            'sort_by' => 'newest',
+            'subcategory_display' => 'grid',
+            'show_subcategories_above_products' => true,
+            'per_page' => 12,
+            'product_columns' => 4,
+        ];
+
+        // Attach categories to default store with slugs, positions and display defaults
         foreach ($storeData as $row) {
             $newCategoryId = $idMap[$row['category_id']] ?? null;
-            if (!$newCategoryId) {
+            if (! $newCategoryId) {
                 continue;
             }
             $category = Category::find($newCategoryId);
-            if (!$category || $category->stores()->where('stores.id', $defaultStore->id)->exists()) {
+            if (! $category || $category->stores()->where('stores.id', $defaultStore->id)->exists()) {
                 continue;
             }
+            $pivotData = array_merge($defaultPivotDisplay, [
+                'slug' => $row['slug'],
+                'position' => (int) $row['position'],
+            ]);
             try {
-                $this->categoryService->attachToStore($category, $defaultStore->id, [
-                    'slug' => $row['slug'],
-                    'position' => (int) $row['position'],
-                ]);
+                $this->categoryService->attachToStore($category, $defaultStore->id, $pivotData);
             } catch (UniqueConstraintViolationException $e) {
-                $this->categoryService->attachToStore($category, $defaultStore->id, [
+                $this->categoryService->attachToStore($category, $defaultStore->id, array_merge($defaultPivotDisplay, [
                     'position' => (int) $row['position'],
-                ]);
+                ]));
             }
         }
 
@@ -98,7 +108,7 @@ class CategorySeeder extends Seeder
     protected function parseCategoriesFile(string $path): array
     {
         $content = File::get($path);
-        if (!preg_match('/insert\s+into\s+`categories`.*?values\s+(.+?);/s', $content, $m)) {
+        if (! preg_match('/insert\s+into\s+`categories`.*?values\s+(.+?);/s', $content, $m)) {
             return [];
         }
         $values = $m[1];
@@ -116,6 +126,7 @@ class CategorySeeder extends Seeder
                 ];
             }
         }
+
         return $result;
     }
 
@@ -127,7 +138,7 @@ class CategorySeeder extends Seeder
     protected function parseCategoryStoreFile(string $path): array
     {
         $content = File::get($path);
-        if (!preg_match('/insert\s+into\s+`category_store`.*?values\s+(.+?);/s', $content, $m)) {
+        if (! preg_match('/insert\s+into\s+`category_store`.*?values\s+(.+?);/s', $content, $m)) {
             return [];
         }
         $values = $m[1];
@@ -150,6 +161,7 @@ class CategorySeeder extends Seeder
                 ];
             }
         }
+
         return $result;
     }
 }

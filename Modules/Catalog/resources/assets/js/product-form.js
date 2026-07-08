@@ -775,6 +775,16 @@
         if (typeof $ === 'undefined' || !$.fn.summernote || !descTextarea || !shortTextarea) return;
 
         var uploadUrl = routes.mediaUpload || '';
+        function toRelativeMediaUrl(url) {
+            if (!url || typeof url !== 'string') return url;
+            try {
+                var parsed = new URL(url, window.location.origin);
+                var idx = parsed.pathname.indexOf('/storage/');
+                if (idx !== -1) return parsed.pathname.slice(idx);
+            } catch (e) { /* ignore */ }
+            var match = url.match(/\/storage\/[^\s"'?#]*/);
+            return match ? match[0] : url;
+        }
         function uploadImg($editor, files) {
             if (!files || !files[0] || !uploadUrl) return;
             var fd = new FormData();
@@ -787,8 +797,9 @@
             })
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
-                    if (data.success && data.media && data.media.url) {
-                        $editor.summernote('insertImage', data.media.url);
+                    if (data.success && data.media) {
+                        var imgUrl = toRelativeMediaUrl(data.media.relative_url || data.media.url);
+                        if (imgUrl) $editor.summernote('insertImage', imgUrl);
                     }
                 })
                 .catch(function() {});
@@ -956,6 +967,90 @@
         });
     }
 
+    /* --- Product images: keep hidden ID list in sync with visible grid (Save purges orphans in DB) --- */
+    var productImageMessages = cfg.productImageMessages || {};
+
+    function collectImageMediaIds() {
+        var ids = [];
+        document.querySelectorAll('.product-images-upload .image-card[data-media-id]').forEach(function(card) {
+            var id = parseInt(card.getAttribute('data-media-id'), 10);
+            if (!isNaN(id)) {
+                ids.push(id);
+            }
+        });
+        return ids;
+    }
+
+    function syncImageMediaIdsInput() {
+        var input = document.getElementById('image_media_ids');
+        if (input) {
+            input.value = JSON.stringify(collectImageMediaIds());
+        }
+        updateProductImageCount();
+    }
+
+    function updateProductImageCount() {
+        var el = document.getElementById('product-image-count');
+        var btn = document.getElementById('product-delete-all-images-btn');
+        var count = collectImageMediaIds().length;
+        if (el) {
+            var tpl = el.getAttribute('data-template') || (count + ' image(s)');
+            el.textContent = tpl.indexOf(':count') >= 0 ? tpl.replace(':count', String(count)) : tpl;
+        }
+        if (btn) {
+            btn.disabled = count === 0;
+        }
+    }
+
+    function deleteAllProductImages() {
+        var deleteAllUrl = routes.productsDeleteAllImages || '';
+        if (!deleteAllUrl || !isEdit) {
+            return;
+        }
+        var confirmMsg = productImageMessages.deleteAllConfirm || 'Delete all images?';
+        function runDelete() {
+            fetch(deleteAllUrl, {
+                method: 'DELETE',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                credentials: 'same-origin',
+            })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data && data.success) {
+                        document.querySelectorAll('.product-images-upload .image-card[data-media-id]').forEach(function(c) { c.remove(); });
+                        var primaryInput = document.getElementById('primary_image_id');
+                        if (primaryInput) {
+                            primaryInput.value = '';
+                        }
+                        syncImageMediaIdsInput();
+                        if (typeof loadProductRevisions === 'function') {
+                            loadProductRevisions(1, false);
+                        }
+                        var msg = data.message || productImageMessages.deleteAllSuccess || 'All images deleted';
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: msg, showConfirmButton: false, timer: 3000, timerProgressBar: true });
+                        }
+                    }
+                });
+        }
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: productImageMessages.deleteAllTitle || 'Delete all?',
+                text: confirmMsg,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#f64e60',
+                confirmButtonText: productImageMessages.deleteAllYes || 'Yes, delete all',
+            }).then(function(r) {
+                if (r.isConfirmed) {
+                    runDelete();
+                }
+            });
+        } else if (confirm(confirmMsg)) {
+            runDelete();
+        }
+    }
+
     /* --- Image upload (AJAX on edit, preview + form submit on create) --- */
     function initializeImageUpload() {
         var imageInput = document.getElementById('product-images');
@@ -999,7 +1094,10 @@
             fetch(uploadUrl, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, credentials: 'same-origin' })
                 .then(function(r) { return r.json(); })
                 .then(function(res) {
-                    if (res.success && res.media && res.media.length) {
+                    if (!res.success) {
+                        return;
+                    }
+                    if (res.media && res.media.length) {
                         var grid = document.getElementById('images-grid');
                         var container = document.getElementById('product-images-grid');
                         var beforeEl = document.getElementById('image-preview-container');
@@ -1027,8 +1125,14 @@
                             if (isPrimary && primaryInput) primaryInput.value = m.id;
                         });
                         imageInput.value = '';
-                        if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: (res.media.length > 1 ? 'Slike dodate.' : 'Slika dodata.'), showConfirmButton: false, timer: 2500, timerProgressBar: true });
-                        if (typeof loadProductRevisions === 'function') loadProductRevisions(1, false);
+                    }
+                    syncImageMediaIdsInput();
+                    if (res.message && typeof Swal !== 'undefined') {
+                        var icon = res.media && res.media.length ? 'success' : (res.skipped_duplicates ? 'info' : 'success');
+                        Swal.fire({ toast: true, position: 'top-end', icon: icon, title: res.message, showConfirmButton: false, timer: 2800, timerProgressBar: true });
+                    }
+                    if (typeof loadProductRevisions === 'function') {
+                        loadProductRevisions(1, false);
                     }
                 })
                 .catch(function() {
@@ -1070,6 +1174,12 @@
                 }
             });
         }
+
+        var deleteAllBtn = document.getElementById('product-delete-all-images-btn');
+        if (deleteAllBtn) {
+            deleteAllBtn.addEventListener('click', deleteAllProductImages);
+        }
+        syncImageMediaIdsInput();
     }
 
     /** Remove image from preview at index (new uploads). */
@@ -1118,6 +1228,7 @@
             .then(function(data) {
                 if (data && data.success) {
                     if (card) card.remove();
+                    syncImageMediaIdsInput();
                     if (typeof loadProductRevisions === 'function') loadProductRevisions(1, false);
                     if (data.new_primary_id) {
                         document.getElementById('primary_image_id').value = data.new_primary_id;
@@ -1780,6 +1891,13 @@
                 var short = document.getElementById('short_description');
                 if (desc) fd.set('description', desc.value);
                 if (short) fd.set('short_description', short.value);
+                if (isEdit && typeof syncImageMediaIdsInput === 'function') {
+                    syncImageMediaIdsInput();
+                }
+                var imageIdsEl = document.getElementById('image_media_ids');
+                if (imageIdsEl) {
+                    fd.set('image_media_ids', imageIdsEl.value || '[]');
+                }
                 showPreloader();
                 fetch(form.action, { method: form.method, body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
                     .then(function(r) { return r.json().then(function(data) { return { ok: r.ok, status: r.status, data: data }; }); })
@@ -2210,11 +2328,39 @@
         removeBundleOption: removeBundleOption,
         removeBundleSelection: removeBundleSelection,
         addBundleOption: addBundleOption,
-        saveAndStay: function() { document.getElementById('save_action').value = 'save_and_stay'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
-        saveToIndex: function() { document.getElementById('save_action').value = 'save'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
-        saveAndNew: function() { document.getElementById('save_action').value = 'save_and_new'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
-        saveAndDuplicate: function() { document.getElementById('save_action').value = 'save_and_duplicate'; document.getElementById('product-form').dispatchEvent(new Event('submit')); },
-        saveAndClose: function() { document.getElementById('save_action').value = 'save_and_close'; document.getElementById('product-form').dispatchEvent(new Event('submit')); }
+        clearNewProductType: function() {
+            var typeEl = document.getElementById('new_product_type');
+            if (typeEl) { typeEl.value = ''; }
+        },
+        saveAndStay: function() {
+            ProductForm.clearNewProductType();
+            document.getElementById('save_action').value = 'save_and_stay';
+            document.getElementById('product-form').dispatchEvent(new Event('submit'));
+        },
+        saveToIndex: function() {
+            ProductForm.clearNewProductType();
+            document.getElementById('save_action').value = 'save';
+            document.getElementById('product-form').dispatchEvent(new Event('submit'));
+        },
+        saveAndNew: function(type) {
+            document.getElementById('save_action').value = 'save_and_new';
+            var typeEl = document.getElementById('new_product_type');
+            var formTypeEl = document.querySelector('#product-form [name="type"]');
+            if (typeEl) {
+                typeEl.value = type || (formTypeEl && formTypeEl.value) || 'simple';
+            }
+            document.getElementById('product-form').dispatchEvent(new Event('submit'));
+        },
+        saveAndDuplicate: function() {
+            ProductForm.clearNewProductType();
+            document.getElementById('save_action').value = 'save_and_duplicate';
+            document.getElementById('product-form').dispatchEvent(new Event('submit'));
+        },
+        saveAndClose: function() {
+            ProductForm.clearNewProductType();
+            document.getElementById('save_action').value = 'save_and_close';
+            document.getElementById('product-form').dispatchEvent(new Event('submit'));
+        }
     };
 
     if (document.readyState === 'loading') {

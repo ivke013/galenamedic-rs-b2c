@@ -17,14 +17,28 @@
         @csrf
         @method('patch')
 
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
-            <x-input-error class="mt-2" :messages="$errors->get('name')" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            @php $nameParts = explode(' ', trim($user->name ?? ''), 2); @endphp
+            <div>
+                <x-input-label for="first_name" :value="__('First Name')" />
+                <x-text-input id="first_name" name="first_name" type="text" class="mt-1 block w-full" :value="old('first_name', $user->first_name ?? $nameParts[0] ?? '')" required autofocus autocomplete="given-name" />
+                <x-input-error class="mt-2" :messages="$errors->get('first_name')" />
+            </div>
+            <div>
+                <x-input-label for="last_name" :value="__('Last Name')" />
+                <x-text-input id="last_name" name="last_name" type="text" class="mt-1 block w-full" :value="old('last_name', $user->last_name ?? ($nameParts[1] ?? ''))" required autocomplete="family-name" />
+                <x-input-error class="mt-2" :messages="$errors->get('last_name')" />
+            </div>
         </div>
 
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <x-input-label for="contact_1" :value="__('Phone')" />
+                <x-text-input id="contact_1" name="contact_1" type="tel" class="mt-1 block w-full" :value="old('contact_1', $user->contact_1 ?? '')" autocomplete="tel" />
+                <x-input-error class="mt-2" :messages="$errors->get('contact_1')" />
+            </div>
+            <div>
+                <x-input-label for="email" :value="__('Email')" />
             <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
 
@@ -45,6 +59,7 @@
                     @endif
                 </div>
             @endif
+            </div>
         </div>
 
         <div class="flex items-center gap-4">

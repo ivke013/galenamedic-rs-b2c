@@ -9,9 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class RmaReturn extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_RECEIVED = 'received';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_CLOSED = 'closed';
 
     protected $fillable = [
@@ -24,6 +28,7 @@ class RmaReturn extends Model
         'created_by',
         'approved_at',
         'received_at',
+        'credit_memo_id',
     ];
 
     protected $casts = [
@@ -49,5 +54,10 @@ class RmaReturn extends Model
     public function items(): HasMany
     {
         return $this->hasMany(RmaReturnItem::class);
+    }
+
+    public function creditMemo(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Orders\App\Models\CreditMemo::class);
     }
 }

@@ -939,15 +939,22 @@ php artisan module:migrate-rollback ModuleName
 
 ### Database Commands
 
+> ⚠️ **Važno:** Testovi koriste `b2c_testing`. Za detalje: [docs/DATABASE.md](docs/DATABASE.md)
+
 ```bash
 # Migracije
 php artisan migrate
 
-# Seed
-php artisan db:seed
+# Seed (b2c – dev baza)
+composer db:seed
+# ili: php artisan db:seed
 
-# Refresh
-php artisan migrate:fresh --seed
+# Pun reset dev baze (b2c)
+composer db:fresh
+# ili: php artisan migrate:fresh --seed
+
+# Migracije za testove (b2c_testing)
+composer test:migrate
 ```
 
 ## 📝 Dokumentacija

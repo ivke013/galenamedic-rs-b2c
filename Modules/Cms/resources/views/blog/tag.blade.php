@@ -78,7 +78,7 @@
                 <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                     <h3 class="font-bold text-gray-900 mb-4">{{ __('cms::blog.categories', [], 'Categories') }}</h3>
                     <ul class="space-y-2">
-                        <li><a href="{{ route('storefront.blog.index') }}" class="text-gray-600 hover:text-teal-600">{{ __('cms::blog.all_categories', 'All') }}</a></li>
+                        <li><a href="{{ route('storefront.blog.index') }}" class="text-gray-600 hover:text-teal-600">{{ __('cms::blog.all_categories') }}</a></li>
                         @foreach($categories as $c)
                         <li><a href="{{ route('storefront.url', ['path' => 'blog/kategorija/' . $c->slug]) }}" class="text-gray-600 hover:text-teal-600">{{ $c->name }} ({{ $c->posts_count }})</a></li>
                         @endforeach
@@ -87,7 +87,7 @@
                 <div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                     <h3 class="font-bold text-gray-900 mb-4">{{ __('cms::blog.tags', [], 'Tags') }}</h3>
                     <div class="flex flex-wrap gap-2">
-                        <a href="{{ route('storefront.blog.index') }}" class="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-teal-100">{{ __('cms::blog.all_tags', 'All') }}</a>
+                        <a href="{{ route('storefront.blog.index') }}" class="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-teal-100">{{ __('cms::blog.all_tags') }}</a>
                         @foreach($tags as $t)
                         <a href="{{ route('storefront.url', ['path' => 'blog/tag/' . $t->slug]) }}" class="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded hover:bg-teal-100 hover:text-teal-800 {{ $t->id === $tag->id ? 'ring-2 ring-teal-500' : '' }}">{{ $t->name }} ({{ $t->posts_count }})</a>
                         @endforeach

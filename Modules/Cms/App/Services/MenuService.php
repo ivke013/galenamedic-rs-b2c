@@ -5,7 +5,6 @@ namespace Modules\Cms\App\Services;
 use Illuminate\Support\Collection;
 use Modules\Cms\App\Models\Menu;
 use Modules\Cms\App\Models\MenuItem;
-use Modules\Store\App\Models\Store;
 
 class MenuService
 {
@@ -14,7 +13,7 @@ class MenuService
         $query = Menu::query()
             ->where('location', $location)
             ->where('is_active', true)
-            ->with(['items' => fn ($q) => $q->whereNull('parent_id')->orderBy('sort_order')]);
+            ->with(['items' => fn ($q) => $q->orderBy('sort_order')]);
 
         if ($storeId !== null) {
             $menu = $query->where(function ($q) use ($storeId) {
@@ -38,6 +37,7 @@ class MenuService
             ->values()
             ->map(function ($item) use ($items) {
                 $item->setRelation('children', $this->buildNestedTree($items, $item->id));
+
                 return $item;
             });
     }
@@ -50,8 +50,10 @@ class MenuService
             case MenuItem::TYPE_CMS_PAGE:
                 if ($item->entity_id && $item->entity_type === 'cms_page') {
                     $page = \Modules\Cms\App\Models\Page::find($item->entity_id);
-                    return $page ? '/' . trim($page->slug, '/') : '#';
+
+                    return $page ? '/'.trim($page->slug, '/') : '#';
                 }
+
                 return $item->url ?: '#';
             case MenuItem::TYPE_CATEGORY:
                 if ($item->entity_id && class_exists(\Modules\Catalog\App\Services\UrlRewriteService::class)) {
@@ -63,19 +65,25 @@ class MenuService
                             (int) $item->entity_id,
                             $storeId
                         );
-                        return $path ? '/' . $path : ($item->url ?: '#');
+
+                        return $path ? '/'.$path : ($item->url ?: '#');
                     }
                 }
+
                 return $item->url ?: '#';
+            case MenuItem::TYPE_GROUP_TITLE:
+                return '#';
             case MenuItem::TYPE_PRODUCT:
                 if ($item->entity_id && class_exists(\Modules\Catalog\App\Models\Product::class)) {
                     $product = \Modules\Catalog\App\Models\Product::find($item->entity_id);
                     if ($product) {
                         $storeId = function_exists('currentStore') ? (currentStore()?->id ?? null) : null;
                         $path = $product->getStorefrontPath($storeId);
-                        return $path ? '/' . $path : ($item->url ?: '#');
+
+                        return $path ? '/'.$path : ($item->url ?: '#');
                     }
                 }
+
                 return $item->url ?: '#';
             default:
                 return $item->url ?: '#';

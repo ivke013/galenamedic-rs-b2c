@@ -457,6 +457,9 @@
                             </form>
                             <span class="action-menu-item" onclick="massAction('delete')">Delete</span>
                         </li>
+                        <li>
+                            <span class="action-menu-item" onclick="massOpenCategoriesModal()">{{ __('catalog::catalog.mass_categories_action') }}</span>
+                        </li>
                         <li class="_parent">
                             <span class="action-menu-item" onclick="this.closest('li').classList.toggle('_active')">Change status</span>
                             <ul class="action-submenu">
@@ -830,11 +833,17 @@
 </div>
 
 @include('catalog::products.partials.duplicates-modal')
+@include('catalog::products.partials.mass-categories-modal')
 
 @push('scripts')
 <script>
 window.__PRODUCTS_INDEX_CONFIG__ = {
     url: '{{ route("catalog.products.index") }}',
+    categoriesTreeUrl: '{{ route("catalog.categories.tree") }}',
+    massCategoriesConfirm: {!! json_encode(__('catalog::catalog.mass_categories_confirm')) !!},
+    massCategoriesSelectCategory: {!! json_encode(__('catalog::catalog.mass_categories_select_category')) !!},
+    massCategoriesTreeError: {!! json_encode(__('catalog::catalog.mass_categories_tree_error')) !!},
+    massCategoriesIntro: {!! json_encode(__('catalog::catalog.mass_categories_intro')) !!},
     duplicatesUrl: '{{ route("catalog.products.duplicates") }}',
     duplicatesIgnoreUrl: '{{ route("catalog.products.duplicates.ignore") }}',
     duplicatesExportUrl: '{{ route("catalog.products.duplicates.export") }}',

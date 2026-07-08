@@ -3,16 +3,14 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 /**
  * RolesAndPermissionsSeeder – uloge i dozvole za postojeće module:
  * UserManager (users, roles), UserProfile, Settings.
  * Admin može da upravlja Admin/Super Admin korisnicima samo ako Super Admin
  * dodeli odgovarajuće dozvole (users.admin.*, users.super_admin.*).
- *
- * @package Database\Seeders
  */
 class RolesAndPermissionsSeeder extends Seeder
 {
@@ -78,6 +76,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'settings.seo.*',
             'settings.notifications.*',
             'settings.localization.*',
+            'settings.contact.*',
+            'settings.page_assignment.*',
             'settings.redirects.*',
 
             // Theme
@@ -124,7 +124,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'roles.view', 'roles.create', 'roles.update', 'roles.delete',
             'permissions.view', 'permissions.create', 'permissions.update', 'permissions.delete',
             'settings.payments.*', 'settings.shipping.*',
-            'settings.seo.*', 'settings.notifications.*', 'settings.localization.*', 'settings.redirects.*',
+            'settings.seo.*', 'settings.notifications.*', 'settings.localization.*', 'settings.contact.*', 'settings.page_assignment.*', 'settings.redirects.*',
             'themes.manage',
             'catalog.categories.view', 'catalog.categories.create', 'catalog.categories.update', 'catalog.categories.delete', 'catalog.categories.restore',
             'orders.view', 'orders.manage', 'orders.add_note',

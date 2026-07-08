@@ -6,6 +6,7 @@
         'category' => __('cms::cms.type_category'),
         'product' => __('cms::cms.type_product'),
         'custom' => __('cms::cms.type_custom'),
+        'group_title' => __('cms::cms.type_group_title'),
     ];
     $typeLabel = $typeLabels[$item->type ?? 'custom'] ?? $item->type ?? 'custom';
 @endphp
@@ -39,6 +40,7 @@
                         <option value="cms_page" {{ ($item->type ?? '') === 'cms_page' ? 'selected' : '' }}>{{ __('cms::cms.type_cms_page') }}</option>
                         <option value="category" {{ ($item->type ?? '') === 'category' ? 'selected' : '' }}>{{ __('cms::cms.type_category') }}</option>
                         <option value="product" {{ ($item->type ?? '') === 'product' ? 'selected' : '' }}>{{ __('cms::cms.type_product') }}</option>
+                        <option value="group_title" {{ ($item->type ?? '') === 'group_title' ? 'selected' : '' }}>{{ __('cms::cms.type_group_title') }}</option>
                     </select>
                 </div>
             </div>

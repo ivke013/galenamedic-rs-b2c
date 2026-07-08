@@ -76,7 +76,7 @@
                 <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                     <h3 class="font-bold text-gray-900 mb-4">{{ __('cms::blog.categories', [], 'Categories') }}</h3>
                     <ul class="space-y-2">
-                        <li><a href="{{ route('storefront.blog.index') }}" class="text-gray-600 hover:text-teal-600">{{ __('cms::blog.all_categories', 'All') }}</a></li>
+                        <li><a href="{{ route('storefront.blog.index') }}" class="text-gray-600 hover:text-teal-600">{{ __('cms::blog.all_categories') }}</a></li>
                         @foreach($categories as $c)
                         <li><a href="{{ route('storefront.url', ['path' => 'blog/kategorija/' . $c->slug]) }}" class="text-gray-600 hover:text-teal-600 {{ $c->id === $category->id ? 'font-semibold' : '' }}">{{ $c->name }} ({{ $c->posts_count }})</a></li>
                         @endforeach

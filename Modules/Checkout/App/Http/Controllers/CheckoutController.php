@@ -7,18 +7,17 @@ use App\Services\Core\MoneyService;
 use Illuminate\Http\Request;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\ProductVariant;
-use Modules\Checkout\App\Services\CheckoutService;
-use Modules\Checkout\App\Models\Customer;
 use Modules\Checkout\App\Models\Address;
+use Modules\Checkout\App\Models\Customer;
+use Modules\Checkout\App\Services\CheckoutService;
 
 /**
  * CheckoutController - Checkout flow (steps)
- * 
- * @package Modules\Checkout\App\Http\Controllers
  */
 class CheckoutController extends Controller
 {
     protected CheckoutService $checkoutService;
+
     protected MoneyService $moneyService;
 
     public function __construct(CheckoutService $checkoutService, MoneyService $moneyService)
@@ -29,7 +28,7 @@ class CheckoutController extends Controller
 
     /**
      * Display checkout page
-     * 
+     *
      * @return \Illuminate\Http\RedirectResponse|\Illuminate\View\View
      */
     public function index()
@@ -44,7 +43,10 @@ class CheckoutController extends Controller
         $checkoutData['subtotalFormatted'] = $this->moneyService->format($checkoutData['subtotal'] ?? 0);
         $checkoutData['totalFormatted'] = $this->moneyService->format($checkoutData['total'] ?? 0);
 
-        return view('checkout::index', compact('checkoutData'));
+        return \Illuminate\Support\Facades\View::first(
+            ['theme::checkout', 'checkout::index'],
+            array_merge(compact('checkoutData'), ['pageType' => 'checkout'])
+        );
     }
 
     protected function enrichCartItems(array $cart): array
@@ -53,7 +55,7 @@ class CheckoutController extends Controller
         foreach ($cart as $idx => $item) {
             $productId = (int) ($item['product_id'] ?? 0);
             $product = $productId ? Product::find($productId) : null;
-            $name = $product ? $product->getName() : ('#' . $productId);
+            $name = $product ? $product->getName() : ('#'.$productId);
             $price = (int) ($item['price'] ?? 0);
             $qty = (int) ($item['quantity'] ?? 1);
             $row = array_merge($item, [
@@ -70,10 +72,10 @@ class CheckoutController extends Controller
                     $variantId = isset($sel['product_variant_id']) ? (int) $sel['product_variant_id'] : null;
                     $childQty = (int) ($sel['qty'] ?? 1);
                     $childProduct = $childId ? Product::find($childId) : null;
-                    $baseName = $childProduct ? $childProduct->getName() : ('#' . $childId);
+                    $baseName = $childProduct ? $childProduct->getName() : ('#'.$childId);
                     if ($variantId && $childProduct) {
                         $variant = ProductVariant::find($variantId);
-                        $children[] = ['name' => $variant ? ($baseName . ' — ' . $variant->sku) : $baseName, 'qty' => $childQty];
+                        $children[] = ['name' => $variant ? ($baseName.' — '.$variant->sku) : $baseName, 'qty' => $childQty];
                     } else {
                         $children[] = ['name' => $baseName, 'qty' => $childQty];
                     }
@@ -84,29 +86,31 @@ class CheckoutController extends Controller
             }
             $items[] = $row;
         }
+
         return $items;
     }
 
     /**
      * Order confirmation page (for guests).
      *
-     * @param string $order_number
      * @return \Illuminate\View\View
      */
     public function success(string $order_number)
     {
         $order = \Modules\Orders\App\Models\Order::query()
             ->where('order_number', $order_number)
-            ->with(['items'])
+            ->with(['items.product'])
             ->firstOrFail();
 
-        return view('checkout::success', ['order' => $order]);
+        return \Illuminate\Support\Facades\View::first(
+            ['theme::checkout-success', 'checkout::success'],
+            ['order' => $order]
+        );
     }
 
     /**
      * Process checkout
-     * 
-     * @param Request $request
+     *
      * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)

@@ -256,7 +256,7 @@
 			@endcan
 
 			{{-- Settings --}}
-			@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*', 'seo.sitemap.view'])
+			@canany(['settings.localization.*', 'settings.notifications.*', 'settings.contact.*', 'settings.page_assignment.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*', 'seo.sitemap.view'])
 			<li class="item-settings parent level-0 {{ request()->routeIs('admin.settings*') ? '_active _current' : '' }}" aria-haspopup="true" role="menu-item">
 				<a href="#" onclick="return false;" class="admin-menu-parent-link">
 					<span>{{ __('settings::settings.page_title') }}</span>
@@ -281,6 +281,20 @@
 						<li class="level-1" role="menu-item">
 							<a href="{{ route('admin.settings.notifications.index') }}" class="{{ request()->routeIs('admin.settings.notifications.*') ? '_active' : '' }}">
 								<span>{{ __('settings::settings.notifications') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('settings.contact.*')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.contact.index') }}" class="{{ request()->routeIs('admin.settings.contact.*') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.contact') }}</span>
+							</a>
+						</li>
+						@endcan
+						@can('settings.page_assignment.*')
+						<li class="level-1" role="menu-item">
+							<a href="{{ route('admin.settings.page-assignment.index') }}" class="{{ request()->routeIs('admin.settings.page-assignment.*') ? '_active' : '' }}">
+								<span>{{ __('settings::settings.page_assignment') }}</span>
 							</a>
 						</li>
 						@endcan

@@ -18,13 +18,15 @@ class CustomerWelcomeNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $name = $notifiable->first_name ?? $notifiable->name ?? '';
+        $storeName = function_exists('currentStore') && currentStore()
+            ? currentStore()->name
+            : config('app.name');
 
         return (new MailMessage)
-            ->subject(__('customer::customer.welcome_subject'))
-            ->greeting($name ? __('Hello') . ' ' . $name . ',' : __('Hello') . '!')
-            ->line(__('customer::customer.welcome_subject'))
-            ->line(__('customer::customer.welcome_body'))
-            ->action(__('customer::customer.go_to_account'), url('/account'));
+            ->subject(__('customer::customer.welcome_email_subject'))
+            ->view('emails.customer-welcome', [
+                'user' => $notifiable,
+                'storeName' => $storeName,
+            ]);
     }
 }

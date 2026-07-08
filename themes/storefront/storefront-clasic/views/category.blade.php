@@ -7,11 +7,15 @@
     $metaRobots = $category->getMetaRobots($store?->id);
     $canonicalOverride = $category->getCanonicalOverride($store?->id);
     $ogImage = $category->getOgImageUrl($store?->id);
-    $canonicalUrl = $canonicalOverride ?: url()->current();
+    $categoryPath = request()->route('path');
+    $baseCategoryUrl = $categoryPath ? route('storefront.url', ['path' => $categoryPath]) : url()->current();
+    $canonicalUrl = $canonicalOverride ?: $baseCategoryUrl;
+    $hasQueryParams = trim((string) (request()->getQueryString() ?? '')) !== '';
+    $robotsContent = $hasQueryParams ? 'noindex,follow' : ($metaRobots ?: 'index, follow');
 @endphp
 
 @section('title', $metaTitle)
-@section('robots', $metaRobots ?: 'index, follow')
+@section('robots', $robotsContent)
 @section('meta_title', $metaTitle)
 @section('meta_description', $metaDescription)
 @section('canonical', $canonicalUrl)
@@ -23,63 +27,98 @@
 
 @push('head')
 @php
+    $rootCategory = $store?->rootCategory ?? \Modules\Catalog\App\Models\Category::getDefault();
+    $rootId = $rootCategory?->id;
     $breadcrumb = [];
     $current = $category;
     while ($current) {
-        $breadcrumb[] = [
-            'name' => $current->name,
-            'url' => $current->getSlugForStore($store?->id) ? route('storefront.url', ['path' => $current->getSlugForStore($store?->id)]) : url('/')
-        ];
+        if ($current->id !== $rootId) {
+            $slug = $current->getSlugForStore($store?->id);
+            $breadcrumb[] = [
+                'name' => $current->name,
+                'url' => $slug ? route('storefront.url', ['path' => $slug]) : url('/')
+            ];
+        }
         $current = $current->parent;
     }
     $breadcrumb = array_reverse($breadcrumb);
+    $schemaBreadcrumb = array_merge(
+        [['name' => __('catalog::catalog.home'), 'url' => url('/')]],
+        $breadcrumb
+    );
 @endphp
+{{-- 1. BreadcrumbList (Početna + putanja kategorije) --}}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        @foreach($schemaBreadcrumb as $index => $item)
+        {
+            "@type": "ListItem",
+            "position": {{ $index + 1 }},
+            "name": "{{ $item['name'] }}",
+            "item": "{{ $item['url'] }}"
+        }@if(!$loop->last),@endif
+        @endforeach
+    ]
+}
+</script>
+@php
+    $schemaDescription = trim((string) ($metaDescription ?? ''));
+    if ($schemaDescription === '') {
+        $schemaDescription = trim((string) ($featuredSnippetParagraph ?? ''));
+    }
+    if ($schemaDescription === '') {
+        $schemaDescription = $category->name;
+    }
+@endphp
+{{-- 2. CollectionPage (samo osnovni podaci stranice) --}}
 <script type="application/ld+json">
 {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     "name": "{{ $category->name }}",
-    "description": "{{ $metaDescription ?? $category->name }}",
+    "description": {!! json_encode($schemaDescription) !!},
     "url": "{{ $canonicalUrl }}",
     "datePublished": "{{ $category->created_at?->format(\DateTimeInterface::ATOM) ?? now()->format(\DateTimeInterface::ATOM) }}",
     "dateModified": "{{ $category->updated_at?->format(\DateTimeInterface::ATOM) ?? now()->format(\DateTimeInterface::ATOM) }}",
-    "numberOfItems": {{ method_exists($products, 'total') ? $products->total() : $products->count() }},
+    "numberOfItems": {{ method_exists($products, 'total') ? $products->total() : $products->count() }}
     @if($ogImage)
-    "image": {
+    ,"image": {
         "@type": "ImageObject",
         "url": "{{ str_starts_with($ogImage, 'http') ? $ogImage : url($ogImage) }}"
-    },
-    @endif
-    "breadcrumb": {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            @foreach($breadcrumb as $index => $item)
-            {
-                "@type": "ListItem",
-                "position": {{ $index + 1 }},
-                "name": "{{ $item['name'] }}",
-                "item": "{{ $item['url'] }}"
-            }@if(!$loop->last),@endif
-            @endforeach
-        ]
-    }
-    @if(isset($products) && $products->isNotEmpty())
-    ,"mainEntity": {
-        "@type": "ItemList",
-        "numberOfItems": {{ method_exists($products, 'total') ? $products->total() : $products->count() }},
-        "itemListElement": [
-            @foreach($products as $index => $product)
-            {
-                "@type": "ListItem",
-                "position": {{ $index + 1 }},
-                "url": "{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}"
-            }@if(!$loop->last),@endif
-            @endforeach
-        ]
     }
     @endif
 }
 </script>
+{{-- 3. ItemList (samo proizvodi trenutne stranice; numberOfItems = broj prikazanih) --}}
+@if(isset($products) && $products->isNotEmpty())
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "numberOfItems": {{ $products->count() }},
+    "itemListElement": [
+        @foreach($products as $index => $product)
+        @php
+            $schemaProductName = trim((string) ($product->getName() ?? $product->name ?? ''));
+            $schemaProductName = preg_replace('/\s+/', ' ', $schemaProductName);
+            if ($schemaProductName !== '' && mb_strtoupper($schemaProductName) === $schemaProductName) {
+                $schemaProductName = mb_convert_case($schemaProductName, MB_CASE_TITLE, 'UTF-8');
+            }
+        @endphp
+        {
+            "@type": "ListItem",
+            "position": {{ $index + 1 }},
+            "name": {!! json_encode($schemaProductName) !!},
+            "url": "{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}"
+        }@if(!$loop->last),@endif
+        @endforeach
+    ]
+}
+</script>
+@endif
 @php
     $faqItems = $category->getFaqItems($store?->id);
     $faqForSchema = [];
@@ -90,12 +129,9 @@
             $faqForSchema[] = ['question' => $q, 'answer' => $a];
         }
     }
-    if (empty($faqForSchema)) {
-        $defaultQ = __('catalog::catalog.faq_default_question', ['name' => $category->name], 'What do we offer in :name?');
-        $defaultA = __('catalog::catalog.faq_default_answer', ['name' => $category->name], 'Browse our selection of products in the :name category.');
-        $faqForSchema = [['question' => $defaultQ, 'answer' => $defaultA]];
-    }
 @endphp
+{{-- 4. FAQPage (samo ako ima FAQ stavki u adminu; bez generičkog fallbacka) --}}
+@if(!empty($faqForSchema))
 <script type="application/ld+json">
 {
     "@context": "https://schema.org",
@@ -114,6 +150,7 @@
     ]
 }
 </script>
+@endif
 @endpush
 
 @section('content')
@@ -179,6 +216,9 @@
     transform: translateY(-8px);
     box-shadow: var(--cat-shadow-lg);
     border-color: #e5e7eb;
+}
+.cat-card-img-wrap {
+    position: relative;
 }
 .cat-product-card .cat-card-img-wrap {
     position: relative;
@@ -273,6 +313,8 @@
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 </style>
 @php
+    $sfH1Field = filled($category->getH1Override($store?->id)) ? 'h1_override' : 'name';
+    $sfH1Value = $categoryH1 ?? $category->name;
     $containerClass = match($layout ?? 'default') {
         'full_width' => 'max-w-full px-4 sm:px-6 lg:px-8',
         'landing' => 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8',
@@ -290,7 +332,8 @@
 <div class="category-page bg-gradient-to-b from-gray-50/80 to-white min-h-screen {{ $layout === 'full_width' ? '' : '' }}">
     <div class="{{ $containerClass }} py-8 lg:py-12">
         {{-- Breadcrumb --}}
-        <nav class="cat-breadcrumb mb-8" aria-label="Breadcrumb">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
+        <nav class="cat-breadcrumb flex-1 min-w-0" aria-label="Breadcrumb">
             <ol class="flex items-center flex-wrap gap-2 text-sm text-gray-500">
                 <li>
                     <a href="{{ url('/') }}" class="inline-flex items-center text-gray-500 hover:text-teal-600">
@@ -313,10 +356,14 @@
                 @endforeach
             </ol>
         </nav>
+        @if($categoryEditor ?? null)
+            @include('catalog::storefront.category-editor.button', ['class' => 'sf-admin-drawer-trigger'])
+        @endif
+        </div>
 
         <div class="flex flex-col lg:flex-row gap-10 lg:gap-12">
             {{-- Left Sidebar - Subcategories & Filters --}}
-            @if($category->children->isNotEmpty() || (isset($filterableAttributes) && $filterableAttributes->isNotEmpty()))
+            @if($category->children->isNotEmpty() || (isset($brandFilters) && $brandFilters->isNotEmpty()) || (isset($filterableAttributes) && $filterableAttributes->isNotEmpty()))
             <aside class="lg:w-72 flex-shrink-0 space-y-6">
                 {{-- Subcategories --}}
                 @if($category->children->isNotEmpty())
@@ -398,7 +445,7 @@
                 @endif
 
                 {{-- Filters --}}
-                @if(isset($filterableAttributes) && $filterableAttributes->isNotEmpty())
+                @if((isset($brandFilters) && $brandFilters->isNotEmpty()) || (isset($filterableAttributes) && $filterableAttributes->isNotEmpty()))
                 <div class="cat-sidebar-card p-6 sticky top-4">
                     <h3 class="text-base font-bold text-gray-900 mb-4 tracking-tight">{{ __('catalog::catalog.filters', [], 'Filters') }}</h3>
                     <form method="get" action="{{ url()->current() }}" id="filter-form" class="space-y-4">
@@ -409,27 +456,43 @@
                             @endforeach
                             @endif
                         @endforeach
-                        @foreach($filterableAttributes as $attr)
+                        @if(isset($brandFilters) && $brandFilters->isNotEmpty())
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">{{ __('catalog::catalog.brand', [], 'Brand') }}</label>
+                            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                                @php $currentBrands = request()->query('filter_brand', request()->query('brand_ids', [])); $currentBrands = is_array($currentBrands) ? array_map('strval', $currentBrands) : []; @endphp
+                                @foreach($brandFilters as $brand)
+                                <label class="flex items-center gap-2.5 cursor-pointer py-1 hover:text-gray-900 transition-colors">
+                                    <input type="checkbox" name="filter_brand[]" value="{{ $brand['id'] }}" {{ in_array((string)$brand['id'], $currentBrands) ? 'checked' : '' }} class="rounded border-gray-300 text-teal-600 focus:ring-teal-500 cat-filter-checkbox filter-checkbox">
+                                    <span class="text-sm text-gray-600">{{ $brand['name'] }}@if(!empty($filterShowCounts) && isset($brand['count'])) ({{ $brand['count'] }})@endif</span>
+                                </label>
+                                @endforeach
+                            </div>
+                        </div>
+                        @endif
+                        @foreach($filterableAttributes ?? [] as $attr)
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">{{ $attr['name'] }}</label>
                             <div class="space-y-1.5 max-h-40 overflow-y-auto">
                                 @foreach($attr['values'] as $val)
                                 @php
+                                    $value = is_array($val) ? ($val['value'] ?? '') : $val;
+                                    $count = is_array($val) ? ($val['count'] ?? null) : null;
                                     $param = 'filter_' . $attr['id'];
                                     $current = request()->query($param, []);
                                     $current = is_array($current) ? $current : [$current];
-                                    $checked = in_array($val, $current);
+                                    $checked = in_array($value, $current);
                                 @endphp
                                 <label class="flex items-center gap-2.5 cursor-pointer py-1 hover:text-gray-900 transition-colors">
-                                    <input type="checkbox" name="{{ $param }}[]" value="{{ $val }}" {{ $checked ? 'checked' : '' }} class="rounded border-gray-300 text-teal-600 focus:ring-teal-500 cat-filter-checkbox filter-checkbox">
-                                    <span class="text-sm text-gray-600">{{ $val }}</span>
+                                    <input type="checkbox" name="{{ $param }}[]" value="{{ $value }}" {{ $checked ? 'checked' : '' }} class="rounded border-gray-300 text-teal-600 focus:ring-teal-500 cat-filter-checkbox filter-checkbox">
+                                    <span class="text-sm text-gray-600">{{ $value }}@if($count !== null) ({{ $count }})@endif</span>
                                 </label>
                                 @endforeach
                             </div>
                         </div>
                         @endforeach
                         <button type="submit" class="cat-filter-btn w-full bg-teal-600 text-white py-2.5 px-4 rounded-xl text-sm font-semibold hover:bg-teal-700 shadow-md">{{ __('catalog::catalog.apply_filters', [], 'Apply') }}</button>
-                        @php $hasFilters = collect(request()->query())->keys()->filter(fn($k) => str_starts_with($k, 'filter_'))->isNotEmpty(); @endphp
+                        @php $hasFilters = collect(request()->query())->keys()->filter(fn($k) => str_starts_with($k, 'filter_') || $k === 'brand_ids')->isNotEmpty(); @endphp
                         @if($hasFilters)
                         <a href="{{ url()->current() }}" class="block text-center text-sm text-gray-500 hover:text-gray-700">{{ __('catalog::catalog.clear_filters', [], 'Clear filters') }}</a>
                         @endif
@@ -461,14 +524,14 @@
 
                 {{-- Category Header --}}
                 <div class="mb-8">
-                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-2 tracking-tight">{{ $category->name }}</h1>
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-2 tracking-tight"@if($categoryEditor ?? null) data-sf-edit="{{ $sfH1Field }}" data-sf-type="text" data-sf-value="{{ e($sfH1Value) }}"@endif>{{ $sfH1Value }}</h1>
 
                     @if(in_array($displayMode ?? 'products_and_page', ['products_and_page', 'page']))
                         @php
                             $descAbove = $category->getDescriptionAbove($store?->id);
                         @endphp
-                        @if($descAbove)
-                            <div class="prose prose-gray max-w-none mb-8 text-gray-600 leading-relaxed">{!! $descAbove !!}</div>
+                        @if($descAbove || ($categoryEditor ?? null))
+                            <div class="prose prose-gray max-w-none mb-8 text-gray-600 leading-relaxed js-seo-content-zone"@if($categoryEditor ?? null) data-seo-field="description_above"@endif>@if($descAbove){!! $descAbove !!}@endif</div>
                         @endif
                     @endif
                 </div>
@@ -490,6 +553,11 @@
                     <h2 class="text-xl font-bold text-gray-900 mb-6 tracking-tight">{{ __('catalog::catalog.featured_products', [], 'Featured') }}</h2>
                     <div class="grid {{ $gridCols }} gap-6 mb-6">
                         @foreach($featuredProducts as $product)
+                        <div class="relative cat-product-card-wrap">
+                            @include('catalog::storefront.product-editor.card-edit-btn', [
+                                'product' => $product,
+                                'canEditProducts' => $canEditProducts ?? false,
+                            ])
                         <a href="{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}" class="cat-product-card group block">
                             <div class="cat-card-img-wrap aspect-square bg-gray-100">
                                 @if($product->getImageUrl())
@@ -501,6 +569,10 @@
                                             <img src="{{ $product->brand->getFirstMediaUrl('logo') }}" alt="{{ $product->brand->getName() }}">
                                         </div>
                                     @endif
+                                    @include('catalog::storefront.partials.product-seo-card-badge', [
+                                        'product' => $product,
+                                        'productSeoSummaries' => $productSeoSummaries ?? [],
+                                    ])
                                     <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="w-full h-full object-cover">
                                 @else
                                     <div class="w-full h-full flex items-center justify-center text-gray-300">
@@ -513,6 +585,7 @@
                                 <p class="text-lg font-bold text-gray-900">{{ number_format((float) ($product->special_price && $product->special_price < $product->price ? $product->special_price : $product->price), 2) }} {{ $store?->currency ?? 'RSD' }}</p>
                             </div>
                         </a>
+                        </div>
                         @endforeach
                     </div>
                 </div>
@@ -554,6 +627,11 @@
                         {{-- Products Grid --}}
                         <div class="grid {{ $gridCols }} gap-6 lg:gap-8 mb-10">
                             @foreach($products as $product)
+                                <div class="relative cat-product-card-wrap">
+                                    @include('catalog::storefront.product-editor.card-edit-btn', [
+                                        'product' => $product,
+                                        'canEditProducts' => $canEditProducts ?? false,
+                                    ])
                                 <a href="{{ url('/product/' . ($product->getSlug() ?: $product->id)) }}" class="cat-product-card group block">
                                     <div class="cat-card-img-wrap aspect-square bg-gray-100">
                                         @if($product->getImageUrl())
@@ -565,6 +643,10 @@
                                                     <img src="{{ $product->brand->getFirstMediaUrl('logo') }}" alt="{{ $product->brand->getName() }}">
                                                 </div>
                                             @endif
+                                            @include('catalog::storefront.partials.product-seo-card-badge', [
+                                        'product' => $product,
+                                        'productSeoSummaries' => $productSeoSummaries ?? [],
+                                    ])
                                             <img src="{{ $product->getImageUrl() }}" alt="{{ $product->getName() }}" class="w-full h-full object-cover">
                                         @else
                                             <div class="w-full h-full flex items-center justify-center text-gray-300">
@@ -579,6 +661,7 @@
                                         <p class="text-lg font-bold text-gray-900">{{ number_format((float) ($product->special_price && $product->special_price < $product->price ? $product->special_price : $product->price), 2) }} {{ $store?->currency ?? 'RSD' }}</p>
                                     </div>
                                 </a>
+                                </div>
                             @endforeach
                         </div>
 
@@ -638,4 +721,11 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 @endpush
+
+@if($categoryEditor ?? null)
+@include('catalog::storefront.category-editor.bootstrap')
+@endif
+@if($canEditProducts ?? false)
+@include('catalog::storefront.product-editor.bootstrap-list')
+@endif
 @endsection

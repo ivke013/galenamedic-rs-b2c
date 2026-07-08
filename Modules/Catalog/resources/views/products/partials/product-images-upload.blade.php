@@ -1,12 +1,29 @@
 @php
     $isEdit = $isEdit ?? false;
     $product = $product ?? null;
+    $imageCount = ($isEdit && $product) ? $product->getMedia('images')->count() : 0;
+    $initialMediaIds = ($isEdit && $product)
+        ? $product->getMedia('images')->pluck('id')->values()->all()
+        : [];
 @endphp
 @push('styles')
 <link href="{{ asset('modules/catalog/css/product-images-upload.css') }}" rel="stylesheet" type="text/css">
 @endpush
 
-<div class="product-images-upload">
+<div class="product-images-upload" id="product-images-upload-root">
+    @if($isEdit)
+    <div class="product-images-toolbar d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+        <span id="product-image-count" class="text-muted small" data-template="{{ __('catalog::catalog.product_image_count', ['count' => ':count']) }}">
+            {{ __('catalog::catalog.product_image_count', ['count' => $imageCount]) }}
+        </span>
+        <button type="button" class="btn btn-sm btn-light-danger" id="product-delete-all-images-btn" @disabled($imageCount === 0)>
+            {{ __('catalog::catalog.delete_all_images') }}
+        </button>
+    </div>
+    {{-- JSON list of media IDs in the grid; synced on upload/delete and submitted on Save --}}
+    <input type="hidden" id="image_media_ids" name="image_media_ids" value="{{ json_encode($initialMediaIds) }}">
+    @endif
+
     <div class="product-images-grid" id="product-images-grid">
         <div class="upload-cube" id="upload-zone" onclick="document.getElementById('product-images').click()" role="button" tabindex="0">
             <div class="upload-cube-icon">

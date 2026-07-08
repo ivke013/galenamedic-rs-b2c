@@ -8,6 +8,7 @@ return [
     'subject_shipment_created' => 'Shipment :number for order :order_number',
     'subject_shipment_tracking' => 'Tracking update for shipment :number',
     'subject_payment_received' => 'Payment received for order :number',
+    'subject_credit_memo_refund' => 'Credit Memo :number – Refund for order :order_number',
 
     'greeting' => 'Hello',
     'intro_confirmation' => 'Thank you for your order. Your order has been received.',
@@ -17,8 +18,10 @@ return [
     'intro_shipment_created' => 'Your order has been shipped.',
     'intro_shipment_tracking' => 'The tracking number for your shipment has been updated.',
     'intro_payment_received' => 'We have received your payment.',
+    'intro_credit_memo_refund' => 'A refund has been issued for your order.',
 
     'order_number' => 'Order number',
+    'credit_memo_number' => 'Credit Memo number',
     'new_status' => 'New status',
     'reason' => 'Reason',
     'invoice_number' => 'Invoice number',

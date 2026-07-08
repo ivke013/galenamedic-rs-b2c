@@ -2,14 +2,15 @@
 
 namespace App\Providers;
 
+use App\Settings\ContactSettings;
 use Carbon\Carbon;
+use Igaster\LaravelTheme\Facades\Theme;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\View;
-use Igaster\LaravelTheme\Facades\Theme;
+use Illuminate\Support\ServiceProvider;
 use Modules\Theme\App\Services\ThemeManagerService;
 use Modules\UserManager\App\Models\User;
 use Modules\UserManager\App\Models\UserSession;
@@ -21,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->booting(fn () => $this->mergeDbThemesIntoConfig());
+        //
     }
 
     /**
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Merge DB themes into config after all providers have booted (DB is then available).
+        $this->app->booted(fn () => $this->mergeDbThemesIntoConfig());
+
         Paginator::useBootstrap();
 
         // Load storefront theme translations from themes/storefront/storefront-clasic/lang
@@ -72,9 +76,9 @@ class AppServiceProvider extends ServiceProvider
                 $themesConfig = config('themes.themes', []);
                 $themesPath = config('themes.themes_path', base_path('themes'));
                 if (isset($themesConfig[$themeName]['views-path'])) {
-                    $themePath = $themesPath . '/' . $themesConfig[$themeName]['views-path'];
+                    $themePath = $themesPath.'/'.$themesConfig[$themeName]['views-path'];
                 } else {
-                    $themePath = $themesPath . '/' . $themeName . '/views';
+                    $themePath = $themesPath.'/'.$themeName.'/views';
                 }
                 if (is_dir($themePath)) {
                     View::addNamespace('theme', $themePath);
@@ -83,7 +87,7 @@ class AppServiceProvider extends ServiceProvider
         } catch (\Exception $e) {
             // Theme may not be initialized (e.g. during migrations)
         }
-        
+
         // Aside: online/offline status za trenutnog korisnika (poslednja aktivnost u 5 min)
         View::composer(['theme::partials.aside', 'partials.aside'], function ($view) {
             $userIsOnline = false;
@@ -95,7 +99,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with('userIsOnline', $userIsOnline);
         });
 
-        // Storefront: cart item count za badge pored korpe
+        // Storefront: cart + wishlist item count za badge u headeru
         View::composer(['layouts.app', 'theme::layouts.app'], function ($view) {
             if (request()->is('admin*') || request()->is('dashboard*')) {
                 return;
@@ -106,6 +110,45 @@ class AppServiceProvider extends ServiceProvider
             } catch (\Throwable $e) {
                 View::share('cartItemCount', 0);
             }
+            $wishlistItemCount = 0;
+            if (Auth::check()) {
+                try {
+                    $customer = \Modules\Customer\App\Models\Customer::where('user_id', Auth::id())->first();
+                    if ($customer) {
+                        $wishlistItemCount = $customer->wishlistItems()->count();
+                    }
+                } catch (\Throwable $e) {
+                    // ignore
+                }
+            }
+            View::share('wishlistItemCount', $wishlistItemCount);
+            try {
+                View::share('contactSettings', app(ContactSettings::class));
+            } catch (\Throwable $e) {
+                View::share('contactSettings', null);
+            }
+        });
+
+        // Storefront: pageType za parcijalno učitavanje CSS/JS po stranici (ako kontroler nije prosledio)
+        View::composer('theme::layouts.app', function ($view) {
+            $data = $view->getData();
+            if (array_key_exists('pageType', $data) && $data['pageType'] !== null && $data['pageType'] !== '') {
+                return;
+            }
+            $routeName = \Illuminate\Support\Facades\Route::currentRouteName();
+            $pageType = 'default';
+            if ($routeName === 'storefront.search.index' || $routeName === 'storefront.search.index.en') {
+                $pageType = 'search';
+            } elseif ($routeName === 'storefront.brands.index') {
+                $pageType = 'brands';
+            } elseif (str_starts_with((string) $routeName, 'storefront.blog')) {
+                $pageType = 'blog';
+            } elseif ($routeName === 'storefront.url' && request()->path() === '') {
+                $pageType = 'home';
+            } elseif (str_starts_with((string) $routeName, 'account.')) {
+                $pageType = 'account';
+            }
+            $view->with('pageType', $pageType);
         });
 
         // Admin nav: badge za nova Q&A (pending pitanja) – prikazuje se u meniju pored "Product Q&A"
@@ -131,20 +174,22 @@ class AppServiceProvider extends ServiceProvider
     protected function mergeDbThemesIntoConfig(): void
     {
         try {
-            if (!\Illuminate\Support\Facades\Schema::hasTable('themes')) {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('themes')) {
                 return;
             }
             $themes = config('themes.themes', []);
+            $fromDb = [];
             foreach (\Modules\Theme\App\Models\Theme::all() as $theme) {
-                if (!isset($themes[$theme->name])) {
+                $fromDb[] = ['name' => $theme->name, 'path' => $theme->path];
+                if (! isset($themes[$theme->name])) {
                     $themes[$theme->name] = [
-                        'views-path' => $theme->path . '/views',
-                        'asset-path' => $theme->path . '/assets',
+                        'views-path' => $theme->path.'/views',
+                        'asset-path' => $theme->path.'/assets',
                     ];
                 }
             }
             config(['themes.themes' => $themes]);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
             // DB may not be ready (e.g. during migrations)
         }
     }

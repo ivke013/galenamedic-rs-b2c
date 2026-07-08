@@ -9,7 +9,7 @@ class AdminMenuServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(AdminMenuService::class, fn () => new AdminMenuService());
+        $this->app->singleton(AdminMenuService::class, fn () => new AdminMenuService);
     }
 
     public function boot(): void
@@ -77,10 +77,11 @@ class AdminMenuServiceProvider extends ServiceProvider
             ['label' => __('settings::settings.overview'), 'url' => route('admin.settings.index'), 'permission' => null],
             ['label' => __('settings::settings.localization'), 'url' => route('admin.settings.localization.index'), 'permission' => 'settings.localization.*'],
             ['label' => __('settings::settings.notifications'), 'url' => route('admin.settings.notifications.index'), 'permission' => 'settings.notifications.*'],
+            ['label' => __('settings::settings.contact'), 'url' => route('admin.settings.contact.index'), 'permission' => 'settings.contact.*'],
             ['label' => __('settings::settings.payments'), 'url' => route('admin.settings.payments.index'), 'permission' => 'settings.payments.*'],
             ['label' => __('settings::settings.seo'), 'url' => route('admin.settings.seo.index'), 'permission' => 'settings.seo.*'],
             ['label' => __('settings::settings.shipping'), 'url' => route('admin.settings.shipping.index'), 'permission' => 'settings.shipping.*'],
             ['label' => __('settings::settings.redirects'), 'url' => route('admin.settings.redirects.index'), 'permission' => 'settings.redirects.*'],
-        ], ['any' => ['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*']], 'bi-gear', 40);
+        ], ['any' => ['settings.localization.*', 'settings.notifications.*', 'settings.contact.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*']], 'bi-gear', 40);
     }
 }

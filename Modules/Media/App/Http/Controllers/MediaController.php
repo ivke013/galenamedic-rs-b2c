@@ -3,15 +3,14 @@
 namespace Modules\Media\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Modules\Catalog\App\Services\ProductDescriptionHtmlUrlService;
 use Modules\Media\App\Services\MediaService;
 
 /**
  * MediaController - Media Library and Picker.
- *
- * @package Modules\Media\App\Http\Controllers
  */
 class MediaController extends Controller
 {
@@ -36,7 +35,7 @@ class MediaController extends Controller
 
         // When Brendovi folder is selected, show Brand logo media (attached to Brand model)
         $brendoviFolder = $folderId > 0 ? \Modules\Media\App\Models\MediaFolder::find($folderId) : null;
-        $isBrendoviFolder = $brendoviFolder?->name === 'Brendovi' && !$sourceProductImages;
+        $isBrendoviFolder = $brendoviFolder?->name === 'Brendovi' && ! $sourceProductImages;
 
         if ($isBrendoviFolder) {
             $media = $this->mediaService->listBrandLogoMedia($perPage, $type, $search);
@@ -81,6 +80,9 @@ class MediaController extends Controller
 
         $media = $this->mediaService->uploadToGallery($file, $collection, $folderId);
 
+        $absoluteUrl = $media->getUrl();
+        $relativeUrl = ProductDescriptionHtmlUrlService::toStorageRelativeUrl($absoluteUrl) ?? $absoluteUrl;
+
         return response()->json([
             'success' => true,
             'media' => [
@@ -89,8 +91,9 @@ class MediaController extends Controller
                 'file_name' => $media->file_name,
                 'mime_type' => $media->mime_type,
                 'size' => $media->size,
-                'url' => $media->getUrl(),
-                'thumb_url' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
+                'url' => $absoluteUrl,
+                'relative_url' => $relativeUrl,
+                'thumb_url' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $absoluteUrl,
                 'created_at' => $media->created_at->toIso8601String(),
             ],
         ]);
@@ -102,10 +105,11 @@ class MediaController extends Controller
     public function show(int $id): JsonResponse
     {
         $media = $this->mediaService->getMedia($id);
-        if (!$media) {
+        if (! $media) {
             return response()->json(['error' => __('media::media.not_found')], 404);
         }
         $custom = $media->custom_properties ?? [];
+
         return response()->json([
             'id' => $media->id,
             'name' => $media->name,
@@ -129,9 +133,10 @@ class MediaController extends Controller
             return response()->json(['success' => false, 'message' => __('media::media.in_use_cannot_delete')], 422);
         }
         $deleted = $this->mediaService->delete($id);
-        if (!$deleted) {
+        if (! $deleted) {
             return response()->json(['success' => false, 'message' => __('media::media.not_found')], 404);
         }
+
         return response()->json(['success' => true]);
     }
 
@@ -143,7 +148,8 @@ class MediaController extends Controller
         try {
             return $this->pickerResponse($request);
         } catch (\Throwable $e) {
-            \Log::error('Media picker error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            \Log::error('Media picker error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return response()->json(['error' => $e->getMessage(), 'data' => []], 500);
         }
     }
@@ -163,14 +169,14 @@ class MediaController extends Controller
 
         // When Brendovi folder is selected, show Brand logo media (same as Media index)
         $brendoviFolder = $folderId > 0 ? \Modules\Media\App\Models\MediaFolder::find($folderId) : null;
-        $isBrendoviFolder = $brendoviFolder?->name === 'Brendovi' && !$sourceProductImages;
+        $isBrendoviFolder = $brendoviFolder?->name === 'Brendovi' && ! $sourceProductImages;
 
         if ($isBrendoviFolder) {
             $paginator = $this->mediaService->listBrandLogoMedia($perPage, $type, $search, $page);
         } else {
             $paginator = $this->mediaService->listGalleryMedia($perPage, $type, $search, $folderId, $sourceProductImages, $page);
             // When gallery empty and viewing All/Uncategorized, fallback to product images (same as products/category)
-            if ($paginator->total() === 0 && ($folderId === null || $folderId === 0) && !$sourceProductImages) {
+            if ($paginator->total() === 0 && ($folderId === null || $folderId === 0) && ! $sourceProductImages) {
                 $paginator = $this->mediaService->listProductImages($perPage, $type, $search, $page);
             }
         }
@@ -182,6 +188,8 @@ class MediaController extends Controller
             if ($path !== '' && str_starts_with($path, 'media/brendovi/')) {
                 $thumbUrl = $url;
             }
+            $custom = $media->custom_properties ?? [];
+
             return [
                 'id' => $media->id,
                 'name' => $media->name,
@@ -191,6 +199,9 @@ class MediaController extends Controller
                 'url' => $url ? (\Illuminate\Support\Str::startsWith($url, ['http://', 'https://']) ? $url : url($url)) : '',
                 'thumb_url' => $thumbUrl ? (\Illuminate\Support\Str::startsWith($thumbUrl, ['http://', 'https://']) ? $thumbUrl : url($thumbUrl)) : '',
                 'created_at' => $media->created_at->toIso8601String(),
+                'alt' => $custom['alt'] ?? '',
+                'title' => $custom['title'] ?? '',
+                'description' => $custom['description'] ?? '',
             ];
         });
 
@@ -232,7 +243,7 @@ class MediaController extends Controller
             default => null,
         };
 
-        if (!$model || !($model instanceof \Spatie\MediaLibrary\HasMedia)) {
+        if (! $model || ! ($model instanceof \Spatie\MediaLibrary\HasMedia)) {
             return response()->json(['success' => false, 'message' => __('media::media.invalid_model')], 422);
         }
 
@@ -268,7 +279,7 @@ class MediaController extends Controller
         ]);
 
         $model = \Modules\Catalog\App\Models\Product::find($validated['model_id']);
-        if (!$model || !($model instanceof \Spatie\MediaLibrary\HasMedia)) {
+        if (! $model || ! ($model instanceof \Spatie\MediaLibrary\HasMedia)) {
             return response()->json(['success' => false, 'message' => __('media::media.invalid_model')], 422);
         }
 
@@ -293,11 +304,12 @@ class MediaController extends Controller
     public function bulkDestroy(Request $request): JsonResponse
     {
         $ids = $request->input('ids', []);
-        if (!is_array($ids)) {
+        if (! is_array($ids)) {
             $ids = [];
         }
         $ids = array_map('intval', array_filter($ids));
         $result = $this->mediaService->bulkDelete($ids);
+
         return response()->json(['success' => true, 'deleted' => $result['deleted'], 'skipped' => $result['skipped']]);
     }
 
@@ -313,6 +325,7 @@ class MediaController extends Controller
         ]);
         $folderId = $request->input('folder_id') ? (int) $request->input('folder_id') : null;
         $count = $this->mediaService->moveToFolder($request->input('ids'), $folderId);
+
         return response()->json(['success' => true, 'moved' => $count]);
     }
 
@@ -329,9 +342,10 @@ class MediaController extends Controller
             'description' => 'nullable|string|max:1000',
         ]);
         $ok = $this->mediaService->updateMetadata($id, $request->only(['name', 'file_name', 'alt', 'title', 'description']));
-        if (!$ok) {
+        if (! $ok) {
             return response()->json(['success' => false, 'message' => __('media::media.not_found')], 404);
         }
+
         return response()->json(['success' => true]);
     }
 
@@ -351,6 +365,7 @@ class MediaController extends Controller
             'name' => $request->input('name'),
             'parent_id' => $request->input('parent_id'),
         ]);
+
         return response()->json(['success' => true, 'folder' => ['id' => $folder->id, 'name' => $folder->name, 'parent_id' => $folder->parent_id]]);
     }
 
@@ -361,9 +376,10 @@ class MediaController extends Controller
     {
         $request->validate(['name' => 'required|string|max:100']);
         $ok = $this->mediaService->updateFolder($id, $request->input('name'));
-        if (!$ok) {
+        if (! $ok) {
             return response()->json(['success' => false, 'message' => __('media::media.not_found')], 404);
         }
+
         return response()->json(['success' => true]);
     }
 
@@ -376,9 +392,10 @@ class MediaController extends Controller
             return response()->json(['success' => false, 'message' => __('media::media.folder_has_media_cannot_delete')], 422);
         }
         $ok = $this->mediaService->deleteFolder($id);
-        if (!$ok) {
+        if (! $ok) {
             return response()->json(['success' => false, 'message' => __('media::media.not_found')], 404);
         }
+
         return response()->json(['success' => true]);
     }
 }

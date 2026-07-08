@@ -162,16 +162,16 @@
                 </div>
             </div>
 
-            {{-- Address Information --}}
+            {{-- Address Information (expanded by default so required fields are focusable on validation) --}}
             <div class="card order-create-section">
                 <div class="card-header">
-                    <button type="button" class="collapse-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#collapseAddress" aria-expanded="false" aria-controls="collapseAddress">
+                    <button type="button" class="collapse-toggle" data-bs-toggle="collapse" data-bs-target="#collapseAddress" aria-expanded="true" aria-controls="collapseAddress">
                         <i class="bi bi-geo-alt"></i>
                         <h5 class="mb-0 ms-2">{{ __('orders::orders.address') }}</h5>
                     </button>
                     <i class="bi bi-chevron-down collapse-chevron" aria-hidden="true"></i>
                 </div>
-                <div class="collapse" id="collapseAddress">
+                <div class="collapse show" id="collapseAddress">
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-6">

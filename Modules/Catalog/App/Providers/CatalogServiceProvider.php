@@ -5,7 +5,6 @@ namespace Modules\Catalog\App\Providers;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
-use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\ProductQuestion;
@@ -43,7 +42,7 @@ class CatalogServiceProvider extends ServiceProvider
     protected function publishAssets(): void
     {
         $this->publishes([
-            module_path($this->moduleName, 'resources/assets') => public_path('modules/' . $this->moduleNameLower),
+            module_path($this->moduleName, 'resources/assets') => public_path('modules/'.$this->moduleNameLower),
         ], 'catalog-assets');
     }
 
@@ -65,6 +64,8 @@ class CatalogServiceProvider extends ServiceProvider
             \Modules\Catalog\App\Console\SyncCategoryStoreCommand::class,
             \Modules\Catalog\App\Console\ClearCatalogForScrapingCommand::class,
             \Modules\Catalog\App\Console\ScraperApiTestCommand::class,
+            \Modules\Catalog\App\Console\DebugCategoryFiltersCommand::class,
+            \Modules\Catalog\App\Console\NormalizeDescriptionImageUrlsCommand::class,
         ]);
     }
 

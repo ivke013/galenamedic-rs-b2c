@@ -47,7 +47,7 @@
                     {{ $post->publish_at?->format('d.m.Y H:i') ?? $post->created_at->format('d.m.Y H:i') }}
                 </time>
                 @if($post->view_count)
-                <span>{{ $post->view_count }} {{ __('cms::blog.views', 'views') }}</span>
+                <span>{{ $post->view_count }} {{ __('cms::blog.views') }}</span>
                 @endif
             </div>
             <div class="mt-4 flex flex-wrap gap-2">

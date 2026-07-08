@@ -4,59 +4,66 @@ namespace Modules\Catalog\App\Http\Controllers;
 
 use App\Activity\LogNames;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Response;
-use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
-use Modules\Catalog\App\Models\Product;
-use Modules\Catalog\App\Models\ProductVideo;
-use Modules\Catalog\App\Models\ProductVariant;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Modules\Catalog\App\Models\Brand;
-use Modules\Catalog\App\Models\Category;
-use Modules\Catalog\App\Models\Supplier;
-use Modules\Catalog\App\Models\Attribute;
-use Modules\Catalog\App\Models\AttributeValue;
-use Modules\Catalog\App\Models\UrlRewrite;
-use Modules\Catalog\App\Models\IgnoredDuplicateGroup;
-use Modules\Catalog\App\Actions\RevertProductAction;
-use Modules\Catalog\App\Services\ProductService;
-use Modules\Media\App\Services\MediaService;
-use Modules\Store\App\Models\Store;
-use Modules\Core\App\Entities\Country;
-use Modules\Core\App\Entities\UnitOfMeasure;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Modules\Catalog\App\Actions\RevertProductAction;
+use Modules\Catalog\App\Models\Attribute;
+use Modules\Catalog\App\Models\Brand;
+use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\IgnoredDuplicateGroup;
+use Modules\Catalog\App\Models\Product;
+use Modules\Catalog\App\Models\ProductVariant;
+use Modules\Catalog\App\Models\ProductVideo;
+use Modules\Catalog\App\Models\Supplier;
+use Modules\Catalog\App\Models\UrlRewrite;
+use Modules\Catalog\App\Services\ProductContentBlockService;
+use Modules\Catalog\App\Services\ProductDescriptionAiService;
+use Modules\Catalog\App\Services\ProductImageSeoAiService;
+use Modules\Catalog\App\Services\ProductImageSeoService;
+use Modules\Catalog\App\Services\ProductImageService;
+use Modules\Catalog\App\Services\ProductService;
+use Modules\Catalog\App\Support\StorefrontProductEditor;
+use Modules\Core\App\Entities\Country;
+use Modules\Core\App\Entities\UnitOfMeasure;
+use Modules\Media\App\Services\MediaService;
+use Modules\Store\App\Models\Store;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * ProductController - CRUD operations za proizvode
- * 
- * @package Modules\Catalog\App\Http\Controllers
  */
 class ProductController extends Controller
 {
     /**
      * ProductService instance
-     * 
-     * @var ProductService
      */
     protected ProductService $productService;
 
     protected MediaService $mediaService;
 
+    protected ProductImageService $productImageService;
+
     /**
      * ProductController constructor
      */
-    public function __construct(ProductService $productService, MediaService $mediaService)
-    {
+    public function __construct(
+        ProductService $productService,
+        MediaService $mediaService,
+        ProductImageService $productImageService,
+    ) {
         $this->productService = $productService;
         $this->mediaService = $mediaService;
+        $this->productImageService = $productImageService;
     }
 
     /**
@@ -83,7 +90,7 @@ class ProductController extends Controller
         $search = trim((string) $request->input('search', ''));
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                $like = '%' . $search . '%';
+                $like = '%'.$search.'%';
                 $q->where('sku', 'like', $like)
                     ->orWhere('name', 'like', $like);
             });
@@ -128,7 +135,7 @@ class ProductController extends Controller
         // SKU filter
         $sku = trim((string) $request->input('sku', ''));
         if ($sku !== '') {
-            $query->where('sku', 'like', '%' . $sku . '%');
+            $query->where('sku', 'like', '%'.$sku.'%');
         }
 
         // Type filter
@@ -203,8 +210,11 @@ class ProductController extends Controller
 
     /** SEO length limits (characters) for grid health. */
     private const SEO_TITLE_MIN = 25;
+
     private const SEO_TITLE_MAX = 60;
+
     private const SEO_DESCRIPTION_MIN = 70;
+
     private const SEO_DESCRIPTION_MAX = 160;
 
     /**
@@ -224,8 +234,8 @@ class ProductController extends Controller
             ->where('redirect_type', UrlRewrite::REDIRECT_NONE)
             ->get(['entity_id', 'store_id', 'request_path']);
 
-        $productPaths = $rewrites->groupBy('entity_id')->map(fn ($rows) => $rows->keyBy(fn ($r) => $r->store_id . '#' . $r->request_path));
-        $duplicatePaths = $rewrites->groupBy(fn ($r) => $r->store_id . '#' . $r->request_path)
+        $productPaths = $rewrites->groupBy('entity_id')->map(fn ($rows) => $rows->keyBy(fn ($r) => $r->store_id.'#'.$r->request_path));
+        $duplicatePaths = $rewrites->groupBy(fn ($r) => $r->store_id.'#'.$r->request_path)
             ->filter(fn ($rows) => $rows->pluck('entity_id')->unique()->count() > 1)
             ->keys()->flip()->toArray();
 
@@ -268,7 +278,7 @@ class ProductController extends Controller
                 $product->seo_status = 'duplicate_description';
             } elseif ($isDuplicateSlug) {
                 $product->seo_status = 'duplicate_slug';
-            } elseif (!$hasSlug) {
+            } elseif (! $hasSlug) {
                 $product->seo_status = 'missing_slug';
             } else {
                 $product->seo_status = 'ok';
@@ -277,7 +287,7 @@ class ProductController extends Controller
             $issues = [];
             $primaryImage = $product->getMedia('images')->where('custom_properties.is_primary', true)->first()
                 ?? $product->getMedia('images')->first();
-            if (!$primaryImage) {
+            if (! $primaryImage) {
                 $issues[] = 'no_image';
             }
             if (isset($product->price) && (float) $product->price <= 0) {
@@ -286,7 +296,7 @@ class ProductController extends Controller
             if ($product->categories->isEmpty()) {
                 $issues[] = 'no_category';
             }
-            if (!$product->brand_id) {
+            if (! $product->brand_id) {
                 $issues[] = 'no_brand';
             }
             if (trim((string) ($product->description ?? '')) === '') {
@@ -304,7 +314,7 @@ class ProductController extends Controller
 
     /**
      * Display a listing of products
-     * 
+     *
      * @return \Illuminate\View\View
      */
     public function index(Request $request): View|JsonResponse
@@ -413,6 +423,7 @@ class ProductController extends Controller
 
         if ($request->header('X-Requested-With') === 'XMLHttpRequest' || $request->expectsJson()) {
             $html = view('catalog::products.partials.product-grid-content', array_merge($viewData, ['products' => $products]))->render();
+
             return response()->json([
                 'html' => $html,
                 'total' => $products->total(),
@@ -425,8 +436,11 @@ class ProductController extends Controller
     }
 
     private const DUPLICATES_MIN_NAME_LENGTH = 5;
+
     private const DUPLICATES_FUZZY_SIMILARITY_THRESHOLD = 85;
+
     private const DUPLICATES_CACHE_TTL_SECONDS = 300;
+
     private const DUPLICATES_MAX_ITERATIONS = 500000;
 
     /**
@@ -453,6 +467,7 @@ class ProductController extends Controller
                 $supplierIds = array_unique(array_column(array_map(function ($p) {
                     return ['supplier_id' => $p['supplier_id'] ?? null];
                 }, $g['products']), 'supplier_id'));
+
                 return count($supplierIds) >= 2 || (count($supplierIds) === 1 && reset($supplierIds) === null);
             });
         }
@@ -463,6 +478,7 @@ class ProductController extends Controller
             if ($sort === 'name') {
                 return strcmp($a['normalized_name'], $b['normalized_name']);
             }
+
             return ($b['count'] ?? 0) <=> ($a['count'] ?? 0);
         });
 
@@ -487,7 +503,8 @@ class ProductController extends Controller
         try {
             return $this->computeDuplicateGroupsInternal();
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('duplicateCandidates: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            \Illuminate\Support\Facades\Log::error('duplicateCandidates: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return [];
         }
     }
@@ -517,7 +534,7 @@ class ProductController extends Controller
                 'supplier_id' => $product->supplier_id,
                 'price' => $product->price !== null ? (float) $product->price : null,
                 'supplier_price' => $product->supplier_price !== null ? (float) $product->supplier_price : null,
-                'supplier_name' => $product->supplier ? $product->supplier->name . ($product->supplier->code ? ' (' . $product->supplier->code . ')' : '') : '-',
+                'supplier_name' => $product->supplier ? $product->supplier->name.($product->supplier->code ? ' ('.$product->supplier->code.')' : '') : '-',
                 'source' => $product->source ?? '-',
                 'supplier_product_url' => $product->supplier_product_url ? (string) $product->supplier_product_url : null,
                 'edit_url' => route('catalog.products.edit', $product),
@@ -532,12 +549,13 @@ class ProductController extends Controller
         $ids = array_keys($normById);
         $parent = [];
         $find = function (int $id) use (&$parent, &$find): int {
-            if (!isset($parent[$id])) {
+            if (! isset($parent[$id])) {
                 $parent[$id] = $id;
             }
             if ($parent[$id] !== $id) {
                 $parent[$id] = $find($parent[$id]);
             }
+
             return $parent[$id];
         };
         $union = function (int $a, int $b) use (&$parent, &$find): void {
@@ -566,7 +584,7 @@ class ProductController extends Controller
                 $matched = false;
                 if (str_contains($n2, $n1) || str_contains($n1, $n2)) {
                     $matched = true;
-                } elseif (!$sameSupplier) {
+                } elseif (! $sameSupplier) {
                     similar_text($n1, $n2, $percent);
                     if ($percent >= self::DUPLICATES_FUZZY_SIMILARITY_THRESHOLD) {
                         $matched = true;
@@ -643,6 +661,7 @@ class ProductController extends Controller
             ]
         );
         Cache::forget('duplicate_candidates_v1');
+
         return response()->json(['success' => true]);
     }
 
@@ -650,10 +669,10 @@ class ProductController extends Controller
     {
         $groups = Cache::remember('duplicate_candidates_v1', self::DUPLICATES_CACHE_TTL_SECONDS, fn () => $this->computeDuplicateGroups());
 
-        $filename = 'duplicates_' . date('Y-m-d_H-i') . '.csv';
+        $filename = 'duplicates_'.date('Y-m-d_H-i').'.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ];
 
         return new StreamedResponse(function () use ($groups) {
@@ -685,6 +704,7 @@ class ProductController extends Controller
         $s = trim($name);
         $s = mb_strtolower($s, 'UTF-8');
         $s = (string) preg_replace('/\s+/u', ' ', $s);
+
         return $s;
     }
 
@@ -697,6 +717,7 @@ class ProductController extends Controller
         $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
         $slug = \Illuminate\Support\Str::slug($name) ?: 'product';
         $slug = $this->productService->ensureUniqueSlugForSuggestion($slug, $storeId);
+
         return response()->json(['slug' => $slug]);
     }
 
@@ -709,6 +730,7 @@ class ProductController extends Controller
         $excludeProductId = $request->query('exclude_product_id') ? (int) $request->query('exclude_product_id') : null;
         $storeId = $request->query('store_id') ? (int) $request->query('store_id') : null;
         $available = $this->productService->isSlugAvailable($slug, $excludeProductId, $storeId);
+
         return response()->json(['available' => $available]);
     }
 
@@ -718,6 +740,7 @@ class ProductController extends Controller
     public function nextSku(): JsonResponse
     {
         $sku = $this->productService->suggestNextSku();
+
         return response()->json(['sku' => $sku]);
     }
 
@@ -737,7 +760,7 @@ class ProductController extends Controller
             ->when($excludeProductId, fn ($q) => $q->where('id', '!=', $excludeProductId))
             ->exists();
 
-        return response()->json(['available' => !$exists]);
+        return response()->json(['available' => ! $exists]);
     }
 
     /**
@@ -764,7 +787,7 @@ class ProductController extends Controller
         if ($format === 'csv') {
             $headers = [
                 'Content-Type' => 'text/csv',
-                'Content-Disposition' => 'attachment; filename="products_' . date('Y-m-d') . '.csv"',
+                'Content-Disposition' => 'attachment; filename="products_'.date('Y-m-d').'.csv"',
             ];
 
             return response()->stream(function () use ($products) {
@@ -787,7 +810,7 @@ class ProductController extends Controller
         }
 
         // Excel
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setCellValue('A1', 'ID');
         $sheet->setCellValue('B1', 'Name');
@@ -798,17 +821,17 @@ class ProductController extends Controller
 
         $row = 2;
         foreach ($products as $product) {
-            $sheet->setCellValue('A' . $row, $product->id);
-            $sheet->setCellValue('B' . $row, $product->getName());
-            $sheet->setCellValue('C' . $row, $product->sku);
-            $sheet->setCellValue('D' . $row, (float) $product->price);
-            $sheet->setCellValue('E' . $row, $product->enabled ? 'Yes' : 'No');
-            $sheet->setCellValue('F' . $row, $product->brand?->getName());
+            $sheet->setCellValue('A'.$row, $product->id);
+            $sheet->setCellValue('B'.$row, $product->getName());
+            $sheet->setCellValue('C'.$row, $product->sku);
+            $sheet->setCellValue('D'.$row, (float) $product->price);
+            $sheet->setCellValue('E'.$row, $product->enabled ? 'Yes' : 'No');
+            $sheet->setCellValue('F'.$row, $product->brand?->getName());
             $row++;
         }
 
         $writer = new Xlsx($spreadsheet);
-        $filename = 'products_' . date('Y-m-d') . '.xlsx';
+        $filename = 'products_'.date('Y-m-d').'.xlsx';
 
         return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');
@@ -817,16 +840,15 @@ class ProductController extends Controller
 
     /**
      * Show the form for creating a new product
-     * 
-     * @param Request $request
+     *
      * @return \Illuminate\View\View
      */
     public function create(Request $request)
     {
         $type = $request->query('type', Product::TYPE_SIMPLE);
-        
+
         // Validate product type
-        if (!in_array($type, array_keys(Product::getAvailableTypes()), true)) {
+        if (! in_array($type, array_keys(Product::getAvailableTypes()), true)) {
             $type = Product::TYPE_SIMPLE;
         }
 
@@ -853,19 +875,19 @@ class ProductController extends Controller
 
     /**
      * Store a newly created product
-     * 
-     * @param Request $request
+     *
      * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
      */
     public function store(Request $request)
     {
         $type = $request->input('type', Product::TYPE_SIMPLE);
-        
+
         // Validate product type
-        if (!in_array($type, array_keys(Product::getAvailableTypes()), true)) {
+        if (! in_array($type, array_keys(Product::getAvailableTypes()), true)) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => __('catalog::catalog.invalid_product_type')], 400);
             }
+
             return redirect()->back()->with('error', __('catalog::catalog.invalid_product_type'));
         }
 
@@ -877,12 +899,12 @@ class ProductController extends Controller
 
         try {
             $data = $request->all();
-            
+
             // Handle image uploads
             if ($request->hasFile('images')) {
                 // Images will be handled after product creation
             }
-            
+
             // Process form data
             $data = $this->processFormData($data);
 
@@ -898,7 +920,7 @@ class ProductController extends Controller
             }
 
             $categoryIds = $data['category_ids'] ?? [];
-            if (!is_array($categoryIds) || count($categoryIds) < 1) {
+            if (! is_array($categoryIds) || count($categoryIds) < 1) {
                 if ($request->expectsJson()) {
                     return response()->json([
                         'success' => false,
@@ -906,16 +928,17 @@ class ProductController extends Controller
                         'errors' => ['category_ids' => [__('catalog::catalog.category_required')]],
                     ], 422);
                 }
+
                 return redirect()->back()->withInput()->withErrors(['category_ids' => __('catalog::catalog.category_required')]);
             }
-            
+
             $productVideos = $data['product_videos'] ?? [];
             unset($data['product_videos']);
-            
+
             $product = $this->productService->create($data);
-            
+
             $this->syncProductVideos($product, $productVideos);
-            
+
             // Handle image uploads
             if ($request->hasFile('images')) {
                 foreach ($request->file('images') as $index => $image) {
@@ -937,22 +960,23 @@ class ProductController extends Controller
 
             if ($request->expectsJson()) {
                 $saveAction = $request->input('save_action', 'save');
-                
+
                 if ($saveAction === 'save_and_new') {
                     session()->flash('sitemap_tip', true);
+
                     return response()->json([
                         'success' => true,
                         'message' => __('catalog::catalog.product_created'),
-                        'redirect' => route('catalog.products.create', ['type' => $type])
+                        'redirect' => route('catalog.products.create', ['type' => $this->resolveNewProductType($request, $type)]),
                     ]);
                 } elseif ($saveAction === 'save_and_duplicate') {
                     $duplicateData = $product->toArray();
                     unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
-                    $duplicateData['sku'] = ($duplicateData['sku'] ?? '') . '-copy-' . time();
-                    $suffix = '-copy-' . time();
-                    $duplicateData['slug'] = ($product->getSlug() ?: 'product') . $suffix;
+                    $duplicateData['sku'] = ($duplicateData['sku'] ?? '').'-copy-'.time();
+                    $suffix = '-copy-'.time();
+                    $duplicateData['slug'] = ($product->getSlug() ?: 'product').$suffix;
                     $duplicate = $this->productService->create($duplicateData);
-                    
+
                     // Copy relationships
                     $duplicate->stores()->sync($product->stores->pluck('id'));
                     $duplicate->categories()->sync($product->categories->pluck('id'));
@@ -965,22 +989,24 @@ class ProductController extends Controller
                     }
 
                     session()->flash('sitemap_tip', true);
+
                     return response()->json([
                         'success' => true,
                         'message' => __('catalog::catalog.product_created'),
-                        'redirect' => route('catalog.products.edit', $duplicate)
+                        'redirect' => route('catalog.products.edit', $duplicate),
                     ]);
                 } else {
                     // Regular save - redirect to edit
                     session()->flash('sitemap_tip', true);
+
                     return response()->json([
                         'success' => true,
                         'message' => __('catalog::catalog.product_created'),
-                        'redirect' => route('catalog.products.edit', $product)
+                        'redirect' => route('catalog.products.edit', $product),
                     ]);
                 }
             }
-            
+
             return redirect()->route('catalog.products.index')
                 ->with('success', __('catalog::catalog.product_created'))
                 ->with('sitemap_tip', true);
@@ -990,14 +1016,14 @@ class ProductController extends Controller
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
             }
+
             return redirect()->back()->with('error', $e->getMessage())->withInput();
         }
     }
 
     /**
      * Display the specified product
-     * 
-     * @param Product $product
+     *
      * @return \Illuminate\View\View
      */
     public function show(Product $product)
@@ -1007,16 +1033,15 @@ class ProductController extends Controller
 
     /**
      * Show the form for editing the specified product
-     * 
-     * @param Product $product
+     *
      * @return \Illuminate\View\View
      */
     public function edit(Product $product)
     {
         $type = $product->type ?? Product::TYPE_SIMPLE;
-        
+
         // Validate product type
-        if (!in_array($type, array_keys(Product::getAvailableTypes()), true)) {
+        if (! in_array($type, array_keys(Product::getAvailableTypes()), true)) {
             $type = Product::TYPE_SIMPLE;
         }
 
@@ -1043,9 +1068,7 @@ class ProductController extends Controller
 
     /**
      * Update the specified product
-     * 
-     * @param Request $request
-     * @param Product $product
+     *
      * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
      */
     public function update(Request $request, Product $product)
@@ -1053,17 +1076,17 @@ class ProductController extends Controller
         $this->validateSpecialPrice($request);
         $this->validateWeightWithUnit($request, $product->type ?? 'simple');
         $request->validate([
-            'sku' => 'required|string|max:64|unique:products,sku,' . $product->id,
+            'sku' => 'required|string|max:64|unique:products,sku,'.$product->id,
         ], [], ['sku' => 'SKU']);
 
         try {
             $data = $request->all();
-            
+
             // Process form data
             $data = $this->processFormData($data);
 
             $categoryIds = $data['category_ids'] ?? [];
-            if (!is_array($categoryIds) || count($categoryIds) < 1) {
+            if (! is_array($categoryIds) || count($categoryIds) < 1) {
                 if ($request->expectsJson()) {
                     return response()->json([
                         'success' => false,
@@ -1071,9 +1094,10 @@ class ProductController extends Controller
                         'errors' => ['category_ids' => [__('catalog::catalog.category_required')]],
                     ], 422);
                 }
+
                 return redirect()->back()->withInput()->withErrors(['category_ids' => __('catalog::catalog.category_required')]);
             }
-            
+
             $productVideos = $data['product_videos'] ?? [];
             unset($data['product_videos']);
 
@@ -1087,7 +1111,7 @@ class ProductController extends Controller
                 $data['download_expires_in_days'] = $request->input('download_expires_in_days') !== '' && $request->input('download_expires_in_days') !== null ? (int) $request->input('download_expires_in_days') : null;
                 $data['download_requires_login'] = $request->boolean('download_requires_login');
             }
-            
+
             $createRedirect = $request->boolean('create_redirect', true);
             $data['create_redirect'] = $createRedirect;
             $this->productService->update($product, $data);
@@ -1098,14 +1122,24 @@ class ProductController extends Controller
             }
 
             $this->syncProductVideos($product, $productVideos);
-            
-            // Set primary image if specified (images are uploaded via AJAX on edit)
-            if ($request->has('primary_image_id')) {
-                $images = $product->getMedia('images');
-                foreach ($images as $image) {
-                    $image->setCustomProperty('is_primary', $image->id == $request->input('primary_image_id'));
-                    $image->save();
+
+            // Sync product images: keep only IDs sent from the admin grid (prevents orphan duplicates in DB).
+            if ($request->has('image_media_ids')) {
+                $keepIds = $request->input('image_media_ids', []);
+                if (is_string($keepIds)) {
+                    $keepIds = json_decode($keepIds, true) ?? [];
                 }
+                if (is_array($keepIds)) {
+                    $this->productImageService->syncImages($product, $keepIds);
+                    $product->refresh();
+                }
+            }
+
+            if ($request->filled('primary_image_id')) {
+                $this->productImageService->setPrimary(
+                    $product,
+                    (int) $request->input('primary_image_id')
+                );
             }
 
             $this->syncProductVideos($product, $request->input('product_videos', []));
@@ -1113,13 +1147,13 @@ class ProductController extends Controller
             if ($request->expectsJson()) {
                 $saveAction = $request->input('save_action', 'save');
                 $redirectInfo = $product->syncRedirectInfo ?? null;
-                $slugChanged = $redirectInfo && !empty($redirectInfo['redirect_created']);
+                $slugChanged = $redirectInfo && ! empty($redirectInfo['redirect_created']);
                 $json = [
                     'success' => true,
                     'message' => __('catalog::catalog.product_updated'),
                     'sitemap_tip' => $slugChanged,
                 ];
-                if ($redirectInfo && !empty($redirectInfo['redirect_created'])) {
+                if ($redirectInfo && ! empty($redirectInfo['redirect_created'])) {
                     $json['redirect_created'] = true;
                     $json['redirect_from'] = $redirectInfo['redirect_from'] ?? '';
                     $json['redirect_to'] = $redirectInfo['redirect_to'] ?? '';
@@ -1129,17 +1163,18 @@ class ProductController extends Controller
                     if ($slugChanged) {
                         session()->flash('sitemap_tip', true);
                     }
-                    $json['redirect'] = route('catalog.products.create', ['type' => $product->type]);
+                    $json['redirect'] = route('catalog.products.create', ['type' => $this->resolveNewProductType($request, $product->type)]);
+
                     return response()->json($json);
                 } elseif ($saveAction === 'save_and_duplicate') {
                     session()->flash('sitemap_tip', true);
                     $duplicateData = $product->toArray();
                     unset($duplicateData['id'], $duplicateData['created_at'], $duplicateData['updated_at']);
-                    $duplicateData['sku'] = ($duplicateData['sku'] ?? '') . '-copy-' . time();
-                    $suffix = '-copy-' . time();
-                    $duplicateData['slug'] = ($product->getSlug() ?: 'product') . $suffix;
+                    $duplicateData['sku'] = ($duplicateData['sku'] ?? '').'-copy-'.time();
+                    $suffix = '-copy-'.time();
+                    $duplicateData['slug'] = ($product->getSlug() ?: 'product').$suffix;
                     $duplicate = $this->productService->create($duplicateData);
-                    
+
                     // Copy relationships
                     $duplicate->stores()->sync($product->stores->pluck('id'));
                     $duplicate->categories()->sync($product->categories->pluck('id'));
@@ -1153,12 +1188,14 @@ class ProductController extends Controller
 
                     $json['redirect'] = route('catalog.products.edit', $duplicate);
                     $json['sitemap_tip'] = true;
+
                     return response()->json($json);
                 } elseif ($saveAction === 'save' || $saveAction === 'save_and_close') {
                     if ($slugChanged) {
                         session()->flash('sitemap_tip', true);
                     }
                     $json['redirect'] = route('catalog.products.index');
+
                     return response()->json($json);
                 } else {
                     if ($slugChanged) {
@@ -1166,13 +1203,15 @@ class ProductController extends Controller
                     }
                     $product->load('stores');
                     $json['store_ids'] = $product->stores->pluck('id')->values()->toArray();
+
                     return response()->json($json);
                 }
             }
 
             $redirectInfo = $product->syncRedirectInfo ?? null;
-            $slugChanged = $redirectInfo && !empty($redirectInfo['redirect_created']);
+            $slugChanged = $redirectInfo && ! empty($redirectInfo['redirect_created']);
             $redirect = redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.product_updated'));
+
             return $slugChanged ? $redirect->with('sitemap_tip', true) : $redirect;
         } catch (ValidationException $e) {
             throw $e;
@@ -1180,6 +1219,7 @@ class ProductController extends Controller
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
             }
+
             return redirect()->back()->with('error', $e->getMessage())->withInput();
         }
     }
@@ -1207,10 +1247,10 @@ class ProductController extends Controller
                     $newMain['brand_id'] ?? null,
                 ]));
                 $brandNames = [];
-                if (!empty($brandIds)) {
+                if (! empty($brandIds)) {
                     $brands = Brand::whereIn('id', $brandIds)->pluck('name', 'id');
                     foreach ($brandIds as $id) {
-                        $brandNames[$id] = $brands[$id] ?? ('ID ' . $id);
+                        $brandNames[$id] = $brands[$id] ?? ('ID '.$id);
                     }
                 }
                 if (isset($props['old']['main']['brand_id'])) {
@@ -1224,11 +1264,11 @@ class ProductController extends Controller
                     $newMain['unit_of_measure_id'] ?? null,
                 ]));
                 $unitNames = [];
-                if (!empty($unitIds)) {
+                if (! empty($unitIds)) {
                     $units = UnitOfMeasure::whereIn('id', $unitIds)->get(['id', 'name', 'code']);
                     foreach ($unitIds as $id) {
                         $u = $units->firstWhere('id', $id);
-                        $unitNames[$id] = $u ? ($u->name ?: $u->code) : ('ID ' . $id);
+                        $unitNames[$id] = $u ? ($u->name ?: $u->code) : ('ID '.$id);
                     }
                 }
                 if (isset($props['old']['main']['unit_of_measure_id'])) {
@@ -1241,10 +1281,10 @@ class ProductController extends Controller
                 $newCatIds = array_map(fn ($x) => is_array($x) ? ($x['id'] ?? null) : $x, $props['attributes']['category_ids'] ?? []);
                 $allCatIds = array_filter(array_unique(array_merge($oldCatIds, $newCatIds)));
                 $categoryNames = [];
-                if (!empty($allCatIds)) {
+                if (! empty($allCatIds)) {
                     $categories = Category::whereIn('id', $allCatIds)->pluck('name', 'id');
                     foreach ($allCatIds as $id) {
-                        $categoryNames[$id] = $categories[$id] ?? ('ID ' . $id);
+                        $categoryNames[$id] = $categories[$id] ?? ('ID '.$id);
                     }
                 }
                 $props['old']['category_names'] = $categoryNames;
@@ -1255,11 +1295,11 @@ class ProductController extends Controller
                 $newStoreIds = is_array($rawNewStore) ? array_values(array_filter(array_map('intval', $rawNewStore))) : [];
                 $allStoreIds = array_filter(array_unique(array_merge($oldStoreIds, $newStoreIds)));
                 $storeNames = [];
-                if (!empty($allStoreIds)) {
+                if (! empty($allStoreIds)) {
                     $stores = Store::whereIn('id', $allStoreIds)->get(['id', 'name', 'code']);
                     foreach ($allStoreIds as $id) {
                         $s = $stores->firstWhere('id', $id);
-                        $storeNames[$id] = $s ? ($s->name ?: '') . ($s->code ? ' (' . $s->code . ')' : '') : ('ID ' . $id);
+                        $storeNames[$id] = $s ? ($s->name ?: '').($s->code ? ' ('.$s->code.')' : '') : ('ID '.$id);
                     }
                 }
                 $props['old']['store_names'] = $storeNames;
@@ -1270,11 +1310,11 @@ class ProductController extends Controller
                     $newIds = array_map(fn ($x) => is_array($x) ? ($x['id'] ?? null) : $x, $props['attributes'][$key] ?? []);
                     $allIds = array_filter(array_unique(array_merge($oldIds, $newIds)));
                     $productNames = [];
-                    if (!empty($allIds)) {
+                    if (! empty($allIds)) {
                         $products = Product::whereIn('id', $allIds)->get(['id', 'name', 'sku']);
                         foreach ($allIds as $id) {
                             $p = $products->firstWhere('id', $id);
-                            $productNames[$id] = $p ? (($p->getName() ?: $p->name ?: '') . ($p->sku ? ' (' . $p->sku . ')' : '')) : ('ID ' . $id);
+                            $productNames[$id] = $p ? (($p->getName() ?: $p->name ?: '').($p->sku ? ' ('.$p->sku.')' : '')) : ('ID '.$id);
                         }
                     }
                     $props['old'][str_replace('_ids', '_names', $key)] = $productNames;
@@ -1285,7 +1325,7 @@ class ProductController extends Controller
                     $newMain['country_of_manufacture'] ?? null,
                 ]));
                 $countryNames = [];
-                if (!empty($countryCodes)) {
+                if (! empty($countryCodes)) {
                     $countries = Country::whereIn('code', $countryCodes)->pluck('name', 'code');
                     foreach ($countryCodes as $code) {
                         $countryNames[$code] = $countries[$code] ?? $code;
@@ -1302,11 +1342,11 @@ class ProductController extends Controller
                     $newMain['supplier_id'] ?? null,
                 ]));
                 $supplierNames = [];
-                if (!empty($supplierIds)) {
+                if (! empty($supplierIds)) {
                     $suppliers = Supplier::whereIn('id', $supplierIds)->get(['id', 'name', 'code']);
                     foreach ($supplierIds as $id) {
                         $s = $suppliers->firstWhere('id', $id);
-                        $supplierNames[$id] = $s ? ($s->name ?: '') . ($s->code ? ' (' . $s->code . ')' : '') : ('ID ' . $id);
+                        $supplierNames[$id] = $s ? ($s->name ?: '').($s->code ? ' ('.$s->code.')' : '') : ('ID '.$id);
                     }
                 }
                 if (isset($props['old']['main']['supplier_id'])) {
@@ -1315,6 +1355,7 @@ class ProductController extends Controller
                 if (isset($props['attributes']['main']['supplier_id'])) {
                     $props['attributes']['main']['supplier_name'] = $supplierNames[$props['attributes']['main']['supplier_id']] ?? $props['attributes']['main']['supplier_id'];
                 }
+
                 return [
                     'id' => $a->id,
                     'description' => $desc,
@@ -1339,25 +1380,24 @@ class ProductController extends Controller
     {
         $this->authorize('update', $product);
         $result = $action->execute($product, $activityId);
-        if (!($result['reverted'] ?? false)) {
+        if (! ($result['reverted'] ?? false)) {
             return response()->json(['reverted' => false, 'message' => $result['message'] ?? 'Cannot revert'], 422);
         }
+
         return response()->json(['reverted' => true]);
     }
 
     /**
      * Delete a product image (AJAX)
-     *
-     * @param Product $product
-     * @param int $mediaId
-     * @return JsonResponse
      */
     public function deleteImage(Product $product, int $mediaId): JsonResponse
     {
-        $media = $product->getMedia('images')->firstWhere('id', $mediaId);
+        $this->authorize('update', $product);
 
-        if (!$media) {
-            return response()->json(['success' => false, 'message' => 'Image not found'], 404);
+        $media = $product->getMedia(ProductImageService::COLLECTION)->firstWhere('id', $mediaId);
+
+        if (! $media) {
+            return response()->json(['success' => false, 'message' => __('catalog::catalog.image_not_found')], 404);
         }
 
         $oldSnapshot = $this->productService->captureProductSnapshot($product);
@@ -1365,35 +1405,23 @@ class ProductController extends Controller
         $wasPrimary = $media->getCustomProperty('is_primary');
         $media->delete();
 
-        // If deleted image was primary, set first remaining as primary
         $newPrimary = null;
         if ($wasPrimary) {
-            $remaining = $product->getMedia('images');
+            $remaining = $product->getMedia(ProductImageService::COLLECTION);
             if ($remaining->isNotEmpty()) {
                 $newPrimary = $remaining->first();
-                $newPrimary->setCustomProperty('is_primary', true);
-                $newPrimary->save();
-                foreach ($remaining as $img) {
-                    if ($img->id !== $newPrimary->id) {
-                        $img->setCustomProperty('is_primary', false);
-                        $img->save();
-                    }
-                }
+                $this->productImageService->setPrimary($product, $newPrimary->id);
             }
         }
 
         $product->refresh();
-        $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
-        $newSnapshot = $this->productService->captureProductSnapshot($product);
+        $this->logProductImageActivity($product, $oldSnapshot);
 
-        activity()
-            ->performedOn($product)
-            ->causedBy(auth()->user())
-            ->withProperties(['old' => $oldSnapshot, 'attributes' => $newSnapshot])
-            ->useLog(LogNames::CATALOG)
-            ->log('product_updated');
-
-        $response = ['success' => true, 'message' => __('catalog::catalog.image_deleted')];
+        $response = [
+            'success' => true,
+            'message' => __('catalog::catalog.image_deleted'),
+            'image_count' => $product->getMedia(ProductImageService::COLLECTION)->count(),
+        ];
         if ($newPrimary) {
             $response['new_primary_id'] = $newPrimary->id;
         }
@@ -1402,12 +1430,28 @@ class ProductController extends Controller
     }
 
     /**
+     * Delete all product images (AJAX).
+     */
+    public function deleteAllImages(Product $product): JsonResponse
+    {
+        $this->authorize('update', $product);
+
+        $oldSnapshot = $this->productService->captureProductSnapshot($product);
+        $deleted = $this->productImageService->deleteAll($product);
+        $product->refresh();
+        $this->logProductImageActivity($product, $oldSnapshot);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('catalog::catalog.all_images_deleted'),
+            'deleted' => $deleted,
+            'image_count' => 0,
+        ]);
+    }
+
+    /**
      * Upload product images (AJAX). Accepts multiple files, attaches to product.
      * If product has no images, first uploaded is set as primary.
-     *
-     * @param Request $request
-     * @param Product $product
-     * @return JsonResponse
      */
     public function uploadImages(Request $request, Product $product): JsonResponse
     {
@@ -1416,79 +1460,51 @@ class ProductController extends Controller
             'images.*' => 'required|image|mimes:jpeg,png,webp,gif|max:10240',
         ], [], ['images' => __('catalog::catalog.product_images')]);
 
+        $this->authorize('update', $product);
+
         $oldSnapshot = $this->productService->captureProductSnapshot($product);
 
-        $hadImages = $product->getMedia('images')->isNotEmpty();
-        $uploaded = [];
-
-        foreach ($request->file('images') as $file) {
-            $media = $product->addMedia($file)->toMediaCollection('images');
-            $uploaded[] = [
-                'id' => $media->id,
-                'url' => $media->getUrl(),
-            ];
-        }
-
-        if (!$hadImages && !empty($uploaded)) {
-            $first = $product->getMedia('images')->first();
-            if ($first) {
-                $first->setCustomProperty('is_primary', true);
-                $first->save();
-            }
-        }
+        $result = $this->productImageService->uploadFiles($product, $request->file('images', []));
 
         $product->refresh();
-        $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
-        $newSnapshot = $this->productService->captureProductSnapshot($product);
+        $this->logProductImageActivity($product, $oldSnapshot);
 
-        activity()
-            ->performedOn($product)
-            ->causedBy(auth()->user())
-            ->withProperties(['old' => $oldSnapshot, 'attributes' => $newSnapshot])
-            ->useLog(LogNames::CATALOG)
-            ->log('product_updated');
+        $message = __('catalog::catalog.images_uploaded');
+        if ($result['skipped_duplicates'] > 0) {
+            $message = __('catalog::catalog.images_uploaded_with_duplicates_skipped', [
+                'count' => $result['skipped_duplicates'],
+            ]);
+        }
 
         return response()->json([
             'success' => true,
-            'media' => $uploaded,
+            'message' => $message,
+            'media' => $result['uploaded'],
+            'skipped_duplicates' => $result['skipped_duplicates'],
+            'image_count' => $product->getMedia(ProductImageService::COLLECTION)->count(),
         ]);
     }
 
     /**
      * Set product primary image (AJAX). Media must belong to this product.
-     *
-     * @param Request $request
-     * @param Product $product
-     * @return JsonResponse
      */
     public function setPrimaryImage(Request $request, Product $product): JsonResponse
     {
+        $this->authorize('update', $product);
+
         $validated = $request->validate([
             'media_id' => 'required|integer|exists:media,id',
         ]);
 
-        $media = $product->getMedia('images')->firstWhere('id', $validated['media_id']);
-        if (!$media) {
+        $media = $product->getMedia(ProductImageService::COLLECTION)->firstWhere('id', $validated['media_id']);
+        if (! $media) {
             return response()->json(['success' => false, 'message' => __('catalog::catalog.image_not_found')], 404);
         }
 
         $oldSnapshot = $this->productService->captureProductSnapshot($product);
-
-        foreach ($product->getMedia('images') as $img) {
-            $img->setCustomProperty('is_primary', $img->id === $media->id);
-            $img->save();
-        }
-
+        $this->productImageService->setPrimary($product, $media->id);
         $product->refresh();
-        $product->load(['categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts', 'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes']);
-        $newSnapshot = $this->productService->captureProductSnapshot($product);
-
-        activity()
-            ->performedOn($product)
-            ->causedBy(auth()->user())
-            ->withProperties(['old' => $oldSnapshot, 'attributes' => $newSnapshot])
-            ->useLog(LogNames::CATALOG)
-            ->log('product_updated');
+        $this->logProductImageActivity($product, $oldSnapshot);
 
         return response()->json([
             'success' => true,
@@ -1498,14 +1514,76 @@ class ProductController extends Controller
     }
 
     /**
+     * Attach a gallery image to the product and optionally set it as primary (storefront drawer).
+     */
+    public function attachGalleryImage(Request $request, Product $product): JsonResponse
+    {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'media_id' => 'required|integer|exists:media,id',
+            'set_primary' => 'nullable|boolean',
+        ]);
+
+        $oldSnapshot = $this->productService->captureProductSnapshot($product);
+        $attached = $this->productImageService->attachFromGallery(
+            $product,
+            (int) $validated['media_id'],
+            $request->boolean('set_primary', true)
+        );
+
+        if (! $attached) {
+            return response()->json([
+                'success' => false,
+                'message' => __('catalog::catalog.image_attach_failed'),
+            ], 422);
+        }
+
+        $product->refresh();
+        $this->logProductImageActivity($product, $oldSnapshot);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('catalog::catalog.image_attached'),
+            'media_id' => $attached->id,
+            'url' => $attached->getUrl(),
+            'thumb_url' => $attached->hasGeneratedConversion('thumb') ? $attached->getUrl('thumb') : $attached->getUrl(),
+            'image_count' => $product->getMedia(ProductImageService::COLLECTION)->count(),
+        ]);
+    }
+
+    /**
+     * Log product revision after image changes.
+     */
+    private function logProductImageActivity(Product $product, array $oldSnapshot): void
+    {
+        $product->load([
+            'categories', 'stores', 'relatedProducts', 'upsellProducts', 'crosssellProducts',
+            'groupedProducts', 'bundleOptions.selections', 'configurableAttributes', 'productVariants.attributes',
+        ]);
+        $newSnapshot = $this->productService->captureProductSnapshot($product);
+
+        activity()
+            ->performedOn($product)
+            ->causedBy(auth()->user())
+            ->withProperties(['old' => $oldSnapshot, 'attributes' => $newSnapshot])
+            ->useLog(LogNames::CATALOG)
+            ->log('product_updated');
+    }
+
+    /**
      * Quick update product (for storefront inline admin edit).
-     *
-     * @param Request $request
-     * @param Product $product
-     * @return JsonResponse
      */
     public function quickUpdate(Request $request, Product $product): JsonResponse
     {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
         $input = $request->all();
         if (array_key_exists('brand_id', $input) && ((string) $input['brand_id'] === '' || $input['brand_id'] === '0')) {
             $input['brand_id'] = null;
@@ -1517,11 +1595,13 @@ class ProductController extends Controller
 
         $validated = $request->validate([
             'name' => 'nullable|string|max:500',
+            'sku' => 'nullable|string|max:64|unique:products,sku,'.$product->id,
             'slug' => 'nullable|string|max:500',
+            'create_redirect' => 'nullable|boolean',
             'brand_id' => 'nullable|integer|exists:brands,id',
             'stock_status' => 'nullable|string|in:in_stock,out_of_stock,backorder',
             'country_of_manufacture' => 'nullable|string|max:10',
-            'category_ids' => 'required|array|min:1',
+            'category_ids' => 'sometimes|required|array|min:1',
             'category_ids.*' => 'integer|exists:categories,id',
             'related_product_ids' => 'nullable|array',
             'related_product_ids.*' => 'integer|exists:products,id',
@@ -1534,10 +1614,23 @@ class ProductController extends Controller
             'primary_image_id' => 'nullable|integer|exists:media,id',
         ]);
 
-        $data = array_filter($validated, fn ($v, $k) => $v !== null || $k === 'brand_id', ARRAY_FILTER_USE_BOTH);
+        $data = array_filter(
+            $validated,
+            fn ($v, $k) => $v !== null || in_array($k, ['brand_id', 'special_price'], true),
+            ARRAY_FILTER_USE_BOTH
+        );
 
         if (array_key_exists('brand_id', $validated)) {
             $data['brand_id'] = $validated['brand_id'] ? (int) $validated['brand_id'] : null;
+        }
+
+        if (array_key_exists('special_price', $validated)) {
+            $sp = $validated['special_price'];
+            $data['special_price'] = ($sp === null || $sp === '') ? null : $sp;
+        }
+
+        if (array_key_exists('sku', $validated)) {
+            $data['sku'] = trim((string) $validated['sku']);
         }
 
         if (array_key_exists('country_of_manufacture', $validated)) {
@@ -1563,25 +1656,285 @@ class ProductController extends Controller
             }
         }
 
-        if (!empty($data)) {
+        if (array_key_exists('slug', $validated) && $validated['slug'] !== null && $validated['slug'] !== '') {
+            $storeId = function_exists('currentStore') ? currentStore()?->id : null;
+            if (! $this->productService->isSlugAvailable($validated['slug'], $product->id, $storeId)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('catalog::catalog.slug_taken'),
+                    'errors' => ['slug' => [__('catalog::catalog.slug_taken')]],
+                ], 422);
+            }
+            $data['create_redirect'] = $request->boolean('create_redirect', true);
+        }
+
+        $redirectInfo = null;
+        if (! empty($data)) {
             $this->productService->update($product, $data);
+            $redirectInfo = $product->syncRedirectInfo ?? null;
+            $product->refresh();
+            if ($redirectInfo !== null) {
+                $product->syncRedirectInfo = $redirectInfo;
+            }
+        }
+
+        $storeId = function_exists('currentStore') ? currentStore()?->id : null;
+        $storefrontPath = $product->getStorefrontPath($storeId);
+        $json = [
+            'success' => true,
+            'message' => __('catalog::catalog.product_updated'),
+            'storefront_url' => $storefrontPath ? url('/'.$storefrontPath) : null,
+        ];
+        if ($redirectInfo && ! empty($redirectInfo['redirect_created'])) {
+            $json['redirect_created'] = true;
+            $json['redirect_from'] = $redirectInfo['redirect_from'] ?? '';
+            $json['redirect_to'] = $redirectInfo['redirect_to'] ?? '';
+        }
+
+        return response()->json($json);
+    }
+
+    /**
+     * Permanently delete product from storefront admin drawer (full cleanup via ProductService).
+     */
+    public function storefrontDestroy(Request $request, Product $product): JsonResponse
+    {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'confirm_sku' => 'required|string|max:64',
+        ]);
+
+        if (strcasecmp(trim($validated['confirm_sku']), (string) $product->sku) !== 0) {
+            return response()->json([
+                'success' => false,
+                'message' => __('catalog::catalog.product_delete_sku_mismatch'),
+            ], 422);
+        }
+
+        $storeId = function_exists('currentStore') ? currentStore()?->id : null;
+        $redirectUrl = StorefrontProductEditor::resolveRedirectAfterDelete($product, $storeId);
+
+        if (! $this->productService->delete($product)) {
+            return response()->json([
+                'success' => false,
+                'message' => __('catalog::catalog.product_delete_failed'),
+            ], 500);
         }
 
         return response()->json([
             'success' => true,
-            'message' => __('catalog::catalog.product_updated'),
+            'message' => __('catalog::catalog.product_deleted'),
+            'redirect' => $redirectUrl,
+        ]);
+    }
+
+    /**
+     * JSON config for storefront product drawer (category list / lazy load).
+     */
+    public function storefrontEditorConfig(Request $request, Product $product): JsonResponse
+    {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $product->load(['categories', 'relatedProducts', 'brand']);
+
+        $editor = StorefrontProductEditor::forProduct($product, $request->user());
+        if ($editor === null) {
+            abort(403);
+        }
+
+        return response()->json([
+            'success' => true,
+            'config' => array_merge($editor->toArray(), [
+                'i18n' => StorefrontProductEditor::i18n((string) ($product->sku ?? '')),
+            ]),
+        ]);
+    }
+
+    /**
+     * Audit product gallery and content images for SEO (storefront admin drawer).
+     */
+    public function imageSeoAudit(Request $request, Product $product, ProductImageSeoService $imageSeoService): JsonResponse
+    {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $imageSeoService->audit($product),
+        ]);
+    }
+
+    /**
+     * Update alt/title for gallery images and content images (storefront admin drawer).
+     */
+    public function updateImageSeo(Request $request, Product $product, ProductImageSeoService $imageSeoService): JsonResponse
+    {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'gallery' => 'nullable|array',
+            'gallery.*.media_id' => 'required_with:gallery|integer',
+            'gallery.*.alt' => 'nullable|string|max:125',
+            'gallery.*.title' => 'nullable|string|max:255',
+            'content' => 'nullable|array',
+            'content.*.field' => 'required_with:content|string|in:description,short_description',
+            'content.*.src' => 'required_with:content|string|max:2000',
+            'content.*.alt' => 'nullable|string|max:125',
+            'content.*.title' => 'nullable|string|max:255',
+        ]);
+
+        $audit = $imageSeoService->apply($product, [
+            'gallery' => $validated['gallery'] ?? [],
+            'content' => $validated['content'] ?? [],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('catalog::catalog.image_seo_saved'),
+            'data' => $audit,
+        ]);
+    }
+
+    /**
+     * AI suggest alt/title for a single gallery or content image (storefront admin).
+     */
+    public function suggestImageSeo(Request $request, Product $product, ProductImageSeoAiService $aiService): JsonResponse
+    {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'type' => 'required|string|in:gallery,content',
+            'media_id' => 'required_if:type,gallery|nullable|integer',
+            'field' => 'required_if:type,content|nullable|string|in:description,short_description',
+            'src' => 'required_if:type,content|nullable|string|max:2000',
+            'locale' => 'nullable|string|max:10',
+            'surrounding_text' => 'nullable|string|max:2000',
+        ]);
+
+        $locale = (string) ($validated['locale'] ?? config('catalog.image_seo.ai.output_locale', 'sr'));
+
+        try {
+            $suggestion = $aiService->suggest(
+                $product,
+                $validated['type'],
+                isset($validated['media_id']) ? (int) $validated['media_id'] : null,
+                $validated['field'] ?? null,
+                $validated['src'] ?? null,
+                $locale,
+                isset($validated['surrounding_text']) ? (string) $validated['surrounding_text'] : null,
+            );
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $suggestion,
+        ]);
+    }
+
+    /**
+     * Update a single HTML block in product description (storefront fast edit).
+     */
+    public function updateContentBlock(Request $request, Product $product, ProductContentBlockService $blockService): JsonResponse
+    {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'field' => 'required|string|in:description,short_description',
+            'block_index' => 'required|integer|min:0',
+            'html' => 'required|string|max:50000',
+        ]);
+
+        try {
+            $result = $blockService->updateBlock(
+                $product,
+                $validated['field'],
+                (int) $validated['block_index'],
+                $validated['html']
+            );
+        } catch (\OutOfRangeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => __('catalog::catalog.content_block_not_found'),
+            ], 422);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('catalog::catalog.content_block_saved'),
+            'data' => $result,
+        ]);
+    }
+
+    /**
+     * AI-generate SEO-optimized descriptions from existing product content (storefront drawer).
+     */
+    public function generateDescription(Request $request, Product $product, ProductDescriptionAiService $aiService): JsonResponse
+    {
+        $this->authorize('update', $product);
+        if (! StorefrontProductEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'system_prompt' => ['nullable', 'string', 'max:12000'],
+        ]);
+
+        try {
+            $data = $aiService->generate(
+                $product,
+                app()->getLocale(),
+                $validated['system_prompt'] ?? null
+            );
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $data,
         ]);
     }
 
     /**
      * Remove the specified product
-     * 
-     * @param Product $product
+     *
      * @return \Illuminate\Http\RedirectResponse
      */
     public function destroy(Product $product)
     {
         $this->productService->delete($product);
+
         return redirect()->route('catalog.products.index')->with('success', __('catalog::catalog.product_deleted'))->with('sitemap_tip', true);
     }
 
@@ -1597,9 +1950,14 @@ class ProductController extends Controller
             return $this->redirectToProductsIndex($request)->with('error', __('catalog::catalog.no_products_selected'));
         }
 
-        Product::whereIn('id', $ids)->delete();
+        $deletedCount = 0;
+        foreach (Product::whereIn('id', $ids)->get() as $product) {
+            if ($this->productService->delete($product)) {
+                $deletedCount++;
+            }
+        }
 
-        return $this->redirectToProductsIndex($request)->with('success', __('catalog::catalog.products_deleted', ['count' => count($ids)]))->with('sitemap_tip', true);
+        return $this->redirectToProductsIndex($request)->with('success', __('catalog::catalog.products_deleted', ['count' => $deletedCount]))->with('sitemap_tip', true);
     }
 
     /**
@@ -1621,12 +1979,65 @@ class ProductController extends Controller
     }
 
     /**
+     * Mass assign / add / remove category for selected products.
+     */
+    public function massUpdateCategories(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => 'required|string',
+            'category_id' => 'required|integer|exists:categories,id',
+            'mode' => 'required|string|in:replace,add,remove',
+            '_redirect' => 'nullable|string',
+        ]);
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', $validated['ids'])))));
+        if ($ids === []) {
+            return $this->redirectToProductsIndex($request)->with('error', __('catalog::catalog.no_products_selected'));
+        }
+
+        $categoryId = (int) $validated['category_id'];
+        $mode = $validated['mode'];
+
+        DB::transaction(function () use ($ids, $categoryId, $mode) {
+            $products = Product::query()->whereIn('id', $ids)->with('categories')->get();
+            foreach ($products as $product) {
+                if ($mode === 'replace') {
+                    $product->categories()->sync([$categoryId => ['position' => 0]]);
+
+                    continue;
+                }
+                if ($mode === 'remove') {
+                    $product->categories()->detach($categoryId);
+
+                    continue;
+                }
+                $product->load('categories');
+                $sync = [];
+                foreach ($product->categories as $c) {
+                    $sync[(int) $c->id] = ['position' => (int) ($c->pivot->position ?? 0)];
+                }
+                if (! array_key_exists($categoryId, $sync)) {
+                    $maxPos = $product->categories->isEmpty()
+                        ? -1
+                        : (int) $product->categories->max(fn ($c) => (int) ($c->pivot->position ?? 0));
+                    $sync[$categoryId] = ['position' => $maxPos + 1];
+                }
+                $product->categories()->sync($sync);
+            }
+        });
+
+        return $this->redirectToProductsIndex($request)
+            ->with('success', __('catalog::catalog.mass_categories_success', ['count' => count($ids)]))
+            ->with('sitemap_tip', true);
+    }
+
+    /**
      * Redirect to products index, preserving active filters from _redirect URL.
      */
     protected function redirectToProductsIndex(Request $request): RedirectResponse
     {
         $redirectUrl = $request->input('_redirect');
-        if (empty($redirectUrl) || !is_string($redirectUrl)) {
+        if (empty($redirectUrl) || ! is_string($redirectUrl)) {
             return redirect()->route('catalog.products.index');
         }
 
@@ -1650,7 +2061,7 @@ class ProductController extends Controller
     public function getConfigurableAttributes(Product $product): JsonResponse
     {
         try {
-            if (!$product->isConfigurable()) {
+            if (! $product->isConfigurable()) {
                 return response()->json(['error' => 'Product is not configurable'], 400);
             }
 
@@ -1673,6 +2084,7 @@ class ProductController extends Controller
 
             $selected = $selectedAttrs->map(function ($attr) use ($attributeDependencies) {
                 $parentIds = $attributeDependencies[$attr->id] ?? [];
+
                 return [
                     'id' => $attr->id,
                     'name' => $attr->getName() ?? 'Unnamed',
@@ -1687,12 +2099,13 @@ class ProductController extends Controller
                 'attributeDependencies' => $attributeDependencies,
             ]);
         } catch (\Exception $e) {
-            \Log::error('Error loading configurable attributes: ' . $e->getMessage(), [
+            \Log::error('Error loading configurable attributes: '.$e->getMessage(), [
                 'product_id' => $product->id,
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
+
             return response()->json([
-                'error' => 'Error loading attributes: ' . $e->getMessage(),
+                'error' => 'Error loading attributes: '.$e->getMessage(),
                 'available' => [],
                 'selected' => [],
             ], 500);
@@ -1704,7 +2117,7 @@ class ProductController extends Controller
      */
     public function saveConfigurableAttributes(Request $request, Product $product): JsonResponse
     {
-        if (!$product->isConfigurable()) {
+        if (! $product->isConfigurable()) {
             return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
         }
 
@@ -1757,7 +2170,7 @@ class ProductController extends Controller
             $parentAttributeIds = $childToParentMap[$attr->id] ?? [];
             $values = $attr->values;
 
-            if (!empty($parentAttributeIds)) {
+            if (! empty($parentAttributeIds)) {
                 $allParentValuesProvided = true;
                 $selectedParentValueIds = [];
                 foreach ($parentAttributeIds as $parentAttrId) {
@@ -1770,7 +2183,7 @@ class ProductController extends Controller
                 }
                 $selectedParentValueIds = array_unique($selectedParentValueIds);
 
-                if ($allParentValuesProvided && !empty($selectedParentValueIds)) {
+                if ($allParentValuesProvided && ! empty($selectedParentValueIds)) {
                     $allowedChildIds = DB::table('attribute_value_dependencies')
                         ->whereIn('parent_value_id', $selectedParentValueIds)
                         ->pluck('child_value_id')
@@ -1804,7 +2217,7 @@ class ProductController extends Controller
      */
     private function getAttributeDependencyMap(array $attributeIds): array
     {
-        if (!\Schema::hasTable('attribute_value_dependencies')) {
+        if (! \Schema::hasTable('attribute_value_dependencies')) {
             return [];
         }
 
@@ -1818,10 +2231,11 @@ class ProductController extends Controller
         $map = [];
         foreach ($rows as $row) {
             $map[$row->child_attr_id] = $map[$row->child_attr_id] ?? [];
-            if (!in_array($row->parent_attr_id, $map[$row->child_attr_id])) {
+            if (! in_array($row->parent_attr_id, $map[$row->child_attr_id])) {
                 $map[$row->child_attr_id][] = (int) $row->parent_attr_id;
             }
         }
+
         return $map;
     }
 
@@ -1830,7 +2244,7 @@ class ProductController extends Controller
      */
     public function getVariants(Product $product): JsonResponse
     {
-        if (!$product->isConfigurable()) {
+        if (! $product->isConfigurable()) {
             return response()->json(['error' => 'Product is not configurable'], 400);
         }
 
@@ -1848,6 +2262,7 @@ class ProductController extends Controller
 
                 $imgUrl = $variant->getImageUrl();
                 $unit = $variant->unitOfMeasure;
+
                 return [
                     'id' => $variant->id,
                     'sku' => $variant->sku,
@@ -1872,7 +2287,7 @@ class ProductController extends Controller
      */
     public function generateVariants(Request $request, Product $product): JsonResponse
     {
-        if (!$product->isConfigurable()) {
+        if (! $product->isConfigurable()) {
             return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
         }
 
@@ -1924,7 +2339,7 @@ class ProductController extends Controller
 
                 $variant = ProductVariant::create([
                     'product_id' => $product->id,
-                    'sku' => $product->sku . '-' . uniqid(),
+                    'sku' => $product->sku.'-'.uniqid(),
                     'price' => $product->price,
                     'vat_rate' => $product->vat_rate ?? 20,
                     'enabled' => false,
@@ -1940,9 +2355,11 @@ class ProductController extends Controller
             }
 
             DB::commit();
+
             return response()->json(['success' => true, 'count' => $count]);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
@@ -1971,6 +2388,7 @@ class ProductController extends Controller
             if (in_array($b->id, $aParents)) {
                 return 1; // $a is child of $b, $b (parent) comes first
             }
+
             return 0;
         })->values();
 
@@ -1982,7 +2400,7 @@ class ProductController extends Controller
 
             foreach ($combinations as $combination) {
                 $valuesToUse = $attr->values;
-                if (!empty($parentAttrIds)) {
+                if (! empty($parentAttrIds)) {
                     $parentValueIds = [];
                     foreach ($parentAttrIds as $pid) {
                         if (isset($combination[$pid])) {
@@ -1997,7 +2415,7 @@ class ProductController extends Controller
                         ->pluck('child_value_id')
                         ->unique()
                         ->all();
-                    if (!empty($allowedChildIds)) {
+                    if (! empty($allowedChildIds)) {
                         $valuesToUse = $attr->values->filter(fn ($v) => in_array($v->id, $allowedChildIds));
                     }
                     // else: no dependencies defined for these parent values -> use all child values
@@ -2020,7 +2438,7 @@ class ProductController extends Controller
      */
     public function saveVariant(Request $request, Product $product): JsonResponse
     {
-        if (!$product->isConfigurable()) {
+        if (! $product->isConfigurable()) {
             return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
         }
 
@@ -2057,7 +2475,7 @@ class ProductController extends Controller
                 ]);
 
                 // Only sync attributes when request sends a non-empty set; otherwise preserve existing (fixes lost header title after inline save)
-                if (!empty($attributes) && is_array($attributes)) {
+                if (! empty($attributes) && is_array($attributes)) {
                     $variant->attributes()->detach();
                     foreach ($attributes as $attrName => $attrValue) {
                         $attr = $configurableAttrs->first(fn ($a) => $a->getName() === $attrName);
@@ -2094,9 +2512,11 @@ class ProductController extends Controller
             }
 
             DB::commit();
+
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
@@ -2106,12 +2526,12 @@ class ProductController extends Controller
      */
     public function bulkUpdateVariants(Request $request, Product $product): JsonResponse
     {
-        if (!$product->isConfigurable()) {
+        if (! $product->isConfigurable()) {
             return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
         }
 
         $variantIds = $request->input('variant_ids', []);
-        if (!is_array($variantIds)) {
+        if (! is_array($variantIds)) {
             $variantIds = array_filter(array_map('intval', explode(',', (string) $variantIds)));
         } else {
             $variantIds = array_filter(array_map('intval', $variantIds));
@@ -2155,7 +2575,7 @@ class ProductController extends Controller
      */
     public function deleteVariant(Product $product, int $variantId): JsonResponse
     {
-        if (!$product->isConfigurable()) {
+        if (! $product->isConfigurable()) {
             return response()->json(['success' => false, 'message' => 'Product is not configurable'], 400);
         }
 
@@ -2182,7 +2602,7 @@ class ProductController extends Controller
             $like = "%{$search}%";
             $query->where(function ($q) use ($like) {
                 $q->where('sku', 'like', $like)
-                  ->orWhere('name', 'like', $like);
+                    ->orWhere('name', 'like', $like);
             });
         }
 
@@ -2191,7 +2611,7 @@ class ProductController extends Controller
         }
         if ($excludeIds) {
             $ids = is_array($excludeIds) ? $excludeIds : array_filter(array_map('intval', explode(',', $excludeIds)));
-            if (!empty($ids)) {
+            if (! empty($ids)) {
                 $query->whereNotIn('id', $ids);
             }
         }
@@ -2251,12 +2671,27 @@ class ProductController extends Controller
                     $weight = $request->input('weight');
                     $hasWeight = $weight !== null && $weight !== '';
                     $hasUnit = $value !== null && $value !== '';
-                    if ($hasWeight && !$hasUnit) {
+                    if ($hasWeight && ! $hasUnit) {
                         $fail(__('catalog::catalog.weight_requires_unit'));
                     }
                 },
             ],
         ]);
+    }
+
+    /**
+     * Resolve product type for "Save & New" redirect (from dropdown selection).
+     */
+    protected function resolveNewProductType(Request $request, string $fallback): string
+    {
+        $type = trim((string) $request->input('new_product_type', ''));
+        if ($type === '') {
+            return $fallback;
+        }
+
+        $allowed = array_keys(Product::getAvailableTypes());
+
+        return in_array($type, $allowed, true) ? $type : $fallback;
     }
 
     /**
@@ -2266,12 +2701,12 @@ class ProductController extends Controller
     {
         // Handle enabled checkbox (checkbox doesn't send value when unchecked)
         $data['enabled'] = isset($data['enabled']) && $data['enabled'] == '1';
-        
+
         // Handle category IDs
         if (isset($data['category_ids']) && is_string($data['category_ids'])) {
             $data['category_ids'] = json_decode($data['category_ids'], true) ?? [];
         }
-        
+
         // Handle store IDs (hidden JSON or checkbox array store_ids[])
         if (array_key_exists('store_ids', $data)) {
             $raw = $data['store_ids'];
@@ -2282,17 +2717,17 @@ class ProductController extends Controller
                 $data['store_ids'] = is_array($decoded) ? array_values(array_filter(array_map('intval', $decoded))) : [];
             }
         }
-        
+
         // Handle related product IDs
         if (isset($data['related_product_ids']) && is_string($data['related_product_ids'])) {
             $data['related_product_ids'] = json_decode($data['related_product_ids'], true) ?? [];
         }
-        
+
         // Handle upsell product IDs
         if (isset($data['upsell_product_ids']) && is_string($data['upsell_product_ids'])) {
             $data['upsell_product_ids'] = json_decode($data['upsell_product_ids'], true) ?? [];
         }
-        
+
         // Handle crosssell product IDs
         if (isset($data['crosssell_product_ids']) && is_string($data['crosssell_product_ids'])) {
             $data['crosssell_product_ids'] = json_decode($data['crosssell_product_ids'], true) ?? [];
@@ -2307,7 +2742,7 @@ class ProductController extends Controller
         if (isset($data['bundle_options']) && is_string($data['bundle_options'])) {
             $data['bundle_options'] = json_decode($data['bundle_options'], true) ?? [];
         }
-        if (isset($data['bundle_pricing_mode']) && !in_array($data['bundle_pricing_mode'], ['fixed', 'dynamic'], true)) {
+        if (isset($data['bundle_pricing_mode']) && ! in_array($data['bundle_pricing_mode'], ['fixed', 'dynamic'], true)) {
             $data['bundle_pricing_mode'] = 'fixed';
         }
 
@@ -2348,30 +2783,30 @@ class ProductController extends Controller
     public function videoOembed(Request $request): JsonResponse
     {
         $url = trim((string) $request->query('url', ''));
-        if (!$url) {
+        if (! $url) {
             return response()->json(['success' => false, 'message' => 'URL is required'], 400);
         }
 
         $oembedUrl = null;
         if (preg_match('#(?:youtube\.com/watch\?v=|youtu\.be/)([a-zA-Z0-9_-]+)#', $url, $m)) {
-            $oembedUrl = 'https://www.youtube.com/oembed?url=' . urlencode($url) . '&format=json';
+            $oembedUrl = 'https://www.youtube.com/oembed?url='.urlencode($url).'&format=json';
         } elseif (preg_match('#vimeo\.com/(?:video/)?(\d+)#', $url, $m)) {
-            $oembedUrl = 'https://vimeo.com/api/oembed.json?url=' . urlencode($url);
+            $oembedUrl = 'https://vimeo.com/api/oembed.json?url='.urlencode($url);
         }
 
-        if (!$oembedUrl) {
+        if (! $oembedUrl) {
             return response()->json(['success' => false, 'message' => 'Unsupported video URL (YouTube or Vimeo only)'], 400);
         }
 
         try {
             $response = Http::timeout(10)->get($oembedUrl);
             $oembedData = $response->json();
-            if (!$oembedData) {
+            if (! $oembedData) {
                 return response()->json(['success' => false, 'message' => 'Invalid oEmbed response'], 400);
             }
 
             $embedUrl = null;
-            if (!empty($oembedData['html']) && preg_match('#src=["\']([^"\']+)["\']#', $oembedData['html'], $src)) {
+            if (! empty($oembedData['html']) && preg_match('#src=["\']([^"\']+)["\']#', $oembedData['html'], $src)) {
                 $embedUrl = $src[1];
             }
 
@@ -2385,7 +2820,7 @@ class ProductController extends Controller
                 'embed_url' => $embedUrl,
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Could not fetch video info: ' . $e->getMessage()], 400);
+            return response()->json(['success' => false, 'message' => 'Could not fetch video info: '.$e->getMessage()], 400);
         }
     }
 
@@ -2397,7 +2832,7 @@ class ProductController extends Controller
         $product->videos()->delete();
 
         $videos = array_values(array_filter($videos, function ($v) {
-            return !empty($v['url'] ?? '');
+            return ! empty($v['url'] ?? '');
         }));
 
         foreach ($videos as $position => $item) {

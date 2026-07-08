@@ -1,2 +1,0 @@
-{"sessionId":"59cee5","hypothesisId":"B","location":"AdminAuthenticatedSessionController.php","message":"admin login redirect","data":{"adminUrl":"\/dashboard","redirectUrl":"http:\/\/127.0.0.1:8000\/dashboard","intended":null},"timestamp":1772314353039}
-{"sessionId":"59cee5","runId":"post-fix","hypothesisId":"A","location":"EnsureEmailIsVerified.php","message":"verified check","data":{"userId":1,"isMustVerify":true,"hasVerified":false,"willRedirect":true,"path":"dashboard","isAdminExempt":true},"timestamp":1772314354007}

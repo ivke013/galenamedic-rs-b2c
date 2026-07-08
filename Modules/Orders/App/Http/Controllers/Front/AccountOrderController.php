@@ -17,12 +17,30 @@ class AccountOrderController extends Controller
         $user = $request->user();
         $query = Order::query()->with(['items', 'invoices', 'shipments.events']);
 
-        if ($user && !$user->hasRole('Super Admin')) {
-            $query->where('customer->email', $user->email);
+        if ($user && ! $user->hasRole('Super Admin')) {
+            $query->where(function ($q) use ($user) {
+                $q->where('customer->email', $user->email)
+                    ->orWhereHas('linkedCustomer', fn ($q) => $q->where('user_id', $user->id));
+            });
         }
-        $orders = $query->orderByDesc('placed_at')->paginate(10);
 
-        return view('orders::front.account.orders.index', ['orders' => $orders]);
+        $statusFilter = $request->get('status', 'all');
+        $statusMap = [
+            'processing' => Order::STATUS_PROCESSING,
+            'delivering' => Order::STATUS_SHIPPED,
+            'completed' => Order::STATUS_DELIVERED,
+            'cancelled' => Order::STATUS_CANCELLED,
+        ];
+        if ($statusFilter !== 'all' && isset($statusMap[$statusFilter])) {
+            $query->where('status', $statusMap[$statusFilter]);
+        }
+
+        $orders = $query->orderByDesc('placed_at')->paginate(10)->withQueryString();
+
+        return \Illuminate\Support\Facades\View::first(
+            ['account.orders.index', 'orders::front.account.orders.index'],
+            ['orders' => $orders, 'statusFilter' => $statusFilter]
+        );
     }
 
     public function show(Request $request, string $order_number): View
@@ -33,7 +51,7 @@ class AccountOrderController extends Controller
             ->firstOrFail();
 
         $user = $request->user();
-        if ($user && !$user->hasRole('Super Admin')) {
+        if ($user && ! $user->hasRole('Super Admin')) {
             $email = is_array($order->customer) ? ($order->customer['email'] ?? null) : null;
             if ($email !== $user->email) {
                 abort(403);
@@ -53,7 +71,7 @@ class AccountOrderController extends Controller
             abort(404);
         }
         $user = $request->user();
-        if ($user && !$user->hasRole('Super Admin')) {
+        if ($user && ! $user->hasRole('Super Admin')) {
             $email = is_array($order->customer) ? ($order->customer['email'] ?? null) : null;
             if ($email !== $user->email) {
                 abort(403);
@@ -62,10 +80,11 @@ class AccountOrderController extends Controller
         if ($invoice->pdf_path && Storage::disk('local')->exists($invoice->pdf_path)) {
             return Storage::disk('local')->download(
                 $invoice->pdf_path,
-                'invoice-' . $invoice->number . '.pdf',
+                'invoice-'.$invoice->number.'.pdf',
                 ['Content-Type' => 'application/pdf']
             );
         }
+
         return redirect()->route('account.orders.show', $order_number)->with('info', __('orders::orders.pdf_not_generated'));
     }
 }

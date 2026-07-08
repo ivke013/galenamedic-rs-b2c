@@ -47,6 +47,12 @@ class SettingsDefaultsSeeder extends Seeder
                 'courier_api_endpoint' => '',
                 'courier_api_key' => '',
             ],
+            'page_assignment' => [
+                'homepage_page_id' => null,
+                'contact_page_id' => null,
+                'about_page_id' => null,
+                'blog_page_id' => null,
+            ],
         ];
 
         $now = now();

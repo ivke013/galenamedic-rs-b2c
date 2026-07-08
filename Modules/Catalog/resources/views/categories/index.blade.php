@@ -143,6 +143,7 @@
                 <div class="card-body pt-0">
                     <div class="mb-5">
                         <div class="form-check form-switch">
+                            <input type="hidden" name="enabled" value="0">
                             <input class="form-check-input" type="checkbox" name="enabled" id="enabled" value="1" checked>
                             <label class="form-check-label" for="enabled">{{ __('catalog::catalog.enabled') }}</label>
                         </div>
@@ -213,6 +214,24 @@
                         </div>
                         <div id="categoryDescriptionsSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
                             <div class="accordion-body">
+                                <div class="row mb-4">
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label" for="h1_override">{{ __('catalog::catalog.h1_override') }}</label>
+                                        <input type="text" class="form-control" name="h1_override" id="h1_override" maxlength="255" value="">
+                                        <div class="form-text">{{ __('catalog::catalog.h1_override_hint') }}</div>
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label" for="featured_snippet_paragraph">{{ __('catalog::catalog.featured_snippet_paragraph') }}</label>
+                                        <textarea class="form-control" name="featured_snippet_paragraph" id="featured_snippet_paragraph" rows="4" placeholder=""></textarea>
+                                        <div class="form-text">{{ __('catalog::catalog.featured_snippet_paragraph_hint') }}</div>
+                                        <div id="featured_snippet_length_checker" class="small mt-1" aria-live="polite"
+                                             data-msg-ok="{{ __('catalog::catalog.snippet_length_ok') }}"
+                                             data-msg-mid="{{ __('catalog::catalog.snippet_length_mid') }}"
+                                             data-msg-max="{{ __('catalog::catalog.snippet_length_max') }}">
+                                            <span id="snippet_words_count">0</span> {{ __('catalog::catalog.words') }}, <span id="snippet_chars_count">0</span>/320 {{ __('catalog::catalog.chars') }} — <span id="snippet_length_status" class="fw-semibold"></span>
+                                        </div>
+                                    </div>
+                                </div>
                                 <ul class="nav nav-tabs nav-line-tabs mb-4" role="tablist">
                                     <li class="nav-item">
                                         <a class="nav-link active" data-bs-toggle="tab" href="#categoryDescAboveTab" role="tab">{{ __('catalog::catalog.description_above_products') }}</a>
@@ -223,10 +242,54 @@
                                 </ul>
                                 <div class="tab-content">
                                     <div id="categoryDescAboveTab" class="tab-pane fade show active" role="tabpanel">
-                                        <textarea class="form-control" name="description_above" id="description_above" rows="6"></textarea>
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                            <label class="d-flex align-items-center gap-2 mb-0 text-muted small" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.raw_html_mode_hint') }}">
+                                                <input type="checkbox" class="form-check-input" id="desc_above_raw_mode" autocomplete="off" aria-describedby="desc_above_raw_hint">
+                                                <span id="desc_above_raw_hint">{{ __('catalog::catalog.raw_html_mode') }}</span>
+                                            </label>
+                                            <div class="d-flex flex-wrap gap-2 desc-editor-toolbar desc-above-toolbar">
+                                                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-desc-above-media" title="{{ __('catalog::catalog.insert_from_media') }}">
+                                                    <i class="ki-duotone ki-picture me-1"><span class="path1"></span><span class="path2"></span></i>
+                                                    {{ __('catalog::catalog.insert_from_media') }}
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-desc-above-featured" title="{{ __('catalog::catalog.insert_featured_products_block') }}">
+                                                    <i class="ki-duotone ki-element-11 me-1"><span class="path1"></span><span class="path2"></span></i>
+                                                    {{ __('catalog::catalog.insert_featured_products_block') }}
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-desc-above-landing-cta" title="{{ __('catalog::catalog.insert_landing_cta_block') }}">
+                                                    <i class="ki-duotone ki-arrow-right me-1"><span class="path1"></span><span class="path2"></span></i>
+                                                    {{ __('catalog::catalog.insert_landing_cta_block') }}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="desc-editor-wrap desc-above-wrap">
+                                            <textarea class="form-control font-monospace" name="description_above" id="description_above" rows="12" placeholder="HTML content..."></textarea>
+                                        </div>
                                     </div>
                                     <div id="categoryDescBelowTab" class="tab-pane fade" role="tabpanel">
-                                        <textarea class="form-control" name="description_below" id="description_below" rows="6"></textarea>
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                            <label class="d-flex align-items-center gap-2 mb-0 text-muted small" data-bs-toggle="tooltip" title="{{ __('catalog::catalog.raw_html_mode_hint') }}">
+                                                <input type="checkbox" class="form-check-input" id="desc_below_raw_mode" autocomplete="off" aria-describedby="desc_below_raw_hint">
+                                                <span id="desc_below_raw_hint">{{ __('catalog::catalog.raw_html_mode') }}</span>
+                                            </label>
+                                            <div class="d-flex flex-wrap gap-2 desc-editor-toolbar desc-below-toolbar">
+                                                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-desc-below-media" title="{{ __('catalog::catalog.insert_from_media') }}">
+                                                    <i class="ki-duotone ki-picture me-1"><span class="path1"></span><span class="path2"></span></i>
+                                                    {{ __('catalog::catalog.insert_from_media') }}
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-desc-below-featured" title="{{ __('catalog::catalog.insert_featured_products_block') }}">
+                                                    <i class="ki-duotone ki-element-11 me-1"><span class="path1"></span><span class="path2"></span></i>
+                                                    {{ __('catalog::catalog.insert_featured_products_block') }}
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-desc-below-landing-cta" title="{{ __('catalog::catalog.insert_landing_cta_block') }}">
+                                                    <i class="ki-duotone ki-arrow-right me-1"><span class="path1"></span><span class="path2"></span></i>
+                                                    {{ __('catalog::catalog.insert_landing_cta_block') }}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="desc-editor-wrap desc-below-wrap">
+                                            <textarea class="form-control font-monospace" name="description_below" id="description_below" rows="12" placeholder="HTML content..."></textarea>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -258,6 +321,8 @@
                                             <option value="name">{{ __('catalog::catalog.sort_name') }}</option>
                                             <option value="price">{{ __('catalog::catalog.sort_price') }}</option>
                                             <option value="newest">{{ __('catalog::catalog.sort_newest') }}</option>
+                                            <option value="on_sale">{{ __('catalog::catalog.sort_on_sale') }}</option>
+                                            <option value="bestseller">{{ __('catalog::catalog.sort_bestseller') }}</option>
                                         </select>
                                     </div>
                                     <div class="col-md-6 mb-5">
@@ -290,6 +355,19 @@
                                         <div class="form-text">{{ __('catalog::catalog.subcategory_columns_hint', [], 'Podkategorije u bočnoj traci') }}</div>
                                     </div>
                                     <div class="col-md-6 mb-5">
+                                        <div class="form-check mt-5">
+                                            <input type="hidden" name="show_subcategories_above_products" value="0">
+                                            <input class="form-check-input" type="checkbox" name="show_subcategories_above_products" id="show_subcategories_above_products" value="1" checked>
+                                            <label class="form-check-label" for="show_subcategories_above_products">{{ __('catalog::catalog.show_subcategories_above_products') }}</label>
+                                        </div>
+                                        <div class="form-text">{{ __('catalog::catalog.show_subcategories_above_products_hint') }}</div>
+                                    </div>
+                                    <div class="col-12 mb-5">
+                                        <label class="form-label" for="subcategories_above_heading">{{ __('catalog::catalog.subcategories_above_heading') }}</label>
+                                        <input type="text" class="form-control" name="subcategories_above_heading" id="subcategories_above_heading" maxlength="255" autocomplete="off" placeholder="">
+                                        <div class="form-text">{{ __('catalog::catalog.subcategories_above_heading_hint') }}</div>
+                                    </div>
+                                    <div class="col-md-6 mb-5">
                                         <label class="form-label">{{ __('catalog::catalog.product_columns') }}</label>
                                         <select class="form-select" name="product_columns" id="product_columns">
                                             <option value="">{{ __('catalog::catalog.same_as_subcategory', [], 'Isto kao podkategorije') }}</option>
@@ -302,12 +380,36 @@
                                         <div class="form-text">{{ __('catalog::catalog.product_columns_hint', [], 'Broj kolona proizvoda u mreži') }}</div>
                                     </div>
                                     <div class="col-md-6 mb-5">
+                                        <label class="form-label">{{ __('catalog::catalog.per_page') }}</label>
+                                        <select class="form-select" name="per_page" id="per_page">
+                                            <option value="">{{ __('catalog::catalog.default_per_page', [], 'Default (12)') }}</option>
+                                            <option value="12">12</option>
+                                            <option value="24">24</option>
+                                            <option value="36">36</option>
+                                            <option value="48">48</option>
+                                        </select>
+                                        <div class="form-text">{{ __('catalog::catalog.per_page_hint', [], 'Proizvoda po stranici na frontu') }}</div>
+                                    </div>
+                                    <div class="col-md-6 mb-5">
                                         <div class="form-check mt-5">
                                             <input type="hidden" name="is_anchor" value="0">
                                             <input class="form-check-input" type="checkbox" name="is_anchor" id="is_anchor" value="1" checked>
                                             <label class="form-check-label" for="is_anchor">{{ __('catalog::catalog.is_anchor') }}</label>
                                         </div>
                                         <div class="form-text">{{ __('catalog::catalog.is_anchor_hint') }}</div>
+                                    </div>
+                                    <div class="col-12 mt-3 pt-3 border-top">
+                                        <label class="form-label">{{ __('catalog::catalog.landing_cta') }}</label>
+                                        <div class="row g-2">
+                                            <div class="col-md-6">
+                                                <input type="text" class="form-control" name="landing_cta_url" id="landing_cta_url" placeholder="{{ __('catalog::catalog.landing_cta_url_placeholder') }}" maxlength="500">
+                                                <div class="form-text">{{ __('catalog::catalog.landing_cta_url_hint') }}</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <input type="text" class="form-control" name="landing_cta_label" id="landing_cta_label" placeholder="{{ __('catalog::catalog.landing_cta_label_placeholder') }}" maxlength="255">
+                                                <div class="form-text">{{ __('catalog::catalog.landing_cta_label_hint') }}</div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -375,9 +477,40 @@
                             <div class="accordion-body">
                                 <div class="mb-4">
                                     <label class="form-label">{{ __('catalog::catalog.filterable_attributes') }}</label>
-                                    <select class="form-select" name="filterable_attribute_ids[]" id="filterable_attribute_ids" multiple size="5">
-                                    </select>
+                                    <input type="hidden" name="filterable_attribute_ids" value="">
+                                    <div class="d-flex gap-2 mb-1">
+                                        <select class="form-select flex-grow-1" name="filterable_attribute_ids[]" id="filterable_attribute_ids" multiple size="5">
+                                        </select>
+                                        <button type="button" class="btn btn-sm btn-light align-self-start" id="btn-clear-filterable-attributes" title="{{ __('catalog::catalog.clear_selection', [], 'Clear selection') }}">
+                                            <i class="ki-duotone ki-trash fs-5"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>
+                                            {{ __('catalog::catalog.clear_selection', [], 'Clear') }}
+                                        </button>
+                                    </div>
                                     <div class="form-text">{{ __('catalog::catalog.filterable_attributes_hint') }}</div>
+                                </div>
+                                <div class="mb-4">
+                                    <div class="form-check">
+                                        <input type="hidden" name="include_brand_in_filters" value="0">
+                                        <input class="form-check-input" type="checkbox" name="include_brand_in_filters" id="include_brand_in_filters" value="1">
+                                        <label class="form-check-label" for="include_brand_in_filters">{{ __('catalog::catalog.include_brand_in_filters') }}</label>
+                                    </div>
+                                    <div class="form-text">{{ __('catalog::catalog.include_brand_in_filters_hint') }}</div>
+                                </div>
+                                <div class="mb-4">
+                                    <div class="form-check">
+                                        <input type="hidden" name="filter_show_counts" value="0">
+                                        <input class="form-check-input" type="checkbox" name="filter_show_counts" id="filter_show_counts" value="1" checked>
+                                        <label class="form-check-label" for="filter_show_counts">{{ __('catalog::catalog.filter_show_counts') }}</label>
+                                    </div>
+                                    <div class="form-text">{{ __('catalog::catalog.filter_show_counts_hint') }}</div>
+                                </div>
+                                <div class="mb-4">
+                                    <div class="form-check">
+                                        <input type="hidden" name="show_filter_sidebar" value="0">
+                                        <input class="form-check-input" type="checkbox" name="show_filter_sidebar" id="show_filter_sidebar" value="1" checked>
+                                        <label class="form-check-label" for="show_filter_sidebar">{{ __('catalog::catalog.show_filter_sidebar') }}</label>
+                                    </div>
+                                    <div class="form-text">{{ __('catalog::catalog.show_filter_sidebar_hint') }}</div>
                                 </div>
                                 <div class="row mb-4">
                                     <div class="col-md-6">
@@ -404,6 +537,22 @@
                         <div id="categoryFeaturedSection" class="accordion-collapse collapse" data-bs-parent="#categoryAccordion">
                             <div class="accordion-body">
                                 <p class="text-muted small mb-3">{{ __('catalog::catalog.featured_products_hint') }}</p>
+                                <div class="mb-3">
+                                    <label class="form-label" for="featured_products_heading">{{ __('catalog::catalog.featured_products_heading') }}</label>
+                                    <input type="text" class="form-control" name="featured_products_heading" id="featured_products_heading" maxlength="255" autocomplete="off" placeholder="{{ __('catalog::catalog.featured_products_heading_placeholder') }}">
+                                    <div class="form-text">{{ __('catalog::catalog.featured_products_heading_hint') }}</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="featured_products_columns">{{ __('catalog::catalog.featured_products_columns') }}</label>
+                                    <select class="form-select" name="featured_products_columns" id="featured_products_columns">
+                                        <option value="">{{ __('catalog::catalog.featured_products_columns_default') }}</option>
+                                        <option value="2">2</option>
+                                        <option value="3">3</option>
+                                        <option value="4">4</option>
+                                        <option value="6">6</option>
+                                    </select>
+                                    <div class="form-text">{{ __('catalog::catalog.featured_products_columns_hint') }}</div>
+                                </div>
                                 <div class="mb-3">
                                     <button type="button" class="btn btn-sm btn-light-primary" id="btn-add-featured-product">
                                         <i class="ki-duotone ki-plus fs-5"></i>{{ __('catalog::catalog.add_featured_product') }}

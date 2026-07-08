@@ -2,22 +2,20 @@
 
 namespace Modules\Customer\App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\LogsActivity;
-use Spatie\Activitylog\LogOptions;
+use Illuminate\Database\Eloquent\Model;
 use Modules\UserManager\App\Models\User;
+use Spatie\Activitylog\LogOptions;
 
 /**
  * Customer Model
- * 
+ *
  * ARHITEKTONSKI PRINCIPI:
  * - Customer može biti registrovan korisnik (user_id) ili gost (null)
  * - Translatable content ready (JSON strukture po jeziku)
  * - ActivityLog ready (spatie/laravel-activitylog)
  * - Relationship sa User modelom za registrovan korisnike
  * - Address management (billing/shipping addresses)
- * 
- * @package Modules\Customer\App\Models
  */
 class Customer extends Model
 {
@@ -25,7 +23,7 @@ class Customer extends Model
 
     /**
      * The attributes that are mass assignable.
-     * 
+     *
      * @var array<int, string>
      */
     protected $fillable = [
@@ -49,11 +47,12 @@ class Customer extends Model
         'shipping_address',
         'notes',
         'status',
+        'store_credit_balance',
     ];
 
     /**
      * The attributes that should be cast.
-     * 
+     *
      * @var array<string, string>
      */
     protected $casts = [
@@ -65,12 +64,11 @@ class Customer extends Model
         'customer_group_id' => 'integer',
         'email_verified_at' => 'datetime',
         'date_of_birth' => 'date',
+        'store_credit_balance' => 'integer',
     ];
 
     /**
      * Configure activity log
-     * 
-     * @return LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
@@ -83,7 +81,7 @@ class Customer extends Model
 
     /**
      * Get user relationship (for registered customers)
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      */
     public function user()
@@ -124,9 +122,15 @@ class Customer extends Model
     }
 
     /**
+     * Get wishlist items for this customer.
+     */
+    public function wishlistItems()
+    {
+        return $this->hasMany(WishlistItem::class);
+    }
+
+    /**
      * Check if customer is guest
-     * 
-     * @return bool
      */
     public function isGuest(): bool
     {
@@ -135,8 +139,6 @@ class Customer extends Model
 
     /**
      * Check if customer is registered
-     * 
-     * @return bool
      */
     public function isRegistered(): bool
     {
@@ -145,23 +147,20 @@ class Customer extends Model
 
     /**
      * Get full name (translatable)
-     * 
-     * @param string|null $locale Locale code (default: current locale)
-     * @return string
+     *
+     * @param  string|null  $locale  Locale code (default: current locale)
      */
     public function getFullName(?string $locale = null): string
     {
         $locale = $locale ?? app()->getLocale();
         $firstName = $this->first_name[$locale] ?? $this->first_name[config('app.fallback_locale', 'en')] ?? '';
         $lastName = $this->last_name[$locale] ?? $this->last_name[config('app.fallback_locale', 'en')] ?? '';
-        
-        return trim($firstName . ' ' . $lastName);
+
+        return trim($firstName.' '.$lastName);
     }
 
     /**
      * Get billing address
-     * 
-     * @return array|null
      */
     public function getBillingAddress(): ?array
     {
@@ -170,8 +169,6 @@ class Customer extends Model
 
     /**
      * Get shipping address
-     * 
-     * @return array|null
      */
     public function getShippingAddress(): ?array
     {
@@ -180,9 +177,6 @@ class Customer extends Model
 
     /**
      * Create customer from user
-     * 
-     * @param User $user
-     * @return self
      */
     public static function fromUser(User $user): self
     {
@@ -197,9 +191,8 @@ class Customer extends Model
 
     /**
      * Create guest customer
-     * 
-     * @param array $data Customer data
-     * @return self
+     *
+     * @param  array  $data  Customer data
      */
     public static function createGuest(array $data): self
     {
@@ -207,13 +200,13 @@ class Customer extends Model
         $firstName = $data['first_name'] ?? null;
         if (is_string($firstName)) {
             $firstName = $firstName ? [$locale => $firstName] : null;
-        } elseif (!is_array($firstName)) {
+        } elseif (! is_array($firstName)) {
             $firstName = $data['name'] ?? null ? [$locale => $data['name']] : null;
         }
         $lastName = $data['last_name'] ?? null;
         if (is_string($lastName)) {
             $lastName = $lastName ? [$locale => $lastName] : null;
-        } elseif (!is_array($lastName)) {
+        } elseif (! is_array($lastName)) {
             $lastName = null;
         }
 

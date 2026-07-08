@@ -38,10 +38,12 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \Modules\Store\App\Http\Middleware\StoreResolver::class,
             \App\Http\Middleware\SetStorefrontTheme::class,
+            \App\Http\Middleware\SetStorefrontLocale::class,
             \App\Http\Middleware\SetAdminLanguage::class,
             \App\Http\Middleware\ShareAdminPendingQuestionsCount::class,
             \App\Http\Middleware\TrackUserSession::class,
             \App\Http\Middleware\EnsureUserCanLogin::class,
+            \App\Http\Middleware\EnsureUserCanAccessAdmin::class,
         ],
 
         'api' => [
@@ -72,6 +74,7 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
         'store.resolve' => \Modules\Store\App\Http\Middleware\StoreResolver::class,
+        'api.store.resolve' => \App\Http\Middleware\ApiStoreResolver::class,
         'scraper.api.key' => \Modules\Catalog\App\Http\Middleware\ScraperApiKey::class,
     ];
 }

@@ -1,22 +1,28 @@
-{{-- Storefront nav: Home, Brands, then each top-level category as mega menu item --}}
-@php $menuCategories = $menuCategories ?? collect(); @endphp
-<div class="storefront-nav hidden sm:flex items-center gap-1 flex-wrap">
-    <a href="{{ url('/') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-bold">{{ __('storefront::storefront.home') }}</a>
-    <a href="{{ url('/brendovi') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-bold">{{ __('storefront::storefront.brands') }}</a>
-    @foreach($menuCategories as $category)
-        @php $children = $category['children'] ?? []; $hasChildren = count($children) > 0; @endphp
-        @if($hasChildren)
-            <div class="relative group group/mega mega-parent" tabindex="0" data-mega-trigger>
-                <a href="{{ $category['url'] ?? '#' }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-bold inline-flex items-center gap-1">
-                    {{ $category['name'] ?? '' }}
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                </a>
-                <div class="mega-dropdown" data-mega-panel>
-                    @include('partials.mega-menu-columns', ['children' => $children])
-                </div>
-            </div>
+{{-- Header main menu: stavke iz admin main-menu (CMS), bez dropdowna – samo lista linkova --}}
+@php
+  $mainMenu = $mainMenu ?? null;
+  $rootItems = $mainMenu?->items ?? collect();
+@endphp
+<nav class="main-menu">
+  <ul class="storefront-nav hidden sm:flex items-center gap-1 flex-wrap list-none m-0 p-0">
+    @foreach($rootItems as $item)
+      @php
+        $url = $item->resolveUrl() ?? '#';
+        $label = $item->label ?? '';
+        $isGroupTitle = ($item->type ?? '') === 'group_title';
+        $dontLink = $item->dont_link ?? false;
+        $openInNewTab = $item->open_in_new_tab ?? false;
+      @endphp
+      <li>
+        @if($isGroupTitle || $dontLink)
+          <span class="text-gray-700 px-3 py-2 rounded-md text-sm font-bold block">{{ $label }}</span>
         @else
-            <a href="{{ $category['url'] ?? '#' }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-bold">{{ $category['name'] ?? '' }}</a>
+          <a href="{{ $url }}"
+             class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-bold block"
+             @if($openInNewTab) target="_blank" rel="noopener noreferrer" @endif
+          >{{ $label }}</a>
         @endif
+      </li>
     @endforeach
-</div>
+  </ul>
+</nav>

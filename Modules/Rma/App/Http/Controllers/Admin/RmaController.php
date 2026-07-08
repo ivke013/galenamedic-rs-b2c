@@ -3,8 +3,8 @@
 namespace Modules\Rma\App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Orders\App\Models\Order;
 use Modules\Rma\App\Models\RmaReturn;
@@ -55,7 +55,7 @@ class RmaController extends Controller
         $this->authorize('create', RmaReturn::class);
 
         $orderId = $request->get('order_id');
-        $order = $orderId ? Order::with(['items.product', 'store'])->find($orderId) : null;
+        $order = $orderId ? Order::with(['items.product', 'store', 'linkedCustomer'])->find($orderId) : null;
 
         return view('rma::admin.create', [
             'order' => $order,
@@ -71,8 +71,8 @@ class RmaController extends Controller
             'order_id' => 'required|exists:orders,id',
             'items' => 'required|array',
             'items.*' => 'integer|min:0',
-            'reason' => 'nullable|string|max:255',
-            'note' => 'nullable|string',
+            'reason' => 'nullable|string|max:100',
+            'note' => 'nullable|string|max:2000',
         ]);
 
         $order = Order::findOrFail($request->order_id);
@@ -95,7 +95,7 @@ class RmaController extends Controller
     {
         $this->authorize('view', $rma);
 
-        $rma->load(['items.orderItem.product', 'order.linkedCustomer']);
+        $rma->load(['items.orderItem.product', 'order.linkedCustomer', 'creditMemo']);
 
         return view('rma::admin.show', [
             'rma' => $rma,

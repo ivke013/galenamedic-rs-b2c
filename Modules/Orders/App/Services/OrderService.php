@@ -2,32 +2,28 @@
 
 namespace Modules\Orders\App\Services;
 
+use App\Events\Orders\OrderCancelled;
+use App\Events\Orders\OrderPlaced;
+use App\Events\Orders\OrderStatusChanged;
+use App\Services\Core\MoneyService;
 use Illuminate\Support\Facades\Request;
+use Modules\Customer\App\Services\CustomerService;
 use Modules\Orders\App\Models\Order;
 use Modules\Orders\App\Models\OrderItem;
 use Modules\Orders\App\Models\OrderStatusHistory;
-use App\Services\Core\MoneyService;
-use Modules\Customer\App\Services\CustomerService;
-use App\Events\Orders\OrderPlaced;
-use App\Events\Orders\OrderStatusChanged;
-use App\Events\Orders\OrderCancelled;
 
 /**
  * OrderService - Order management i status transitions
- * 
+ *
  * ARHITEKTONSKI PRINCIPI:
  * - Order management i status transitions
  * - Integracija sa MoneyService za totals
  * - Emituje evente: OrderPlaced, OrderStatusChanged, OrderCancelled
- * 
- * @package Modules\Orders\App\Services
  */
 class OrderService
 {
     /**
      * MoneyService instance
-     * 
-     * @var MoneyService
      */
     protected MoneyService $moneyService;
 
@@ -44,14 +40,13 @@ class OrderService
 
     /**
      * Create order from checkout data
-     * 
-     * @param array $data Order data (customer, addresses, items, totals)
-     * @return Order
+     *
+     * @param  array  $data  Order data (customer, addresses, items, totals)
      */
     public function create(array $data): Order
     {
         $customerId = null;
-        if ($this->customerService && !empty($data['customer']) && is_array($data['customer'])) {
+        if ($this->customerService && ! empty($data['customer']) && is_array($data['customer'])) {
             try {
                 $customer = $this->customerService->findOrCreateFromCheckoutData(
                     $data['customer'],
@@ -160,10 +155,9 @@ class OrderService
     /**
      * Update order status (with audit log and optional paid_at/delivered_at).
      *
-     * @param Order $order Order instance
-     * @param string $newStatus New status
-     * @param string|null $note Optional note for history
-     * @return Order
+     * @param  Order  $order  Order instance
+     * @param  string  $newStatus  New status
+     * @param  string|null  $note  Optional note for history
      */
     public function updateStatus(Order $order, string $newStatus, ?string $note = null): Order
     {
@@ -175,7 +169,7 @@ class OrderService
         $this->recordStatusHistory($order, 'status_change', $oldStatus, $newStatus, $note);
 
         $update = ['status' => $newStatus];
-        if ($newStatus === Order::STATUS_DELIVERED && !$order->delivered_at) {
+        if ($newStatus === Order::STATUS_DELIVERED && ! $order->delivered_at) {
             $update['delivered_at'] = now();
         }
         $order->update($update);
@@ -205,19 +199,19 @@ class OrderService
             'total_vat' => $totalVat,
             'total' => $subtotal + $shippingCost,
         ]);
+
         return $order;
     }
 
     /**
      * Cancel order
-     * 
-     * @param Order $order Order instance
-     * @param string|null $reason Reason for cancellation
-     * @return Order
+     *
+     * @param  Order  $order  Order instance
+     * @param  string|null  $reason  Reason for cancellation
      */
     public function cancel(Order $order, ?string $reason = null): Order
     {
-        if (!$order->canBeCancelled()) {
+        if (! $order->canBeCancelled()) {
             throw new \Exception('Order cannot be cancelled');
         }
 
@@ -258,6 +252,7 @@ class OrderService
                 'paid_at' => $paidAt,
             ]);
         }
+
         return $order;
     }
 
@@ -270,6 +265,7 @@ class OrderService
         if ($note) {
             $this->addNoteToHistory($order, $note);
         }
+
         return $order;
     }
 
@@ -282,6 +278,7 @@ class OrderService
         if ($note) {
             $this->addNoteToHistory($order, $note);
         }
+
         return $order;
     }
 
@@ -294,6 +291,7 @@ class OrderService
         if ($note) {
             $this->addNoteToHistory($order, $note);
         }
+
         return $order;
     }
 
@@ -303,17 +301,21 @@ class OrderService
     public function restoreFromArchive(Order $order): Order
     {
         $order->update(['archived_at' => null]);
+
         return $order;
     }
 
     /**
-     * Generate unique order number
-     * 
-     * @return string
+     * Generate unique order number (sequential: OR-00001, OR-00002, ...)
      */
     protected function generateOrderNumber(): string
     {
-        // TODO: Implement order number generation
-        return 'ORD-' . date('Ymd') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
+        $last = Order::query()->orderByDesc('id')->value('order_number');
+        $seq = 1;
+        if ($last && preg_match('/^OR-(\d+)$/', $last, $m)) {
+            $seq = (int) $m[1] + 1;
+        }
+
+        return 'OR-'.str_pad((string) $seq, 5, '0', STR_PAD_LEFT);
     }
 }

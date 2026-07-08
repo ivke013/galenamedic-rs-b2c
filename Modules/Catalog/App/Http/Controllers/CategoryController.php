@@ -21,6 +21,8 @@ use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Services\CategoryConfigService;
 use Modules\Catalog\App\Services\CategoryService;
+use Modules\Catalog\App\Services\StorefrontCategoryQuickUpdateService;
+use Modules\Catalog\App\Support\StorefrontCategoryEditor;
 use Modules\Media\App\Services\MediaService;
 use Modules\Store\App\Models\Store;
 
@@ -231,6 +233,117 @@ class CategoryController extends Controller
         }
         $redirect = redirect()->route('catalog.categories.index')->with('success', __('catalog::catalog.category_updated'));
         return $slugChanged ? $redirect->with('sitemap_tip', true) : $redirect;
+    }
+
+    /**
+     * Quick update category from storefront drawer (Admin / Super Admin).
+     */
+    public function storefrontQuickUpdate(Request $request, Category $category, StorefrontCategoryQuickUpdateService $quickUpdate): JsonResponse
+    {
+        $this->authorize('update', $category);
+        if (! StorefrontCategoryEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $store = function_exists('currentStore') ? currentStore() : null;
+        if (! $store) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'name' => 'nullable|string|max:255',
+            'slug' => 'nullable|string|max:255',
+            'create_redirect' => 'nullable|boolean',
+            'enabled' => 'nullable|boolean',
+            'include_in_menu' => 'nullable|boolean',
+            'h1_override' => 'nullable|string|max:255',
+            'featured_snippet_paragraph' => 'nullable|string|max:2000',
+            'description_above' => 'nullable|string',
+            'description_below' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:500',
+            'meta_robots' => 'nullable|string|max:100',
+        ]);
+
+        try {
+            $result = $quickUpdate->update($category, (int) $store->id, $validated);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->validator->errors()->first(),
+                'errors' => $e->errors(),
+            ], 422);
+        }
+
+        $redirectInfo = $result['redirect_info'] ?? null;
+        $response = [
+            'success' => true,
+            'message' => __('catalog::catalog.category_updated'),
+            'saved' => true,
+        ];
+
+        if (! empty($redirectInfo)) {
+            $response['redirect_created'] = true;
+            $response['redirect_from'] = $redirectInfo['redirect_from'] ?? '';
+            $response['redirect_to'] = $redirectInfo['redirect_to'] ?? '';
+        }
+
+        if (array_key_exists('slug', $validated)) {
+            $slug = $category->fresh()->getSlugForStore((int) $store->id);
+            if ($slug) {
+                $response['storefront_url'] = route('storefront.url', ['path' => $slug]);
+            }
+        }
+
+        return response()->json($response);
+    }
+
+    /**
+     * Update a single HTML block in category description (storefront fast edit).
+     */
+    public function updateContentBlock(Request $request, Category $category, \Modules\Catalog\App\Services\CategoryContentBlockService $blockService): JsonResponse
+    {
+        $this->authorize('update', $category);
+        if (! StorefrontCategoryEditor::userCanEdit($request->user())) {
+            abort(403);
+        }
+
+        $store = function_exists('currentStore') ? currentStore() : null;
+        if (! $store) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'field' => 'required|string|in:description_above,description_below',
+            'block_index' => 'required|integer|min:0',
+            'html' => 'required|string|max:50000',
+        ]);
+
+        try {
+            $result = $blockService->updateBlock(
+                $category,
+                (int) $store->id,
+                $validated['field'],
+                (int) $validated['block_index'],
+                $validated['html']
+            );
+        } catch (\OutOfRangeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => __('catalog::catalog.content_block_not_found'),
+            ], 422);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('catalog::catalog.content_block_saved'),
+            'data' => $result,
+        ]);
     }
 
     public function destroy(Request $request, Category $category): JsonResponse|RedirectResponse

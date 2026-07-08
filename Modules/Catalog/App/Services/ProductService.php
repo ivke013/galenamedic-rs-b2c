@@ -13,6 +13,8 @@ use App\Services\Core\MoneyService;
 use App\Events\Catalog\ProductCreated;
 use App\Events\Catalog\ProductUpdated;
 use App\Events\Catalog\ProductDeleted;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 
@@ -37,10 +39,16 @@ class ProductService
 
     protected UrlRewriteService $urlRewriteService;
 
-    public function __construct(MoneyService $moneyService, UrlRewriteService $urlRewriteService)
-    {
+    protected ProductImageService $productImageService;
+
+    public function __construct(
+        MoneyService $moneyService,
+        UrlRewriteService $urlRewriteService,
+        ProductImageService $productImageService,
+    ) {
         $this->moneyService = $moneyService;
         $this->urlRewriteService = $urlRewriteService;
+        $this->productImageService = $productImageService;
     }
 
     /** SKU prefix for auto-generated codes (e.g. PR-00001). */
@@ -119,6 +127,8 @@ class ProductService
             if ($sku === '') {
                 $data['sku'] = $this->generateNextSku();
             }
+
+            self::normalizeDescriptionFields($data);
 
             $product = Product::create($data);
 
@@ -200,6 +210,8 @@ class ProductService
         // Remove relationship data, slug and create_redirect from product data (slug lives in url_rewrite)
         unset($data['store_ids'], $data['category_ids'], $data['related_product_ids'],
               $data['upsell_product_ids'], $data['crosssell_product_ids'], $data['grouped_product_ids'], $data['bundle_options'], $data['slug'], $data['create_redirect']);
+
+        self::normalizeDescriptionFields($data);
 
         $product->update($data);
 
@@ -355,22 +367,116 @@ class ProductService
     }
 
     /**
-     * Delete product
-     * 
-     * @param Product $product Product instance
-     * @return bool
+     * Delete product and all related data (media files, url rewrites, redirects, featured lists, children).
      */
     public function delete(Product $product): bool
     {
+        return (bool) DB::transaction(function () use ($product) {
+            $this->deleteChildProducts($product);
+
+            return $this->deleteSingleProduct($product);
+        });
+    }
+
+    /**
+     * Recursively delete configurable / legacy child product rows before the parent.
+     */
+    protected function deleteChildProducts(Product $product): void
+    {
+        $childIds = $product->configurableChildren()
+            ->pluck('products.id')
+            ->merge($product->children()->pluck('id'))
+            ->unique()
+            ->values();
+
+        foreach (Product::whereIn('id', $childIds)->get() as $child) {
+            $this->deleteChildProducts($child);
+            $this->deleteSingleProduct($child);
+        }
+    }
+
+    /**
+     * Delete one product row after cleaning dependents (not in a nested transaction).
+     */
+    protected function deleteSingleProduct(Product $product): bool
+    {
         $productId = $product->id;
+        $urlPaths = $this->collectProductUrlPaths($product);
+
+        $this->deleteDownloadableFiles($product);
+        $this->productImageService->deleteAll($product);
+        $this->removeFromFeaturedProductLists($productId);
+
         $deleted = $product->delete();
 
         if ($deleted) {
             $this->urlRewriteService->deleteForEntity(UrlRewrite::ENTITY_PRODUCT, $productId);
+            $this->urlRewriteService->deleteRedirectsForPaths($urlPaths);
             event(new ProductDeleted($productId));
         }
 
         return $deleted;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function collectProductUrlPaths(Product $product): array
+    {
+        $paths = [];
+        $rows = UrlRewrite::query()
+            ->where('entity_type', UrlRewrite::ENTITY_PRODUCT)
+            ->where('entity_id', $product->id)
+            ->get(['request_path', 'target_path']);
+
+        foreach ($rows as $row) {
+            foreach (['request_path', 'target_path'] as $col) {
+                $p = trim((string) $row->{$col}, '/');
+                if ($p !== '') {
+                    $paths[] = $p;
+                }
+            }
+        }
+
+        return array_values(array_unique($paths));
+    }
+
+    protected function deleteDownloadableFiles(Product $product): void
+    {
+        foreach ($product->downloadableLinks as $link) {
+            if ($link->isFile() && $link->file_path && Storage::disk('local')->exists($link->file_path)) {
+                Storage::disk('local')->delete($link->file_path);
+            }
+        }
+    }
+
+    protected function removeFromFeaturedProductLists(int $productId): void
+    {
+        if (! Schema::hasTable('category_store') || ! Schema::hasColumn('category_store', 'featured_product_ids')) {
+            return;
+        }
+
+        DB::table('category_store')
+            ->whereNotNull('featured_product_ids')
+            ->orderBy('id')
+            ->chunkById(100, function ($rows) use ($productId) {
+                foreach ($rows as $row) {
+                    $ids = json_decode((string) $row->featured_product_ids, true);
+                    if (! is_array($ids)) {
+                        continue;
+                    }
+                    $filtered = array_values(array_filter(
+                        $ids,
+                        static fn ($id) => (int) $id !== $productId
+                    ));
+                    if (count($filtered) === count($ids)) {
+                        continue;
+                    }
+                    DB::table('category_store')->where('id', $row->id)->update([
+                        'featured_product_ids' => $filtered === [] ? null : json_encode($filtered),
+                    ]);
+                }
+            });
     }
 
     /**
@@ -712,6 +818,19 @@ class ProductService
                     'position' => (int) ($sel['position'] ?? $spos),
                 ]);
             }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected static function normalizeDescriptionFields(array &$data): void
+    {
+        foreach (['description', 'short_description'] as $field) {
+            if (! array_key_exists($field, $data) || ! is_string($data[$field])) {
+                continue;
+            }
+            $data[$field] = ProductDescriptionHtmlUrlService::normalizeForStorage($data[$field]);
         }
     }
 }

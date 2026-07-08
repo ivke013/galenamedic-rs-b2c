@@ -415,7 +415,7 @@
 	@endcan
 	<!--end:Menu item - Izgled-->
 	<!--begin:Menu item - Settings-->
-	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*', 'seo.sitemap.view'])
+	@canany(['settings.localization.*', 'settings.notifications.*', 'settings.contact.*', 'settings.page_assignment.*', 'settings.payments.*', 'settings.seo.*', 'settings.shipping.*', 'settings.redirects.*', 'seo.sitemap.view'])
 	<div data-kt-menu-trigger="click" class="menu-item {{ request()->routeIs('admin.settings*') ? 'here show' : '' }} menu-accordion">
 		<!--begin:Menu link-->
 		<span class="menu-link">
@@ -450,6 +450,22 @@
 				<a class="menu-link {{ request()->routeIs('admin.settings.notifications.*') ? 'active' : '' }}" href="{{ route('admin.settings.notifications.index') }}">
 					<span class="menu-icon"><i class="ki-duotone ki-notification-on fs-6"><span class="path1"></span><span class="path2"></span></i></span>
 					<span class="menu-title">{{ __('settings::settings.notifications') }}</span>
+				</a>
+			</div>
+			@endcan
+			@can('settings.contact.*')
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('admin.settings.contact.*') ? 'active' : '' }}" href="{{ route('admin.settings.contact.index') }}">
+					<span class="menu-icon"><i class="ki-duotone ki-phone fs-6"><span class="path1"></span><span class="path2"></span></i></span>
+					<span class="menu-title">{{ __('settings::settings.contact') }}</span>
+				</a>
+			</div>
+			@endcan
+			@can('settings.page_assignment.*')
+			<div class="menu-item">
+				<a class="menu-link {{ request()->routeIs('admin.settings.page-assignment.*') ? 'active' : '' }}" href="{{ route('admin.settings.page-assignment.index') }}">
+					<span class="menu-icon"><i class="ki-duotone ki-document fs-6"><span class="path1"></span><span class="path2"></span></i></span>
+					<span class="menu-title">{{ __('settings::settings.page_assignment') }}</span>
 				</a>
 			</div>
 			@endcan

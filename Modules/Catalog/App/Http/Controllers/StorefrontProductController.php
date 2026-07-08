@@ -6,9 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Catalog\App\Models\Product;
-use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Services\ProductQuestionService;
-use Modules\Core\App\Entities\Country;
+use Modules\Catalog\App\Support\StorefrontProductEditor;
 
 class StorefrontProductController extends Controller
 {
@@ -18,7 +17,7 @@ class StorefrontProductController extends Controller
 
     private function getReviewData(int $storeId, int $productId, string $sort = 'newest'): array
     {
-        if (!class_exists(\Modules\Reviews\App\Repositories\ProductReviewRepository::class)) {
+        if (! class_exists(\Modules\Reviews\App\Repositories\ProductReviewRepository::class)) {
             return ['aggregate' => null, 'reviews' => null, 'schema' => [], 'sort' => $sort];
         }
         $repo = app(\Modules\Reviews\App\Repositories\ProductReviewRepository::class);
@@ -37,12 +36,12 @@ class StorefrontProductController extends Controller
     public function showById(Request $request, int $productId): View
     {
         $store = function_exists('currentStore') ? currentStore() : null;
-        if (!$store) {
+        if (! $store) {
             abort(404);
         }
 
         $product = Product::query()
-            ->with(['brand', 'configurableAttributes.values', 'parent', 'media'])
+            ->with(['brand', 'categories', 'relatedProducts', 'configurableAttributes.values', 'parent', 'media'])
             ->where('id', $productId)
             ->where('enabled', true)
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
@@ -53,7 +52,7 @@ class StorefrontProductController extends Controller
             $parent = $product->parent;
             if ($parent->enabled && $parent->stores()->where('stores.id', $store->id)->exists()) {
                 $product = Product::query()
-                    ->with(['brand', 'configurableAttributes.values', 'parent', 'media'])
+                    ->with(['brand', 'categories', 'relatedProducts', 'configurableAttributes.values', 'parent', 'media'])
                     ->where('id', $parent->id)
                     ->where('enabled', true)
                     ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
@@ -102,13 +101,7 @@ class StorefrontProductController extends Controller
             ->whereHas('stores', fn ($q) => $q->where('stores.id', $store->id))
             ->get();
 
-        $canEdit = auth()->check();
-        $brands = $canEdit ? Brand::where('status', 'active')->orderBy('name')->get() : collect();
-        $countries = $canEdit && class_exists(Country::class) ? Country::active()->sorted()->get() : collect();
-        $drawerRoutes = $canEdit ? [
-            'categoriesTree' => route('catalog.categories.tree'),
-            'productsSearch' => route('catalog.products.search'),
-        ] : [];
+        $productEditor = StorefrontProductEditor::forProduct($product, auth()->user());
 
         $productQuestions = $this->questionService->getVisibleForProduct($product->id, $store->id, 5, 0);
         $productQuestionsTotal = $this->questionService->countVisibleForProduct($product->id, $store->id);
@@ -118,12 +111,11 @@ class StorefrontProductController extends Controller
         $reviewData = $this->getReviewData($store->id, $product->id, $reviewSort);
 
         return view('product', [
+            'pageType' => 'product',
             'product' => $product,
             'relatedProducts' => $relatedProducts,
-            'canEdit' => $canEdit,
-            'brands' => $brands,
-            'countries' => $countries,
-            'drawerRoutes' => $drawerRoutes,
+            'productEditor' => $productEditor,
+            'canEdit' => $productEditor !== null,
             'productQuestions' => $productQuestions,
             'productQuestionsTotal' => $productQuestionsTotal,
             'productQuestionSchema' => $productQuestionSchema,

@@ -21,7 +21,7 @@ class BlogController extends Controller
     public function index(Request $request): View
     {
         $store = function_exists('currentStore') ? currentStore() : null;
-        if (!$store) {
+        if (! $store) {
             abort(404);
         }
 
@@ -44,27 +44,51 @@ class BlogController extends Controller
                 ->orWhere('content', 'like', "%{$s}%"));
         }
 
+        $sort = $request->get('sort', 'newest');
+        match ($sort) {
+            'oldest' => $query->orderBy('publish_at')->orderBy('created_at'),
+            'most-viewed' => $query->orderByDesc('view_count'),
+            'a-z-order' => $query->orderBy('title'),
+            'z-a-order' => $query->orderByDesc('title'),
+            default => $query->orderByDesc('publish_at')->orderByDesc('created_at'),
+        };
+
         $posts = $query->with(['categories', 'tags', 'author'])
-            ->orderByDesc('publish_at')
-            ->orderByDesc('created_at')
             ->paginate(12)
             ->withQueryString();
 
         $categories = BlogCategory::forStore($store->id)->withCount('posts')->get();
         $tags = BlogTag::forStore($store->id)->withCount('posts')->get();
 
-        return view('cms::blog.index', [
+        $recentPosts = BlogPost::query()
+            ->where('status', BlogPost::STATUS_PUBLISHED)
+            ->where(function ($q) use ($store) {
+                $q->where('store_id', $store->id)->orWhereNull('store_id');
+            })
+            ->with(['categories'])
+            ->orderByDesc('publish_at')
+            ->limit(5)
+            ->get();
+
+        $viewName = view()->exists('theme::cms.blog.index') ? 'theme::cms.blog.index' : 'cms::blog.index';
+        $viewMode = in_array($request->get('view'), ['grid', 'list']) ? $request->get('view') : 'grid';
+        $data = [
             'posts' => $posts,
             'categories' => $categories,
             'tags' => $tags,
-            'filters' => $request->only(['category', 'tag', 'search']),
-        ]);
+            'recentPosts' => $recentPosts,
+            'filters' => array_merge($request->only(['category', 'tag', 'search', 'sort']), ['view' => $viewMode]),
+            'viewMode' => $viewMode,
+            'pageType' => 'blog',
+        ];
+
+        return view($viewName, $data);
     }
 
     public function showPost(Request $request, int $id): View
     {
         $store = function_exists('currentStore') ? currentStore() : null;
-        if (!$store) {
+        if (! $store) {
             abort(404);
         }
 
@@ -76,7 +100,7 @@ class BlogController extends Controller
             ->with(['categories', 'tags', 'author'])
             ->firstOrFail();
 
-        if (!$post->isPublished()) {
+        if (! $post->isPublished()) {
             abort(404);
         }
 
@@ -85,17 +109,20 @@ class BlogController extends Controller
         $storeId = $store->id;
         $content = $this->cmsService->renderContent($post->content ?? '', $storeId);
 
-        return view('cms::blog.show', [
+        $viewName = view()->exists('theme::cms.blog.show') ? 'theme::cms.blog.show' : 'cms::blog.show';
+
+        return view($viewName, [
             'post' => $post,
             'renderedContent' => $content,
             'isPreview' => false,
+            'pageType' => 'blog',
         ]);
     }
 
     public function showCategory(Request $request, int $id): View
     {
         $store = function_exists('currentStore') ? currentStore() : null;
-        if (!$store) {
+        if (! $store) {
             abort(404);
         }
 
@@ -140,7 +167,7 @@ class BlogController extends Controller
     public function showTag(Request $request, int $id): View
     {
         $store = function_exists('currentStore') ? currentStore() : null;
-        if (!$store) {
+        if (! $store) {
             abort(404);
         }
 

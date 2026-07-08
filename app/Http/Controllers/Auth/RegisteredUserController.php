@@ -3,16 +3,16 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Modules\UserManager\App\Models\User;
-use Modules\Customer\App\Models\Customer;
-use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
+use Modules\Customer\App\Models\Customer;
+use Modules\UserManager\App\Models\User;
 
 class RegisteredUserController extends Controller
 {
@@ -21,7 +21,7 @@ class RegisteredUserController extends Controller
      */
     public function create(): View
     {
-        return view('auth.register');
+        return view()->first(['theme::auth.register', 'auth.register']);
     }
 
     /**
@@ -29,12 +29,12 @@ class RegisteredUserController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $rules = [
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ];
 
@@ -45,7 +45,7 @@ class RegisteredUserController extends Controller
         $request->validate($rules);
 
         $user = User::create([
-            'name' => trim($request->first_name . ' ' . $request->last_name),
+            'name' => trim($request->first_name.' '.$request->last_name),
             'first_name' => $request->first_name,
             'last_name' => $request->last_name,
             'email' => $request->email,
@@ -73,12 +73,19 @@ class RegisteredUserController extends Controller
             ->useLog('auth')
             ->log('registered');
 
-        if (config('customer.require_email_confirmation', true)) {
-            return redirect()->route('verification.notice')
-                ->with('status', __('customer::customer.registration_success'));
+        $message = config('customer.require_email_confirmation', true)
+            ? __('customer::customer.registration_success')
+            : __('customer::customer.registration_success_verified');
+        $redirectUrl = config('customer.require_email_confirmation', true)
+            ? route('account.verify-email')
+            : route('account.index');
+
+        if ($request->wantsJson()) {
+            session()->flash('status', $message);
+
+            return response()->json(['redirect' => $redirectUrl, 'message' => $message]);
         }
 
-        return redirect()->route('account.index')
-            ->with('status', __('customer::customer.registration_success_verified'));
+        return redirect()->to($redirectUrl)->with('status', $message);
     }
 }

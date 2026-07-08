@@ -154,6 +154,38 @@ button.primary:hover { background-color: #d04a02 !important; border-color: #d04a
     cursor: pointer;
 }
 .dropdown-menu .item:hover { background: #e8f4f8; }
+.dropdown-menu .dropdown-submenu-header {
+    padding: 0.45rem 1.2rem 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: default;
+}
+.dropdown-menu .dropdown-submenu-header:hover { background: transparent; }
+.dropdown-menu .dropdown-divider {
+    height: 0;
+    margin: 0.35rem 0;
+    border-top: 1px solid #e3e3e3;
+    padding: 0;
+    list-style: none;
+}
+
+/* Save split on edit (secondary style) */
+.actions-split.save .action-secondary-save {
+    background: #fff !important;
+    border: 1px solid #adadad !important;
+    color: #514943 !important;
+    text-shadow: none !important;
+    font-weight: 600 !important;
+}
+.actions-split.save .action-secondary-save:hover {
+    background: #f5f5f5 !important;
+    border-color: #878787 !important;
+    color: #303030 !important;
+}
+.actions-split.save .action-toggle.action-secondary-save::after { color: #514943; }
 
 /* Back button */
 .action.back {

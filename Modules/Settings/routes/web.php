@@ -2,12 +2,14 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Cms\App\Http\Controllers\Admin\SeoController;
-use Modules\Settings\App\Http\Controllers\SettingsController;
+use Modules\Settings\App\Http\Controllers\ContactSettingsController;
 use Modules\Settings\App\Http\Controllers\LocalizationSettingsController;
 use Modules\Settings\App\Http\Controllers\NotificationSettingsController;
+use Modules\Settings\App\Http\Controllers\PageAssignmentSettingsController;
 use Modules\Settings\App\Http\Controllers\PaymentSettingsController;
 use Modules\Settings\App\Http\Controllers\RedirectSettingsController;
 use Modules\Settings\App\Http\Controllers\SEOSettingsController;
+use Modules\Settings\App\Http\Controllers\SettingsController;
 use Modules\Settings\App\Http\Controllers\ShippingSettingsController;
 
 /*
@@ -21,12 +23,22 @@ use Modules\Settings\App\Http\Controllers\ShippingSettingsController;
 
 Route::prefix('admin')->middleware(['web', 'auth'])->name('admin.settings.')->group(function () {
     Route::get('settings', [SettingsController::class, 'index'])
-        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.payments.*,settings.seo.*,settings.shipping.*,settings.redirects.*,themes.manage,seo.sitemap.view')
+        ->middleware('canany:settings.localization.*,settings.notifications.*,settings.contact.*,settings.page_assignment.*,settings.payments.*,settings.seo.*,settings.shipping.*,settings.redirects.*,themes.manage,seo.sitemap.view')
         ->name('index');
 
     Route::middleware('can:settings.localization.*')->prefix('settings/localization')->name('localization.')->group(function () {
         Route::get('/', [LocalizationSettingsController::class, 'index'])->name('index');
         Route::put('/', [LocalizationSettingsController::class, 'update'])->name('update');
+    });
+
+    Route::middleware('can:settings.contact.*')->prefix('settings/contact')->name('contact.')->group(function () {
+        Route::get('/', [ContactSettingsController::class, 'index'])->name('index');
+        Route::put('/', [ContactSettingsController::class, 'update'])->name('update');
+    });
+
+    Route::middleware('can:settings.page_assignment.*')->prefix('settings/page-assignment')->name('page-assignment.')->group(function () {
+        Route::get('/', [PageAssignmentSettingsController::class, 'index'])->name('index');
+        Route::put('/', [PageAssignmentSettingsController::class, 'update'])->name('update');
     });
 
     Route::middleware('can:settings.notifications.*')->prefix('settings/notifications')->name('notifications.')->group(function () {

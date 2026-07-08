@@ -1,12 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Orders\App\Http\Controllers\OrdersController;
-use Modules\Orders\App\Http\Controllers\Admin\OrderController as AdminOrderController;
-use Modules\Orders\App\Http\Controllers\Admin\InvoiceController as AdminInvoiceController;
 use Modules\Orders\App\Http\Controllers\Admin\CreditMemoController as AdminCreditMemoController;
+use Modules\Orders\App\Http\Controllers\Admin\InvoiceController as AdminInvoiceController;
+use Modules\Orders\App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use Modules\Orders\App\Http\Controllers\Admin\ShipmentController as AdminShipmentController;
 use Modules\Orders\App\Http\Controllers\Front\AccountOrderController;
+use Modules\Orders\App\Http\Controllers\OrdersController;
 
 /*
 |--------------------------------------------------------------------------
@@ -27,8 +27,10 @@ Route::middleware(['web', 'auth'])->prefix('admin/orders')->name('orders.admin.'
     Route::post('bulk-print/{type}', [AdminOrderController::class, 'bulkPrint'])->name('bulk-print');
     Route::get('invoices', [AdminInvoiceController::class, 'index'])->name('invoices.index');
     Route::get('credit-memos', [AdminCreditMemoController::class, 'index'])->name('credit-memos.index');
+    Route::post('credit-memos/bulk-print', [AdminCreditMemoController::class, 'bulkPrint'])->name('credit-memos.bulk-print');
     Route::get('credit-memos/create', [AdminCreditMemoController::class, 'create'])->name('credit-memos.create');
     Route::post('credit-memos', [AdminCreditMemoController::class, 'store'])->name('credit-memos.store');
+    Route::get('credit-memos/{creditMemo}/print', [AdminCreditMemoController::class, 'print'])->name('credit-memos.print');
     Route::get('credit-memos/{creditMemo}', [AdminCreditMemoController::class, 'show'])->name('credit-memos.show');
     Route::post('credit-memos/{creditMemo}/issue', [AdminCreditMemoController::class, 'issue'])->name('credit-memos.issue');
     Route::post('credit-memos/{creditMemo}/void', [AdminCreditMemoController::class, 'void'])->name('credit-memos.void');

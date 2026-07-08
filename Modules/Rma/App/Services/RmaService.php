@@ -20,7 +20,7 @@ class RmaService
     /**
      * Create RMA for order with given items.
      *
-     * @param array<int, int> $items [order_item_id => qty_requested]
+     * @param  array<int, int>  $items  [order_item_id => qty_requested]
      */
     public function createRma(Order $order, array $items, ?string $reason = null, ?string $note = null): RmaReturn
     {
@@ -31,7 +31,7 @@ class RmaService
                 continue;
             }
             $item = $order->items->firstWhere('id', $orderItemId);
-            if (!$item) {
+            if (! $item) {
                 throw new \InvalidArgumentException("Order item {$orderItemId} does not belong to this order.");
             }
             $maxAllowed = ($item->qty_shipped ?? 0) - ($item->qty_credited ?? 0);
@@ -83,6 +83,7 @@ class RmaService
             'status' => RmaReturn::STATUS_APPROVED,
             'approved_at' => now(),
         ]);
+
         return $rma->fresh();
     }
 
@@ -92,13 +93,14 @@ class RmaService
             return $rma;
         }
         $rma->update(['status' => RmaReturn::STATUS_REJECTED]);
+
         return $rma->fresh();
     }
 
     /**
      * Mark RMA as received, return stock, update qty_refunded.
      *
-     * @param array<int, int> $qtyReceived [rma_return_item_id => qty_received]
+     * @param  array<int, int>  $qtyReceived  [rma_return_item_id => qty_received]
      */
     public function markReceived(RmaReturn $rma, array $qtyReceived): RmaReturn
     {
@@ -121,7 +123,7 @@ class RmaService
                 }
             }
 
-            if (!empty($itemsToReturn)) {
+            if (! empty($itemsToReturn)) {
                 $this->inventoryService->returnStockForOrderItems(
                     $rma->order,
                     $itemsToReturn,
@@ -144,17 +146,12 @@ class RmaService
 
     protected function generateRmaNumber(Order $order): string
     {
-        $storeId = $order->store_id ?? 0;
-        $year = date('Y');
-        $last = RmaReturn::query()
-            ->whereHas('order', fn ($q) => $q->where('store_id', $order->store_id))
-            ->whereYear('created_at', $year)
-            ->orderByDesc('id')
-            ->value('number');
+        $last = RmaReturn::query()->orderByDesc('id')->value('number');
         $seq = 1;
-        if ($last && preg_match('/RMA-\d+-' . $year . '-(\d+)/', $last, $m)) {
+        if ($last && preg_match('/^RMA-(\d+)$/', $last, $m)) {
             $seq = (int) $m[1] + 1;
         }
-        return 'RMA-' . $storeId . '-' . $year . '-' . str_pad((string) $seq, 5, '0', STR_PAD_LEFT);
+
+        return 'RMA-'.str_pad((string) $seq, 5, '0', STR_PAD_LEFT);
     }
 }

@@ -59,7 +59,45 @@
             @endif
         @endif
         @if($printType === 'credit_memos' || $printType === 'all')
-            <p>{{ __('orders::orders.credit_memo_placeholder') }}</p>
+            @php
+                $issuedCreditMemos = $order->creditMemos->where('status', 'issued');
+            @endphp
+            @if($issuedCreditMemos->count())
+                @foreach($issuedCreditMemos as $cm)
+                @php
+                    $currency = $cm->currency ?? $order->currency ?? 'RSD';
+                    $fmt = function ($minor) use ($currency) {
+                        $n = (int) $minor / 100;
+                        $intPart = (int) floor($n);
+                        $decPart = (int) round(($n - $intPart) * 100);
+                        return number_format($intPart, 0, '', '.') . ',' . str_pad($decPart, 2, '0', STR_PAD_LEFT) . ' ' . $currency;
+                    };
+                @endphp
+                <div style="margin-bottom: 1rem;">
+                    <strong>{{ __('orders::orders.credit_memo') }}: {{ $cm->number }}</strong>
+                    @if($cm->issued_at) ({{ $cm->issued_at->format('d.m.Y H:i') }}) @endif
+                </div>
+                <table>
+                    <thead><tr><th>{{ __('orders::orders.product') }}</th><th>SKU</th><th>{{ __('orders::orders.qty') }}</th><th>{{ __('orders::orders.price') }}</th><th>{{ __('orders::orders.subtotal') }}</th></tr></thead>
+                    <tbody>
+                        @foreach($cm->items as $cmi)
+                        <tr>
+                            <td>{{ $cmi->orderItem->product_name ?? $cmi->orderItem->product?->name ?? '—' }}</td>
+                            <td>{{ $cmi->orderItem->product_sku ?? '—' }}</td>
+                            <td>{{ $cmi->qty }}</td>
+                            <td>{{ $fmt($cmi->price) }}</td>
+                            <td>{{ $fmt($cmi->total) }}</td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr><td colspan="4" style="text-align:right;">{{ __('orders::orders.grand_total') }}:</td><td><strong>{{ $fmt($cm->total ?? 0) }}</strong></td></tr>
+                    </tfoot>
+                </table>
+                @endforeach
+            @else
+                <p>{{ __('orders::orders.credit_memo_placeholder') }}</p>
+            @endif
         @endif
         @if($printType === 'shipping_labels')
             @php $addr = $order->shipping_address ?? $order->billing_address ?? []; @endphp

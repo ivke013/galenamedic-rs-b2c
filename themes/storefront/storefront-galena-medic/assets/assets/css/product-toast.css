@@ -1,0 +1,190 @@
+/* Product card add-to-cart / wishlist toast and button feedback */
+
+#product-toast-container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  pointer-events: none;
+  max-width: min(calc(100vw - 2rem), 380px);
+}
+
+.product-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+  font-family: 'DM Sans', sans-serif;
+  animation: product-toast-in 0.3s ease-out;
+}
+
+.product-toast.product-toast-out {
+  animation: product-toast-out 0.25s ease-in forwards;
+}
+
+@keyframes product-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes product-toast-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+.product-toast-icon {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.product-toast-icon.cart {
+  background: rgba(34, 197, 94, 0.12);
+  color: #16a34a;
+}
+
+.product-toast-icon.wishlist {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+.product-toast-icon.error {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+.product-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.product-toast-message {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #1f2937;
+  line-height: 1.4;
+}
+
+.product-toast-link {
+  display: inline-block;
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #16a34a;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.product-toast-link:hover {
+  color: #15803d;
+}
+
+.product-toast-link.wishlist-link:hover {
+  color: #b91c1c;
+}
+
+.product-toast-close {
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  border-radius: 0.375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, background 0.2s;
+}
+
+.product-toast-close:hover {
+  color: #374151;
+  background: #f3f4f6;
+}
+
+/* Button "added" state animation (product card) */
+.js-product-card-action-btn.product-btn-added {
+  transform: scale(1.15);
+  transition: transform 0.2s ease;
+}
+
+.js-product-card-action-btn.product-btn-added .hgi-favourite,
+.js-product-card-action-btn.product-btn-added .hgi-stroke.hgi-favourite {
+  color: #dc2626 !important;
+}
+
+.js-product-card-action-btn.product-btn-added .hgi-shopping-cart-02,
+.js-product-card-action-btn.product-btn-added .hgi-stroke.hgi-shopping-cart-02 {
+  color: #16a34a !important;
+}
+
+@media (max-width: 640px) {
+  #product-toast-container {
+    left: 1rem;
+    right: 1rem;
+    max-width: none;
+  }
+}
+
+/* Product card grid: equal-height cards, buttons aligned at bottom.
+   Avoid min-height:0 and flex:1 1 0 on cards so they never collapse (caused squeezed/overlapping layout and inputs behind products). */
+#category-products-inner .grid.pb-12 {
+  align-items: stretch;
+}
+#category-products-inner .grid.pb-12 > div.category-grid-cell,
+#category-products-inner .grid.pb-12 > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#category-products-inner .grid.pb-12 > div > .product-card-1.category-product-card,
+#category-products-inner .grid.pb-12 > div > .product-card-1 {
+  display: grid !important;
+  grid-template-rows: auto 1fr;
+  flex: 1 1 auto !important;
+  min-height: min-content !important;
+}
+#category-products-inner .product-card-1 .product-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: visible;
+}
+#category-products-inner .product-card-1 .btn-section {
+  position: relative;
+  z-index: 10;
+}
+#category-products-inner .product-card-1 .btn-section button::after,
+#category-products-inner .product-card-1 .btn-section a::after {
+  z-index: 50;
+}
+#category-products-inner .product-card-1 .btn-section {
+  margin-top: auto;
+  flex-shrink: 0;
+}

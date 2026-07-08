@@ -224,6 +224,43 @@ class UrlRewriteService
     }
 
     /**
+     * Delete redirect/status url_rewrite rows whose request_path or target_path matches any of the given paths.
+     *
+     * @param  list<string>  $paths
+     */
+    public function deleteRedirectsForPaths(array $paths): void
+    {
+        $normalized = [];
+        foreach ($paths as $path) {
+            $p = trim((string) $path, '/');
+            if ($p !== '') {
+                $normalized[$p] = true;
+            }
+        }
+        if ($normalized === []) {
+            return;
+        }
+        $pathList = array_keys($normalized);
+        $redirectTypes = array_merge(
+            UrlRewrite::REDIRECT_TYPES_WITH_TARGET,
+            UrlRewrite::REDIRECT_TYPES_STATUS_ONLY
+        );
+
+        $rows = UrlRewrite::query()
+            ->whereIn('redirect_type', $redirectTypes)
+            ->where(function ($q) use ($pathList) {
+                $q->whereIn('request_path', $pathList)
+                    ->orWhereIn('target_path', $pathList);
+            })
+            ->get();
+
+        foreach ($rows as $row) {
+            $this->forgetPath($row->store_id, $row->request_path);
+            $row->delete();
+        }
+    }
+
+    /**
      * Delete url rewrite for an entity.
      */
     public function deleteForEntity(string $entityType, int $entityId, ?int $storeId = null): void

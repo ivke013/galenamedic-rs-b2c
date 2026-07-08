@@ -3,8 +3,9 @@
 namespace Modules\Orders\App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 use Modules\Inventory\App\Models\Warehouse;
 use Modules\Orders\App\Models\CreditMemo;
@@ -25,7 +26,7 @@ class CreditMemoController extends Controller
     {
         $this->authorize('viewAny', CreditMemo::class);
 
-        $query = CreditMemo::query()->with(['order.linkedCustomer']);
+        $query = CreditMemo::query()->with(['order.store', 'order.linkedCustomer.customerGroup']);
 
         if ($request->filled('order_id')) {
             $query->where('order_id', $request->order_id);
@@ -37,7 +38,7 @@ class CreditMemoController extends Controller
             $query->whereRaw('COALESCE(issued_at, created_at) >= ?', [$request->date_from]);
         }
         if ($request->filled('date_to')) {
-            $query->whereRaw('COALESCE(issued_at, created_at) <= ?', [$request->date_to . ' 23:59:59']);
+            $query->whereRaw('COALESCE(issued_at, created_at) <= ?', [$request->date_to.' 23:59:59']);
         }
 
         $perPage = max(5, min(100, (int) ($request->per_page ?? 15)));
@@ -54,12 +55,40 @@ class CreditMemoController extends Controller
     /**
      * Show create form (select order first).
      */
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
         $this->authorize('create', CreditMemo::class);
 
         $orderId = $request->get('order_id');
-        $order = $orderId ? Order::with(['items.product', 'store'])->find($orderId) : null;
+        $rmaId = $request->get('rma_id');
+        $rma = null;
+
+        if ($rmaId) {
+            $rma = \Modules\Rma\App\Models\RmaReturn::with(['order.items.product', 'order.store', 'order.invoices', 'order.linkedCustomer', 'items'])->find($rmaId);
+            if ($rma && $rma->status === \Modules\Rma\App\Models\RmaReturn::STATUS_RECEIVED) {
+                $order = $rma->order;
+            } else {
+                $rma = null;
+                $order = $orderId ? Order::with(['items.product', 'store', 'invoices', 'linkedCustomer'])->find($orderId) : null;
+            }
+        } else {
+            $order = $orderId ? Order::with(['items.product', 'store', 'invoices', 'linkedCustomer'])->find($orderId) : null;
+        }
+
+        // Magento logic: Credit memo requires issued invoice. Redirect if order has none.
+        if ($order && ! $order->invoices()->where('status', \Modules\Orders\App\Models\Invoice::STATUS_ISSUED)->exists()) {
+            return Redirect::route('orders.admin.show', $order)->withFragment('invoices')
+                ->with('error', __('orders::orders.credit_memo_requires_invoice'));
+        }
+
+        // Only orders with at least one issued invoice can have a credit memo (Order → Invoice → Credit Memo)
+        $ordersWithInvoice = Order::query()
+            ->with('items')
+            ->whereNotNull('placed_at')
+            ->whereHas('invoices', fn ($q) => $q->where('status', \Modules\Orders\App\Models\Invoice::STATUS_ISSUED))
+            ->orderByDesc('placed_at')
+            ->limit(100)
+            ->get();
 
         $warehouses = Warehouse::query()
             ->where('is_active', true)
@@ -69,8 +98,9 @@ class CreditMemoController extends Controller
 
         return view('orders::admin.credit-memos.create', [
             'order' => $order,
-            'orders' => Order::query()->with('items')->whereNotNull('placed_at')->orderByDesc('placed_at')->limit(100)->get(),
+            'orders' => $ordersWithInvoice,
             'warehouses' => $warehouses,
+            'rma' => $rma,
         ]);
     }
 
@@ -89,8 +119,14 @@ class CreditMemoController extends Controller
             'items.*' => 'integer|min:0',
             'return_to_stock' => 'boolean',
             'warehouse_id' => 'nullable|exists:warehouses,id',
-            'discount_total' => 'nullable|integer|min:0',
-            'shipping_refund' => 'nullable|integer|min:0',
+            'discount_total' => 'nullable|numeric|min:0',
+            'shipping_refund' => 'nullable|numeric|min:0',
+            'adjustment_refund' => 'nullable|numeric|min:0',
+            'adjustment_fee' => 'nullable|numeric|min:0',
+            'comment' => 'nullable|string|max:2000',
+            'refund_method' => 'nullable|in:online,offline,store_credit',
+            'rma_return_id' => 'nullable|exists:rma_returns,id',
+            'send_email' => 'boolean',
         ];
 
         if ($returnToStock) {
@@ -100,11 +136,17 @@ class CreditMemoController extends Controller
         $request->validate($rules);
 
         $order = Order::findOrFail($request->order_id);
-        $items = array_filter($request->input('items', []), fn ($qty) => $qty > 0);
+        $items = array_filter($request->input('items', []), fn ($qty) => (int) $qty > 0);
 
         if (empty($items)) {
-            return redirect()->back()->with('error', __('orders::orders.select_at_least_one_item'));
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['items' => __('orders::orders.select_at_least_one_item_hint')]);
         }
+
+        $toMinor = fn ($v) => (int) round(((float) ($v ?? 0)) * 100);
+
+        $rmaReturnId = $request->filled('rma_return_id') ? (int) $request->rma_return_id : null;
 
         try {
             $creditMemo = $this->creditMemoService->createCreditMemo(
@@ -112,11 +154,17 @@ class CreditMemoController extends Controller
                 $items,
                 $returnToStock,
                 $request->filled('warehouse_id') ? (int) $request->warehouse_id : null,
-                (int) ($request->input('discount_total') ?? 0),
-                (int) ($request->input('shipping_refund') ?? 0)
+                $toMinor($request->input('discount_total')),
+                $toMinor($request->input('shipping_refund')),
+                $toMinor($request->input('adjustment_refund')),
+                $toMinor($request->input('adjustment_fee')),
+                $request->input('comment'),
+                $request->input('refund_method'),
+                $request->boolean('send_email', false),
+                $rmaReturnId
             );
         } catch (\InvalidArgumentException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
+            return redirect()->back()->withInput()->withErrors(['form' => $e->getMessage()]);
         }
 
         return redirect()->route('orders.admin.credit-memos.show', $creditMemo)->with('success', __('orders::orders.credit_memo_created'));
@@ -129,9 +177,23 @@ class CreditMemoController extends Controller
     {
         $this->authorize('view', $creditMemo);
 
-        $creditMemo->load(['items.orderItem.product', 'order.linkedCustomer', 'warehouse']);
+        $creditMemo->load(['items.orderItem.product', 'order.linkedCustomer', 'warehouse', 'rmaReturn']);
 
         return view('orders::admin.credit-memos.show', [
+            'creditMemo' => $creditMemo,
+        ]);
+    }
+
+    /**
+     * Print single credit memo (opens in new window for print).
+     */
+    public function print(CreditMemo $creditMemo): View
+    {
+        $this->authorize('view', $creditMemo);
+
+        $creditMemo->load(['items.orderItem', 'order.linkedCustomer', 'warehouse']);
+
+        return view('orders::admin.credit-memos.print', [
             'creditMemo' => $creditMemo,
         ]);
     }
@@ -170,5 +232,29 @@ class CreditMemoController extends Controller
         }
 
         return redirect()->route('orders.admin.credit-memos.show', $creditMemo)->with('success', __('orders::orders.credit_memo_voided'));
+    }
+
+    /**
+     * Bulk print: show print view for selected credit memos (issued only).
+     */
+    public function bulkPrint(Request $request): View|RedirectResponse
+    {
+        $this->authorize('viewAny', CreditMemo::class);
+
+        $ids = array_values(array_filter(array_map('intval', (array) $request->input('ids', []))));
+        if (empty($ids)) {
+            return redirect()->route('orders.admin.credit-memos.index')
+                ->with('error', __('orders::orders.bulk_select_required'));
+        }
+
+        $creditMemos = CreditMemo::with(['items.orderItem', 'order.linkedCustomer', 'warehouse'])
+            ->whereIn('id', $ids)
+            ->where('status', CreditMemo::STATUS_ISSUED)
+            ->orderBy('number')
+            ->get();
+
+        return view('orders::admin.credit-memos.bulk-print', [
+            'creditMemos' => $creditMemos,
+        ]);
     }
 }

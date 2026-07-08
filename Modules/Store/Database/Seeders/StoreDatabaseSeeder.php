@@ -12,6 +12,11 @@ class StoreDatabaseSeeder extends Seeder
         $this->call(StorePermissionsSeeder::class);
 
         if (Store::count() > 0) {
+            $defaultStore = Store::where('is_default', true)->first();
+            if ($defaultStore && $defaultStore->storefront_theme === null) {
+                $defaultStore->update(['storefront_theme' => 'storefront-galena-medic']);
+            }
+
             return;
         }
 
@@ -28,6 +33,7 @@ class StoreDatabaseSeeder extends Seeder
             'currency_symbol' => 'din',
             'timezone' => 'Europe/Belgrade',
             'locale' => config('app.locale', 'sr'),
+            'storefront_theme' => 'storefront-galena-medic',
             'is_active' => true,
             'is_default' => true,
         ]);

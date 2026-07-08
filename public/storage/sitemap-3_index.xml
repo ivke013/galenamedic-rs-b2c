@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>http://127.0.0.1:8000/storage/sitemap-3_pages.xml</loc>
+    <lastmod>2026-03-11T12:04:17+01:00</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>http://127.0.0.1:8000/storage/sitemap-3_brands.xml</loc>
+    <lastmod>2026-03-11T12:04:17+01:00</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>http://127.0.0.1:8000/storage/sitemap-3_categories.xml</loc>
+    <lastmod>2026-03-11T12:04:17+01:00</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>http://127.0.0.1:8000/storage/sitemap-3_products.xml</loc>
+    <lastmod>2026-03-11T12:04:17+01:00</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>http://127.0.0.1:8000/storage/sitemap-3_blog.xml</loc>
+    <lastmod>2026-03-11T12:04:17+01:00</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>http://127.0.0.1:8000/storage/sitemap-3_blog-tags.xml</loc>
+    <lastmod>2026-03-11T12:04:17+01:00</lastmod>
+  </sitemap>
+</sitemapindex>

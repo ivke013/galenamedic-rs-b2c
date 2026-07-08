@@ -44,6 +44,12 @@
             <div class="ms-auto">
                 <button type="button" class="action-default primary" data-bs-toggle="modal" data-bs-target="#markReceivedModal">{{ __('rma::rma.mark_received') }}</button>
             </div>
+            @elseif($rma->status === \Modules\Rma\App\Models\RmaReturn::STATUS_RECEIVED && !$rma->credit_memo_id)
+            @can('create', \Modules\Orders\App\Models\CreditMemo::class)
+            <div class="ms-auto">
+                <a href="{{ route('orders.admin.credit-memos.create', ['order_id' => $rma->order_id, 'rma_id' => $rma->id]) }}" class="action-default primary">{{ __('rma::rma.create_credit_memo') }}</a>
+            </div>
+            @endcan
             @endif
             @endcan
         </div>
@@ -75,6 +81,9 @@
                 @endif
                 @if($rma->received_at)
                 <p><strong>{{ __('rma::rma.received_at') }}:</strong> {{ $rma->received_at->format('d.m.Y H:i') }}</p>
+                @endif
+                @if($rma->creditMemo)
+                <p><strong>{{ __('orders::orders.credit_memos') }}:</strong> <a href="{{ route('orders.admin.credit-memos.show', $rma->creditMemo) }}">{{ $rma->creditMemo->number }}</a> ({{ $rma->creditMemo->status }})</p>
                 @endif
             </div>
         </div>

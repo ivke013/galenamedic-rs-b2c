@@ -19,3 +19,4 @@
     Sve upload slike proveriti putanje zbog seo
 
    Uraditi testove za ceo inventory
+store da bira temu

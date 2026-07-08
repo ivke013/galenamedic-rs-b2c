@@ -1,8 +1,20 @@
-{"location":"categories-index.js:select_node","message":"select_node","data":{"id":"1","type":"root","parent":"#"},"timestamp":1771634311925,"hypothesisId":"A"}
-{"location":"categories-index.js:loadCategory:entry","message":"loadCategory called","data":{"id":"1","idType":"string"},"timestamp":1771634311925,"hypothesisId":"A,B"}
-{"location":"categories-index.js:loadCategory:success","message":"loadCategory success","data":{"id":1},"timestamp":1771634312675,"hypothesisId":"C"}
-{"location":"categories-index.js:select_node","message":"select_node","data":{"id":"3","type":"folder","parent":"1"},"timestamp":1771634315959,"hypothesisId":"A"}
-{"location":"categories-index.js:loadCategory:entry","message":"loadCategory called","data":{"id":"3","idType":"string"},"timestamp":1771634315960,"hypothesisId":"A,B"}
-{"location":"categories-index.js:loadCategory:success","message":"loadCategory success","data":{"id":3},"timestamp":1771634316658,"hypothesisId":"C"}
-{"location":"categories-index.js:loadCategory:fail","message":"loadCategory fail","data":{"err":"TypeError: Sortable is not a constructor"},"timestamp":1771634316666,"hypothesisId":"D"}
-{"location":"edit.blade:submit","message":"Items before append","data":{"count":1,"sample":{"id":"","parent_id":"","parent_index":"","label":"O nama","type":"cms_page","url":"","entity_id":"1","entity_type":"cms_page","open_in_new_tab":"0"},"sortableCount":1},"timestamp":1772242563409}
+{"location":"edit.blade.php:fetch-callback","message":"Fetch callback","data":{"hasItemsHtml":true,"hasSortableEl":true},"timestamp":1772926264970,"hypothesisId":"H2"}
+{"location":"edit.blade.php:initSortable","message":"initSortable called","data":{"sortableDefined":true,"sortableElExists":true,"menuSortableCount":4},"timestamp":1772926264978,"hypothesisId":"H1,H2,H3"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":0},"timestamp":1772926264980,"hypothesisId":"H4"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":0},"timestamp":1772926264980,"hypothesisId":"H4"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":3},"timestamp":1772926264979,"hypothesisId":"H4"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":1},"timestamp":1772926264980,"hypothesisId":"H4"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":0},"timestamp":1772926264981,"hypothesisId":"H4"}
+{"location":"edit.blade.php:onSortableEnd","message":"onSortableEnd fired (drag completed)","data":{},"timestamp":1772926269170,"hypothesisId":"H5"}
+{"location":"edit.blade.php:onSortableEnd","message":"onSortableEnd fired (drag completed)","data":{},"timestamp":1772926274950,"hypothesisId":"H5"}
+{"location":"edit.blade.php:onSortableEnd","message":"onSortableEnd fired (drag completed)","data":{},"timestamp":1772926293253,"hypothesisId":"H5"}
+{"location":"edit.blade.php:onSortableEnd","message":"onSortableEnd fired (drag completed)","data":{},"timestamp":1772926295759,"hypothesisId":"H5"}
+{"location":"edit.blade.php:initSortable","message":"initSortable called","data":{"sortableDefined":true,"sortableElExists":true,"menuSortableCount":3},"timestamp":1772927016347,"hypothesisId":"H1,H2,H3"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":2},"timestamp":1772927016348,"hypothesisId":"H4"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":1},"timestamp":1772927016348,"hypothesisId":"H4"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":0},"timestamp":1772927016349,"hypothesisId":"H4"}
+{"location":"edit.blade.php:initList-created","message":"initList created Sortable","data":{"childCount":0},"timestamp":1772927016348,"hypothesisId":"H4"}
+{"location":"edit.blade.php:onSortableEnd","message":"onSortableEnd fired (drag completed)","data":{},"timestamp":1772927028135,"hypothesisId":"H5"}
+{"location":"edit.blade.php:onSortableEnd","message":"onSortableEnd fired (drag completed)","data":{},"timestamp":1772927040629,"hypothesisId":"H5"}
+{"location":"edit.blade.php:onSortableEnd","message":"onSortableEnd fired (drag completed)","data":{},"timestamp":1772927054526,"hypothesisId":"H5"}
+{"location":"edit.blade.php:onSortableEnd","message":"onSortableEnd fired (drag completed)","data":{},"timestamp":1772927059772,"hypothesisId":"H5"}

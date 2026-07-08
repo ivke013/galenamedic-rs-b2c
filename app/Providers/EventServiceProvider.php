@@ -12,6 +12,17 @@ use App\Events\Orders\ShipmentTrackingUpdated;
 use App\Events\Payments\PaymentPaid;
 use App\Events\Payments\PaymentRefunded;
 use App\Listeners\GenerateDownloadTokensOnPaymentPaid;
+use App\Listeners\LogEmailVerified;
+use App\Listeners\LogFailedLogin;
+use App\Listeners\RemoveUserSessionOnLogout;
+use App\Listeners\SendRegistrationWelcomeEmail;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
+use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Event;
 use Modules\Catalog\App\Events\ProductQuestionSubmitted;
 use Modules\Catalog\App\Listeners\NotifyNewProductQuestion;
 use Modules\Orders\App\Listeners\SendInvoiceEmailListener;
@@ -21,17 +32,6 @@ use Modules\Orders\App\Listeners\SendOrderStatusEmailOnStatusChange;
 use Modules\Orders\App\Listeners\SendPaymentReceivedEmailListener;
 use Modules\Orders\App\Listeners\SendShipmentCreatedEmailListener;
 use Modules\Orders\App\Listeners\SendShipmentTrackingEmailListener;
-use App\Listeners\LogEmailVerified;
-use App\Listeners\SendCustomerWelcomeEmail;
-use App\Listeners\LogFailedLogin;
-use App\Listeners\RemoveUserSessionOnLogout;
-use Illuminate\Auth\Events\Failed;
-use Illuminate\Auth\Events\Logout;
-use Illuminate\Auth\Events\Registered;
-use Illuminate\Auth\Events\Verified;
-use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
-use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
-use Illuminate\Support\Facades\Event;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -43,6 +43,7 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         Registered::class => [
             SendEmailVerificationNotification::class,
+            SendRegistrationWelcomeEmail::class,
         ],
         Failed::class => [
             LogFailedLogin::class,
@@ -52,7 +53,6 @@ class EventServiceProvider extends ServiceProvider
         ],
         Verified::class => [
             LogEmailVerified::class,
-            SendCustomerWelcomeEmail::class,
         ],
         PaymentPaid::class => [
             GenerateDownloadTokensOnPaymentPaid::class,

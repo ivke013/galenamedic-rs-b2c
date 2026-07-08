@@ -37,6 +37,7 @@
         @if($isEdit) @method('PUT') @endif
         <input type="hidden" name="type" value="{{ $type }}">
         <input type="hidden" name="save_action" id="save_action" value="save">
+        <input type="hidden" name="new_product_type" id="new_product_type" value="">
 
         @include('catalog::products.partials.sections._general-fields', [
             'product' => $product,

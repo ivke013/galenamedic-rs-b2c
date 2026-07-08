@@ -18,11 +18,12 @@ class DatabaseSeeder extends Seeder
         //     'name' => 'Test User',
         //     'email' => 'test@example.com',
         // ]);
-        
+
         $this->call([
             \Modules\Customer\Database\Seeders\CustomerDatabaseSeeder::class,
             LocalizationSettingsSeeder::class,
             \Modules\Settings\Database\Seeders\SettingsDefaultsSeeder::class,
+            PageAssignmentSeeder::class,
             RolesAndPermissionsSeeder::class,
             \Modules\Core\Database\Seeders\CoreDatabaseSeeder::class,
             \Modules\Store\Database\Seeders\StoreDatabaseSeeder::class,
@@ -32,6 +33,8 @@ class DatabaseSeeder extends Seeder
             \Modules\Catalog\Database\Seeders\CatalogDatabaseSeeder::class,
             \Modules\Catalog\Database\Seeders\ProductDemoSeeder::class,
             DefaultUsersSeeder::class,
+            \Modules\Cms\Database\Seeders\MenuSeeder::class,
+            \Modules\Cms\Database\Seeders\BlogPostSeeder::class,
         ]);
     }
 }

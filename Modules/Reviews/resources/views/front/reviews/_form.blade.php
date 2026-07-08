@@ -78,7 +78,7 @@
         @endguest
 
         <div>
-            <label for="review_title" class="block text-sm font-medium text-gray-700 mb-1">Title (optional)</label>
+            <label for="review_title" class="block text-sm font-medium text-gray-700 mb-1">{{ __('reviews::reviews.review_title_optional', [], 'Title (optional)') }}</label>
             <input type="text" name="title" id="review_title" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500" value="{{ old('title') }}" maxlength="255">
             @error('title')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
         </div>

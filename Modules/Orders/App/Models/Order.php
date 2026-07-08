@@ -3,19 +3,17 @@
 namespace Modules\Orders\App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
  * Order Model - Order sa statusima, customer snapshot, address snapshot
- * 
+ *
  * ARHITEKTONSKI PRINCIPI:
  * - Order predstavlja porudžbinu sa statusima (pending, processing, shipped, delivered, cancelled)
  * - Order čuva snapshot customer i address podataka
  * - Order ne zavisi od kasnijih promena user profila
  * - Integracija sa MoneyService za totals
- * 
- * @package Modules\Orders\App\Models
  */
 class Order extends Model
 {
@@ -25,15 +23,20 @@ class Order extends Model
      * Order statuses
      */
     const STATUS_PENDING = 'pending';
+
     const STATUS_PROCESSING = 'processing';
+
     const STATUS_SHIPPED = 'shipped';
+
     const STATUS_DELIVERED = 'delivered';
+
     const STATUS_CANCELLED = 'cancelled';
+
     const STATUS_RETURNED = 'returned';
 
     /**
      * The attributes that are mass assignable.
-     * 
+     *
      * @var array<int, string>
      */
     protected $fillable = [
@@ -63,7 +66,7 @@ class Order extends Model
 
     /**
      * The attributes that should be cast.
-     * 
+     *
      * @var array<string, string>
      */
     protected $casts = [
@@ -83,8 +86,6 @@ class Order extends Model
 
     /**
      * Configure activity log
-     * 
-     * @return LogOptions
      */
     public function getActivitylogOptions(): LogOptions
     {
@@ -119,15 +120,16 @@ class Order extends Model
         $email = $this->relationLoaded('linkedCustomer') && $this->linkedCustomer
             ? $this->linkedCustomer->email
             : null;
-        if (!$email && is_array($this->customer)) {
+        if (! $email && is_array($this->customer)) {
             $email = $this->customer['email'] ?? null;
         }
+
         return $email ? (string) $email : null;
     }
 
     /**
      * Get order items relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function items()
@@ -185,7 +187,7 @@ class Order extends Model
 
     /**
      * Get payments relationship
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function payments()
@@ -195,7 +197,7 @@ class Order extends Model
 
     /**
      * Get the latest payment
-     * 
+     *
      * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
     public function latestPayment()
@@ -221,12 +223,20 @@ class Order extends Model
 
     /**
      * Check if order can be cancelled
-     * 
-     * @return bool
      */
     public function canBeCancelled(): bool
     {
         return in_array($this->status, [self::STATUS_PENDING, self::STATUS_PROCESSING]);
+    }
+
+    /**
+     * Get total shipping amount already refunded via issued credit memos.
+     */
+    public function getShippingRefundedAttribute(): int
+    {
+        return (int) $this->creditMemos()
+            ->where('status', CreditMemo::STATUS_ISSUED)
+            ->sum('shipping_refund');
     }
 
     /**

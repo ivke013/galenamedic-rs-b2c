@@ -4,7 +4,11 @@ namespace Modules\Catalog\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Modules\Catalog\App\Models\Attribute;
+use Modules\Catalog\App\Models\Brand;
 use Modules\Catalog\App\Models\Category;
+use Modules\Catalog\App\Models\Product;
 use Modules\Catalog\App\Models\UrlRewrite;
 use Modules\Store\App\Models\Store;
 use Tests\TestCase;
@@ -135,9 +139,11 @@ class StorefrontCategoryControllerTest extends TestCase
 
     public function test_category_page_respects_sort_and_per_page(): void
     {
-        $p1 = \Modules\Catalog\App\Models\Product::create(['name' => 'A Product', 'sku' => 'A1', 'type' => 'simple', 'price' => 1000, 'enabled' => true]);
-        $p2 = \Modules\Catalog\App\Models\Product::create(['name' => 'B Product', 'sku' => 'B2', 'type' => 'simple', 'price' => 2000, 'enabled' => true]);
+        $p1 = Product::create(['name' => 'A Product', 'sku' => 'A1', 'type' => 'simple', 'price' => 1000, 'enabled' => true]);
+        $p2 = Product::create(['name' => 'B Product', 'sku' => 'B2', 'type' => 'simple', 'price' => 2000, 'enabled' => true]);
         $this->category->products()->attach([$p1->id => ['position' => 0], $p2->id => ['position' => 1]]);
+        $p1->stores()->attach($this->store->id);
+        $p2->stores()->attach($this->store->id);
         Cache::flush();
 
         $response = $this->get('http://shop.local/test-category?sort=price&dir=desc&per_page=1');
@@ -146,5 +152,162 @@ class StorefrontCategoryControllerTest extends TestCase
         $products = $response->viewData('products');
         $this->assertSame(1, $products->count());
         $this->assertSame(2, $products->total());
+    }
+
+    public function test_category_page_passes_brand_filters_and_filterable_attributes_when_anchor(): void
+    {
+        $this->category->stores()->updateExistingPivot($this->store->id, [
+            'is_anchor' => true,
+            'include_brand_in_filters' => true,
+            'filter_show_counts' => true,
+        ]);
+        $attr = Attribute::create(['name' => 'Color', 'code' => 'color', 'type' => 'select', 'is_filterable' => true]);
+        $this->category->stores()->updateExistingPivot($this->store->id, [
+            'filterable_attribute_ids' => [$attr->id],
+        ]);
+        $brand = Brand::create(['name' => 'Test Brand', 'slug' => 'test-brand', 'status' => 'active']);
+        $product = Product::create([
+            'name' => 'P1',
+            'sku' => 'P1',
+            'type' => 'simple',
+            'price' => 100,
+            'enabled' => true,
+            'brand_id' => $brand->id,
+        ]);
+        $product->categories()->attach($this->category->id, ['position' => 0]);
+        $product->stores()->attach($this->store->id);
+        DB::table('product_attribute')->insert([
+            'product_id' => $product->id,
+            'attribute_id' => $attr->id,
+            'value' => 'Red',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        Cache::flush();
+
+        $response = $this->get('http://shop.local/test-category');
+
+        $response->assertOk();
+        $response->assertViewHas('brandFilters');
+        $brandFilters = $response->viewData('brandFilters');
+        $this->assertGreaterThanOrEqual(1, $brandFilters->count());
+        $this->assertTrue($brandFilters->contains('id', $brand->id));
+        $response->assertViewHas('filterableAttributes');
+        $filterableAttributes = $response->viewData('filterableAttributes');
+        $this->assertGreaterThanOrEqual(1, $filterableAttributes->count());
+    }
+
+    public function test_category_page_filters_by_brand_when_filter_brand_param(): void
+    {
+        $this->category->stores()->updateExistingPivot($this->store->id, ['include_brand_in_filters' => true]);
+        $brandA = Brand::create(['name' => 'Brand A', 'slug' => 'brand-a', 'status' => 'active']);
+        $brandB = Brand::create(['name' => 'Brand B', 'slug' => 'brand-b', 'status' => 'active']);
+        $pA = Product::create(['name' => 'PA', 'sku' => 'PA', 'type' => 'simple', 'price' => 100, 'enabled' => true, 'brand_id' => $brandA->id]);
+        $pB = Product::create(['name' => 'PB', 'sku' => 'PB', 'type' => 'simple', 'price' => 100, 'enabled' => true, 'brand_id' => $brandB->id]);
+        $pA->categories()->attach($this->category->id, ['position' => 0]);
+        $pA->stores()->attach($this->store->id);
+        $pB->categories()->attach($this->category->id, ['position' => 1]);
+        $pB->stores()->attach($this->store->id);
+        Cache::flush();
+
+        $response = $this->get('http://shop.local/test-category?filter_brand[]='.$brandA->id);
+
+        $response->assertOk();
+        $products = $response->viewData('products');
+        $this->assertSame(1, $products->total());
+        $this->assertSame('PA', $products->first()->name);
+    }
+
+    public function test_category_page_filter_values_use_selected_category_ids_scope(): void
+    {
+        $childCat = Category::create(['name' => 'Child Cat', 'parent_id' => $this->category->id]);
+        $childCat->stores()->attach($this->store->id, [
+            'slug' => 'child-cat',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'display_mode' => Category::DISPLAY_PRODUCTS_AND_PAGE,
+        ]);
+        $this->category->stores()->updateExistingPivot($this->store->id, ['is_anchor' => true]);
+        $attr = Attribute::create(['name' => 'Size', 'code' => 'size', 'type' => 'select', 'is_filterable' => true]);
+        $this->category->stores()->updateExistingPivot($this->store->id, ['filterable_attribute_ids' => [$attr->id]]);
+        $pInParent = Product::create(['name' => 'In Parent', 'sku' => 'IP', 'type' => 'simple', 'price' => 100, 'enabled' => true]);
+        $pInParent->categories()->attach($this->category->id, ['position' => 0]);
+        $pInParent->stores()->attach($this->store->id);
+        DB::table('product_attribute')->insert([
+            'product_id' => $pInParent->id,
+            'attribute_id' => $attr->id,
+            'value' => 'M',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $pInChild = Product::create(['name' => 'In Child', 'sku' => 'IC', 'type' => 'simple', 'price' => 100, 'enabled' => true]);
+        $pInChild->categories()->attach($childCat->id, ['position' => 0]);
+        $pInChild->stores()->attach($this->store->id);
+        DB::table('product_attribute')->insert([
+            'product_id' => $pInChild->id,
+            'attribute_id' => $attr->id,
+            'value' => 'L',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        Cache::flush();
+
+        $response = $this->get('http://shop.local/test-category?category_ids[]='.$childCat->id);
+
+        $response->assertOk();
+        $products = $response->viewData('products');
+        $this->assertSame(1, $products->total());
+        $this->assertSame('In Child', $products->first()->name);
+        $filterableAttributes = $response->viewData('filterableAttributes');
+        $sizeAttr = $filterableAttributes->firstWhere('id', $attr->id);
+        $this->assertNotNull($sizeAttr);
+        $values = collect($sizeAttr['values'])->map(fn ($v) => is_array($v) ? ($v['value'] ?? $v) : $v)->values()->all();
+        $this->assertContains('L', $values);
+    }
+
+    public function test_category_page_filters_by_grandchild_category_ids(): void
+    {
+        $childCat = Category::create(['name' => 'Child Cat', 'parent_id' => $this->category->id]);
+        $childCat->stores()->attach($this->store->id, [
+            'slug' => 'child-cat',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'display_mode' => Category::DISPLAY_PRODUCTS_AND_PAGE,
+        ]);
+        $grandchildCat = Category::create(['name' => 'Grandchild Cat', 'parent_id' => $childCat->id]);
+        $grandchildCat->stores()->attach($this->store->id, [
+            'slug' => 'grandchild-cat',
+            'is_active' => true,
+            'include_in_menu' => true,
+            'position' => 1,
+            'display_mode' => Category::DISPLAY_PRODUCTS_AND_PAGE,
+        ]);
+        $this->category->stores()->updateExistingPivot($this->store->id, ['is_anchor' => true]);
+        $pInGrandchild = Product::create(['name' => 'In Grandchild', 'sku' => 'IGC', 'type' => 'simple', 'price' => 100, 'enabled' => true]);
+        $pInGrandchild->categories()->attach($grandchildCat->id, ['position' => 0]);
+        $pInGrandchild->stores()->attach($this->store->id);
+        $pInChild = Product::create(['name' => 'In Child Only', 'sku' => 'ICO', 'type' => 'simple', 'price' => 100, 'enabled' => true]);
+        $pInChild->categories()->attach($childCat->id, ['position' => 0]);
+        $pInChild->stores()->attach($this->store->id);
+        Cache::flush();
+
+        $response = $this->get('http://shop.local/test-category?category_ids[]='.$grandchildCat->id);
+
+        $response->assertOk();
+        $products = $response->viewData('products');
+        $this->assertSame(1, $products->total());
+        $this->assertSame('In Grandchild', $products->first()->name);
+    }
+
+    public function test_category_get_include_brand_in_filters_and_filter_show_counts(): void
+    {
+        $this->category->stores()->updateExistingPivot($this->store->id, [
+            'include_brand_in_filters' => true,
+            'filter_show_counts' => false,
+        ]);
+        $this->assertTrue($this->category->getIncludeBrandInFilters($this->store->id));
+        $this->assertFalse($this->category->getFilterShowCounts($this->store->id));
     }
 }

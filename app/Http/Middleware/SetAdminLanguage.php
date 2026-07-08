@@ -2,33 +2,27 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Localization\LocaleService;
 use Closure;
 use Illuminate\Http\Request;
-use App\Services\Localization\LocaleService;
 
 /**
  * SetAdminLanguage - Middleware za postavljanje admin UI jezika
- * 
+ *
  * ARHITEKTONSKI PRINCIPI:
  * - Admin UI localization koristi Laravel lang files
  * - Zasebno od content translations (JSON structures)
  * - Admin može menjati UI jezik admin panela nezavisno od storefront locale-a
- * 
- * @package App\Http\Middleware
  */
 class SetAdminLanguage
 {
     /**
      * LocaleService instance
-     * 
-     * @var LocaleService
      */
     protected LocaleService $localeService;
 
     /**
      * SetAdminLanguage constructor
-     * 
-     * @param LocaleService $localeService
      */
     public function __construct(LocaleService $localeService)
     {
@@ -37,15 +31,18 @@ class SetAdminLanguage
 
     /**
      * Handle an incoming request.
-     * 
-     * @param Request $request
-     * @param Closure $next
+     *
      * @return mixed
      */
     public function handle(Request $request, Closure $next)
     {
+        // Only set admin UI language on admin/dashboard routes; storefront uses store locale or storefront_locale
+        if (! $request->is('admin*') && ! $request->is('dashboard*')) {
+            return $next($request);
+        }
+
         // Check if user has selected admin language preference
-        $adminLanguage = $request->cookie('admin_language') 
+        $adminLanguage = $request->cookie('admin_language')
             ?? session('admin_language')
             ?? $this->localeService->getAdminDefaultLanguage();
 

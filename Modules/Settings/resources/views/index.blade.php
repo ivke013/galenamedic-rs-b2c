@@ -41,6 +41,32 @@
                 </a>
             </div>
             @endcan
+            @can('settings.contact.*')
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ route('admin.settings.contact.index') }}" class="card card-bordered card-hover h-100 text-decoration-none">
+                    <div class="card-body d-flex align-items-center">
+                        <i class="ki-duotone ki-phone fs-2x text-primary me-4"><span class="path1"></span><span class="path2"></span></i>
+                        <div>
+                            <span class="fw-bold fs-5 text-gray-800 d-block">{{ __('settings::settings.contact') }}</span>
+                            <span class="text-gray-500 fs-7">{{ __('settings::settings.contact_description') }}</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            @endcan
+            @can('settings.page_assignment.*')
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ route('admin.settings.page-assignment.index') }}" class="card card-bordered card-hover h-100 text-decoration-none">
+                    <div class="card-body d-flex align-items-center">
+                        <i class="ki-duotone ki-document fs-2x text-primary me-4"><span class="path1"></span><span class="path2"></span></i>
+                        <div>
+                            <span class="fw-bold fs-5 text-gray-800 d-block">{{ __('settings::settings.page_assignment') }}</span>
+                            <span class="text-gray-500 fs-7">{{ __('settings::settings.page_assignment_description') }}</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            @endcan
             @can('settings.notifications.*')
             <div class="col-md-6 col-lg-4">
                 <a href="{{ route('admin.settings.notifications.index') }}" class="card card-bordered card-hover h-100 text-decoration-none">

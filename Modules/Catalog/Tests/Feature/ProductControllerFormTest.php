@@ -117,6 +117,30 @@ class ProductControllerFormTest extends TestCase
         $response->assertViewHas('isEdit', true);
     }
 
+    public function test_edit_form_includes_save_and_new_per_product_type(): void
+    {
+        $product = Product::create([
+            'sku' => 'TEST-SAVE-NEW',
+            'name' => 'Test Save New',
+            'type' => 'simple',
+            'price' => 10000,
+            'vat_rate' => 20,
+            'enabled' => true,
+            'stock_status' => 'in_stock',
+            'visibility' => 'catalog_search',
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('catalog.products.edit', $product));
+
+        $response->assertOk();
+        $content = $response->getContent();
+        $this->assertStringContainsString('save-and-stay-btn', $content);
+        $this->assertStringContainsString("ProductForm.saveAndNew('configurable')", $content);
+        $this->assertStringContainsString("ProductForm.saveAndNew('bundle')", $content);
+        $this->assertStringContainsString('id="new_product_type"', $content);
+    }
+
     public function test_edit_virtual_uses_unified_form_view(): void
     {
         $product = Product::create([

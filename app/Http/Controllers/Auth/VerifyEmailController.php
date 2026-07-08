@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Modules\UserManager\App\Models\User;
 
 class VerifyEmailController extends Controller
@@ -29,14 +30,17 @@ class VerifyEmailController extends Controller
         }
 
         if ($user->hasVerifiedEmail()) {
-            return redirect()->route('login')
+            Auth::login($user);
+
+            return redirect()->route('account.index')
                 ->with('status', __('customer::customer.verification_already'));
         }
 
         $user->markEmailAsVerified();
         event(new Verified($user));
+        Auth::login($user);
 
-        return redirect()->route('login')
+        return redirect()->route('account.index')
             ->with('status', __('customer::customer.verification_success'));
     }
 }

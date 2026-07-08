@@ -2,7 +2,6 @@
 
 namespace Modules\Catalog\App\Actions;
 
-use Illuminate\Http\Request;
 use Modules\Catalog\App\Models\Category;
 use Modules\Catalog\App\Services\CategoryService;
 use Modules\Media\App\Services\MediaService;
@@ -23,7 +22,7 @@ class RevertCategoryAction
             ->firstOrFail();
 
         $properties = $activity->properties;
-        if (!$properties || !$properties->has('old')) {
+        if (! $properties || ! $properties->has('old')) {
             return ['reverted' => false, 'message' => 'No revert data in this revision.'];
         }
 
@@ -33,7 +32,7 @@ class RevertCategoryAction
         }
         if (array_key_exists('image_media_id', $old)) {
             $category->clearMediaCollection('image');
-            if (!empty($old['image_media_id'])) {
+            if (! empty($old['image_media_id'])) {
                 $this->mediaService->attachMediaToModel($category, (int) $old['image_media_id'], 'image');
             }
         }
@@ -49,6 +48,8 @@ class RevertCategoryAction
                         'slug' => $newSlug,
                         'description_above' => $pivotData['description_above'] ?? '',
                         'description_below' => $pivotData['description_below'] ?? '',
+                        'h1_override' => $pivotData['h1_override'] ?? null,
+                        'featured_snippet_paragraph' => $pivotData['featured_snippet_paragraph'] ?? null,
                         'meta_title' => $pivotData['meta_title'] ?? '',
                         'meta_description' => $pivotData['meta_description'] ?? '',
                         'meta_robots' => $pivotData['meta_robots'] ?? null,
@@ -64,13 +65,22 @@ class RevertCategoryAction
                         'layout' => $pivotData['layout'] ?? 'default',
                         'subcategory_display' => $pivotData['subcategory_display'] ?? 'grid',
                         'subcategory_columns' => (int) ($pivotData['subcategory_columns'] ?? 3),
+                        'show_subcategories_above_products' => (bool) ($pivotData['show_subcategories_above_products'] ?? true),
+                        'subcategories_above_heading' => $pivotData['subcategories_above_heading'] ?? null,
                         'product_columns' => isset($pivotData['product_columns']) ? ($pivotData['product_columns'] !== null ? (int) $pivotData['product_columns'] : null) : null,
                         'filterable_attribute_ids' => $pivotData['filterable_attribute_ids'] ?? [],
+                        'include_brand_in_filters' => (bool) ($pivotData['include_brand_in_filters'] ?? false),
+                        'filter_show_counts' => (bool) ($pivotData['filter_show_counts'] ?? true),
+                        'show_filter_sidebar' => (bool) ($pivotData['show_filter_sidebar'] ?? true),
                         'is_anchor' => (bool) ($pivotData['is_anchor'] ?? true),
+                        'landing_cta_url' => $pivotData['landing_cta_url'] ?? null,
+                        'landing_cta_label' => $pivotData['landing_cta_label'] ?? null,
                         'visible_from' => $pivotData['visible_from'] ?? null,
                         'visible_until' => $pivotData['visible_until'] ?? null,
                         'gallery_media_ids' => $pivotData['gallery_media_ids'] ?? [],
                         'featured_product_ids' => $pivotData['featured_product_ids'] ?? [],
+                        'featured_products_columns' => $pivotData['featured_products_columns'] ?? null,
+                        'featured_products_heading' => $pivotData['featured_products_heading'] ?? null,
                         'display_mode' => $pivotData['display_mode'] ?? 'products_and_page',
                         'sort_by' => $pivotData['sort_by'] ?? 'position',
                     ]);

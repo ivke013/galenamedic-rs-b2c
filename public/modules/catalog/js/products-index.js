@@ -344,6 +344,163 @@
         });
         loadColumnOrder(false);
 
+        // --- Bulk change categories modal ---
+        const categoriesTreeUrl = cfg.categoriesTreeUrl || '';
+        const massCatStrings = {
+            confirm: cfg.massCategoriesConfirm || 'Apply to :count product(s)?',
+            selectCategory: cfg.massCategoriesSelectCategory || 'Select a category.',
+            treeError: cfg.massCategoriesTreeError || 'Could not load categories.',
+            intro: cfg.massCategoriesIntro || 'Selected: :count product(s).',
+        };
+
+        function escapeHtmlMass(s) {
+            if (s == null) return '';
+            var div = document.createElement('div');
+            div.textContent = s;
+            return div.innerHTML;
+        }
+
+        function massCategoryLabelForSearch(text) {
+            return String(text || '').replace(/\s*\(\d+\)\s*$/, '').trim().toLowerCase();
+        }
+
+        function renderMassCategoryBranches(nodes, container) {
+            (nodes || []).forEach(function(cat) {
+                var branch = document.createElement('div');
+                branch.className = 'mass-cat-branch';
+                var row = document.createElement('div');
+                row.className = 'mass-cat-row d-flex align-items-start gap-2 py-1';
+                var id = String(cat.id);
+                var rawText = cat.text || '';
+                var searchLabel = massCategoryLabelForSearch(rawText);
+                row.setAttribute('data-label', searchLabel);
+                var rid = 'mass_cat_pick_' + id.replace(/[^a-zA-Z0-9_-]/g, '_');
+                row.innerHTML = '<input type="radio" name="mass_category_pick" value="' + escapeHtmlMass(id) + '" class="form-check-input mt-1 flex-shrink-0" id="' + rid + '">' +
+                    '<label class="form-check-label mb-0" for="' + rid + '">' + escapeHtmlMass(rawText) + '</label>';
+                branch.appendChild(row);
+                if (cat.children && cat.children.length) {
+                    var childBox = document.createElement('div');
+                    childBox.className = 'mass-cat-children ms-3 ps-2 border-start border-secondary-subtle';
+                    renderMassCategoryBranches(cat.children, childBox);
+                    branch.appendChild(childBox);
+                }
+                container.appendChild(branch);
+            });
+        }
+
+        function massCatBranchMatches(branch, q) {
+            if (!q) return true;
+            var row = branch.querySelector(':scope > .mass-cat-row');
+            var label = (row && row.getAttribute('data-label')) ? row.getAttribute('data-label') : '';
+            if (label.indexOf(q) >= 0) return true;
+            var ch = branch.querySelector(':scope > .mass-cat-children');
+            if (!ch) return false;
+            for (var i = 0; i < ch.children.length; i++) {
+                var b = ch.children[i];
+                if (b.classList && b.classList.contains('mass-cat-branch') && massCatBranchMatches(b, q)) return true;
+            }
+            return false;
+        }
+
+        function applyMassCategoriesFilter() {
+            var input = document.getElementById('mass-categories-search');
+            var root = document.getElementById('mass-categories-tree-root');
+            if (!input || !root) return;
+            var q = (input.value || '').trim().toLowerCase();
+            root.querySelectorAll(':scope > .mass-cat-branch').forEach(function(branch) {
+                branch.style.display = massCatBranchMatches(branch, q) ? '' : 'none';
+            });
+        }
+
+        function massCategoriesFetchTree() {
+            var loading = document.getElementById('mass-categories-loading');
+            var errEl = document.getElementById('mass-categories-error');
+            var root = document.getElementById('mass-categories-tree-root');
+            if (!loading || !errEl || !root || !categoriesTreeUrl) return;
+            errEl.classList.add('d-none');
+            errEl.textContent = '';
+            root.innerHTML = '';
+            loading.classList.remove('d-none');
+            var storeSel = document.querySelector('#advanced-filters-form select[name="store_id"]') || document.querySelector('select[name="store_id"]');
+            var sid = storeSel && storeSel.value ? String(storeSel.value) : '';
+            var u = new URL(categoriesTreeUrl, window.location.origin);
+            u.searchParams.set('_', String(Date.now()));
+            if (sid) u.searchParams.set('store_id', sid);
+
+            fetch(u.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, credentials: 'same-origin' })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    var ct = r.headers.get('content-type') || '';
+                    if (!ct.includes('application/json')) throw new Error('Not JSON');
+                    return r.json();
+                })
+                .then(function(data) {
+                    loading.classList.add('d-none');
+                    renderMassCategoryBranches(Array.isArray(data) ? data : [], root);
+                    applyMassCategoriesFilter();
+                })
+                .catch(function() {
+                    loading.classList.add('d-none');
+                    errEl.textContent = massCatStrings.treeError;
+                    errEl.classList.remove('d-none');
+                });
+        }
+
+        window.massOpenCategoriesModal = function() {
+            var checkboxes = document.querySelectorAll('tbody input[type="checkbox"][name="selected[]"]:checked');
+            var ids = Array.from(checkboxes).map(function(cb) { return cb.value; });
+            if (ids.length === 0) {
+                alert('Please select at least one product.');
+                return;
+            }
+            document.querySelectorAll('.action-select-wrap').forEach(function(el) {
+                el.classList.remove('_active');
+                el.querySelectorAll('li._parent').forEach(function(li) { li.classList.remove('_active'); });
+            });
+            var modalEl = document.getElementById('mass-categories-modal');
+            if (!modalEl) return;
+            document.getElementById('mass-categories-ids').value = ids.join(',');
+            var intro = document.getElementById('mass-categories-intro');
+            if (intro) intro.textContent = massCatStrings.intro.replace(':count', String(ids.length));
+            document.getElementById('mass-categories-redirect').value = window.location.href;
+            var searchInput = document.getElementById('mass-categories-search');
+            if (searchInput) searchInput.value = '';
+            document.querySelectorAll('input[name="mass_category_pick"]').forEach(function(r) { r.checked = false; });
+            var addMode = document.getElementById('mass-cat-mode-add');
+            if (addMode) addMode.checked = true;
+            document.getElementById('mass-categories-mode-field').value = 'add';
+            massCategoriesFetchTree();
+            var bs = typeof window !== 'undefined' ? window.bootstrap : null;
+            if (bs && bs.Modal) bs.Modal.getOrCreateInstance(modalEl).show();
+        };
+
+        document.querySelectorAll('input[name="mass_categories_mode"]').forEach(function(r) {
+            r.addEventListener('change', function() {
+                var m = document.querySelector('input[name="mass_categories_mode"]:checked');
+                var h = document.getElementById('mass-categories-mode-field');
+                if (m && h) h.value = m.value;
+            });
+        });
+        document.getElementById('mass-categories-search')?.addEventListener('input', function() { applyMassCategoriesFilter(); });
+        document.getElementById('mass-categories-form')?.addEventListener('submit', function(e) {
+            var picked = document.querySelector('#mass-categories-modal input[name="mass_category_pick"]:checked');
+            var cid = document.getElementById('mass-categories-category-id');
+            var m = document.querySelector('input[name="mass_categories_mode"]:checked');
+            if (!picked || !cid) {
+                e.preventDefault();
+                alert(massCatStrings.selectCategory);
+                return;
+            }
+            cid.value = picked.value;
+            var modeField = document.getElementById('mass-categories-mode-field');
+            if (m && modeField) modeField.value = m.value;
+            var n = (document.getElementById('mass-categories-ids').value || '').split(',').filter(Boolean).length;
+            var msg = massCatStrings.confirm.replace(':count', String(n));
+            if (!confirm(msg)) {
+                e.preventDefault();
+            }
+        });
+
         // Duplicates modal: on button click open modal, show loading, fetch, then fill or show empty/error
         function escapeHtml(s) {
             if (s == null) return '';

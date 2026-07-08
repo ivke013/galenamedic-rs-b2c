@@ -11,7 +11,6 @@ use Modules\UserManager\App\Models\User;
 
 class MenuControllerTest extends TestCase
 {
-
     private User $admin;
 
     protected function setUp(): void
@@ -135,7 +134,7 @@ class MenuControllerTest extends TestCase
             'items' => [],
         ]);
 
-        $response->assertRedirect(route('cms.admin.menus.edit', $menu));
+        $response->assertRedirect(route('cms.admin.menus.edit', ['menu' => $menu, 'saved' => 1]));
         $this->assertDatabaseHas('cms_menus', ['id' => $menu->id, 'name' => 'Updated']);
     }
 
@@ -166,7 +165,7 @@ class MenuControllerTest extends TestCase
             ],
         ]);
 
-        $response->assertRedirect(route('cms.admin.menus.edit', $menu));
+        $response->assertRedirect(route('cms.admin.menus.edit', ['menu' => $menu, 'saved' => 1]));
         $menu->refresh();
         $this->assertCount(2, $menu->items);
     }

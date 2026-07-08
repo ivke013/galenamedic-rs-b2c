@@ -12,6 +12,10 @@
     --card-shadow-hover: 0 4px 16px rgba(0,0,0,.12);
 }
 
+.product-images-toolbar {
+    width: 100%;
+}
+
 /* Unified grid: upload cube + image cards */
 .product-images-upload .product-images-grid {
     display: grid;
