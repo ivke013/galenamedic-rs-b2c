@@ -5,7 +5,7 @@
 <aside class="admin-sidebar" id="kt_aside">
 	<div class="sidebar-logo">
 		<a href="{{ route('dashboard') }}" class="sidebar-logo-link">
-			<img src="{{ asset('admin-default/assets/img/logo3.png') }}" alt="{{ config('app.name') }}" class="sidebar-logo-img">
+			<img src="{{ asset('admin-default/assets/img/vortex-logo.png') }}" alt="{{ config('app.name') }}" class="sidebar-logo-img">
 		</a>
 	</div>
 	<div class="sidebar-search">

@@ -10,7 +10,9 @@
 	<meta property="og:url" content="{{ url()->current() }}" />
 	<meta property="og:site_name" content="{{ config('app.name', 'B2C') }}" />
 	<link rel="canonical" href="{{ url()->current() }}" />
-	<link rel="shortcut icon" href="{{ asset('admin-default/assets/media/logos/favicon.ico') }}" />
+	<link rel="icon" type="image/png" href="{{ asset('admin-default/assets/media/logos/favicon.png') }}" />
+	<link rel="shortcut icon" type="image/png" href="{{ asset('admin-default/assets/media/logos/favicon.png') }}" />
+	<link rel="apple-touch-icon" href="{{ asset('admin-default/assets/media/logos/favicon-180.png') }}" />
 	<!--begin::Fonts(mandatory for all pages)-->
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700" />
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap" />

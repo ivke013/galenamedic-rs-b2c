@@ -5,7 +5,7 @@
 	@csrf
 	<div class="text-center mb-11">
 		<a href="{{ url('/') }}" class="d-inline-block mb-7">
-			<img alt="{{ config('app.name') }}" src="{{ asset('admin-default/assets/img/logo3.png') }}" class="h-50px" style="filter: brightness(1.05);" />
+			<img alt="{{ config('app.name') }}" src="{{ asset('admin-default/assets/img/vortex-logo.png') }}" class="login-brand-logo" />
 		</a>
 		<h1 class="text-gray-900 fw-bolder mb-3">{{ __('admin.sign_in', [], 'Sign In') }}</h1>
 		<div class="text-gray-500 fw-semibold fs-6">{{ __('admin.sign_in_desc', [], 'Enter your credentials to access the admin panel') }}</div>

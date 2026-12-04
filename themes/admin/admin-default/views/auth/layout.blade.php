@@ -5,7 +5,9 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="csrf-token" content="{{ csrf_token() }}">
-	<link rel="shortcut icon" href="{{ asset('admin-default/assets/media/logos/favicon.ico') }}" />
+	<link rel="icon" type="image/png" href="{{ asset('admin-default/assets/media/logos/favicon.png') }}" />
+	<link rel="shortcut icon" type="image/png" href="{{ asset('admin-default/assets/media/logos/favicon.png') }}" />
+	<link rel="apple-touch-icon" href="{{ asset('admin-default/assets/media/logos/favicon-180.png') }}" />
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" />
 	<link href="{{ asset('admin-default/assets/plugins/global/plugins.bundle.css') }}" rel="stylesheet" type="text/css" />
 	<link href="{{ asset('admin-default/assets/css/style.bundle.css') }}" rel="stylesheet" type="text/css" />
@@ -78,6 +80,15 @@
 		}
 		.login-form-panel .alert-success { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.4); }
 		.login-form-panel .alert-danger { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4); }
+		.login-brand-logo {
+			display: block;
+			height: auto;
+			width: auto;
+			max-height: 80px;
+			max-width: 320px;
+			object-fit: contain;
+			margin: 0 auto;
+		}
 	</style>
 	@stack('styles')
 </head>
